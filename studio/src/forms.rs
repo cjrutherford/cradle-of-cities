@@ -429,6 +429,13 @@ fn rules(ui: &mut Ui, a: &mut Adventure) {
         );
         number(
             ui,
+            "Roads climb",
+            &mut r.road_climb,
+            limits::CLIMB,
+            "levels from one tile to the next",
+        );
+        number(
+            ui,
             "Roadblock",
             &mut r.roadblock_cost,
             limits::COST,

@@ -400,3 +400,63 @@ fn hints_follow_what_the_player_does_and_never_go_back() {
     run(&mut town, 2_000);
     assert_eq!(town.hint(), None);
 }
+
+/// A terrace two levels up beside the way in, and one tile between them that
+/// lies halfway.
+fn terrace(climb: i32) -> Town {
+    empty(|a| {
+        a.rules.road_climb = climb;
+        let (_, y) = a.map.entrance;
+        for (x, y) in square((16, y - 8), 16) {
+            a.map.set_ground(x, y, '.');
+            a.map.set_height(x, y, 2);
+        }
+        a.map.set_ground(15, y, '.');
+        a.map.set_height(15, y, 1);
+    })
+}
+
+#[test]
+fn roads_climb_only_as_far_as_the_adventure_lets_them() {
+    let (_, y) = terrace(1).entrance();
+    let up = |town: &mut Town| {
+        for x in 10..22 {
+            order(town, Command::Road(vec![(x, y)]));
+        }
+        order(town, Command::Build(kind("house"), (19, y - 2)));
+        let house = find(town, "house")[0];
+        town.connected(&town.buildings[&house])
+    };
+    assert!(!up(&mut terrace(0)));
+    assert!(up(&mut terrace(1)));
+
+    let mut town = terrace(1);
+    // Straight up the side, without the tile between.
+    let steep = Command::Road(vec![(15, y + 1), (16, y + 1)]);
+    assert_eq!(town.apply(&steep), Err(Refusal::TooSteep));
+    let across = Command::Build(kind("house"), (15, y + 1));
+    assert_eq!(town.apply(&across), Err(Refusal::Uneven));
+}
+
+#[test]
+fn settlers_walk_up_and_nobody_serves_across_a_cliff() {
+    let mut town = terrace(1);
+    let (_, y) = town.entrance();
+    for x in 10..30 {
+        order(&mut town, Command::Road(vec![(x, y)]));
+    }
+    // Beside the lower road, but on the terrace.
+    order(
+        &mut town,
+        Command::Road(vec![(15, y), (15, y + 1), (15, y + 2)]),
+    );
+    order(&mut town, Command::Build(kind("house"), (16, y + 1)));
+    let house = find(&town, "house")[0];
+    assert!(town.houses_near((17, y)).contains(&house));
+    assert!(!town.houses_near((15, y + 2)).contains(&house));
+    run(&mut town, 1500);
+    assert!(town.buildings[&house].people > 0);
+    for w in town.walkers() {
+        assert!(town.is_road((w.x / TILE, w.y / TILE)));
+    }
+}

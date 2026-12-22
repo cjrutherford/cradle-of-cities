@@ -524,7 +524,7 @@ fn gesture(
     }
     let offset = (at - window.size() / 2.0) * Vec2::new(1.0, -1.0);
     let view = world.view(&turns);
-    let (x, y) = view.unproject(camera.centre + offset * camera.scale);
+    let (x, y) = world.pick(view, camera.centre + offset * camera.scale);
     let last = world.size() - 1;
     let tile = |v: f32| (v.floor() as i32).clamp(0, last);
     let touch = Touching {
@@ -612,6 +612,8 @@ pub fn explain(refusal: Refusal, adventure: &Adventure) -> String {
         Refusal::NeedsTerrain(needed) => {
             return format!("This must stand on {}.", adventure.terrain[needed].name);
         }
+        Refusal::Uneven => "The ground here is not level.",
+        Refusal::TooSteep => "Too steep for a road.",
         Refusal::NeedsRoad => "Roadblocks go on roads.",
         Refusal::NoMoney => "Not enough money.",
         Refusal::NotEnough(good) => {

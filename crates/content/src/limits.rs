@@ -20,6 +20,7 @@ pub const SETTLERS: Range = 1..=50;
 pub const SIZE: Range = 1..=6;
 pub const JOBS: Range = 0..=100;
 pub const ROAD_REACH: Range = 1..=4;
+pub const CLIMB: Range = 0..=crate::Map::HIGHEST;
 pub const HEIGHT: Range = 0..=60;
 pub const LEVELS: usize = 12;
 pub const ROOM: Range = 1..=200;

@@ -266,3 +266,40 @@ fn maps_can_be_drawn_resized_and_scattered() {
     assert_ne!(scattered, bigger);
     assert_eq!(scattered.check_shape(), Ok(()));
 }
+
+#[test]
+fn hills_are_kept_with_the_map_and_flat_maps_are_as_before() {
+    let mut adventure = starter();
+    assert!(!adventure.write().contains("heights"));
+    assert!(!adventure.write().contains("road_climb"));
+    let map = &mut adventure.map;
+    map.set_height(3, 4, 12);
+    map.set_height(-1, 4, 5);
+    assert_eq!((map.height(3, 4), map.height(4, 3)), (9, 0));
+    assert_eq!((map.height(-1, 4), map.height(0, 999)), (0, 0));
+    assert_eq!(map.resized(map.size() + 5, '.').height(3, 4), 9);
+    map.set_height(3, 4, 0);
+    assert!(map.is_flat());
+
+    map.raise_hills(6, 9, 3, 1);
+    assert!(!map.is_flat());
+    let tiles = square_of(map.size());
+    assert_eq!(tiles.map(|(x, y)| map.height(x, y)).max(), Some(3));
+    // From any tile to the next it is one step, so roads get everywhere.
+    for (x, y) in square_of(map.size() - 1) {
+        let here = map.height(x, y);
+        assert!((map.height(x + 1, y) - here).abs() <= 1, "{x}, {y}");
+        assert!((map.height(x, y + 1) - here).abs() <= 1, "{x}, {y}");
+    }
+    let read = Adventure::read(&adventure.write()).unwrap();
+    assert_eq!(read, adventure);
+
+    adventure.map.heights[2].replace_range(0..1, "x");
+    assert!(Adventure::read(&adventure.write()).is_err());
+    adventure.map.heights.pop();
+    assert!(Adventure::read(&adventure.write()).is_err());
+}
+
+fn square_of(size: i32) -> impl Iterator<Item = (i32, i32)> {
+    (0..size * size).map(move |i| (i % size, i / size))
+}

@@ -163,6 +163,18 @@ pub struct Rules {
     /// The goals must be met by the end of this month. None is no limit.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub months: Option<i32>,
+    /// How many levels a road can climb from one tile to the next. Buildings
+    /// can use a road that is at most this much higher or lower.
+    #[serde(default = "one", skip_serializing_if = "is_one")]
+    pub road_climb: i32,
+}
+
+fn one() -> i32 {
+    1
+}
+
+fn is_one(n: &i32) -> bool {
+    *n == 1
 }
 
 /// How a walker on its round chooses at a junction.

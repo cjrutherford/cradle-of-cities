@@ -167,6 +167,7 @@ impl<'a> Report<'a> {
         for (what, value, allowed) in [
             ("Starting money", rules.money, limits::MONEY),
             ("The cost of a road", rules.road_cost, limits::COST),
+            ("The climb of a road", rules.road_climb, limits::CLIMB),
             (
                 "The cost of a roadblock",
                 rules.roadblock_cost,

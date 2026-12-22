@@ -15,6 +15,7 @@ mod iso;
 #[cfg(not(target_arch = "wasm32"))]
 mod opened;
 mod play;
+mod relief;
 mod saves;
 mod ui;
 
@@ -334,7 +335,7 @@ fn first_view(world: &World, turns: &Turns) -> Vec2 {
         World::Bench(_) => view.project(view.map_size / 2.0, view.map_size / 2.0),
         World::Game(town) => {
             let (x, y) = town.entrance();
-            view.project((x + town.size() / 4) as f32, y as f32)
+            world.place(view, (x + town.size() / 4) as f32, y as f32)
         }
     }
 }
@@ -487,9 +488,9 @@ struct Look;
 
 /// Turns the view a quarter, still looking at the same place.
 fn turn_view(world: &World, turns: &mut Turns, camera: &mut Camera) {
-    let (x, y) = world.view(turns).unproject(camera.centre);
+    let (x, y) = world.pick(world.view(turns), camera.centre);
     turns.0 = (turns.0 + 1) % 4;
-    camera.centre = world.view(turns).project(x, y);
+    camera.centre = world.place(world.view(turns), x, y);
 }
 
 /// Drag to pan, pinch or scroll to zoom, R to turn.

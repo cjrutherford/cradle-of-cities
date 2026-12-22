@@ -12,6 +12,7 @@ use sim::{Dir, Ground, TILE};
 use crate::art::WalkerArt;
 use crate::iso::{TILE_H, View};
 use crate::play::{Marks, Play};
+use crate::relief::{CORNERS, LEVEL, SIDES};
 use crate::{Art, Begin, Look, Turns, World, art};
 
 /// Counts changes to the map, so the ground is redrawn only when needed.
@@ -31,6 +32,9 @@ struct MarkMesh;
 struct Thing {
     /// Larger is nearer the viewer, and is drawn later.
     depth: f32,
+    /// The depth of what it stands on, at its sides and at its middle, so that
+    /// hills hide what is behind them. A building has a corner in the middle.
+    front: [f32; 2],
     centre: Vec2,
     size: Vec2,
     /// Which picture on the sheet.
@@ -72,9 +76,9 @@ fn setup(
     };
     commands.spawn((
         ThingsMesh,
-        Mesh2d(meshes.add(things_mesh(&[], &art.0.layout))),
+        Mesh2d(meshes.add(things_mesh(&[], &art.0.layout, false))),
         MeshMaterial2d(materials.add(material)),
-        Transform::from_xyz(0.0, 0.0, 1.0),
+        Transform::from_xyz(0.0, 0.0, 0.1),
         // Its bounds change with every frame.
         NoFrustumCulling,
     ));
@@ -137,8 +141,10 @@ fn draw_ground(
         }
     };
     let tiles = (0..size * size).map(|i| (i % size, i / size));
+    let view = world.view(&turns);
     let mut uvs = Vec::with_capacity((size * size * 4) as usize);
-    let quads = tiles.map(|(x, y)| {
+    let mut ground = Quads::new(&world);
+    for (x, y) in tiles {
         let tile = match &*world {
             World::Bench(city) => match city.ground(x, y) {
                 Some(Ground::Road) => terrains.len() + art::ROAD,
@@ -153,15 +159,39 @@ fn draw_ground(
         };
         let (u0, u1) = art::ground_u(tile, terrains.len());
         uvs.extend([[u0, 0.0], [u1, 0.0], [u1, 1.0], [u0, 1.0]]);
-        (x, y)
-    });
-    let mesh =
-        tile_mesh(world.view(&turns), quads).with_inserted_attribute(Mesh::ATTRIBUTE_UV_0, uvs);
+        ground.tile(&world, view, (x, y));
+        if let (false, World::Game(town)) = (ground.flat, &*world) {
+            let corners = world.corners((x, y));
+            let sloping = corners.iter().any(|c| *c != corners[0]);
+            let light = 1.0 + 0.04 * corners[0] - if sloping { 0.08 } else { 0.0 };
+            ground.light(light);
+            // Cliffs are of the ground itself, even under a road.
+            let (u0, u1) = art::ground_u(town.terrain((x, y)).unwrap_or(0), terrains.len());
+            for light in ground.cliffs(&world, view, (x, y)) {
+                uvs.extend([[u0, 0.0], [u1, 0.0], [u1, 1.0], [u0, 1.0]]);
+                ground.light(light);
+            }
+        }
+    }
+    let (hilly, colours) = (!ground.flat, std::mem::take(&mut ground.colours));
+    let mut mesh = ground
+        .mesh()
+        .with_inserted_attribute(Mesh::ATTRIBUTE_UV_0, uvs);
+    if hilly {
+        mesh.insert_attribute(Mesh::ATTRIBUTE_COLOR, colours);
+    }
     if art.is_changed() {
         *material = None;
     }
     let material = material
-        .get_or_insert_with(|| materials.add(images.add(art::ground_atlas(&terrains))))
+        .get_or_insert_with(|| {
+            materials.add(ColorMaterial {
+                texture: Some(images.add(art::ground_atlas(&terrains))),
+                // Opaque things hide by depth what is drawn after them.
+                alpha_mode: AlphaMode2d::Opaque,
+                ..default()
+            })
+        })
         .clone();
     commands.spawn((
         GroundMesh,
@@ -170,23 +200,77 @@ fn draw_ground(
     ));
 }
 
-/// A diamond for each tile.
-fn tile_mesh(view: View, tiles: impl Iterator<Item = (i32, i32)>) -> Mesh {
-    let (mut positions, mut indices) = (Vec::new(), Vec::new());
-    for (x, y) in tiles {
-        let first = positions.len() as u32;
-        for (cx, cy) in [(0, 0), (1, 0), (1, 1), (0, 1)] {
-            let p = view.project((x + cx) as f32, (y + cy) as f32);
-            positions.push([p.x, p.y, 0.0]);
-        }
-        indices.extend([0, 3, 2, 0, 2, 1].map(|i| first + i));
+/// Four-cornered pieces of ground. How far up a corner is drawn depends on its
+/// height, and how near it is to the viewer on its place alone.
+#[derive(Default)]
+struct Quads {
+    /// On a flat map nothing hides anything, and all of it is equally near.
+    flat: bool,
+    positions: Vec<[f32; 3]>,
+    colours: Vec<[f32; 4]>,
+}
+
+impl Quads {
+    fn new(world: &World) -> Self {
+        let flat = world.is_flat();
+        Self { flat, ..default() }
     }
-    Mesh::new(
-        PrimitiveTopology::TriangleList,
-        RenderAssetUsages::RENDER_WORLD,
-    )
-    .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, positions)
-    .with_inserted_indices(Indices::U32(indices))
+
+    fn tile(&mut self, world: &World, view: View, tile: (i32, i32)) {
+        for (corner, level) in world.corners(tile).into_iter().enumerate() {
+            self.corner(view, tile, corner, level);
+        }
+    }
+
+    fn corner(&mut self, view: View, (x, y): (i32, i32), corner: usize, level: f32) {
+        let (cx, cy) = CORNERS[corner];
+        let (x, y) = ((x + cx) as f32, (y + cy) as f32);
+        let p = view.project(x, y);
+        let depth = if self.flat { 0.0 } else { view.depth(x, y) };
+        self.positions.push([p.x, p.y + level * LEVEL, depth]);
+    }
+
+    /// Lights the piece added last.
+    fn light(&mut self, light: f32) {
+        self.colours.extend([[light, light, light, 1.0]; 4]);
+    }
+
+    /// The sides that face the viewer where the next tile lies lower. Returns
+    /// how light each is.
+    fn cliffs(&mut self, world: &World, view: View, tile: (i32, i32)) -> Vec<f32> {
+        let corners = world.corners(tile);
+        let mut lights = Vec::new();
+        for ((dx, dy), ends, theirs) in SIDES {
+            let turned = (view.turn(dx as f32, dy as f32), view.turn(0.0, 0.0));
+            let (right, left) = (turned.0.0 - turned.1.0, turned.0.1 - turned.1.1);
+            if right + left < 0.0 {
+                continue;
+            }
+            let next = world.corners((tile.0 + dx, tile.1 + dy));
+            let (top, foot) = (ends.map(|c| corners[c]), theirs.map(|c| next[c]));
+            if top[0] <= foot[0] && top[1] <= foot[1] {
+                continue;
+            }
+            self.corner(view, tile, ends[0], top[0]);
+            self.corner(view, tile, ends[1], top[1]);
+            self.corner(view, tile, ends[1], foot[1].min(top[1]));
+            self.corner(view, tile, ends[0], foot[0].min(top[0]));
+            lights.push(if right > 0.0 { 0.55 } else { 0.7 });
+        }
+        lights
+    }
+
+    fn mesh(self) -> Mesh {
+        let first = (0..self.positions.len() as u32).step_by(4);
+        let indices = first.flat_map(|first| [0, 3, 2, 0, 2, 1].map(|i| first + i));
+        let indices = Indices::U32(indices.collect());
+        Mesh::new(
+            PrimitiveTopology::TriangleList,
+            RenderAssetUsages::RENDER_WORLD,
+        )
+        .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, self.positions)
+        .with_inserted_indices(indices)
+    }
 }
 
 /// Coloured tiles that show a plan or a selection, over the ground.
@@ -212,7 +296,12 @@ fn draw_marks(
         return;
     }
     let colours: Vec<[f32; 4]> = tiles.iter().flat_map(|&(_, c)| [c; 4]).collect();
-    let mesh = tile_mesh(world.view(&turns), tiles.iter().map(|&(tile, _)| tile))
+    let mut quads = Quads::new(&world);
+    for &(tile, _) in tiles {
+        quads.tile(&world, world.view(&turns), tile);
+    }
+    let mesh = quads
+        .mesh()
         .with_inserted_attribute(Mesh::ATTRIBUTE_COLOR, colours);
     let material = material.get_or_insert_with(|| {
         materials.add(ColorMaterial {
@@ -224,7 +313,7 @@ fn draw_marks(
         MarkMesh,
         Mesh2d(meshes.add(mesh)),
         MeshMaterial2d(material.clone()),
-        Transform::from_xyz(0.0, 0.0, 0.5),
+        Transform::from_xyz(0.0, 0.0, 0.05),
     ));
 }
 
@@ -244,7 +333,7 @@ fn draw_things(
         let tint = 0.88 + (i % 5) as f32 * 0.03;
         let mark = marks.buildings.iter().find(|m| m.0 == b.id);
         let colour = mark.map_or(Color::srgb(tint, tint, tint), |m| m.1);
-        things.push(building(b, i, colour, &art, &turns, view));
+        things.push(building(&world, b, i, colour, &art, &turns));
     }
     // Clock time runs on while the town is paused.
     let t = match play.speed {
@@ -266,16 +355,24 @@ fn draw_things(
             Ok(_) => Color::srgba(0.8, 1.0, 0.8, 0.75),
             Err(_) => Color::srgba(1.0, 0.4, 0.4, 0.6),
         };
-        things.push(building(&planned, 0, colour, &art, &turns, view));
+        things.push(building(&world, &planned, 0, colour, &art, &turns));
     }
     things.sort_by(|a, b| a.depth.total_cmp(&b.depth));
-    let mesh = things_mesh(&things, &art.0.layout);
+    let mesh = things_mesh(&things, &art.0.layout, !world.is_flat());
     if let Err(problem) = meshes.insert(shown.id(), mesh) {
         warn_once!("cannot draw the town: {problem}");
     }
 }
 
-fn building(b: &Placed, id: usize, colour: Color, art: &Art, turns: &Turns, view: View) -> Thing {
+fn building(
+    world: &World,
+    b: &Placed,
+    id: usize,
+    colour: Color,
+    art: &Art,
+    turns: &Turns,
+) -> Thing {
+    let view = world.view(turns);
     let look = match b.look {
         None => art.0.crowd_building(b.size, id),
         Some((kind, level)) => art.0.building(kind, level),
@@ -285,8 +382,16 @@ fn building(b: &Placed, id: usize, colour: Color, art: &Art, turns: &Turns, view
     let (cx, cy) = (b.x as f32 + half, b.y as f32 + half);
     // The picture's bottom edge is the footprint's front corner.
     let lift = (size.y - b.size as f32 * TILE_H) / 2.0;
+    // Not its middle, where a road's slope could be while it is only planned.
+    let level = match world {
+        World::Bench(_) => 0,
+        World::Game(town) => town.height((b.x, b.y)),
+    };
+    let lift = lift + level as f32 * LEVEL;
+    let depth = view.depth(cx, cy);
     Thing {
-        depth: view.depth(cx, cy),
+        depth,
+        front: [depth, depth + b.size as f32],
         centre: view.project(cx, cy) + Vec2::Y * lift,
         size,
         index,
@@ -305,9 +410,12 @@ fn walkers(world: &World, art: &Art, turns: &Turns, view: View, t: f32, things: 
         let along = x * dx as f32 + y * dy as f32 + id as f32 * 0.37;
         let heading = dir as usize + usize::from(turns.0);
         let (size, lift) = look.shape(heading);
+        let depth = view.depth(x, y);
         things.push(Thing {
-            depth: view.depth(x, y),
-            centre: view.project(x, y) + lift,
+            depth,
+            // Half the way to the next tile, so that its feet stay whole.
+            front: [depth + 0.25; 2],
+            centre: world.place(view, x, y) + lift,
             size,
             index: look.frame(heading, along),
             colour: look
@@ -331,9 +439,10 @@ fn walkers(world: &World, art: &Art, turns: &Turns, view: View, t: f32, things: 
     }
 }
 
-/// Draws these in order, the first at the back.
-fn things_mesh(things: &[Thing], sheet: &TextureAtlasLayout) -> Mesh {
-    let corners = things.len().max(1) * 4;
+/// Draws these in order, the first at the back. In a hilly town each is drawn as
+/// two halves, which meet at the front corner.
+fn things_mesh(things: &[Thing], sheet: &TextureAtlasLayout, hilly: bool) -> Mesh {
+    let corners = things.len().max(1) * if hilly { 8 } else { 4 };
     let mut positions = Vec::with_capacity(corners);
     let mut uvs = Vec::with_capacity(corners);
     let mut colours = Vec::with_capacity(corners);
@@ -345,14 +454,25 @@ fn things_mesh(things: &[Thing], sheet: &TextureAtlasLayout) -> Mesh {
         );
         let on_sheet = sheet.textures[thing.index].as_rect();
         let (a, b) = (on_sheet.min / whole, on_sheet.max / whole);
-        positions.extend([
-            [low.x, low.y, 0.0],
-            [high.x, low.y, 0.0],
-            [high.x, high.y, 0.0],
-            [low.x, high.y, 0.0],
-        ]);
-        uvs.extend([[a.x, b.y], [b.x, b.y], [b.x, a.y], [a.x, a.y]]);
-        colours.extend([thing.colour.to_linear().to_f32_array(); 4]);
+        let colour = thing.colour.to_linear().to_f32_array();
+        let mut piece = |[x0, x1]: [f32; 2], [u0, u1]: [f32; 2], [z0, z1]: [f32; 2]| {
+            positions.extend([
+                [x0, low.y, z0],
+                [x1, low.y, z1],
+                [x1, high.y, z1],
+                [x0, high.y, z0],
+            ]);
+            uvs.extend([[u0, b.y], [u1, b.y], [u1, a.y], [u0, a.y]]);
+            colours.extend([colour; 4]);
+        };
+        if hilly {
+            let (x, u) = (thing.centre.x, (a.x + b.x) / 2.0);
+            let [side, middle] = thing.front;
+            piece([low.x, x], [a.x, u], [side, middle]);
+            piece([x, high.x], [u, b.x], [middle, side]);
+        } else {
+            piece([low.x, high.x], [a.x, b.x], [0.0; 2]);
+        }
     }
     if things.is_empty() {
         // A mesh may not be empty. This has no area.

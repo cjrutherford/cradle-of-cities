@@ -117,6 +117,10 @@ pub enum Refusal {
     Occupied,
     /// Nothing can be built on this terrain.
     BadGround,
+    /// Buildings stand on one level.
+    Uneven,
+    /// The road would climb more than one can from a tile to the next.
+    TooSteep,
     /// Must cover some of this terrain.
     NeedsTerrain(usize),
     NeedsRoad,
@@ -382,6 +386,16 @@ impl Town {
             .then(|| usize::from(self.terrain[self.index(tile)]))
     }
 
+    pub fn height(&self, (x, y): Tile) -> i32 {
+        self.rules.adventure.map.height(x, y)
+    }
+
+    /// Whether the way between these two is gentle enough for a road.
+    pub fn climbs(&self, from: Tile, to: Tile) -> bool {
+        let steps = (self.height(from) - self.height(to)).abs();
+        steps <= self.rules.adventure.rules.road_climb
+    }
+
     pub fn is_road(&self, tile: Tile) -> bool {
         matches!(self.cover(tile), Some(Cover::Road | Cover::Roadblock))
     }
@@ -412,6 +426,11 @@ impl Town {
                         _ => {}
                     }
                 }
+                let beside = |a: Tile, b: Tile| (a.0 - b.0).abs() + (a.1 - b.1).abs() == 1;
+                let steep = |w: &[Tile]| beside(w[0], w[1]) && !self.climbs(w[0], w[1]);
+                if tiles.windows(2).any(steep) {
+                    return Err(Refusal::TooSteep);
+                }
                 new.len() as i32 * costs.road_cost
             }
             &Command::Roadblock(tile) => match self.cover(tile).ok_or(Refusal::OffMap)? {
@@ -426,6 +445,9 @@ impl Town {
                         Cover::Empty => self.check_ground(tile)?,
                         _ => return Err(Refusal::Occupied),
                     }
+                }
+                if square(at, kind.size).any(|t| self.height(t) != self.height(at)) {
+                    return Err(Refusal::Uneven);
                 }
                 if let Some(terrain) = kind.makes.as_ref().and_then(|m| m.terrain)
                     && self.covered(at, kind.size, terrain) == 0
@@ -580,7 +602,7 @@ impl Town {
                     Some(Cover::Roadblock) => past_roadblocks,
                     _ => false,
                 };
-                if open && steps[self.index(to)] == FAR {
+                if open && self.climbs(tile, to) && steps[self.index(to)] == FAR {
                     steps[self.index(to)] = next;
                     queue.push_back(to);
                 }
@@ -600,6 +622,7 @@ impl Town {
                 // Workplaces need a road along a side, not at a corner.
                 (reach > 1 || beside_x || beside_y)
                     && self.is_road((x, y))
+                    && self.climbs((b.x, b.y), (x, y))
                     && self.from_entrance[self.index((x, y))] != FAR
             })
             .collect()
@@ -620,7 +643,7 @@ impl Town {
             here => {
                 let nearer = |&dir: &Dir| {
                     let to = ahead(from, dir);
-                    self.inside(to) && steps[self.index(to)] == here - 1
+                    self.inside(to) && steps[self.index(to)] == here - 1 && self.climbs(from, to)
                 };
                 Ok(Dir::ALL.into_iter().find(nearer))
             }
@@ -633,7 +656,10 @@ impl Town {
     /// roadblock. `None` if it is shut in.
     pub(crate) fn roam(&self, rng: &mut Rng, trail: &[Tile], heading: Dir) -> Option<Dir> {
         let here = *trail.last()?;
-        let open = |dir: &Dir| self.cover(ahead(here, *dir)) == Some(Cover::Road);
+        let open = |dir: &Dir| {
+            let to = ahead(here, *dir);
+            self.cover(to) == Some(Cover::Road) && self.climbs(here, to)
+        };
         // Straight on, right, left: the order that settles a tie.
         let ways = [0, 1, 3].map(|turn| Dir::ALL[(heading as usize + turn) % 4]);
         let exits: Vec<Dir> = ways.into_iter().filter(open).collect();
@@ -688,6 +714,7 @@ impl Town {
                 && self.kind(&self.buildings[&id]).is_home()
                 && (tile.0 - x).abs().max((tile.1 - y).abs())
                     <= self.kind(&self.buildings[&id]).reach
+                && self.climbs((x, y), (self.buildings[&id].x, self.buildings[&id].y))
                 && !found.contains(&id)
             {
                 found.push(id);

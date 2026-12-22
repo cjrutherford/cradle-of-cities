@@ -333,7 +333,12 @@ It keeps a copy, and gives it a town apart from one of the game's own with the s
 name. A newer file with the same name replaces the older, but a town already begun
 stays as it was. Two creators who choose the same name still collide until packages
 carry an author. An opened adventure can be removed again, with its town and the
-pictures nothing else needs. Still missing: opening one in the web game, steps for walkers with their own pictures, elevation, and the gate itself.
+pictures nothing else needs. Maps can have hills: each tile has a height from 0 to 9,
+which the Studio's map tools set, or raise as hills in random places. Buildings stand on
+one level, and the adventure's rules say how many levels a road can climb from one tile
+to the next. A road slopes by itself, and hills hide what is behind them. Still missing:
+opening an adventure in the web game, steps for walkers with their own pictures, and the
+gate itself. First City is still flat.
 
 **M3: Myth and world.** Elite housing, first gods, heroes and monsters, world map,
 trade, colonies, a short adventure.

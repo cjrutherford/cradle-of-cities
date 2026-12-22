@@ -13,6 +13,7 @@ const WIDEST_BRUSH: i32 = 15;
 enum Tool {
     /// A position in the list of terrain.
     Ground(usize),
+    Height,
     Road,
     NoRoad,
     Entrance,
@@ -21,6 +22,8 @@ enum Tool {
 pub struct MapView {
     tool: Tool,
     brush: i32,
+    /// What the height tool levels the ground to.
+    height: i32,
     /// Where the middle of the map is, from the middle of the view.
     offset: Vec2,
     /// How wide a tile is on screen. Zero until the map has been fitted.
@@ -30,6 +33,14 @@ pub struct MapView {
     last: Option<(i32, i32)>,
     new_size: Option<i32>,
     scatter: Scatter,
+    hills: Hills,
+}
+
+struct Hills {
+    count: i32,
+    radius: i32,
+    height: i32,
+    seed: u64,
 }
 
 struct Scatter {
@@ -44,6 +55,7 @@ impl Default for MapView {
         Self {
             tool: Tool::Ground(0),
             brush: 1,
+            height: 1,
             offset: Vec2::ZERO,
             tile: 0.0,
             picture: None,
@@ -54,6 +66,12 @@ impl Default for MapView {
                 terrain: 0,
                 patches: 10,
                 radius: 4,
+                seed: 1,
+            },
+            hills: Hills {
+                count: 4,
+                radius: 10,
+                height: 2,
                 seed: 1,
             },
         }
@@ -101,6 +119,13 @@ impl MapView {
                 ui.painter()
                     .rect_filled(area, 2.0, Color32::from_rgb(r, g, b));
                 ui.selectable_value(&mut self.tool, Tool::Ground(i), &terrain.name);
+            }
+            ui.separator();
+            ui.selectable_value(&mut self.tool, Tool::Height, "Height");
+            let height = egui::DragValue::new(&mut self.height);
+            let height = height.range(0..=Map::HIGHEST).speed(0.05);
+            if ui.add(height).changed() {
+                self.tool = Tool::Height;
             }
             ui.separator();
             ui.selectable_value(&mut self.tool, Tool::Road, "Road");
@@ -153,6 +178,27 @@ impl MapView {
                 a.map.scatter(terrain.symbol, s.patches, s.radius, s.seed);
                 s.seed += 1;
             }
+            ui.separator();
+            let h = &mut self.hills;
+            ui.label("Raise");
+            ui.add(egui::DragValue::new(&mut h.count).range(1..=500));
+            ui.label("hills up to");
+            ui.add(egui::DragValue::new(&mut h.radius).range(1..=32).speed(0.1));
+            ui.label("tiles from their middle and");
+            let height = egui::DragValue::new(&mut h.height);
+            ui.add(height.range(1..=Map::HIGHEST).speed(0.05));
+            ui.label("levels high");
+            if ui.button("Raise").clicked() {
+                a.map.raise_hills(h.count, h.radius, h.height, h.seed);
+                h.seed += 1;
+            }
+            let flat = a.map.is_flat();
+            if ui
+                .add_enabled(!flat, egui::Button::new("Flatten all"))
+                .clicked()
+            {
+                a.map.heights.clear();
+            }
         });
     }
 
@@ -194,7 +240,8 @@ impl MapView {
                     let terrain = a.terrain.iter().find(|t| t.symbol == c)?;
                     Some(terrain.name.as_str())
                 });
-                let text = format!("{x}, {y}  {}", name.unwrap_or("(missing)"));
+                let name = name.unwrap_or("(missing)");
+                let text = format!("{x}, {y}  {name}, height {}", a.map.height(x, y));
                 let at = area.left_bottom() + vec2(8.0, -8.0);
                 let font = egui::FontId::proportional(13.0);
                 ui.painter_at(area)
@@ -239,7 +286,9 @@ impl MapView {
     fn covered(&self, x: i32, y: i32) -> (i32, i32, i32) {
         match self.tool {
             Tool::Road | Tool::Entrance => (x, y, 1),
-            Tool::Ground(_) | Tool::NoRoad => (x - self.brush / 2, y - self.brush / 2, self.brush),
+            Tool::Ground(_) | Tool::Height | Tool::NoRoad => {
+                (x - self.brush / 2, y - self.brush / 2, self.brush)
+            }
         }
     }
 
@@ -294,6 +343,7 @@ impl MapView {
                         a.map.set_ground(x, y, symbol);
                     }
                 }
+                Tool::Height => a.map.set_height(x, y, self.height),
                 Tool::Road => a.map.set_road(x, y, true),
                 Tool::NoRoad => a.map.set_road(x, y, false),
                 Tool::Entrance if a.map.contains(x, y) => a.map.entrance = (x, y),
@@ -301,6 +351,18 @@ impl MapView {
             }
         }
     }
+}
+
+/// Higher ground is lighter, and the foot of a slope lies in its shadow.
+fn lit(colour: Color32, map: &Map, x: i32, y: i32) -> Color32 {
+    let here = map.height(x, y);
+    let above = map.height(x - 1, y).max(map.height(x, y - 1)) - here;
+    let below = here - map.height(x + 1, y).min(map.height(x, y + 1));
+    let edge = map.contains(x + 1, y + 1) && below > 0;
+    let light = 1.0 + 0.07 * here as f32;
+    let light = light * if above > 0 || edge { 0.8 } else { 1.0 };
+    let part = |c: u8| (f32::from(c) * light).min(255.0) as u8;
+    Color32::from_rgb(part(colour.r()), part(colour.g()), part(colour.b()))
 }
 
 /// One pixel per tile.
@@ -314,12 +376,15 @@ fn picture(a: &Adventure) -> ColorImage {
     }
     let size = a.map.size();
     let tiles = (0..size).flat_map(|y| (0..size).map(move |x| (x, y)));
-    let pixels = tiles.map(|(x, y)| match a.map.is_road(x, y) {
-        true => ROAD,
-        false => {
-            let symbol = a.map.ground(x, y).map_or(127, |c| c as usize);
-            colours.get(symbol).copied().unwrap_or(UNKNOWN)
-        }
+    let pixels = tiles.map(|(x, y)| {
+        let colour = match a.map.is_road(x, y) {
+            true => ROAD,
+            false => {
+                let symbol = a.map.ground(x, y).map_or(127, |c| c as usize);
+                colours.get(symbol).copied().unwrap_or(UNKNOWN)
+            }
+        };
+        lit(colour, &a.map, x, y)
     });
     ColorImage::new([size as usize; 2], pixels.collect())
 }
