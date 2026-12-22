@@ -6,11 +6,13 @@
 //! caller's work; the editor only says what it `wants`.
 
 use bevy_egui::egui::{self, Key, KeyboardShortcut, Modifiers, RichText, Ui};
-use content::{Adventure, Named, Place, Problem};
+use content::{Adventure, Named, OWN_PICTURE, Picture, Place, Problem, find, new_id};
+use package::{Files, Package, picture};
 
 use crate::document::{Document, Step};
-use crate::forms;
+use crate::files::{Brought, Slot};
 use crate::map_view::MapView;
+use crate::{forms, pictures};
 
 const fn command(key: Key) -> KeyboardShortcut {
     KeyboardShortcut::new(Modifiers::COMMAND, key)
@@ -19,13 +21,15 @@ const fn command_shift(key: Key) -> KeyboardShortcut {
     KeyboardShortcut::new(Modifiers::COMMAND.plus(Modifiers::SHIFT), key)
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Want {
     /// A new adventure has begun, which is in no file yet.
     New,
     Open,
     Save,
     SaveAs,
+    /// Images from files, for `import`.
+    Import(Slot),
     Play,
     Quit,
 }
@@ -40,6 +44,8 @@ enum Leaving {
 
 pub struct Editor {
     document: Document,
+    /// The images of its pictures. None is taken out, so that undo finds them.
+    files: Files,
     place: Place,
     map: MapView,
     /// The version these were found in.
@@ -57,6 +63,7 @@ impl Editor {
     pub fn new(adventure: Adventure) -> Self {
         Self {
             document: Document::new(adventure.clone()),
+            files: Files::new(),
             place: Place::About,
             map: MapView::default(),
             checked: None,
@@ -67,6 +74,17 @@ impl Editor {
             notice: String::new(),
             want: None,
         }
+    }
+
+    pub fn open(package: Package) -> Self {
+        Self {
+            files: package.files,
+            ..Self::new(package.adventure)
+        }
+    }
+
+    pub fn package(&self) -> Package {
+        Package::new(self.adventure().clone(), &self.files)
     }
 
     pub fn adventure(&self) -> &Adventure {
@@ -87,6 +105,70 @@ impl Editor {
     pub fn saved(&mut self, adventure: Adventure) {
         self.saved = adventure;
         self.checked = None;
+    }
+
+    /// Puts in what the creator brought, as one change.
+    pub fn import(&mut self, slot: Slot, brought: Vec<Brought>) {
+        let mut draft = self.adventure().clone();
+        let mut files = self.files.clone();
+        let mut place = None;
+        let mut notes = Vec::new();
+        for (name, ready) in brought {
+            let ready = match ready {
+                Ok(ready) => ready,
+                Err(problem) => {
+                    notes.push(format!("{name}: {problem}"));
+                    continue;
+                }
+            };
+            let list = &mut draft.pictures;
+            match &slot {
+                Slot::New if list.len() >= content::limits::LIST => {
+                    notes.push(format!("{name}: there is no room for more pictures."));
+                    continue;
+                }
+                Slot::New => {
+                    let stem = name.rsplit_once('.').map_or(&*name, |(stem, _)| stem);
+                    let title: String = stem.trim().chars().take(content::limits::NAME).collect();
+                    list.push(Picture {
+                        id: new_id(list, &format!("{OWN_PICTURE}{title}")),
+                        name: match title.is_empty() {
+                            true => "New picture".into(),
+                            false => title,
+                        },
+                        files: vec![ready.file.clone()],
+                        size: 100,
+                    });
+                    place = Some(Place::Picture(list.len() - 1));
+                }
+                Slot::Side(id, side) => {
+                    let at = find(list, id);
+                    let Some(file) = at.and_then(|i| list[i].files.get_mut(*side)) else {
+                        notes.push(format!("{name}: the picture it was for is gone."));
+                        continue;
+                    };
+                    file.clone_from(&ready.file);
+                }
+            }
+            if !ready.cut_out {
+                notes.push(format!(
+                    "{name} has no see-through parts, so it shows as a full rectangle."
+                ));
+            }
+            files.insert(ready.file, ready.png);
+        }
+        match package::room(&draft, &files) {
+            Ok(room) if room <= picture::ROOM => {
+                self.files = files;
+                self.document.change(draft, Step::Single, 0.0);
+                self.place = place.unwrap_or(self.place);
+            }
+            Ok(_) => {
+                notes = vec!["Not added: the pictures would take more room than there is.".into()]
+            }
+            Err(problem) => notes = vec![format!("Not added: {problem}")],
+        }
+        self.notice = notes.join(" ");
     }
 
     pub fn ask_to_quit(&mut self) {
@@ -235,13 +317,14 @@ impl Editor {
             list.iter().map(|t| t.name().to_string()).collect()
         }
         type Make = fn(usize) -> Place;
-        let lists: [(&str, Vec<String>, Make); 6] = [
+        let lists: [(&str, Vec<String>, Make); 7] = [
             ("Terrain", names(&a.terrain), Place::Terrain),
             ("Goods", names(&a.goods), Place::Good),
             ("Services", names(&a.services), Place::Service),
             ("Walkers", names(&a.walkers), Place::Walker),
             ("Buildings", names(&a.buildings), Place::Building),
             ("Events", names(&a.events), Place::Event),
+            ("Pictures", names(&a.pictures), Place::Picture),
         ];
         let mut add = None;
         for (title, names, place) in &lists {
@@ -260,7 +343,9 @@ impl Editor {
             }
         }
         self.place = go;
-        if let Some(to) = add {
+        if let Some(Place::Picture(_)) = add {
+            self.want = Some(Want::Import(Slot::New));
+        } else if let Some(to) = add {
             let mut draft = self.adventure().clone();
             self.place = forms::add(&mut draft, to);
             self.document
@@ -272,6 +357,7 @@ impl Editor {
         let mut draft = self.document.adventure().clone();
         let version = self.document.version;
         let mut step = None;
+        pictures::prepare(ui, package::needed(&draft), &self.files);
         if self.place == Place::Map {
             step = self.map.show(ui, &mut draft, version);
         } else {
@@ -281,7 +367,9 @@ impl Editor {
                 .show(ui, |ui| {
                     // Fields of different parts must not share their state.
                     let id = format!("{:?}", self.place);
-                    let go = ui.push_id(id, |ui| forms::show(ui, &mut draft, self.place));
+                    let go = ui.push_id(id, |ui| {
+                        forms::show(ui, &mut draft, self.place, &self.files, &mut self.want)
+                    });
                     self.place = go.inner.unwrap_or(self.place);
                 });
         }

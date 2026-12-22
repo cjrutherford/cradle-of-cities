@@ -6,6 +6,7 @@ use bevy::prelude::*;
 use bevy::time::common_conditions::on_real_timer;
 use bevy::window::{AppLifecycle, WindowFocused};
 use content::Adventure;
+use package::Package;
 use sim::town::Town;
 use std::time::Duration;
 
@@ -75,9 +76,9 @@ impl Keeper {
 }
 
 /// Position of the game last played, if it is still among these.
-pub fn last(games: &[Adventure]) -> Option<usize> {
+pub fn last(games: &[Package]) -> Option<usize> {
     let name = store::read(LAST)?;
-    games.iter().position(|g| g.name == name)
+    games.iter().position(|g| g.adventure.name == name)
 }
 
 pub fn plugin(app: &mut App) {

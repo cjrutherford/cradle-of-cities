@@ -1,4 +1,6 @@
-use crate::{Adventure, Building, Effect, Goal, Look, Named, Need, When, find, limits};
+use crate::{
+    Adventure, Building, Effect, Goal, Look, Named, Need, OWN_PICTURE, When, find, limits,
+};
 
 /// Where in the adventure to look. Numbers are positions in its lists.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -11,6 +13,7 @@ pub enum Place {
     Walker(usize),
     Building(usize),
     Event(usize),
+    Picture(usize),
     Goals,
     Hints,
     Map,
@@ -120,6 +123,43 @@ impl<'a> Report<'a> {
 
     fn look(&mut self, at: Entry, look: &Look) {
         self.range(at, "The height", look.height, limits::HEIGHT);
+        self.sprite(at, &look.sprite);
+    }
+
+    /// Only the game knows its own pictures, so only the others are checked.
+    fn sprite(&mut self, at: Entry, sprite: &str) {
+        let gone = find(&self.adventure.pictures, sprite).is_none();
+        if sprite.starts_with(OWN_PICTURE) && gone {
+            self.hint(at, "its picture is gone, so it is drawn as a plain shape.");
+        }
+    }
+
+    fn pictures(&mut self) {
+        for (i, picture) in self.adventure.pictures.iter().enumerate() {
+            let at = Entry(Place::Picture(i), &picture.name);
+            if !picture.id.starts_with(OWN_PICTURE) {
+                self.error(
+                    at,
+                    format!("the id of a picture begins with “{OWN_PICTURE}”."),
+                );
+            }
+            if !matches!(picture.files.len(), 1 | 4) {
+                self.error(at, "has one file for all sides, or four.");
+            }
+            let plain = |c: char| c.is_ascii_alphanumeric() || c == '-';
+            for file in &picture.files {
+                let name = file.strip_suffix(".png").unwrap_or("");
+                if name.is_empty() || name.len() > limits::NAME || !name.chars().all(plain) {
+                    self.error(at, format!("“{file}” is no name for a file here."));
+                }
+            }
+            self.range(at, "The size", picture.size, limits::PICTURE_SIZE);
+            let mut looks = self.adventure.buildings.iter().flat_map(Building::looks);
+            let mut walkers = self.adventure.walkers.iter();
+            if !looks.any(|l| l.sprite == picture.id) && !walkers.any(|w| w.sprite == picture.id) {
+                self.hint(at, "nothing uses this picture.");
+            }
+        }
     }
 
     fn rules(&mut self) {
@@ -179,7 +219,6 @@ impl<'a> Report<'a> {
             }
             self.range(at, "Room for people", level.room, limits::ROOM);
             self.range(at, "Tax", level.tax, limits::TAX);
-            self.look(at, &level.look);
             for need in &level.needs {
                 match need {
                     Need::Good { good, percent } => {
@@ -589,6 +628,9 @@ impl Adventure {
             report.range(at, "How long a visit lasts", service.days, limits::DAYS);
         }
         report.list(&self.walkers, Place::Walker);
+        for (i, walker) in self.walkers.iter().enumerate() {
+            report.sprite(Entry(Place::Walker(i), &walker.name), &walker.sprite);
+        }
         report.list(&self.buildings, Place::Building);
         if !self.buildings.iter().any(|b| b.home.is_some()) {
             report.hint(
@@ -613,12 +655,14 @@ impl Adventure {
                 building.road_reach,
                 limits::ROAD_REACH,
             );
-            report.look(at, &building.look);
+            building.looks().for_each(|l| report.look(at, l));
             report.home(at, building);
             report.work(at, building);
         }
         report.list(&self.events, Place::Event);
         report.events();
+        report.list(&self.pictures, Place::Picture);
+        report.pictures();
         report.goals();
         report.map();
         report.found.sort_by_key(|p| !p.blocking);

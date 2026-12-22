@@ -303,11 +303,13 @@ fn walkers(world: &World, art: &Art, turns: &Turns, view: View, t: f32, things: 
         let (dx, dy) = dir.delta();
         // A different starting step for each, so that crowds do not march.
         let along = x * dx as f32 + y * dy as f32 + id as f32 * 0.37;
+        let heading = dir as usize + usize::from(turns.0);
+        let (size, lift) = look.shape(heading);
         things.push(Thing {
             depth: view.depth(x, y),
-            centre: view.project(x, y) + look.lift,
-            size: look.size,
-            index: look.frame(dir as usize + usize::from(turns.0), along),
+            centre: view.project(x, y) + lift,
+            size,
+            index: look.frame(heading, along),
             colour: look
                 .tint
                 .map_or(Color::WHITE, |[r, g, b]| Color::srgb_u8(r, g, b)),

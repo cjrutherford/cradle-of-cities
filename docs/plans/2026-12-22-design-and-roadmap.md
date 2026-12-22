@@ -208,6 +208,11 @@ content), definitions, maps, sprites and audio. The game treats packages as
 untrusted, with limits on size, counts and nesting. It works offline, and can be
 shared as a file without the workshop.
 
+Now: a `.city` file is an ordinary zip with `adventure.json` and the PNG images it
+names in `pictures/`. It is at most 32 MB, and its images must fit in 2048 by 4096
+pixels together. An adventure without pictures of its own can also be a plain `.json`
+file. Author, licence, version and audio are not in it yet.
+
 **Workshop:** a Rust API with Postgres and object storage. It covers upload,
 validation, versions, browse, search, ratings, share links, reporting, blocking
 and takedown. The reporting tools are launch requirements, because both mobile
@@ -317,8 +322,10 @@ every list in an adventure, its rules, goals and map, explains what is wrong, op
 saves files, and starts a playtest in a second window or tab. Events are
 adventure data with a form: a month, something reached or a chance leads to money, goods,
 settlers, or a change of speed or price, and may first ask the player. The game always
-shows what an event does. Still missing: importing pictures (the
-game's own can be chosen), elevation, and the gate itself.
+shows what an event does. Creators can bring in their own pictures for
+buildings, homes and walkers, with one image or one for each side. Still missing:
+opening a package on a phone, steps for walkers with their own pictures, elevation,
+and the gate itself.
 
 **M3: Myth and world.** Elite housing, first gods, heroes and monsters, world map,
 trade, colonies, a short adventure.

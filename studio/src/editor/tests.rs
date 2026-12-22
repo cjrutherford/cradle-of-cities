@@ -145,6 +145,7 @@ fn both_beginnings_can_be_played_and_looking_changes_nothing() {
         places.extend((0..adventure.walkers.len()).map(Place::Walker));
         places.extend((0..adventure.buildings.len()).map(Place::Building));
         places.extend((0..adventure.events.len()).map(Place::Event));
+        places.extend((0..adventure.pictures.len()).map(Place::Picture));
         for place in places {
             screen.editor.go(place);
             screen.settle();
@@ -301,4 +302,76 @@ fn unsaved_work_is_not_lost_without_asking() {
     screen.settle();
     screen.editor.ask_to_quit();
     assert_eq!(screen.editor.want, Some(Want::Quit));
+}
+
+/// A see-through image with a frame in this colour.
+fn image(red: u8) -> Vec<u8> {
+    let image = image::RgbaImage::from_fn(40, 30, |x, y| {
+        let edge = x == 0 || y == 0 || x == 39 || y == 29;
+        image::Rgba([red, 0, 0, if edge { 255 } else { 0 }])
+    });
+    let mut png = std::io::Cursor::new(Vec::new());
+    image.write_to(&mut png, image::ImageFormat::Png).unwrap();
+    png.into_inner()
+}
+
+#[test]
+fn a_creators_own_picture_is_brought_in_used_and_saved() {
+    let mut screen = Screen::new(crate::empty());
+    let before = screen.a().clone();
+    screen.click_nth("Add", 6);
+    assert_eq!(screen.editor.want.take(), Some(Want::Import(Slot::New)));
+    let bring = |name: &str, bytes: &[u8]| (name.to_string(), picture::prepare(bytes));
+    let brought = vec![bring("Temple.png", &image(1)), bring("notes.txt", b"hello")];
+    screen.editor.import(Slot::New, brought);
+    screen.settle();
+    assert_eq!(screen.editor.place, Place::Picture(0));
+    assert_eq!(screen.editor.notice, "notes.txt: this is not a PNG image.");
+    assert_eq!(screen.a().pictures[0].id, "own-temple");
+    assert!(screen.sees("Temple: nothing uses this picture."));
+
+    // Another image for one of its sides.
+    screen.click("A different image for each side");
+    assert_eq!(screen.a().pictures[0].files.len(), 4);
+    screen.click_nth("Choose image", 2);
+    let slot = Slot::Side("own-temple".into(), 2);
+    assert_eq!(screen.editor.want.take(), Some(Want::Import(slot.clone())));
+    screen
+        .editor
+        .import(slot, vec![bring("back.png", &image(2))]);
+    screen.settle();
+    let files = screen.a().pictures[0].files.clone();
+    assert!(files[2] != files[0] && files[3] == files[0]);
+
+    screen.editor.go(Place::Walker(0));
+    screen.settle();
+    screen.click("none, a plain shape");
+    screen.click_nth("Temple", 1);
+    assert_eq!(screen.a().walkers[0].sprite, "own-temple");
+    assert_eq!(screen.editor.problems, []);
+
+    // What is saved opens again with its images.
+    let bytes = screen.editor.package().write().unwrap();
+    let opened = Editor::open(Package::read(&bytes).unwrap());
+    assert_eq!(opened.adventure(), screen.a());
+    assert_eq!(opened.files.len(), 2);
+
+    // A copy has an id of its own, and a deleted one is missed.
+    screen.editor.go(Place::Picture(0));
+    screen.settle();
+    screen.click("Duplicate");
+    assert_eq!(screen.a().pictures[1].id, "own-temple-2");
+    screen.editor.go(Place::Picture(0));
+    screen.settle();
+    screen.click("Delete");
+    screen.editor.go(Place::Walker(0));
+    screen.settle();
+    assert!(screen.sees("(missing)"));
+    assert_eq!(screen.editor.blocking(), 0);
+
+    while screen.editor.document.can_undo() {
+        screen.click("Undo");
+    }
+    assert_eq!(*screen.a(), before);
+    assert_eq!(screen.editor.package().files.len(), 0);
 }

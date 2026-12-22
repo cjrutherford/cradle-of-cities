@@ -13,6 +13,7 @@ crate-type = ["cdylib", "rlib"]
 [dependencies]
 app = { path = "../app", default-features = false }
 content = { path = "../crates/content" }
+package = { path = "../crates/package" }
 rfd = "0.18.0"
 
 [dependencies.bevy]
@@ -33,7 +34,12 @@ features = ["render", "default_fonts", "manage_clipboard"]
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 wasm-bindgen = "0.2"
-web-sys = { version = "0.3", features = ["Window", "Location", "Storage"] }
+wasm-bindgen-futures = "0.4"
+js-sys = "0.3"
+web-sys = { version = "0.3", features = ["Blob", "Location", "Response", "Url", "Window"] }
+
+[dev-dependencies]
+image = { version = "0.25", default-features = false, features = ["png"] }
 
 # See app/Cargo.toml.
 [package.metadata.wasm-pack.profile.release]

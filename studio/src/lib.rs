@@ -14,6 +14,7 @@ use bevy::window::WindowCloseRequested;
 use bevy::winit::WinitSettings;
 use bevy_egui::{EguiContexts, EguiPlugin, EguiPrimaryContextPass, egui};
 use content::{Adventure, Place};
+use package::Package;
 
 use editor::{Editor, Want};
 use files::{Answer, Files};
@@ -39,14 +40,18 @@ fn empty() -> Adventure {
     Adventure::read(text).expect("the empty adventure is readable")
 }
 
+/// The Studio's second role: the game, with this adventure alone.
+fn play(package: Result<Package, String>) {
+    match package {
+        Ok(package) => app::run(vec![package], CANVAS, app::Keep::Nothing),
+        Err(problem) => error_and_exit(&problem),
+    }
+}
+
 pub fn main() {
-    match files::to_play() {
-        Some(Ok(adventure)) => return app::run(vec![adventure], CANVAS, app::Keep::Nothing),
-        Some(Err(problem)) => {
-            error_and_exit(&problem);
-            return;
-        }
-        None => {}
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Some(package) = files::to_play() {
+        return play(package);
     }
 
     let args: Vec<String> = std::env::args().collect();
@@ -58,9 +63,9 @@ pub fn main() {
     let (mut editor, mut files) = (Editor::new(starter()), Files::default());
     #[cfg(not(target_arch = "wasm32"))]
     if let Some(path) = after("--open") {
-        let text = std::fs::read_to_string(&path).map_err(|e| e.to_string());
-        match text.and_then(|t| Adventure::read(&t)) {
-            Ok(adventure) => (editor, files) = (Editor::new(adventure), Files::at(&path)),
+        let bytes = std::fs::read(&path).map_err(|e| e.to_string());
+        match bytes.and_then(|b| Package::read(&b)) {
+            Ok(package) => (editor, files) = (Editor::open(package), Files::at(&path)),
             Err(problem) => return error_and_exit(&format!("{path}: {problem}")),
         }
     }
@@ -70,6 +75,7 @@ pub fn main() {
         Some("goals") => editor.go(Place::Goals),
         Some("hints") => editor.go(Place::Hints),
         Some("event") => editor.go(Place::Event(3)),
+        Some("picture") => editor.go(Place::Picture(0)),
         Some(n) => editor.go(Place::Building(n.parse().unwrap_or(0))),
         None => {}
     }
@@ -131,7 +137,12 @@ mod web {
 
     #[wasm_bindgen(start)]
     pub fn start() {
-        super::main();
+        match super::files::to_play() {
+            Some(hash) => wasm_bindgen_futures::spawn_local(async {
+                super::play(super::files::fetch(hash).await);
+            }),
+            None => super::main(),
+        }
     }
 }
 
@@ -147,8 +158,9 @@ fn show(
         editor.ask_to_quit();
     }
     match files.answer() {
-        Some(Answer::Opened(adventure, name)) => {
-            *editor = Editor::new(*adventure);
+        Some(Answer::Pictures(slot, brought)) => editor.import(slot, brought),
+        Some(Answer::Opened(package, name)) => {
+            *editor = Editor::open(*package);
             editor.notice = format!("Opened {name}");
         }
         Some(Answer::Saved(adventure, name)) => {
@@ -174,10 +186,11 @@ fn show(
     match editor.want.take() {
         Some(Want::New) => files.forget(),
         Some(Want::Open) => files.open(),
-        Some(Want::Save) => files.save(editor.adventure(), false),
-        Some(Want::SaveAs) => files.save(editor.adventure(), true),
+        Some(Want::Save) => files.save(editor.package(), false),
+        Some(Want::SaveAs) => files.save(editor.package(), true),
+        Some(Want::Import(slot)) => files.import(slot),
         Some(Want::Play) => {
-            editor.notice = match files::play(editor.adventure()) {
+            editor.notice = match files::play(&editor.package()) {
                 Ok(()) => "The game opens in its own window".into(),
                 Err(problem) => format!("Could not start the game: {problem}"),
             }

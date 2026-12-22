@@ -24,14 +24,24 @@
   let running = false;
   addEventListener("beforeunload", (event) => { if (running && unsaved()) event.preventDefault(); });
   const note = document.getElementById("note");
+  // winit leaves its start function by throwing; that one is not a failure.
+  const harmless = (error) => String(error).includes("Using exceptions for control flow");
+  let broken = false;
+  const failed = (error) => {
+    broken = true;
+    note.textContent = `Could not start: ${error}`;
+    document.body.append(note);
+  };
+  // A playtest first fetches its adventure, so it can fail after init is done.
+  addEventListener("unhandledrejection", ({ reason }) => { if (!harmless(reason)) failed(reason); });
+  addEventListener("error", ({ error }) => { if (error && !harmless(error)) failed(error); });
   try {
     await init();
     running = true;
-    note.remove();
+    if (!broken) note.remove();
   } catch (error) {
-    // winit leaves its start function by throwing; that one is not a failure.
-    if (String(error).includes("Using exceptions for control flow")) { running = true; note.remove(); }
-    else { note.textContent = `Could not start: ${error}`; throw error; }
+    if (harmless(error)) { running = true; note.remove(); }
+    else { failed(error); throw error; }
   }
 </script>
 </html>

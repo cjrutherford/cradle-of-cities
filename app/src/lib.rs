@@ -17,6 +17,7 @@ mod saves;
 mod ui;
 
 pub use atlas;
+pub use package;
 
 use bevy::ecs::schedule::ScheduleLabel;
 use bevy::input::mouse::{AccumulatedMouseMotion, AccumulatedMouseScroll, MouseScrollUnit};
@@ -31,6 +32,7 @@ use bevy::winit::WinitSettings;
 use bench::Bench;
 use content::Adventure;
 use iso::{TILE_H, TILE_W, View};
+use package::Package;
 use sim::town::{self, Town};
 use sim::{City, TICKS_PER_SECOND};
 
@@ -82,9 +84,9 @@ fn games() -> Vec<Adventure> {
 }
 
 /// Desktop only: `--adventure FILE` plays another one.
-fn read_adventure(path: &str) -> Result<Adventure, String> {
-    let text = std::fs::read_to_string(path).map_err(|e| format!("{path}: {e}"))?;
-    Adventure::read(&text).map_err(|e| format!("{path}: {e}"))
+fn read_adventure(path: &str) -> Result<Package, String> {
+    let bytes = std::fs::read(path).map_err(|e| format!("{path}: {e}"))?;
+    Package::read(&bytes).map_err(|e| format!("{path}: {e}"))
 }
 
 /// Desktop only: `--town FILE` goes on with a saved town.
@@ -119,7 +121,7 @@ pub enum Keep {
 /// begun with an earlier version of it.
 #[derive(Resource)]
 pub struct Games {
-    pub all: Vec<Adventure>,
+    pub all: Vec<Package>,
     pub now: usize,
 }
 
@@ -176,7 +178,7 @@ fn has(flag: &str) -> bool {
 #[bevy_main]
 pub fn main() {
     let all = match after("--adventure") {
-        None => games(),
+        None => games().into_iter().map(Package::from).collect(),
         Some(path) => vec![or_exit(read_adventure(&path))],
     };
     run(all, "#game", Keep::Town);
@@ -184,11 +186,12 @@ pub fn main() {
 
 /// Plays one of these adventures. The Studio calls this too. In a browser the game is
 /// drawn on the canvas found by `canvas`.
-pub fn run(all: Vec<Adventure>, canvas: &str, keep: Keep) {
+pub fn run(all: Vec<Package>, canvas: &str, keep: Keep) {
     // Pictures and demonstrations must not touch the player's own town.
     let own = keep == Keep::Town && !has("--shot");
     let now = own.then(|| saves::last(&all)).flatten().unwrap_or(0);
-    let adventure = all[now].clone();
+    let package = all[now].clone();
+    let adventure = &package.adventure;
     let window = Window {
         title: format!("{} - Jank City Builder", adventure.name),
         canvas: Some(canvas.into()),
@@ -213,7 +216,7 @@ pub fn run(all: Vec<Adventure>, canvas: &str, keep: Keep) {
         play = play::Play::welcome_back();
         World::Game(or_exit(read_town(&path)))
     } else {
-        let (kept, town, old) = or_exit(settle(&adventure, own));
+        let (kept, town, old) = or_exit(settle(adventure, own));
         keeper = kept;
         // Nothing should happen before the player has found their place again.
         if old {
@@ -223,7 +226,7 @@ pub fn run(all: Vec<Adventure>, canvas: &str, keep: Keep) {
     };
     let turns = Turns(after("--turn").and_then(|t| t.parse().ok()).unwrap_or(0));
     let centre = first_view(&world, &turns);
-    let art = or_exit(sheet(&world, &adventure));
+    let art = or_exit(sheet(&world, &package));
     let benchmark = matches!(world, World::Bench(_));
 
     let mut app = App::new();
@@ -312,16 +315,18 @@ fn first_view(world: &World, turns: &Turns) -> Vec2 {
 }
 
 /// The pictures for the adventure in play.
-fn sheet(world: &World, adventure: &Adventure) -> Result<art::Sheet, String> {
-    let art = art::Sheet::placeholders(match world {
-        World::Bench(_) => adventure,
+fn sheet(world: &World, package: &Package) -> Result<art::Sheet, String> {
+    let adventure = match world {
+        World::Bench(_) => &package.adventure,
         World::Game(town) => &town.rules().adventure,
-    });
+    };
+    let art = art::Sheet::placeholders(adventure);
     let art = match after("--art") {
         Some(prefix) => baked_art(art, &prefix),
         None => art.with_baked(PICTURE_LIST, PICTURES),
     };
-    art.map(art::Sheet::ready)
+    let art = art?.with_own(&adventure.pictures, &package.files)?;
+    Ok(art.ready())
 }
 
 /// The town kept for this adventure or else a new one, and whether it was kept.
@@ -352,7 +357,8 @@ fn try_change_town(world: &mut bevy::ecs::world::World) -> Result<(), String> {
         play::Leaving::To(game) => game,
         _ => games.now,
     };
-    let adventure = games.all.get(now).ok_or("There is no such game.")?.clone();
+    let package = games.all.get(now).ok_or("There is no such game.")?.clone();
+    let adventure = &package.adventure;
     let mut play = play::Play::default();
     let town = if leaving == play::Leaving::Again {
         new_town(adventure.clone())?
@@ -365,7 +371,7 @@ fn try_change_town(world: &mut bevy::ecs::world::World) -> Result<(), String> {
             world.insert_resource(keeper);
         }
         let keeps = world.contains_resource::<saves::Keeper>();
-        let (keeper, town, old) = settle(&adventure, keeps)?;
+        let (keeper, town, old) = settle(adventure, keeps)?;
         if let Some(keeper) = keeper {
             world.insert_resource(keeper);
         }
@@ -375,7 +381,7 @@ fn try_change_town(world: &mut bevy::ecs::world::World) -> Result<(), String> {
         town
     };
     let town = World::Game(town);
-    let art = sheet(&town, &adventure)?;
+    let art = sheet(&town, &package)?;
     let centre = first_view(&town, world.resource::<Turns>());
     world.insert_resource(Art(art));
     world.insert_resource(town);

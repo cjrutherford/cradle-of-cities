@@ -6,7 +6,8 @@ use bevy::math::{URect, UVec2, Vec2};
 use bevy::prelude::{Image, TextureAtlasLayout};
 use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
 
-use content::{Adventure, Colour, Look, Shape};
+use content::{Adventure, Colour, Look, Picture, Shape};
+use package::{Files, picture};
 
 use crate::iso::{TILE_H, TILE_W};
 
@@ -43,6 +44,14 @@ impl Canvas {
         {
             let at = (top as usize + y) * self.size.x as usize * 4;
             self.data[at..at + row].copy_from_slice(line);
+        }
+    }
+
+    fn put_image(&mut self, from: &image::RgbaImage, at: UVec2) {
+        let row = from.width() as usize * 4;
+        for (y, line) in from.as_raw().chunks_exact(row).enumerate() {
+            let to = ((at.y as usize + y) * self.size.x as usize + at.x as usize) * 4;
+            self.data[to..to + row].copy_from_slice(line);
         }
     }
 
@@ -187,9 +196,9 @@ pub struct WalkerArt {
     frames: usize,
     /// Tiles walked in one pass of the frames.
     stride: f32,
-    pub size: Vec2,
-    /// From the feet to the middle of the sprite, in world pixels.
-    pub lift: Vec2,
+    /// For each heading, its size and how far its middle is from the feet, in
+    /// world pixels.
+    shapes: [(Vec2, Vec2); 4],
     /// Placeholders are white, to be coloured. Baked walkers are not tinted.
     pub tint: Option<Colour>,
 }
@@ -201,6 +210,16 @@ impl WalkerArt {
         let step = (along / self.stride).rem_euclid(1.0) * self.frames as f32;
         self.first[heading % 4] + (step as usize).min(self.frames - 1)
     }
+
+    /// Its size, and from its feet to its middle.
+    pub fn shape(&self, heading: usize) -> (Vec2, Vec2) {
+        self.shapes[heading % 4]
+    }
+}
+
+/// A walker's shape, with the feet at the middle of the bottom edge.
+fn standing(size: Vec2) -> (Vec2, Vec2) {
+    (size, Vec2::new(0.0, size.y / 2.0))
 }
 
 /// All sprites share one texture, which lets the renderer batch them.
@@ -276,12 +295,7 @@ impl Sheet {
         let crowd = CROWD.map(|(tiles, look)| building(tiles, &look)).into();
         let mut kinds = Vec::new();
         for b in &adventure.buildings {
-            let levels = b.home.iter().flat_map(|h| h.levels.iter().map(|l| &l.look));
-            let mut looks: Vec<&Look> = levels.collect();
-            if looks.is_empty() {
-                looks.push(&b.look);
-            }
-            let looks = looks.into_iter().map(|look| Pictured {
+            let looks = b.looks().map(|look| Pictured {
                 sprite: look.sprite.clone(),
                 art: building(b.size, look),
             });
@@ -299,8 +313,7 @@ impl Sheet {
             first: [0; 4],
             frames: WALKER_FRAMES,
             stride: 0.75,
-            size: WALKER.as_vec2(),
-            lift: Vec2::new(0.0, WALKER.y as f32 / 2.0),
+            shapes: [standing(WALKER.as_vec2()); 4],
             tint: Some(colour),
         };
         let walkers = adventure.walkers.iter().map(|w| Pictured {
@@ -374,11 +387,7 @@ impl Sheet {
             for r in b.turns {
                 add(&mut layout, &r);
             }
-            for look in self.kinds.iter_mut().flatten() {
-                if look.sprite == b.name {
-                    look.art = art.standing_on(look.art.tiles);
-                }
-            }
+            self.use_for_buildings(&b.name, &art);
             self.crowd.push(art);
         }
         let mut crowd_walkers = Vec::new();
@@ -401,18 +410,13 @@ impl Sheet {
                 first: [0, 1, 2, 3].map(|h| layout.textures.len() + h * frames),
                 frames,
                 stride: w.stride,
-                size: size * scale,
-                lift: (size / 2.0 - feet) * scale,
+                shapes: [(size * scale, (size / 2.0 - feet) * scale); 4],
                 tint: None,
             };
             for r in w.headings.iter().flatten() {
                 add(&mut layout, r);
             }
-            for look in &mut self.walkers {
-                if look.sprite == w.name {
-                    look.art = art.clone();
-                }
-            }
+            self.use_for_walkers(&w.name, &art);
             crowd_walkers.push(art);
         }
         if !crowd_walkers.is_empty() {
@@ -420,6 +424,89 @@ impl Sheet {
         }
         self.image = canvas.into_image();
         self.layout = layout;
+        Ok(self)
+    }
+
+    fn use_for_buildings(&mut self, name: &str, art: &BuildingArt) {
+        for look in self.kinds.iter_mut().flatten() {
+            if look.sprite == name {
+                look.art = art.standing_on(look.art.tiles);
+            }
+        }
+    }
+
+    fn use_for_walkers(&mut self, name: &str, art: &WalkerArt) {
+        for look in &mut self.walkers {
+            if look.sprite == name {
+                look.art = art.clone();
+            }
+        }
+    }
+
+    /// Put the adventure's own pictures below the rest, for the looks that name
+    /// them. A picture whose file is not there leaves the plain shape.
+    pub fn with_own(mut self, pictures: &[Picture], files: &Files) -> Result<Self, String> {
+        let there =
+            |p: &&Picture| !p.files.is_empty() && p.files.iter().all(|f| files.contains_key(f));
+        let pictures: Vec<&Picture> = pictures.iter().filter(there).collect();
+        let mut names: Vec<&String> = pictures.iter().flat_map(|p| &p.files).collect();
+        names.sort();
+        names.dedup();
+        if names.is_empty() {
+            return Ok(self);
+        }
+        let decode = |name: &&String| {
+            let image = picture::decode(&files[*name]);
+            image.map_err(|e| format!("{name}: {e}"))
+        };
+        let images = names.iter().map(decode).collect::<Result<Vec<_>, _>>()?;
+        let sizes: Vec<_> = images.iter().map(|i| i.dimensions()).collect();
+        let (places, height) = picture::pack(&sizes);
+        if height > picture::ROOM {
+            return Err("The adventure's pictures take more room than there is.".into());
+        }
+
+        let top = self.image.height();
+        let size = UVec2::new(self.image.width().max(WIDTH), top + height);
+        let mut canvas = Canvas::new(size);
+        canvas.copy(&self.image, 0);
+        self.layout.size = size;
+        let first = self.layout.textures.len();
+        for (image, (x, y)) in images.iter().zip(places) {
+            let at = UVec2::new(x, y + top);
+            canvas.put_image(image, at);
+            let end = at + UVec2::from(image.dimensions());
+            self.layout.add_texture(URect::from_corners(at, end));
+        }
+        self.image = canvas.into_image();
+
+        for p in pictures {
+            let index = [0, 1, 2, 3].map(|side| {
+                let file = &p.files[side % p.files.len()];
+                first + names.binary_search(&file).expect("listed above")
+            });
+            let part = p.size as f32 / 100.0;
+            let sized = |by: fn(Vec2) -> f32| {
+                index.map(|i| {
+                    let size = self.layout.textures[i].size().as_vec2();
+                    size * by(size) * part
+                })
+            };
+            let building = BuildingArt {
+                tiles: 1,
+                index,
+                sizes: sized(|s| TILE_W / s.x),
+            };
+            let walker = WalkerArt {
+                first: index,
+                frames: 1,
+                stride: 1.0,
+                shapes: sized(|s| WALKER.y as f32 / s.y).map(standing),
+                tint: None,
+            };
+            self.use_for_buildings(&p.id, &building);
+            self.use_for_walkers(&p.id, &walker);
+        }
         Ok(self)
     }
 }
@@ -542,14 +629,16 @@ mod tests {
     fn the_games_pictures_are_readable_and_every_building_has_one() {
         let list = crate::pictures();
         let known = |name: &str| list.buildings.iter().any(|b| b.name == name);
+        let taken = |name: &String| name.starts_with(content::OWN_PICTURE);
+        let names = list.buildings.iter().map(|b| &b.name);
+        assert!(!names.chain(list.walkers.iter().map(|w| &w.name)).any(taken));
         for adventure in crate::games() {
             let sheet = Sheet::placeholders(&adventure);
             sheet
                 .with_baked(crate::PICTURE_LIST, crate::PICTURES)
                 .unwrap();
             for b in &adventure.buildings {
-                let levels = b.home.iter().flat_map(|h| h.levels.iter().map(|l| &l.look));
-                for look in levels.chain([&b.look]) {
+                for look in b.looks() {
                     assert!(known(&look.sprite), "{}: {:?}", b.name, look.sprite);
                 }
             }
@@ -567,6 +656,79 @@ mod tests {
         assert_eq!(image.texture_descriptor.mip_level_count, 2);
         let data = image.data.unwrap();
         assert_eq!(data[32..], [200, 100, 50, 63, 20, 30, 40, 127]);
+    }
+
+    /// A see-through image with one coloured column on its left edge.
+    fn own(w: u32, h: u32, red: u8) -> picture::Ready {
+        let image = image::RgbaImage::from_fn(w, h, |x, y| {
+            image::Rgba([
+                red,
+                0,
+                0,
+                if x == 0 || y == 0 || x == w - 1 {
+                    255
+                } else {
+                    0
+                },
+            ])
+        });
+        let mut png = std::io::Cursor::new(Vec::new());
+        image.write_to(&mut png, image::ImageFormat::Png).unwrap();
+        picture::prepare(png.get_ref()).unwrap()
+    }
+
+    #[test]
+    fn an_adventures_own_pictures_are_drawn_where_it_names_them() {
+        let mut adventure = crate::games().remove(0);
+        let (one, two) = (own(100, 50, 9), own(40, 80, 7));
+        let name = |f: &picture::Ready| f.file.clone();
+        let picture = |id: &str, files, size| Picture {
+            id: id.into(),
+            name: id.into(),
+            files,
+            size,
+        };
+        adventure.pictures = vec![
+            picture(
+                "own-a",
+                vec![name(&one), name(&two), name(&one), name(&one)],
+                100,
+            ),
+            picture("own-b", vec![name(&two)], 200),
+            picture("own-gone", vec!["gone.png".into()], 100),
+        ];
+        let press = content::find(&adventure.buildings, "olive-press").unwrap();
+        adventure.buildings[press].look.sprite = "own-a".into();
+        adventure.buildings[press + 1].look.sprite = "own-gone".into();
+        adventure.walkers[1].sprite = "own-b".into();
+        let mut files = Files::new();
+        files.insert(name(&one), one.png.clone());
+        files.insert(name(&two), two.png.clone());
+        let sheet = Sheet::placeholders(&adventure);
+        let plain = sheet.building(press + 1, 0).turn(0);
+        let sheet = sheet.with_own(&adventure.pictures, &files).unwrap();
+
+        // As wide as the building, whatever the image measures.
+        let wide = adventure.buildings[press].size as f32 * TILE_W;
+        let (first, size) = sheet.building(press, 0).turn(0);
+        assert_eq!(size, Vec2::new(wide, wide / 2.0));
+        let (second, size) = sheet.building(press, 0).turn(1);
+        assert_eq!(size, Vec2::new(wide, wide * 2.0));
+        let red = |index: usize| {
+            let at = sheet.layout.textures[index].min;
+            let data = sheet.image.data.as_ref().unwrap();
+            data[((at.y * sheet.image.width() + at.x) * 4) as usize]
+        };
+        assert_eq!((red(first), red(second)), (9, 7));
+        // Twice as tall as the plain walkers, on its feet.
+        let walker = sheet.walker(1);
+        let tall = WALKER.y as f32 * 2.0;
+        assert_eq!(
+            walker.shape(3),
+            (Vec2::new(tall / 2.0, tall), Vec2::new(0.0, tall / 2.0))
+        );
+        assert_eq!((walker.frame(2, 0.7), walker.tint), (second, None));
+        assert_eq!(sheet.building(press + 1, 0).turn(0), plain);
     }
 
     #[test]
@@ -613,7 +775,7 @@ mod tests {
         assert_eq!(now.turn(1), before.turn(1));
         assert_eq!(sheet.walker(0).tint, Some(adventure.walkers[0].colour));
         let walker = sheet.walker(1);
-        assert_eq!(walker.lift, Vec2::new(6.0, 12.0) * 4.0);
+        assert_eq!(walker.shape(1).1, Vec2::new(6.0, 12.0) * 4.0);
         // Half a tile per pass of two frames; backwards positions work too.
         let start = walker.frame(2, 0.0);
         let steps = [0.2, 0.3, 0.5, -0.1].map(|at| walker.frame(2, at) - start);

@@ -20,6 +20,9 @@ use serde::{Deserialize, Serialize};
 pub const FORMAT: u32 = 1;
 /// The largest file worth opening. Packages come from strangers.
 pub const LARGEST_FILE: usize = 4 * 1024 * 1024;
+/// How the ids of an adventure's own pictures begin. The game's pictures never
+/// begin so, which keeps a new one from taking the place of a creator's.
+pub const OWN_PICTURE: &str = "own-";
 pub const TICKS_PER_DAY: i32 = 20;
 
 pub type Colour = [u8; 3];
@@ -45,7 +48,24 @@ pub struct Adventure {
     /// What happens to the town, besides what the player does.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub events: Vec<Event>,
+    /// Those that come with the adventure, besides the game's.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub pictures: Vec<Picture>,
     pub map: Map,
+}
+
+/// A picture that a building or walker can name as its `sprite`. The image
+/// files travel beside the adventure, in the same package.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Picture {
+    pub id: String,
+    pub name: String,
+    /// One for all sides, or one for each quarter turn of the view.
+    pub files: Vec<String>,
+    /// In percent. At 100 it is as wide as the building, or as tall as the
+    /// plain walkers are.
+    pub size: i32,
 }
 
 /// Something that happens to the town. The player is told its name and text,
@@ -191,7 +211,7 @@ pub struct Walker {
     pub id: String,
     pub name: String,
     pub speed: Speed,
-    /// One of the game's pictures. Without one, a figure in `colour`.
+    /// One of the game's pictures or the adventure's. Without one, a figure in `colour`.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub sprite: String,
     pub colour: Colour,
@@ -233,7 +253,7 @@ pub struct Building {
     pub round: Option<Round>,
 }
 
-/// One of the game's pictures if `sprite` names one, drawn to fit the building,
+/// One of the game's or the adventure's pictures if `sprite` names one, drawn to fit the building,
 /// and otherwise a plain block in these colours.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -400,7 +420,7 @@ macro_rules! named {
         }
     )*};
 }
-named!(Terrain "terrain", Good "good", Service "service", Walker "walker", Building "building", Event "event");
+named!(Terrain "terrain", Good "good", Service "service", Walker "walker", Building "building", Event "event", Picture "picture");
 
 pub fn find<T: Named>(list: &[T], id: &str) -> Option<usize> {
     list.iter().position(|item| item.id() == id)
@@ -427,6 +447,16 @@ pub fn new_id<T: Named>(list: &[T], name: &str) -> String {
 }
 
 impl Building {
+    /// Every way it can look: one for each level of a home, or else just one.
+    pub fn looks(&self) -> impl Iterator<Item = &Look> {
+        let levels = self
+            .home
+            .iter()
+            .flat_map(|h| h.levels.iter().map(|l| &l.look));
+        let one = self.home.as_ref().is_none_or(|h| h.levels.is_empty());
+        levels.chain(one.then_some(&self.look))
+    }
+
     /// Goods that carts may bring.
     pub fn takes(&self) -> impl Iterator<Item = &str> {
         let stored = self.stores.iter().flat_map(|s| &s.goods);

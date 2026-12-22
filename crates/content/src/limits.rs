@@ -35,3 +35,5 @@ pub const MONEY_CHANGE: Range = -1_000_000..=1_000_000;
 pub const GOODS_CHANGE: Range = -10_000..=10_000;
 /// Of the usual speed or price.
 pub const CHANGE: Range = 0..=1_000;
+/// How large a picture is drawn, in percent of its usual size.
+pub const PICTURE_SIZE: Range = 10..=400;

@@ -11,6 +11,15 @@ fn after(change: impl FnOnce(&mut Adventure)) -> Vec<Problem> {
     adventure.problems()
 }
 
+fn picture(id: &str, files: &[&str]) -> Picture {
+    Picture {
+        id: id.into(),
+        name: "Shed".into(),
+        files: files.iter().map(|f| f.to_string()).collect(),
+        size: 100,
+    }
+}
+
 /// Placed before any the starter has, so that its position is known.
 fn event(effects: Vec<Effect>) -> Event {
     Event {
@@ -58,7 +67,30 @@ fn unreadable_files_are_refused_with_a_reason() {
 #[test]
 fn mistakes_are_found_and_placed() {
     type Change = fn(&mut Adventure);
-    let blocking: [(Change, Place, &str); 17] = [
+    let blocking: [(Change, Place, &str); 21] = [
+        (
+            |a| a.pictures.push(picture("shed", &["a.png"])),
+            Place::Picture(0),
+            "begins with",
+        ),
+        (
+            |a| a.pictures.push(picture("own-shed", &["a.png", "b.png"])),
+            Place::Picture(0),
+            "or four",
+        ),
+        (
+            |a| a.pictures.push(picture("own-shed", &["../a.png"])),
+            Place::Picture(0),
+            "no name for a file",
+        ),
+        (
+            |a| {
+                a.pictures.push(picture("own-shed", &["a.png"]));
+                a.pictures[0].size = 0;
+            },
+            Place::Picture(0),
+            "size is 0",
+        ),
         (
             |a| {
                 a.events
@@ -154,7 +186,15 @@ fn mistakes_are_found_and_placed() {
         let hit = |p: &Problem| p.blocking && p.place == place && p.text.contains(text);
         assert!(found.iter().any(hit), "{text:?} not in {found:#?}");
     }
-    let hints: [(Change, &str); 6] = [
+    let hints: [(Change, &str); 8] = [
+        (
+            |a| a.buildings[2].look.sprite = "own-shed".into(),
+            "its picture is gone",
+        ),
+        (
+            |a| a.pictures.push(picture("own-shed", &["a.png"])),
+            "nothing uses this picture",
+        ),
         (
             |a| {
                 a.events.insert(

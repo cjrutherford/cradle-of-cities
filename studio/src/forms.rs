@@ -5,14 +5,24 @@ use bevy_egui::egui::{self, Color32, Pos2, RichText, Ui, vec2};
 use content::limits::{self, Range};
 use content::{
     Adventure, Amount, Ask, Building, Colour, Effect, Event, Fetches, Goal, Good, Hint, Home,
-    Level, Look, Makes, Named, Need, Place, Roaming, Round, Service, Shape, Speed, Stores, Terrain,
-    Walker, When, find, new_id,
+    Level, Look, Makes, Named, Need, OWN_PICTURE, Picture, Place, Roaming, Round, Service, Shape,
+    Speed, Stores, Terrain, Walker, When, find, new_id,
 };
 
+use package::Files;
+
+use crate::editor::Want;
+use crate::files::Slot;
 use crate::pictures;
 
 /// The form for one part. Returns where to go next, if that changed.
-pub fn show(ui: &mut Ui, a: &mut Adventure, place: Place) -> Option<Place> {
+pub fn show(
+    ui: &mut Ui,
+    a: &mut Adventure,
+    place: Place,
+    files: &Files,
+    want: &mut Option<Want>,
+) -> Option<Place> {
     match place {
         Place::About => about(ui, a),
         Place::Rules => rules(ui, a),
@@ -44,7 +54,9 @@ pub fn show(ui: &mut Ui, a: &mut Adventure, place: Place) -> Option<Place> {
         }
         Place::Walker(i) => {
             let at = manage(ui, &mut a.walkers, i, 0, |t, id| t.id = id);
-            return at.go(Place::Walker, |i| walker(ui, &mut a.walkers[i]));
+            return at.go(Place::Walker, |i| {
+                walker(ui, &mut a.walkers[i], &a.pictures)
+            });
         }
         Place::Building(i) => {
             let at = manage(ui, &mut a.buildings, i, 0, |t, id| t.id = id);
@@ -61,6 +73,22 @@ pub fn show(ui: &mut Ui, a: &mut Adventure, place: Place) -> Option<Place> {
                 let mut e = a.events[i].clone();
                 event(ui, &mut e, a);
                 a.events[i] = e;
+            });
+        }
+        Place::Picture(i) => {
+            let at = manage(ui, &mut a.pictures, i, 0, |t, id| t.id = id);
+            if at.copied {
+                let name = format!("{OWN_PICTURE}{}", a.pictures[at.index].name);
+                a.pictures[at.index].id = new_id(&a.pictures, &name);
+            }
+            return at.go(Place::Picture, |i| {
+                own_picture(ui, &mut a.pictures[i], want);
+                if let Ok(room) = package::room(a, files) {
+                    let used = (room * 100).div_ceil(package::picture::ROOM);
+                    ui.weak(format!(
+                        "The adventure's pictures use {used}% of the room for them."
+                    ));
+                }
             });
         }
     }
@@ -502,7 +530,7 @@ fn service(ui: &mut Ui, s: &mut Service) {
     });
 }
 
-fn walker(ui: &mut Ui, w: &mut Walker) {
+fn walker(ui: &mut Ui, w: &mut Walker, own: &[Picture]) {
     fields(ui, "walker", |ui| {
         text(ui, "Name", &mut w.name, limits::NAME);
         ui.label("Speed");
@@ -513,8 +541,11 @@ fn walker(ui: &mut Ui, w: &mut Walker) {
         });
         ui.end_row();
         colour(ui, "Colour", &mut w.colour);
-        picture(ui, &mut w.sprite, pictures::of_walkers());
+        picture(ui, &mut w.sprite, own, pictures::of_walkers());
     });
+    if let Some(texture) = pictures::own(ui, own, &w.sprite) {
+        ui.add(egui::Image::new(&texture).fit_to_exact_size(vec2(180.0, 150.0)));
+    }
     ui.weak("The colour is used while no picture is chosen.");
 }
 
@@ -541,7 +572,7 @@ fn building(ui: &mut Ui, b: &mut Building, a: &Adventure) {
         );
     });
     if b.home.is_none() {
-        look(ui, "look", &mut b.look, b.size);
+        look(ui, "look", &mut b.look, b.size, &a.pictures);
     }
 
     ui.add_space(8.0);
@@ -741,7 +772,7 @@ fn home(ui: &mut Ui, h: &mut Home, a: &Adventure, size: i32) {
                         ui.end_row();
                     }
                 });
-                look(ui, "level-look", &mut level.look, size);
+                look(ui, "level-look", &mut level.look, size, &a.pictures);
                 ui.horizontal(|ui| {
                     if count > 1 && ui.button("Delete level").clicked() {
                         change = Some((i, true));
@@ -817,7 +848,7 @@ fn needs(ui: &mut Ui, needs: &mut Vec<Need>, a: &Adventure) {
     }
 }
 
-fn look(ui: &mut Ui, id: &str, look: &mut Look, size: i32) {
+fn look(ui: &mut Ui, id: &str, look: &mut Look, size: i32, own: &[Picture]) {
     ui.horizontal_top(|ui| {
         fields(ui, id, |ui| {
             ui.label("Shape");
@@ -840,9 +871,10 @@ fn look(ui: &mut Ui, id: &str, look: &mut Look, size: i32) {
                 limits::HEIGHT,
                 "tenths of a tile",
             );
-            picture(ui, &mut look.sprite, pictures::of_buildings());
+            picture(ui, &mut look.sprite, own, pictures::of_buildings());
         });
-        match pictures::building(ui, &look.sprite) {
+        let picture = pictures::own(ui, own, &look.sprite);
+        match picture.or_else(|| pictures::building(ui, &look.sprite)) {
             Some(texture) => {
                 let area = vec2(180.0, 150.0);
                 ui.add(egui::Image::new(&texture).fit_to_exact_size(area));
@@ -852,26 +884,88 @@ fn look(ui: &mut Ui, id: &str, look: &mut Look, size: i32) {
     });
 }
 
-/// Chooses one of the game's pictures, or none. A name that the game has no
-/// picture for stays until another is chosen.
-fn picture(ui: &mut Ui, sprite: &mut String, known: impl Iterator<Item = &'static str>) {
+/// Chooses one of the adventure's pictures or the game's, or none. A name that
+/// has no picture stays until another is chosen.
+fn picture(
+    ui: &mut Ui,
+    sprite: &mut String,
+    own: &[Picture],
+    known: impl Iterator<Item = &'static str>,
+) {
     const NONE: &str = "none, a plain shape";
     ui.label("Picture");
     let known: Vec<_> = known.collect();
     let now = match sprite.as_str() {
         "" => NONE.into(),
         name if known.contains(&name) => name.into(),
+        id if let Some(i) = find(own, id) => own[i].name.clone(),
+        id if id.starts_with(OWN_PICTURE) => "(missing)".into(),
         name => format!("{name} (not in the game)"),
     };
     egui::ComboBox::from_id_salt("picture")
         .selected_text(now)
         .show_ui(ui, |ui| {
             ui.selectable_value(sprite, String::new(), NONE);
+            for p in own {
+                ui.selectable_value(sprite, p.id.clone(), &p.name);
+            }
+            if !own.is_empty() {
+                ui.separator();
+            }
             for name in known {
                 ui.selectable_value(sprite, name.into(), name);
             }
         });
     ui.end_row();
+}
+
+fn own_picture(ui: &mut Ui, p: &mut Picture, want: &mut Option<Want>) {
+    fields(ui, "own", |ui| {
+        text(ui, "Name", &mut p.name, limits::NAME);
+        let after = "% of the width of the building, or of the height of a plain walker";
+        number(ui, "Size", &mut p.size, limits::PICTURE_SIZE, after);
+        let mut sides = p.files.len() == 4;
+        check(ui, "Sides", &mut sides, "A different image for each side");
+        match (sides, p.files.first().cloned()) {
+            (true, Some(first)) if p.files.len() != 4 => p.files = vec![first; 4],
+            (false, _) => p.files.truncate(1),
+            _ => {}
+        }
+    });
+    ui.add_space(8.0);
+    const SIDES: [&str; 4] = [
+        "As first seen, or walking down and right",
+        "Turned once, or walking down and left",
+        "Turned twice, or walking up and left",
+        "Turned three times, or walking up and right",
+    ];
+    egui::Grid::new("sides").num_columns(2).show(ui, |ui| {
+        for (i, file) in p.files.iter().enumerate() {
+            ui.vertical(|ui| {
+                if p.files.len() > 1 {
+                    ui.label(SIDES[i % 4]);
+                }
+                let area = vec2(260.0, 220.0);
+                match pictures::file(ui, file) {
+                    Some(texture) => ui.add(egui::Image::new(&texture).fit_to_exact_size(area)),
+                    None => ui.label("(missing)"),
+                };
+                if ui.button("Choose image").clicked() {
+                    *want = Some(Want::Import(Slot::Side(p.id.clone(), i)));
+                }
+            });
+            if i % 2 == 1 {
+                ui.end_row();
+            }
+        }
+    });
+    ui.add_space(8.0);
+    ui.label("Use a PNG with a see-through background. Empty edges are cut off.");
+    ui.label(
+        "Its lowest edge stands on the nearest corner of the building, or is a walker's feet.",
+    );
+    ui.label("Walkers with your own picture glide, because it has no steps yet.");
+    ui.label("Choose it as the picture of a building, a level of a home, or a walker.");
 }
 
 /// The same plain block that the game draws while there is no picture.

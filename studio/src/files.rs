@@ -9,6 +9,8 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 use bevy::prelude::Resource;
 use bevy::tasks::IoTaskPool;
 use content::Adventure;
+use package::picture::{self, Ready};
+use package::{ENDING, Package};
 use rfd::{AsyncFileDialog, FileHandle};
 
 /// Kept so that Save can write where the file came from. Browsers never say.
@@ -17,8 +19,21 @@ type Origin = std::path::PathBuf;
 #[cfg(target_arch = "wasm32")]
 type Origin = ();
 
+/// Where an image goes.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Slot {
+    /// Each one becomes a new picture.
+    New,
+    /// One side of the picture with this id.
+    Side(String, usize),
+}
+
+/// An image's file name, and the image or what is wrong with it.
+pub type Brought = (String, Result<Ready, String>);
+
 pub enum Answer {
-    Opened(Box<Adventure>, String),
+    Opened(Box<Package>, String),
+    Pictures(Slot, Vec<Brought>),
     Saved(Box<Adventure>, String),
     Failed(String),
     Cancelled,
@@ -51,7 +66,7 @@ impl Default for Files {
 }
 
 fn dialog() -> AsyncFileDialog {
-    AsyncFileDialog::new().add_filter("Adventure", &["json"])
+    AsyncFileDialog::new().add_filter("Adventure", &[ENDING, "json"])
 }
 
 impl Files {
@@ -90,9 +105,9 @@ impl Files {
                 },
                 Some(file) => {
                     let bytes = file.read().await;
-                    match read(&bytes) {
-                        Ok(adventure) => Reply {
-                            answer: Answer::Opened(Box::new(adventure), file.file_name()),
+                    match Package::read(&bytes) {
+                        Ok(package) => Reply {
+                            answer: Answer::Opened(Box::new(package), file.file_name()),
                             origin: origin(&file),
                         },
                         Err(problem) => Reply {
@@ -107,21 +122,48 @@ impl Files {
         IoTaskPool::get().spawn(work).detach();
     }
 
-    pub fn save(&mut self, adventure: &Adventure, ask: bool) {
+    pub fn import(&mut self, slot: Slot) {
+        if std::mem::replace(&mut self.busy, true) {
+            return;
+        }
+        let sender = self.sender.clone();
+        let work = async move {
+            let dialog = AsyncFileDialog::new().add_filter("PNG image", &["png"]);
+            let picked = match slot {
+                Slot::New => dialog.pick_files().await,
+                Slot::Side(..) => dialog.pick_file().await.map(|f| vec![f]),
+            };
+            let mut brought = Vec::new();
+            for file in picked.unwrap_or_default() {
+                let ready = picture::prepare(&file.read().await);
+                brought.push((file.file_name(), ready));
+            }
+            let answer = match brought.is_empty() {
+                true => Answer::Cancelled,
+                false => Answer::Pictures(slot, brought),
+            };
+            let _ = sender.send(Reply {
+                answer,
+                origin: None,
+            });
+        };
+        IoTaskPool::get().spawn(work).detach();
+    }
+
+    pub fn save(&mut self, package: Package, ask: bool) {
         if std::mem::replace(&mut self.busy, true) {
             return;
         }
         let known = self.origin.clone().filter(|_| !ask);
-        let (sender, adventure) = (self.sender.clone(), adventure.clone());
+        let sender = self.sender.clone();
         let work = async move {
-            let text = adventure.write();
             let reply = match known {
-                Some(origin) => write_again(origin, &text),
-                None => write_new(&adventure.name, &text).await,
+                Some(origin) => write_again(origin, &package),
+                None => write_new(&package).await,
             };
             let reply = match reply {
                 Ok(Some((name, origin))) => Reply {
-                    answer: Answer::Saved(Box::new(adventure), name),
+                    answer: Answer::Saved(Box::new(package.adventure), name),
                     origin,
                 },
                 Ok(None) => Reply {
@@ -141,24 +183,33 @@ impl Files {
 
 type Written = Result<Option<(String, Option<Origin>)>, String>;
 
-fn read(bytes: &[u8]) -> Result<Adventure, String> {
-    let text = std::str::from_utf8(bytes).map_err(|_| "this is not a text file.".to_string())?;
-    Adventure::read(text)
+/// Plain text if the file is to be called `.json`, or else a package.
+fn bytes(package: &Package, name: &str) -> Result<Vec<u8>, String> {
+    if !name.to_lowercase().ends_with(".json") {
+        return package.write();
+    }
+    match package.adventure.pictures.is_empty() {
+        true => Ok(package.adventure.write().into_bytes()),
+        false => Err(format!(
+            "a .json file cannot hold pictures. Use “Save as” and a name that ends in .{ENDING}."
+        )),
+    }
 }
 
-async fn write_new(name: &str, text: &str) -> Written {
+async fn write_new(package: &Package) -> Written {
+    let name = &package.adventure.name;
     let plain = |c: char| if c.is_alphanumeric() { c } else { '-' };
     let name: String = name.trim().to_lowercase().chars().map(plain).collect();
     let name = if name.is_empty() { "adventure" } else { &name };
-    let dialog = dialog().set_file_name(format!("{name}.json"));
+    let dialog = dialog().set_file_name(format!("{name}.{ENDING}"));
     let Some(file) = dialog.save_file().await else {
         return Ok(None);
     };
     #[cfg(not(target_arch = "wasm32"))]
-    return write_again(file.path().to_path_buf(), text);
+    return write_again(file.path().to_path_buf(), package);
     #[cfg(target_arch = "wasm32")]
     {
-        let written = file.write(text.as_bytes()).await;
+        let written = file.write(&bytes(package, &file.file_name())?).await;
         written.map_err(|e| format!("{e:?}"))?;
         Ok(Some((file.file_name(), None)))
     }
@@ -176,12 +227,13 @@ fn origin(_: &FileHandle) -> Option<Origin> {
 
 /// Writes beside the file first, so that a full disk never costs the old one.
 #[cfg(not(target_arch = "wasm32"))]
-fn write_again(path: Origin, text: &str) -> Written {
+fn write_again(path: Origin, package: &Package) -> Written {
+    let bytes = bytes(package, &path.to_string_lossy())?;
     // Through a link, so that the link itself survives.
     let real = std::fs::canonicalize(&path).unwrap_or_else(|_| path.clone());
     let mut beside = real.clone().into_os_string();
     beside.push(".saving");
-    let written = std::fs::write(&beside, text).and_then(|()| std::fs::rename(&beside, &real));
+    let written = std::fs::write(&beside, bytes).and_then(|()| std::fs::rename(&beside, &real));
     if let Err(problem) = written {
         let _ = std::fs::remove_file(&beside);
         return Err(format!("{}: {problem}", path.display()));
@@ -191,7 +243,7 @@ fn write_again(path: Origin, text: &str) -> Written {
 }
 
 #[cfg(target_arch = "wasm32")]
-fn write_again((): Origin, _: &str) -> Written {
+fn write_again((): Origin, _: &Package) -> Written {
     Err("browsers cannot save over a file.".into())
 }
 
@@ -204,9 +256,10 @@ fn write_again((): Origin, _: &str) -> Written {
 const PLAY: &str = "--play";
 
 #[cfg(not(target_arch = "wasm32"))]
-pub fn play(adventure: &Adventure) -> Result<(), String> {
+pub fn play(package: &Package) -> Result<(), String> {
     use std::io::Write;
     use std::process::{Command, Stdio};
+    let bytes = package.write()?;
     let program = std::env::current_exe().map_err(|e| e.to_string())?;
     let mut game = Command::new(program)
         .arg(PLAY)
@@ -214,9 +267,8 @@ pub fn play(adventure: &Adventure) -> Result<(), String> {
         .spawn()
         .map_err(|e| e.to_string())?;
     let mut input = game.stdin.take().ok_or("the game takes no input")?;
-    let text = adventure.write();
     std::thread::spawn(move || {
-        let _ = input.write_all(text.as_bytes());
+        let _ = input.write_all(&bytes);
         drop(input);
         // So that the system can forget it once it has ended.
         let _ = game.wait();
@@ -225,49 +277,66 @@ pub fn play(adventure: &Adventure) -> Result<(), String> {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-pub fn to_play() -> Option<Result<Adventure, String>> {
+pub fn to_play() -> Option<Result<Package, String>> {
     use std::io::Read;
     std::env::args().any(|a| a == PLAY).then(|| {
-        let mut text = String::new();
-        let mut input = std::io::stdin().take(content::LARGEST_FILE as u64 + 1);
-        input.read_to_string(&mut text).map_err(|e| e.to_string())?;
-        Adventure::read(&text)
+        let mut bytes = Vec::new();
+        let mut input = std::io::stdin().take(package::LARGEST as u64 + 1);
+        input.read_to_end(&mut bytes).map_err(|e| e.to_string())?;
+        Package::read(&bytes)
     })
 }
 
-/// In a browser the second role is a second tab, found by what is in its address.
+/// In a browser the second role is a second tab. Its address says where in the
+/// browser's memory this one has put the package.
 #[cfg(target_arch = "wasm32")]
 const PLAY_TAB: &str = "?play";
-#[cfg(target_arch = "wasm32")]
-const PLAY_KEY: &str = "jank-city-builder-playtest";
 
 #[cfg(target_arch = "wasm32")]
-fn storage() -> Result<web_sys::Storage, String> {
-    let window = web_sys::window().ok_or("no window")?;
-    let storage = window.local_storage().ok().flatten();
-    storage.ok_or_else(|| "this browser keeps no data for the page.".into())
+fn told(problem: wasm_bindgen::JsValue) -> String {
+    format!("{problem:?}")
 }
 
 #[cfg(target_arch = "wasm32")]
-pub fn play(adventure: &Adventure) -> Result<(), String> {
-    let full = "the adventure does not fit in the browser's storage.";
-    storage()?
-        .set_item(PLAY_KEY, &adventure.write())
-        .map_err(|_| full.to_string())?;
+pub fn play(package: &Package) -> Result<(), String> {
+    use web_sys::{Blob, Url};
+    // The last one, which its own tab has long since read.
+    static LAST: Mutex<Option<String>> = Mutex::new(None);
+    let bytes = js_sys::Uint8Array::from(package.write()?.as_slice());
+    let blob = Blob::new_with_u8_array_sequence(&js_sys::Array::of1(&bytes)).map_err(told)?;
+    let url = Url::create_object_url_with_blob(&blob).map_err(told)?;
+    let last = LAST.lock().map_err(|e| e.to_string())?.replace(url.clone());
+    if let Some(last) = last {
+        let _ = Url::revoke_object_url(&last);
+    }
     let window = web_sys::window().ok_or("no window")?;
-    match window.open_with_url_and_target(PLAY_TAB, "_blank") {
+    match window.open_with_url_and_target(&format!("{PLAY_TAB}#{url}"), "_blank") {
         Ok(Some(_)) => Ok(()),
         _ => Err("the browser blocked the new tab. Allow pop-ups for this page.".into()),
     }
 }
 
+/// Where the package to play is, if this tab is for playing.
 #[cfg(target_arch = "wasm32")]
-pub fn to_play() -> Option<Result<Adventure, String>> {
-    let search = web_sys::window()?.location().search().ok()?;
-    (search == PLAY_TAB).then(|| {
-        let text = storage()?.get_item(PLAY_KEY).ok().flatten();
-        Adventure::read(&text.ok_or("there is nothing to playtest.")?)
-    })
+pub fn to_play() -> Option<String> {
+    let here = web_sys::window()?.location();
+    (here.search().ok()? == PLAY_TAB).then(|| here.hash().unwrap_or_default())
+}
+
+#[cfg(target_arch = "wasm32")]
+pub async fn fetch(hash: String) -> Result<Package, String> {
+    use wasm_bindgen::JsCast;
+    use wasm_bindgen_futures::JsFuture;
+    let window = web_sys::window().ok_or("no window")?;
+    let gone = || "There is nothing to playtest. Click Playtest in the Studio again.".to_string();
+    // Only what a tab of this very site has put there, never something from
+    // elsewhere that a link could name.
+    let ours = format!("blob:{}/", window.location().origin().map_err(told)?);
+    let url = hash.strip_prefix('#').filter(|u| u.starts_with(&ours));
+    let reply = JsFuture::from(window.fetch_with_str(url.ok_or_else(gone)?)).await;
+    let reply: web_sys::Response = reply.map_err(|_| gone())?.dyn_into().map_err(told)?;
+    let bytes = JsFuture::from(reply.array_buffer().map_err(told)?).await;
+    Package::read(&js_sys::Uint8Array::new(&bytes.map_err(told)?).to_vec())
 }
 
 #[cfg(test)]
@@ -278,14 +347,32 @@ mod tests {
     fn saving_replaces_the_file_and_leaves_nothing_beside_it() {
         let folder = std::env::temp_dir().join(format!("studio-save-{}", std::process::id()));
         std::fs::create_dir_all(&folder).unwrap();
+        let package = Package::from(crate::empty());
+        for name in ["a.json", "a.city"] {
+            let path = folder.join(name);
+            std::fs::write(&path, "old").unwrap();
+            let written = write_again(path.clone(), &package).unwrap();
+            assert_eq!(written, Some((name.into(), Some(path.clone()))));
+            let bytes = std::fs::read(&path).unwrap();
+            assert_eq!(bytes.starts_with(b"{"), name == "a.json");
+            assert_eq!(Package::read(&bytes).as_ref(), Ok(&package));
+        }
+        assert_eq!(std::fs::read_dir(&folder).unwrap().count(), 2);
+        assert!(write_again(folder.join("none/a.json"), &package).is_err());
+
+        // Text cannot hold pictures, and trying must not cost the old file.
+        let mut package = package;
+        package.adventure.pictures.push(content::Picture {
+            id: "own-a".into(),
+            name: "a".into(),
+            files: vec!["a.png".into()],
+            size: 100,
+        });
         let path = folder.join("a.json");
-        let adventure = crate::empty();
-        std::fs::write(&path, "old").unwrap();
-        let written = write_again(path.clone(), &adventure.write()).unwrap();
-        assert_eq!(written, Some(("a.json".into(), Some(path.clone()))));
-        assert_eq!(read(&std::fs::read(&path).unwrap()), Ok(adventure));
-        assert_eq!(std::fs::read_dir(&folder).unwrap().count(), 1);
-        assert!(write_again(folder.join("none/a.json"), "").is_err());
+        let before = std::fs::read(&path).unwrap();
+        let problem = write_again(path.clone(), &package).unwrap_err();
+        assert!(problem.contains(".city"), "{problem}");
+        assert_eq!(std::fs::read(&path).unwrap(), before);
         std::fs::remove_dir_all(&folder).unwrap();
     }
 }

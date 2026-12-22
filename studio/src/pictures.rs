@@ -1,4 +1,4 @@
-//! The game's pictures, to choose from and to look at.
+//! The game's pictures and the adventure's own, to choose from and to look at.
 
 use std::sync::OnceLock;
 
@@ -6,6 +6,8 @@ use app::atlas::{Atlas, Rect};
 use bevy::asset::RenderAssetUsages;
 use bevy::image::{CompressedImageFormats, Image, ImageSampler, ImageType};
 use bevy_egui::egui::{self, Color32, ColorImage, TextureHandle, Ui};
+use content::{Picture, find};
+use package::{Files, picture};
 
 fn list() -> &'static Atlas {
     static LIST: OnceLock<Atlas> = OnceLock::new();
@@ -35,6 +37,39 @@ pub fn of_walkers() -> impl Iterator<Item = &'static str> {
     list().walkers.iter().map(|w| w.name.as_str())
 }
 
+fn own_id(file: &str) -> egui::Id {
+    egui::Id::new(("own picture", file))
+}
+
+/// Before the forms show them: makes the adventure's own images drawable.
+pub fn prepare<'a>(ui: &Ui, needed: impl Iterator<Item = &'a str>, files: &Files) {
+    for name in needed {
+        let id = own_id(name);
+        if ui.data(|d| d.get_temp::<TextureHandle>(id)).is_some() {
+            continue;
+        }
+        let Some(image) = files.get(name).and_then(|f| picture::decode(f).ok()) else {
+            continue;
+        };
+        let size = [image.width() as usize, image.height() as usize];
+        let image = colours(size, image.as_raw());
+        let texture = ui
+            .ctx()
+            .load_texture(name, image, egui::TextureOptions::LINEAR);
+        ui.data_mut(|d| d.insert_temp(id, texture));
+    }
+}
+
+/// One image of the adventure's own.
+pub fn file(ui: &Ui, name: &str) -> Option<TextureHandle> {
+    ui.data(|d| d.get_temp(own_id(name)))
+}
+
+/// The first side of one of the adventure's own pictures.
+pub fn own(ui: &Ui, list: &[Picture], id: &str) -> Option<TextureHandle> {
+    file(ui, list[find(list, id)?].files.first()?)
+}
+
 /// A building from the front, if there is a picture of that name.
 pub fn building(ui: &Ui, name: &str) -> Option<TextureHandle> {
     let r = list().buildings.iter().find(|b| b.name == name)?.turns[0];
@@ -54,7 +89,11 @@ fn cut(r: Rect) -> Option<ColorImage> {
     let [x, y, w, h] = [r.x, r.y, r.w, r.h].map(|n| n as usize);
     let rows = (y..y + h).flat_map(|row| &sheet[(row * width + x) * 4..][..w * 4]);
     let bytes: Vec<u8> = rows.copied().collect();
+    Some(colours([w, h], &bytes))
+}
+
+fn colours(size: [usize; 2], bytes: &[u8]) -> ColorImage {
     let pixels = bytes.as_chunks::<4>().0.iter();
     let colours = pixels.map(|&[r, g, b, a]| Color32::from_rgba_unmultiplied(r, g, b, a));
-    Some(ColorImage::new([w, h], colours.collect()))
+    ColorImage::new(size, colours.collect())
 }

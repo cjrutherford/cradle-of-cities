@@ -191,7 +191,7 @@ fn setup(
             bottom.spawn((Needs::Games, row())).with_children(|r| {
                 for (i, game) in games.all.iter().enumerate() {
                     if i != games.now {
-                        r.spawn(button(&game.name, Action::Open(i)));
+                        r.spawn(button(&game.adventure.name, Action::Open(i)));
                     }
                 }
                 r.spawn(button("Start again", Action::Restart));
