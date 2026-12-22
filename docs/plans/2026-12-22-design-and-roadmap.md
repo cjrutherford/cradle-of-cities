@@ -240,11 +240,15 @@ frame limit off. "Near" is normal zoom; "far" is zoomed out.
 | Chrome, same machine, WebGL2 | matches | 462 fps | 103 fps |
 | Chrome, size-optimised build | matches | 391 fps | 85 fps |
 | Pixel 10 Pro, 120 Hz | matches | 110 fps | 58 fps |
+| Galaxy Tab S7 5G (2020), 1600x2560, 120 Hz | matches | 119 fps | 36 fps |
 | iPhone | waiting for the Mac | | |
 
 The web download is 5.9 MB compressed (size-optimised) or 8.7 MB (speed-optimised).
-The Pixel is a flagship, so the mid-range phone target is still open. Drag and
-Turn work by touch there; pinch zoom has not been tried on a device.
+Drag, pinch zoom and Turn work by touch. The zoomed-out view is the weak spot: on
+the tablet it averages 36 fps, but its slowest 1% of frames take 41 ms or more.
+The simulation takes under 0.05 ms per tick, so the cost is in drawing. M1 should
+draw less when zoomed out, and keep the screen awake during play. Neither device
+is a mid-range phone, so that target is not formally met yet.
 
 **M1: City economy.** One map, playable start to finish on desktop, web and phone:
 roads, housing evolution, food and fleece, storage, services, taxes, both walker
