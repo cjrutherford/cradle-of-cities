@@ -1,0 +1,72 @@
+name: Checks
+
+# Every push to any branch. Add `pull_request` when the repo opens to forks.
+on:
+  push:
+  workflow_dispatch:
+
+# A newer push makes the older run pointless.
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # Pinned so a new Rust release cannot turn an unchanged commit red.
+  RUSTUP_TOOLCHAIN: "1.98.1"
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  # Nobody debugs these builds, and debug info is most of what they write.
+  CARGO_PROFILE_DEV_DEBUG: "0"
+
+jobs:
+  rules:
+    name: Rules, on 64-bit and 32-bit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal -c rustfmt -c clippy -t wasm32-wasip1
+      - run: cargo fmt --all --check
+      - run: cargo clippy --locked -p sim -p atlas --all-targets -- -D warnings
+      - run: cargo test --locked -p sim -p atlas
+      # The same town must reach the same checksum on every kind of machine.
+      - run: cargo test --locked -p sim --lib --target wasm32-wasip1
+        env:
+          CARGO_TARGET_WASM32_WASIP1_RUNNER: node --no-warnings ${{ github.workspace }}/tools/run-wasi.mjs
+
+  desktop:
+    name: ${{ matrix.package }}, desktop
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [app, studio, baker]
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo apt-get update -q && sudo apt-get install -qy libwayland-dev libxkbcommon-dev pkg-config
+      - run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal -c clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.package }}
+      - run: cargo clippy --locked -p ${{ matrix.package }} --all-targets -- -D warnings
+      - run: cargo test --locked -p ${{ matrix.package }}
+
+  web:
+    name: ${{ matrix.package }}, web
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [app, studio]
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal -t wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.package }}
+      - run: cargo check --locked -p ${{ matrix.package }} --lib --target wasm32-unknown-unknown
