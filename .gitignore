@@ -1,0 +1,14 @@
+/target/
+/dist/
+*.log
+.env
+.env.*
+!.env.example
+# Signing material must never be committed
+*.keystore
+*.jks
+*.p12
+*.mobileprovision
+.DS_Store
+.idea/
+.vscode/

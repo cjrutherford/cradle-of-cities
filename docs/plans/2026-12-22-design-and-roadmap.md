@@ -1,0 +1,243 @@
+# Design and roadmap
+
+**Date:** 2026-12-22
+**Status:** Draft for review. Section 1 records decisions made by the owner. The rest is proposed.
+
+## 1. Decisions
+
+| Topic | Decision |
+|---|---|
+| Stack | All Rust, on Bevy |
+| Visuals | 2D isometric at runtime, sprites baked from 3D models |
+| Fidelity | Faithful Zeus/Poseidon core, modernised |
+| Setting | Greek mythology first. All content is data, so other cultures can follow |
+| Walkers | Each adventure chooses predictable patrols or classic random |
+| Combat | Creators choose between three modes (section 5) |
+| Studio | Every platform, including phones |
+| Publishing | Hosted workshop and standalone export |
+| Standalone targets | Web, Windows, macOS, Linux, Android, iOS |
+| Workshop backend | Rust service in this repo. Optimistic Tanuki supplies login and profiles only |
+| Money | Free for now. Packages carry author and licence fields so this can change |
+| First playable | The city economy on one map |
+
+## 2. What we take from QuickRTS
+
+| QuickRTS experience | Rule here |
+|---|---|
+| The web build once ran a separate Dart simulation, which hid a broken engine | One simulation, compiled for every target. If it cannot load, say so |
+| Unit stats and missions began as Rust `match` arms and had to be moved to data | No building, good, walker, god or event is defined in code |
+| Rendering slices were marked complete while the screen showed a flat fill | Image tests check rendered output from the first milestone |
+| Its roadmap flags that `f32` cannot promise identical results across platforms | The simulation uses integers and fixed-point only |
+| `MAP_SIZE` was a compile-time constant threaded through everything | Map size is content |
+| Its roadmap calls retrofitted undo "the classic editor-killer" | Every Studio edit is a reversible command from the start |
+| Versioned content, stable IDs and migrations | Adopt from the first file format |
+| Mobile was planned but never built | Phones are in the first milestone, not the last |
+
+We reuse ideas and selected algorithms such as flow fields. We do not depend on
+the QuickRTS crate: its simulation uses floats and its UI is Flutter.
+
+## 3. The game
+
+This inventory is from memory of the originals. Check it against them before
+balancing.
+
+**City loop:** place roads and housing, attract settlers, supply food, water,
+fleece and oil through agoras, add culture and safety, watch housing evolve, and
+collect taxes to fund the next expansion.
+
+| System | Contents | Milestone |
+|---|---|---|
+| Roads, housing, labour, appeal | Common housing tiers, employment, desirability | M1 |
+| Production and storage | Raw goods, workshops, granary, warehouse, agora | M1 |
+| Services | Water, health, maintenance, security, taxes, culture | M1 |
+| Elite housing | Wine, arms, horses; supplies the best troops | M3 |
+| Myth | Sanctuaries, gods, heroes, quests, monsters | M3 |
+| World map | Trade, requests, gifts, allies, rivals, colonies | M3 |
+| Adventures | Episodes and goals, moving between parent city and colonies | M3 |
+| Combat | Three modes | M4 and M7 |
+| Poseidon additions | Atlantean culture buildings, pyramids | Later content pack |
+
+**Modernised:** service coverage overlays, a "why won't this house evolve?"
+answer on every house, build ghosts showing reach, undo for placement while
+paused, and priorities for labour and storage.
+
+### Walkers
+
+Walkers physically carry services and goods in both modes. Only the choice made
+at a junction differs:
+
+- **Patrol (default):** follows a stable route that the player can see and adjust.
+- **Classic:** a seeded random choice at each junction, constrained by roadblocks.
+
+Both use the same movement and service code. The built-in campaign is balanced
+for Patrol only. Classic gets automated checks on reference layouts, which keeps
+the second mode from doubling the balancing work.
+
+### Touch
+
+Every action must work with one finger and no hover. Drag to place roads, with
+confirm and cancel; pinch to zoom; long-press to inspect. Mouse and keyboard
+shortcuts are extras.
+
+## 4. Architecture
+
+```
+crates/
+  content/    schemas, stable IDs, versions, migrations, validation, packages
+  sim/        city simulation. No Bevy, no floats, no I/O
+  battle/     field battle simulation (M7). Same rules as sim
+  render/     isometric drawing, depth sorting, overlays
+  bake/       3D model -> sprite atlas
+  studio/     editors, all edits as reversible commands
+  workshop/   API service, uses content/ to validate uploads
+app/          one Bevy app: play and Studio. Also built as a play-only runtime
+content/greek/   the base set, loaded the same way as creator content
+```
+
+**Simulation.** Fixed tick with interpolated drawing. Input is a list of
+commands, so the same commands and seed give the same checksum on every platform.
+CI asserts this natively and in WASM. It also makes replays and bug reports cheap,
+and lets the workshop test an adventure without graphics.
+
+**Drawing.** Terrain uses `bevy_ecs_tilemap`; buildings and walkers are sorted
+sprites. The web build targets WebGL2, which should be enough for 2D.
+
+**UI.** The game HUD uses Bevy UI. The Studio starts on `bevy_egui`. Text entry
+on phones, and on mobile web in particular, is the main doubt and is tested in M0.
+
+**Versions.** Bevy 0.20.1, `bevy_egui` 0.43.2 and `bevy_ecs_tilemap` 0.20.0 all
+target Bevy 0.20 (checked 2026-12-22). Bevy makes breaking releases often. Keeping
+`sim`, `content` and `battle` free of Bevy limits each upgrade to the outer crates.
+
+### Art baking
+
+A Bevy-based baker renders glTF models under a fixed isometric camera to atlases,
+in four rotations. One implementation serves our own art and creator imports, and
+needs no Blender install. Packages contain the baked sprites. Only moving parts of
+a building are animated, because full-building frames in four rotations would
+quickly use up phone memory. Creators may also supply finished PNGs.
+
+## 5. Combat
+
+The adventure sets a default mode, and any battle event can override it.
+
+| Mode | Where | Play |
+|---|---|---|
+| **Abstract** | Off-screen | Outcome from strength, defences and seed |
+| **City** | On the city map | Simple squads, walls and towers, as in Zeus |
+| **Field** | Separate battle scene | Direct unit control and formations, drawing on QuickRTS |
+
+Deep RTS combat never happens on the city map.
+
+**Shared contract.** Every mode starts from the same description (forces,
+defences, stakes) and ends in the same result (casualties, winner, consequences).
+The city applies that result without knowing which mode produced it.
+
+**City time during a field battle** is a creator setting:
+
+- **Paused (default):** the city stops until the battle ends.
+- **Running:** the city continues at a fixed ratio to battle time. The player
+  gets alerts, and can switch scenes to look at the city.
+
+A save made mid-battle stores both scenes in either setting. Field battles use
+authored battlefields, with defaults for each terrain. If a defence fails, the
+result's consequences (looting, damage, tribute) are applied to the city.
+
+## 6. Studio
+
+| Editor | Purpose |
+|---|---|
+| Map | Terrain, elevation, resources, start and invasion points |
+| Adventure | Episodes, goals, colonies, walker and combat rules |
+| World | Cities, trade, relationships |
+| Events | Trigger, conditions, actions, built from lists |
+| Definitions | Buildings, goods, walkers, housing, gods, monsters |
+| Assets | Import, bake, preview |
+| Playtest | Start instantly from the current state, then return to editing |
+
+Phones get the full Studio through a second layout: one panel at a time, with the
+map as home. Both layouts issue the same commands. Map, events and playtest come
+to phones first. Definitions and assets follow in M5.
+
+**No scripting in the first release.** Events are data. This keeps downloaded
+content from executing code, which simplifies security and app-store review.
+
+## 7. Publishing
+
+**Package:** one file with a manifest (ID, version, author, licence, required
+content), definitions, maps, sprites and audio. The game treats packages as
+untrusted, with limits on size, counts and nesting. It works offline, and can be
+shared as a file without the workshop.
+
+**Workshop:** a Rust API with Postgres and object storage. It covers upload,
+validation, versions, browse, search, ratings, share links, reporting, blocking
+and takedown. The reporting tools are launch requirements, because both mobile
+stores expect them of apps with user content. If Optimistic Tanuki is down,
+players can still browse, download and play; only signing in and publishing stop.
+
+**Standalone export:** prebuilt runtimes, with the creator's package, name and
+icon added. Exporting does not compile Rust.
+
+| Target | Output |
+|---|---|
+| Web | Static folder |
+| Windows, macOS, Linux | App bundle. The creator signs it if they wish |
+| Android | App signed with the creator's own key |
+| iOS | Xcode project. The creator builds it on a Mac with their own Apple account |
+
+We never hold creators' signing keys. Apple's guidelines restrict template-made
+apps and require the content's owner to submit them, so we can promise the export
+but not store approval. Recheck both stores' current rules at M6.
+
+## 8. Milestones
+
+Each milestone ends with something a person can use.
+
+**M0: Prove the risky parts.** A throwaway-quality isometric scene on all targets.
+- 128x128 map with 1,500 moving walkers, at 30 fps or better on a mid-range
+  Android phone and 60 fps on desktop. Runs on web and iOS too.
+- Walkers sort correctly around large buildings in all four rotations.
+- One glTF model goes through the baker and appears in the scene.
+- An egui form is usable on a phone, including the keyboard on mobile web.
+- The simulation checksum matches between native, WASM and Android.
+- *If phones fail this, revisit the stack before building anything else.*
+
+**M1: City economy.** One map, playable start to finish on desktop, web and
+phone: roads, housing evolution, food and fleece, storage, services, taxes, both
+walker modes, saves. *Gate: someone new to it plays for 30 minutes on a phone
+without help, and wants to continue.*
+
+**M2: Studio core.** Map, events and playtest on desktop, web and phone, with undo
+and package files. *Gate: M1's map can be rebuilt entirely in the Studio.*
+
+**M3: Myth and world.** Elite housing, first gods, heroes and monsters, world map,
+trade, colonies, a short adventure.
+
+**M4: Abstract and City combat.** Troops, walls, invasions, campaigns, and the
+shared battle contract.
+
+**M5: Workshop.** Service, login, moderation, definition and asset editors.
+*Gate: three outside creators publish an adventure without developer help.*
+
+**M6: Standalone export.** In order: web, desktop, Android, iOS.
+
+**M7: Field combat.** Separate scene, both city-time settings, battlefield editor.
+
+## 9. Main risks
+
+| Risk | Response |
+|---|---|
+| Scope: a game, an editor, a service and an exporter | Ship in order. M1 must be fun before M2 starts |
+| Field combat is close to a second game | Last milestone. The shared contract means nothing waits for it |
+| Bevy on phones and mobile web | M0 tests it before we commit |
+| Studio on phones | One command layer, two layouts, simplest editors first |
+| Making enough art | One model kit and shared materials. M1 uses placeholders |
+| Resemblance to the original games | Original art, text, audio, names and interface |
+
+## 10. Open questions
+
+1. **iOS hardware:** is a Mac and an iPhone available? CI can build for iOS, but
+   the M0 performance test needs a real phone.
+2. **Name:** what replaces "Jank City Builder" before anything is public?
+3. **Repository:** private or public, and under which licence?
+4. **Art:** who makes the 3D models: you, purchased kits, generated, or an artist?
