@@ -7,6 +7,7 @@
 mod art;
 mod bench;
 mod draw;
+mod edges;
 mod iso;
 mod play;
 mod ui;
@@ -156,7 +157,7 @@ pub fn main() {
     })
     .init_resource::<SimCost>()
     .init_resource::<Bench>()
-    .add_plugins((draw::plugin, play::plugin, ui::plugin))
+    .add_plugins((draw::plugin, play::plugin, ui::plugin, edges::plugin))
     .add_systems(Startup, check_simulation)
     .add_systems(FixedUpdate, step_world.run_if(play::running))
     .add_systems(Update, (control, place_camera).chain().in_set(Look));

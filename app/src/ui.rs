@@ -5,6 +5,7 @@ use bevy::time::Real;
 use sim::town::{HOUSE_ROOM, Kind, MONTH, Status, Town};
 
 use crate::bench::Bench;
+use crate::edges::Edge;
 use crate::play::{Act, Action, Play, Solid, Tool, explain};
 use crate::{BENCH_WALKERS, World};
 
@@ -112,12 +113,14 @@ fn setup(mut commands: Commands, world: Res<World>) {
         )
     };
 
-    // Android draws its clock and camera over the top of the window.
     commands
-        .spawn(panel(Node {
-            top: px(if cfg!(target_os = "android") { 30 } else { 0 }),
-            ..default()
-        }))
+        .spawn((
+            Edge::Top,
+            panel(Node {
+                top: px(0),
+                ..default()
+            }),
+        ))
         .with_children(|top| {
             top.spawn(Node {
                 column_gap: px(14),
@@ -138,10 +141,13 @@ fn setup(mut commands: Commands, world: Res<World>) {
             });
         });
     commands
-        .spawn(panel(Node {
-            bottom: px(0),
-            ..default()
-        }))
+        .spawn((
+            Edge::Bottom,
+            panel(Node {
+                bottom: px(0),
+                ..default()
+            }),
+        ))
         .with_children(|bottom| {
             bottom.spawn((Needs::Message, text(Line::Message)));
             bottom.spawn((Needs::Plan, row())).with_children(|r| {
