@@ -3,6 +3,7 @@ name = "app"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
+license.workspace = true
 publish.workspace = true
 
 # Desktop runs the binary. Web and Android load the cdylib.

@@ -18,3 +18,7 @@ tools/build-android.sh arm64        # dist/jank-city-arm64-v8a.apk
 
 This is an original work. It recreates a style of play, and uses no names, art,
 audio, text or data files from the Sierra/Impressions games.
+
+## Licence
+
+Code is under the [MIT licence](LICENSE).

@@ -138,6 +138,8 @@ polygon counts never reach the player's device. The harder problems are:
   The image model already on Shangri-La (Juggernaut XL v8) has unclear commercial
   terms, so its pictures are for M0 trials only and must not feed shipped art
   until that is settled or another model replaces it.
+  TripoSG itself is MIT, but its stock setup pulls in `diso` (CC BY-NC) and BRIA
+  RMBG-1.4 (its own licence). `tools/modelgen` replaces both.
 - **Disclosure.** Check each store's current rules on AI-generated content at release.
 
 ## 5. Combat
@@ -237,10 +239,12 @@ frame limit off. "Near" is normal zoom; "far" is zoomed out.
 | Linux desktop, RX 6600 XT | matches | 1,366 fps | 489 fps |
 | Chrome, same machine, WebGL2 | matches | 462 fps | 103 fps |
 | Chrome, size-optimised build | matches | 391 fps | 85 fps |
-| Android phone | not run | | |
+| Pixel 10 Pro, 120 Hz | matches | 110 fps | 58 fps |
 | iPhone | waiting for the Mac | | |
 
 The web download is 5.9 MB compressed (size-optimised) or 8.7 MB (speed-optimised).
+The Pixel is a flagship, so the mid-range phone target is still open. Drag and
+Turn work by touch there; pinch zoom has not been tried on a device.
 
 **M1: City economy.** One map, playable start to finish on desktop, web and phone:
 roads, housing evolution, food and fleece, storage, services, taxes, both walker
@@ -279,8 +283,8 @@ shared battle contract.
 
 ## 10. Open questions
 
-1. **Licence:** which licence covers the code, and which covers the art and
-   content? Needed before the repo goes public.
+1. **Art and content licence:** the code is MIT. Decide whether that also covers
+   our art and adventures. Needed before the repo goes public.
 2. **Model generator:** which tool? It must fit an RTX 5060 with 8 GB. Decide in M0 after
    checking terms and comparing results on the same few buildings.
 3. **Final name:** needed before a store listing or workshop launch.

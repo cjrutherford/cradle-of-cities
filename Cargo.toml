@@ -6,6 +6,7 @@ members = ["crates/sim", "app"]
 version = "0.0.1"
 edition = "2024"
 rust-version = "1.97.1"
+license = "MIT"
 publish = false
 
 [profile.dev]
