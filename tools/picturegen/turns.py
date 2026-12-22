@@ -14,7 +14,7 @@ import shutil
 import sys
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageFilter
 
 SIZE = 1024
 MARGIN = 40
@@ -61,8 +61,13 @@ def join(sheet, work, out):
     for name, turn, sprite, box, size, at in turns(sheet):
         page = Image.open(Path(work) / f"{name}-turn-{turn}.png").convert("RGB")
         painted = page.crop((*at, at[0] + size[0], at[1] + size[1]))
-        painted = painted.resize(sprite.size, Image.LANCZOS).convert("RGBA")
-        painted.putalpha(sprite.getchannel("A"))
+        painted = painted.resize(sprite.size, Image.LANCZOS)
+        alpha = sprite.getchannel("A")
+        # Paint that is never seen makes up a quarter of the file. Some has to
+        # stay around the edge, where the game blends neighbouring pixels.
+        near = alpha.point(lambda a: 255 * (a > 0)).filter(ImageFilter.MaxFilter(5))
+        painted = Image.composite(painted, Image.new("RGB", sprite.size), near)
+        painted.putalpha(alpha)
         result.paste(painted, box)
     result.save(f"{out}.png", optimize=True)
     shutil.copy(f"{sheet}.json", f"{out}.json")
