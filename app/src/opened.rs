@@ -146,4 +146,56 @@ mod tests {
         assert!(take_in(&bytes).unwrap_err().contains("cannot be played"));
         assert!(take_in(b"hello").is_err());
     }
+
+    #[test]
+    fn removing_an_adventure_leaves_what_the_others_need() {
+        use crate::saves::{store, taken_in};
+        let games: Vec<Package> = crate::games().into_iter().map(Package::from).collect();
+        let (ours, first) = (games.len(), games[0].clone());
+        let mut all = Games {
+            all: games,
+            now: 0,
+            ours,
+        };
+        let image = |name: &str| {
+            let image = format!("{name}.png");
+            store::write_bytes(&format!("pictures/{image}"), b"picture").unwrap();
+            content::Picture {
+                id: format!("own-{name}"),
+                name: name.into(),
+                files: vec![image],
+                size: 100,
+            }
+        };
+        for (name, own) in [("One", ["shared", "one"]), ("Two", ["shared", "two"])] {
+            let mut adventure = first.adventure.clone();
+            adventure.name = name.into();
+            adventure.pictures = own.map(image).into();
+            store::write(
+                &format!("{}.town", {
+                    all.bring(Package::from(adventure.clone()));
+                    all.slot(all.all.len() - 1)
+                }),
+                "town",
+            )
+            .unwrap();
+            crate::saves::take_in(&Package::from(adventure)).unwrap();
+        }
+        let kept = |name: &str| store::read_bytes(name).is_some();
+        let (one, two) = (all.slot(ours), all.slot(ours + 1));
+
+        all.remove(0);
+        assert_eq!(all.all.len(), ours + 2, "the game's own stay");
+        all.remove(ours);
+        assert!(!kept(&format!("{one}.town")) && kept(&format!("{two}.town")));
+        assert!(!kept("pictures/one.png"));
+        assert!(kept("pictures/shared.png") && kept("pictures/two.png"));
+        let left = taken_in();
+        assert_eq!(left.len(), 1);
+        assert_eq!(left[0].adventure.name, "Two");
+        let folder = store::folder().unwrap();
+        std::fs::remove_dir_all(&folder).unwrap();
+        // Fails while another test still uses it.
+        let _ = std::fs::remove_dir(folder.parent().unwrap());
+    }
 }

@@ -51,6 +51,10 @@ pub enum Leaving {
     Asked,
     /// Begin this game again.
     Again,
+    /// Waiting for the player to confirm removing this game.
+    AskedRemove,
+    /// Remove this game and its town, and go to the first one.
+    Remove,
     /// Go to another game, by its position.
     To(usize),
 }
@@ -60,7 +64,10 @@ pub fn leaves(play: Res<Play>) -> bool {
 }
 
 pub fn is_leaving(play: &Play) -> bool {
-    matches!(play.leaving, Leaving::Again | Leaving::To(_))
+    matches!(
+        play.leaving,
+        Leaving::Again | Leaving::Remove | Leaving::To(_)
+    )
 }
 
 impl Default for Play {
@@ -101,6 +108,8 @@ pub enum Action {
     Open(usize),
     /// Give up this town for a new one, once confirmed.
     Restart,
+    /// Remove a game that the player brought in, once confirmed.
+    Remove,
     Confirm,
     Cancel,
     /// To the news on show.
@@ -182,7 +191,7 @@ impl Play {
 
     /// Whether the player has to answer Confirm or Cancel.
     pub fn asks(&self) -> bool {
-        self.plan.is_some() || self.leaving == Leaving::Asked
+        self.plan.is_some() || matches!(self.leaving, Leaving::Asked | Leaving::AskedRemove)
     }
 
     pub fn can_undo(&self) -> bool {
@@ -257,9 +266,10 @@ impl Play {
             return false;
         }
         self.notice = None;
-        let asked = std::mem::replace(&mut self.leaving, Leaving::No) == Leaving::Asked;
+        let asked = std::mem::replace(&mut self.leaving, Leaving::No);
         match action {
-            Action::Confirm if asked => self.leaving = Leaving::Again,
+            Action::Confirm if asked == Leaving::Asked => self.leaving = Leaving::Again,
+            Action::Confirm if asked == Leaving::AskedRemove => self.leaving = Leaving::Remove,
             Action::Open(game) => self.leaving = Leaving::To(game),
             Action::Games => {
                 let open = !self.choosing;
@@ -269,6 +279,10 @@ impl Play {
             Action::Restart => {
                 self.act(Action::Tool(Tool::Look), town);
                 self.leaving = Leaving::Asked;
+            }
+            Action::Remove => {
+                self.act(Action::Tool(Tool::Look), town);
+                self.leaving = Leaving::AskedRemove;
             }
             Action::Tool(tool) => {
                 self.tool = tool;
@@ -772,5 +786,9 @@ mod tests {
         f.play.act(Action::Restart, &mut f.town);
         f.play.act(Action::Confirm, &mut f.town);
         assert_eq!(f.play.leaving, Leaving::Again);
+        f.play.act(Action::Remove, &mut f.town);
+        assert!(f.play.asks() && !is_leaving(&f.play));
+        f.play.act(Action::Confirm, &mut f.town);
+        assert_eq!(f.play.leaving, Leaving::Remove);
     }
 }

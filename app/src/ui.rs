@@ -204,6 +204,9 @@ fn setup(
                     r.spawn(button("Open a file", Action::Pick));
                 }
                 r.spawn(button("Start again", Action::Restart));
+                if games.now >= games.ours {
+                    r.spawn(button("Remove this", Action::Remove));
+                }
             });
             for (i, category) in categories.iter().enumerate() {
                 bottom.spawn((Needs::Menu(i), row())).with_children(|r| {
@@ -323,6 +326,12 @@ fn message(play: &Play, town: &Town) -> String {
     let currency = &adventure.rules.currency;
     if play.leaving == Leaving::Asked {
         return "Give up this town and begin a new one? It cannot be brought back.".into();
+    }
+    if play.leaving == Leaving::AskedRemove {
+        return format!(
+            "Remove {} and your town in it? The town cannot be brought back.",
+            adventure.name
+        );
     }
     if play.choosing {
         return format!(

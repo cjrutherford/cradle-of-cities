@@ -332,8 +332,8 @@ opens a package from its Games list, or when another app opens or shares one wit
 It keeps a copy, and gives it a town apart from one of the game's own with the same
 name. A newer file with the same name replaces the older, but a town already begun
 stays as it was. Two creators who choose the same name still collide until packages
-carry an author. Still missing: removing an opened adventure, opening one in the web
-game, steps for walkers with their own pictures, elevation, and the gate itself.
+carry an author. An opened adventure can be removed again, with its town and the
+pictures nothing else needs. Still missing: opening one in the web game, steps for walkers with their own pictures, elevation, and the gate itself.
 
 **M3: Myth and world.** Elite housing, first gods, heroes and monsters, world map,
 trade, colonies, a short adventure.

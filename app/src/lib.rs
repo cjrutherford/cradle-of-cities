@@ -395,6 +395,7 @@ fn try_change_town(world: &mut bevy::ecs::world::World) -> Result<(), String> {
     let games = world.resource::<Games>();
     let now = match leaving {
         play::Leaving::To(game) => game,
+        play::Leaving::Remove => 0,
         _ => games.now,
     };
     let package = games.all.get(now).ok_or("There is no such game.")?.clone();
@@ -429,7 +430,14 @@ fn try_change_town(world: &mut bevy::ecs::world::World) -> Result<(), String> {
     world.insert_resource(Art(art));
     world.insert_resource(town);
     world.insert_resource(play);
-    world.resource_mut::<Games>().now = now;
+    let mut games = world.resource_mut::<Games>();
+    // Only once the player is somewhere else, so that a failure loses nothing.
+    #[cfg(not(target_arch = "wasm32"))]
+    if leaving == play::Leaving::Remove {
+        let gone = games.now;
+        games.remove(gone);
+    }
+    games.now = now;
     world.resource_mut::<Camera>().centre = centre;
     world.resource_mut::<draw::MapEdits>().0 += 1;
     let mut time = world.resource_mut::<Time<Fixed>>();

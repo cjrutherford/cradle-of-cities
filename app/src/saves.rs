@@ -11,7 +11,7 @@ use std::time::Duration;
 use crate::draw::MapEdits;
 use crate::{Games, World};
 #[cfg(not(target_arch = "wasm32"))]
-use {content::Adventure, package::Package};
+use {content::Adventure, package::Package, std::collections::BTreeSet};
 
 /// Holds the name of the game last played.
 const LAST: &str = "last";
@@ -113,6 +113,37 @@ pub fn take_in(package: &Package) -> Result<(), String> {
     store::write(&format!("opened/{name}.json"), &package.adventure.write())
 }
 
+impl Games {
+    /// Removes a game that the player brought in, with its town, and with the
+    /// pictures that no other one needs.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn remove(&mut self, game: usize) {
+        if game < self.ours || game >= self.all.len() {
+            return;
+        }
+        let pictures = |games: &Self, i: usize| {
+            let town = format!("{}.town", games.slot(i));
+            let town = store::read(&town).and_then(|t| Town::load(&t).ok());
+            let begun = town.map(|t| t.rules().adventure.clone());
+            let all = std::iter::once(&games.all[i].adventure).chain(&begun);
+            all.flat_map(package::needed).map(String::from).collect()
+        };
+        let mut unused: BTreeSet<String> = pictures(self, game);
+        for other in (self.ours..self.all.len()).filter(|i| *i != game) {
+            let needed: BTreeSet<String> = pictures(self, other);
+            unused.retain(|name| !needed.contains(name));
+        }
+        let slot = self.slot(game);
+        store::remove(&format!("opened/{slot}.json"));
+        store::remove(&format!("{slot}.town"));
+        for name in unused {
+            store::remove(&format!("pictures/{name}"));
+        }
+        self.all.remove(game);
+        info!("REMOVED {slot}");
+    }
+}
+
 /// The adventures brought in so far, without their pictures.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn taken_in() -> Vec<Package> {
@@ -158,7 +189,7 @@ fn keep(keeper: Option<ResMut<Keeper>>, world: Res<World>, edits: Res<MapEdits>)
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-mod store {
+pub(crate) mod store {
     use std::path::PathBuf;
 
     #[cfg(target_os = "android")]
@@ -166,7 +197,15 @@ mod store {
         bevy::android::ANDROID_APP.get()?.internal_data_path()
     }
 
-    #[cfg(not(target_os = "android"))]
+    /// Each test has its own, away from the player's.
+    #[cfg(test)]
+    pub fn folder() -> Option<PathBuf> {
+        let test = format!("{:?}", std::thread::current().id());
+        let run = format!("jank-city-test-{}", std::process::id());
+        Some(std::env::temp_dir().join(run).join(test))
+    }
+
+    #[cfg(not(any(target_os = "android", test)))]
     fn folder() -> Option<PathBuf> {
         let from = |name: &str| std::env::var_os(name).filter(|v| !v.is_empty());
         let home = || from("HOME").map(PathBuf::from);
@@ -199,6 +238,15 @@ mod store {
         paths.sort();
         let read = |p: PathBuf| std::fs::read_to_string(p).ok();
         paths.into_iter().filter_map(read).collect()
+    }
+
+    pub fn remove(name: &str) {
+        let path = folder().map(|f| f.join(name));
+        if let Some(Err(problem)) = path.map(std::fs::remove_file)
+            && problem.kind() != std::io::ErrorKind::NotFound
+        {
+            bevy::log::error!("cannot remove {name}: {problem}");
+        }
     }
 
     pub fn write(name: &str, text: &str) -> Result<(), String> {
