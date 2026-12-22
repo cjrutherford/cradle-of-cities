@@ -1,8 +1,10 @@
 //! Draws the ground, buildings and walkers of whichever world is running.
 
 use bevy::asset::RenderAssetUsages;
+use bevy::camera::visibility::NoFrustumCulling;
 use bevy::mesh::{Indices, PrimitiveTopology};
 use bevy::prelude::*;
+use bevy::sprite_render::AlphaMode2d;
 use sim::rules::KindId;
 use sim::town::Cover;
 use sim::{Dir, Ground, TILE};
@@ -18,20 +20,23 @@ pub struct MapEdits(pub u32);
 
 #[derive(Component)]
 struct GroundMesh;
-/// Shows the n-th building, or the building being planned.
-#[derive(Component, Clone, Copy, PartialEq)]
-enum BuildingSprite {
-    Standing(usize),
-    Planned,
-}
+/// Every building and walker, as one mesh. A sprite each takes several times
+/// longer, too long for a phone to show a whole city smoothly.
 #[derive(Component)]
-struct WalkerSprite(usize);
+struct ThingsMesh;
 #[derive(Component)]
 struct MarkMesh;
 
-/// All sprites use one texture.
-#[derive(Resource)]
-struct Atlas(Sprite);
+/// One picture, somewhere in the town.
+struct Thing {
+    /// Larger is nearer the viewer, and is drawn later.
+    depth: f32,
+    centre: Vec2,
+    size: Vec2,
+    /// Which picture on the sheet.
+    index: usize,
+    colour: Color,
+}
 
 pub fn plugin(app: &mut App) {
     let turned = resource_changed::<Turns>;
@@ -45,14 +50,7 @@ pub fn plugin(app: &mut App) {
             Update,
             (
                 draw_ground.run_if(turned.or_else(resource_changed::<MapEdits>)),
-                (
-                    draw_marks.run_if(crate::playing),
-                    add_sprites,
-                    ApplyDeferred,
-                    place_buildings,
-                    place_walkers,
-                )
-                    .chain(),
+                (draw_marks.run_if(crate::playing), draw_things).chain(),
             )
                 .after(Look),
         );
@@ -61,22 +59,25 @@ pub fn plugin(app: &mut App) {
 fn setup(
     mut commands: Commands,
     mut images: ResMut<Assets<Image>>,
-    mut layouts: ResMut<Assets<TextureAtlasLayout>>,
+    mut meshes: ResMut<Assets<Mesh>>,
+    mut materials: ResMut<Assets<ColorMaterial>>,
     art: Res<Art>,
-    buildings: Query<Entity, With<BuildingSprite>>,
-    walkers: Query<Entity, With<WalkerSprite>>,
+    old: Query<Entity, With<ThingsMesh>>,
 ) {
-    let old = buildings.iter().chain(&walkers);
-    old.for_each(|e| commands.entity(e).despawn());
-    let sprite = Sprite::from_atlas_image(
-        images.add(art.0.image.clone()),
-        TextureAtlas {
-            layout: layouts.add(art.0.layout.clone()),
-            index: 0,
-        },
-    );
-    commands.spawn((BuildingSprite::Planned, sprite.clone(), Visibility::Hidden));
-    commands.insert_resource(Atlas(sprite));
+    old.iter().for_each(|e| commands.entity(e).despawn());
+    let material = ColorMaterial {
+        texture: Some(images.add(art.0.image.clone())),
+        alpha_mode: AlphaMode2d::Blend,
+        ..default()
+    };
+    commands.spawn((
+        ThingsMesh,
+        Mesh2d(meshes.add(things_mesh(&[], &art.0.layout))),
+        MeshMaterial2d(materials.add(material)),
+        Transform::from_xyz(0.0, 0.0, 1.0),
+        // Its bounds change with every frame.
+        NoFrustumCulling,
+    ));
 }
 
 struct Placed {
@@ -111,38 +112,6 @@ fn buildings(world: &World) -> Vec<Placed> {
             });
             all.collect()
         }
-    }
-}
-
-fn building_count(world: &World) -> usize {
-    match world {
-        World::Bench(city) => city.buildings.len(),
-        World::Game(town) => town.buildings().count(),
-    }
-}
-
-/// Sprites are added as the town grows. Spare ones are hidden, not removed.
-fn add_sprites(
-    mut commands: Commands,
-    world: Res<World>,
-    atlas: Res<Atlas>,
-    mut made: Local<(usize, usize)>,
-) {
-    if atlas.is_changed() {
-        *made = (0, 0);
-    }
-    let buildings = building_count(&world);
-    let walkers = match &*world {
-        World::Bench(city) => city.walkers.len(),
-        World::Game(town) => town.walkers().len(),
-    };
-    while made.0 < buildings {
-        commands.spawn((BuildingSprite::Standing(made.0), atlas.0.clone()));
-        made.0 += 1;
-    }
-    while made.1 < walkers {
-        commands.spawn((WalkerSprite(made.1), atlas.0.clone()));
-        made.1 += 1;
     }
 }
 
@@ -247,7 +216,7 @@ fn draw_marks(
         .with_inserted_attribute(Mesh::ATTRIBUTE_COLOR, colours);
     let material = material.get_or_insert_with(|| {
         materials.add(ColorMaterial {
-            alpha_mode: bevy::sprite_render::AlphaMode2d::Blend,
+            alpha_mode: AlphaMode2d::Blend,
             ..default()
         })
     });
@@ -259,132 +228,144 @@ fn draw_marks(
     ));
 }
 
-fn place_buildings(
+fn draw_things(
     world: Res<World>,
     art: Res<Art>,
     turns: Res<Turns>,
     play: Res<Play>,
     marks: Res<Marks>,
-    mut sprites: Query<(
-        &BuildingSprite,
-        &mut Sprite,
-        &mut Transform,
-        &mut Visibility,
-    )>,
-    mut placed_before: Local<bool>,
-) {
-    // The benchmark's buildings never change.
-    let still = matches!(*world, World::Bench(_));
-    if still && *placed_before && !turns.is_changed() {
-        return;
-    }
-    *placed_before = true;
-    let view = world.view(&turns);
-    let standing = buildings(&world);
-    let (planned, allowed) = match (&*world, &play.plan) {
-        (World::Game(town), Some(plan)) => {
-            let planned = play.planned_building().map(|(kind, (x, y))| Placed {
-                id: 0,
-                look: Some((kind, 0)),
-                x,
-                y,
-                size: town.rules().kinds[kind].size,
-            });
-            (planned, town.check(plan).is_ok())
-        }
-        _ => (None, false),
-    };
-    for (which, mut sprite, mut transform, mut visibility) in &mut sprites {
-        let (b, id, colour) = match *which {
-            BuildingSprite::Standing(i) => {
-                let tint = 0.88 + (i % 5) as f32 * 0.03;
-                let b = standing.get(i);
-                let mark = |b: &Placed| marks.buildings.iter().find(|m| m.0 == b.id);
-                let mark = b.and_then(mark).map(|m| m.1);
-                (b, i, mark.unwrap_or(Color::srgb(tint, tint, tint)))
-            }
-            BuildingSprite::Planned if allowed => {
-                (planned.as_ref(), 0, Color::srgba(0.8, 1.0, 0.8, 0.75))
-            }
-            BuildingSprite::Planned => (planned.as_ref(), 0, Color::srgba(1.0, 0.4, 0.4, 0.6)),
-        };
-        let shown = match b {
-            Some(_) => Visibility::Inherited,
-            None => Visibility::Hidden,
-        };
-        visibility.set_if_neq(shown);
-        let Some(b) = b else { continue };
-        let art = match b.look {
-            None => art.0.crowd_building(b.size, id),
-            Some((kind, level)) => art.0.building(kind, level),
-        };
-        let (index, size) = art.turn(turns.0);
-        if let Some(atlas) = &mut sprite.texture_atlas {
-            atlas.index = index;
-        }
-        sprite.color = colour;
-        sprite.custom_size = Some(size);
-        let half = b.size as f32 / 2.0;
-        let (cx, cy) = (b.x as f32 + half, b.y as f32 + half);
-        // The sprite's bottom edge is the footprint's front corner.
-        let lift = (size.y - b.size as f32 * TILE_H) / 2.0;
-        let ground = view.project(cx, cy);
-        transform.translation = (ground + Vec2::Y * lift).extend(1.0 + view.depth(cx, cy));
-    }
-}
-
-fn place_walkers(
-    world: Res<World>,
-    art: Res<Art>,
-    turns: Res<Turns>,
-    play: Res<Play>,
     fixed: Res<Time<Fixed>>,
-    mut sprites: Query<(&WalkerSprite, &mut Sprite, &mut Transform, &mut Visibility)>,
+    shown: Single<&Mesh2d, With<ThingsMesh>>,
+    mut meshes: ResMut<Assets<Mesh>>,
 ) {
-    const WHITE: Color = Color::WHITE;
     let view = world.view(&turns);
+    let mut things = Vec::new();
+    for (i, b) in buildings(&world).iter().enumerate() {
+        let tint = 0.88 + (i % 5) as f32 * 0.03;
+        let mark = marks.buildings.iter().find(|m| m.0 == b.id);
+        let colour = mark.map_or(Color::srgb(tint, tint, tint), |m| m.1);
+        things.push(building(b, i, colour, &art, &turns, view));
+    }
     // Clock time runs on while the town is paused.
     let t = match play.speed {
         0 => 1.0,
         _ => fixed.overstep_fraction(),
     };
+    walkers(&world, &art, &turns, view, t, &mut things);
+    if let (World::Game(town), Some(plan)) = (&*world, &play.plan)
+        && let Some((kind, (x, y))) = play.planned_building()
+    {
+        let planned = Placed {
+            id: 0,
+            look: Some((kind, 0)),
+            x,
+            y,
+            size: town.rules().kinds[kind].size,
+        };
+        let colour = match town.check(plan) {
+            Ok(_) => Color::srgba(0.8, 1.0, 0.8, 0.75),
+            Err(_) => Color::srgba(1.0, 0.4, 0.4, 0.6),
+        };
+        things.push(building(&planned, 0, colour, &art, &turns, view));
+    }
+    things.sort_by(|a, b| a.depth.total_cmp(&b.depth));
+    let mesh = things_mesh(&things, &art.0.layout);
+    if let Err(problem) = meshes.insert(shown.id(), mesh) {
+        warn_once!("cannot draw the town: {problem}");
+    }
+}
+
+fn building(b: &Placed, id: usize, colour: Color, art: &Art, turns: &Turns, view: View) -> Thing {
+    let look = match b.look {
+        None => art.0.crowd_building(b.size, id),
+        Some((kind, level)) => art.0.building(kind, level),
+    };
+    let (index, size) = look.turn(turns.0);
+    let half = b.size as f32 / 2.0;
+    let (cx, cy) = (b.x as f32 + half, b.y as f32 + half);
+    // The picture's bottom edge is the footprint's front corner.
+    let lift = (size.y - b.size as f32 * TILE_H) / 2.0;
+    Thing {
+        depth: view.depth(cx, cy),
+        centre: view.project(cx, cy) + Vec2::Y * lift,
+        size,
+        index,
+        colour,
+    }
+}
+
+/// `t` is how far walkers are between the last tick and the next.
+fn walkers(world: &World, art: &Art, turns: &Turns, view: View, t: f32, things: &mut Vec<Thing>) {
     let between = |a: i32, b: i32| (a as f32 + (b - a) as f32 * t) / TILE as f32;
-    for (n, mut sprite, mut transform, mut visibility) in &mut sprites {
-        // Where from, where to, facing, its number, and its look.
-        let found: Option<([i32; 4], Dir, usize, &WalkerArt)> = match &*world {
-            World::Bench(city) => city.walkers.get(n.0).map(|w| {
-                let look = art.0.crowd_walker(n.0);
-                ([w.prev_x, w.x, w.prev_y, w.y], w.dir, n.0, look)
-            }),
-            World::Game(town) => town.walkers().get(n.0).map(|w| {
-                let look = art.0.walker(w.looks);
-                ([w.prev_x, w.x, w.prev_y, w.y], w.dir, w.id as usize, look)
-            }),
-        };
-        let shown = match found {
-            Some(_) => Visibility::Inherited,
-            None => Visibility::Hidden,
-        };
-        visibility.set_if_neq(shown);
-        let Some(([x0, x1, y0, y1], dir, id, look)) = found else {
-            continue;
-        };
+    // Where from, where to, facing, its number, and its look.
+    let mut add = |[x0, x1, y0, y1]: [i32; 4], dir: Dir, id: usize, look: &WalkerArt| {
         let (x, y) = (between(x0, x1), between(y0, y1));
         let (dx, dy) = dir.delta();
         // A different starting step for each, so that crowds do not march.
         let along = x * dx as f32 + y * dy as f32 + id as f32 * 0.37;
-        let index = look.frame(dir as usize + usize::from(turns.0), along);
-        let colour = look.tint.map_or(WHITE, |[r, g, b]| Color::srgb_u8(r, g, b));
-        if sprite.color != colour || sprite.custom_size != Some(look.size) {
-            sprite.color = colour;
-            sprite.custom_size = Some(look.size);
+        things.push(Thing {
+            depth: view.depth(x, y),
+            centre: view.project(x, y) + look.lift,
+            size: look.size,
+            index: look.frame(dir as usize + usize::from(turns.0), along),
+            colour: look
+                .tint
+                .map_or(Color::WHITE, |[r, g, b]| Color::srgb_u8(r, g, b)),
+        });
+    };
+    match world {
+        World::Bench(city) => {
+            for (n, w) in city.walkers.iter().enumerate() {
+                let look = art.0.crowd_walker(n);
+                add([w.prev_x, w.x, w.prev_y, w.y], w.dir, n, look);
+            }
         }
-        if let Some(atlas) = &mut sprite.texture_atlas
-            && atlas.index != index
-        {
-            atlas.index = index;
+        World::Game(town) => {
+            for w in town.walkers() {
+                let look = art.0.walker(w.looks);
+                add([w.prev_x, w.x, w.prev_y, w.y], w.dir, w.id as usize, look);
+            }
         }
-        let feet = view.project(x, y);
-        transform.translation = (feet + look.lift).extend(1.0 + view.depth(x, y));
     }
+}
+
+/// Draws these in order, the first at the back.
+fn things_mesh(things: &[Thing], sheet: &TextureAtlasLayout) -> Mesh {
+    let corners = things.len().max(1) * 4;
+    let mut positions = Vec::with_capacity(corners);
+    let mut uvs = Vec::with_capacity(corners);
+    let mut colours = Vec::with_capacity(corners);
+    let whole = sheet.size.as_vec2();
+    for thing in things {
+        let (low, high) = (
+            thing.centre - thing.size / 2.0,
+            thing.centre + thing.size / 2.0,
+        );
+        let on_sheet = sheet.textures[thing.index].as_rect();
+        let (a, b) = (on_sheet.min / whole, on_sheet.max / whole);
+        positions.extend([
+            [low.x, low.y, 0.0],
+            [high.x, low.y, 0.0],
+            [high.x, high.y, 0.0],
+            [low.x, high.y, 0.0],
+        ]);
+        uvs.extend([[a.x, b.y], [b.x, b.y], [b.x, a.y], [a.x, a.y]]);
+        colours.extend([thing.colour.to_linear().to_f32_array(); 4]);
+    }
+    if things.is_empty() {
+        // A mesh may not be empty. This has no area.
+        positions.extend([[0.0; 3]; 4]);
+        uvs.extend([[0.0; 2]; 4]);
+        colours.extend([[0.0; 4]; 4]);
+    }
+    let quads = positions.len() as u32 / 4;
+    let indices = (0..quads).flat_map(|q| [0, 1, 2, 0, 2, 3].map(|i| q * 4 + i));
+    Mesh::new(
+        PrimitiveTopology::TriangleList,
+        RenderAssetUsages::RENDER_WORLD,
+    )
+    .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, positions)
+    .with_inserted_attribute(Mesh::ATTRIBUTE_UV_0, uvs)
+    .with_inserted_attribute(Mesh::ATTRIBUTE_COLOR, colours)
+    .with_inserted_indices(Indices::U32(indices.collect()))
 }

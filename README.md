@@ -17,6 +17,8 @@ cargo test --release --workspace
 tools/build-web.sh                  # dist/web; SMALL=1 for a smaller download
 tools/build-web.sh studio           # dist/web-studio
 tools/build-android.sh arm64        # dist/jank-city-arm64-v8a.apk
+# The benchmark on a phone; its results are in the log as BENCH lines:
+adb shell am start -n dev.jankcity.m0/android.app.NativeActivity --ez bench true
 ```
 
 - [Design and roadmap](docs/plans/2026-12-22-design-and-roadmap.md)

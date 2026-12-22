@@ -1,9 +1,11 @@
-//! The game. `--bench`, or `?bench` in a browser, draws a crowd scene and
-//! measures its speed instead.
+//! The game. `--bench`, `?bench` in a browser, or `--ez bench true` on Android,
+//! draws a crowd scene and measures its speed instead.
 
 // Bevy systems take each thing they use as an argument.
 #![allow(clippy::too_many_arguments)]
 
+#[cfg(target_os = "android")]
+mod android;
 mod art;
 mod bench;
 mod demo;
@@ -201,7 +203,7 @@ pub fn run(all: Vec<Adventure>, canvas: &str, keep: Keep) {
 
     let mut keeper = None;
     let mut play = play::Play::default();
-    let world = if has("--bench") || web_asks_for_bench() {
+    let world = if has("--bench") || device_asks_for_bench() {
         World::Bench(City::generate(BENCH_MAP_SIZE, BENCH_WALKERS, SEED))
     } else if let Some(ticks) = after("--demo") {
         let mut town = or_exit(new_town(adventure.clone()));
@@ -282,13 +284,18 @@ pub fn start() {
 }
 
 #[cfg(target_arch = "wasm32")]
-fn web_asks_for_bench() -> bool {
+fn device_asks_for_bench() -> bool {
     let search = web_sys::window().and_then(|w| w.location().search().ok());
     search.is_some_and(|s| s.contains("bench"))
 }
 
-#[cfg(not(target_arch = "wasm32"))]
-fn web_asks_for_bench() -> bool {
+#[cfg(target_os = "android")]
+fn device_asks_for_bench() -> bool {
+    android::started_with("bench")
+}
+
+#[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
+fn device_asks_for_bench() -> bool {
     false
 }
 

@@ -71,19 +71,11 @@ fn covered() -> Covered {
 #[cfg(target_os = "android")]
 fn ask_android() -> jni::errors::Result<Covered> {
     use jni::objects::JObject;
-    let Some(app) = bevy::android::ANDROID_APP.get() else {
-        return Ok((0.0, 0.0));
-    };
-    // SAFETY: both pointers come from the running activity, which outlives
-    // this call.
-    let vm = unsafe { jni::JavaVM::from_raw(app.vm_as_ptr().cast()) }?;
-    let activity = unsafe { JObject::from_raw(app.activity_as_ptr().cast()) };
-    let mut env = vm.attach_current_thread()?;
-    let result = env.with_local_frame(16, |env| {
+    let sides = crate::android::ask(|env, activity| {
         let mut get = |of: &JObject, name: &str, kind: &str| {
             env.call_method(of, name, format!("(){kind}"), &[])?.l()
         };
-        let window = get(&activity, "getWindow", "Landroid/view/Window;")?;
+        let window = get(activity, "getWindow", "Landroid/view/Window;")?;
         let view = get(&window, "getDecorView", "Landroid/view/View;")?;
         let insets = get(&view, "getRootWindowInsets", "Landroid/view/WindowInsets;")?;
         if insets.is_null() {
@@ -105,9 +97,6 @@ fn ask_android() -> jni::errors::Result<Covered> {
         }
         Ok((top, bottom))
     });
-    if result.is_err() {
-        // A pending Java exception would abort the next call.
-        let _ = env.exception_clear();
-    }
-    result.map(|(top, bottom): (i32, i32)| (top as f32, bottom as f32))
+    let (top, bottom): (i32, i32) = sides?.unwrap_or_default();
+    Ok((top as f32, bottom as f32))
 }

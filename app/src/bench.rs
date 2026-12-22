@@ -1,5 +1,5 @@
-//! Frame timing. Runs by itself at start-up so that a phone or browser needs no
-//! arguments. Results appear on screen and in the log as `BENCH` lines.
+//! Frame timing. Once started it needs no input, so that phones and browsers can run it.
+//! Results appear on screen and in the log as `BENCH` lines.
 
 use bevy::prelude::*;
 use bevy::time::Real;

@@ -257,11 +257,12 @@ frame limit off. "Near" is normal zoom; "far" is zoomed out.
 | iPhone | waiting for the Mac | | |
 
 The web download is 5.9 MB compressed (size-optimised) or 8.7 MB (speed-optimised).
-Drag, pinch zoom and Turn work by touch. The zoomed-out view is the weak spot: on
-the tablet it averages 36 fps, but its slowest 1% of frames take 41 ms or more.
-The simulation takes under 0.05 ms per tick, so the cost is in drawing. M1 should
-draw less when zoomed out, and keep the screen awake during play. Neither device
-is a mid-range phone, so that target is not formally met yet.
+Drag, pinch zoom and Turn work by touch. The simulation takes under 0.05 ms per tick,
+so the cost is in drawing. A sprite for each building and walker cost about 3 ms per
+1,000 on the tablet, whatever their size on screen, so M1 draws them all as one mesh:
+the tablet's far view went from 38.5 to 67.9 fps (slowest 1% of frames: 24 ms or more,
+was 39). The table is from before that. Neither device is a mid-range phone, so that
+target is not formally met yet.
 
 The baker works on stand-in models: buildings and an animated walker sort and face
 correctly in all four rotations, and cost no measurable frame rate on desktop.
@@ -304,8 +305,8 @@ each keeps its own town. Hints (a text and the goal that ends it) and a time lim
 adventure data with forms in the Studio. The test town wins the challenge in 13 of its
 24 months by building in a known good order; whether 24 is fair to a person is a guess
 until people play it. Its buildings are
-painted; walkers are still plain figures. Still missing: a faster zoomed-out view. GitHub checks the rules, the game and
-the Studio on every push.
+painted; walkers are still plain figures. GitHub checks the rules, the game and the
+Studio on every push.
 
 **M2: Studio core.** Map, events and playtest on desktop and web, with undo and
 package files. *Gate: M1's map can be rebuilt entirely in the Studio, then played on
