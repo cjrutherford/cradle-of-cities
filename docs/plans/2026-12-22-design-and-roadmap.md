@@ -13,7 +13,10 @@
 | Setting | Greek mythology first. All content is data, so other cultures can follow |
 | Walkers | Each adventure chooses predictable patrols or classic random |
 | Combat | Creators choose between three modes (section 5) |
-| Studio | Every platform, including phones |
+| Studio | Desktop and web. Mobile Studio is deferred, with no milestone |
+| Art source | AI-generated 3D models, baked to sprites |
+| Name | Jank City Builder, as a throwaway working title |
+| Repository | Public. Licence still to be chosen |
 | Publishing | Hosted workshop and standalone export |
 | Standalone targets | Web, Windows, macOS, Linux, Android, iOS |
 | Workshop backend | Rust service in this repo. Optimistic Tanuki supplies login and profiles only |
@@ -90,7 +93,7 @@ crates/
   bake/       3D model -> sprite atlas
   studio/     editors, all edits as reversible commands
   workshop/   API service, uses content/ to validate uploads
-app/          one Bevy app: play and Studio. Also built as a play-only runtime
+app/          one Bevy app: play and Studio (desktop, web), or play only (phones, exports)
 content/greek/   the base set, loaded the same way as creator content
 ```
 
@@ -102,8 +105,8 @@ and lets the workshop test an adventure without graphics.
 **Drawing.** Terrain uses `bevy_ecs_tilemap`; buildings and walkers are sorted
 sprites. The web build targets WebGL2, which should be enough for 2D.
 
-**UI.** The game HUD uses Bevy UI. The Studio starts on `bevy_egui`. Text entry
-on phones, and on mobile web in particular, is the main doubt and is tested in M0.
+**UI.** The game HUD uses Bevy UI. The Studio uses `bevy_egui`, designed for
+mouse and keyboard. Phone builds leave the Studio out.
 
 **Versions.** Bevy 0.20.1, `bevy_egui` 0.43.2 and `bevy_ecs_tilemap` 0.20.0 all
 target Bevy 0.20 (checked 2026-12-22). Bevy makes breaking releases often. Keeping
@@ -116,6 +119,19 @@ in four rotations. One implementation serves our own art and creator imports, an
 needs no Blender install. Packages contain the baked sprites. Only moving parts of
 a building are animated, because full-building frames in four rotations would
 quickly use up phone memory. Creators may also supply finished PNGs.
+
+**Source models are AI-generated.** Baking suits this: messy geometry and high
+polygon counts never reach the player's device. The harder problems are:
+
+- **Consistency.** The baker applies one scale, camera, light, palette and set of
+  materials to everything. A written style guide and reference images come first,
+  and every model is approved by eye beside its neighbours in a test scene.
+- **Animation.** Generated buildings are static. Moving parts and walker
+  animations need separate models or rigs, so M0 also tries one animated walker.
+- **Rights.** Before choosing a generator, check that its terms allow
+  redistribution and commercial use. Record the tool, version, prompt and terms
+  for each model in the repo. Prompts must not name or imitate the original games.
+- **Disclosure.** Check each store's current rules on AI-generated content at release.
 
 ## 5. Combat
 
@@ -155,9 +171,10 @@ result's consequences (looting, damage, tribute) are applied to the city.
 | Assets | Import, bake, preview |
 | Playtest | Start instantly from the current state, then return to editing |
 
-Phones get the full Studio through a second layout: one panel at a time, with the
-map as home. Both layouts issue the same commands. Map, events and playtest come
-to phones first. Definitions and assets follow in M5.
+The Studio runs on desktop and web, and assumes a mouse, a keyboard and a large
+window. Phones play, browse and download adventures, but do not edit them. All
+edits still go through one command layer, which undo needs anyway and which leaves
+room for a mobile Studio later.
 
 **No scripting in the first release.** Events are data. This keeps downloaded
 content from executing code, which simplifies security and app-store review.
@@ -195,10 +212,13 @@ Each milestone ends with something a person can use.
 
 **M0: Prove the risky parts.** A throwaway-quality isometric scene on all targets.
 - 128x128 map with 1,500 moving walkers, at 30 fps or better on a mid-range
-  Android phone and 60 fps on desktop. Runs on web and iOS too.
+  Android phone and 60 fps on desktop. Runs on web too.
+- The same test on an iPhone once the Mac is available. This does not block M1,
+  but it must pass before M2 starts.
 - Walkers sort correctly around large buildings in all four rotations.
-- One glTF model goes through the baker and appears in the scene.
-- An egui form is usable on a phone, including the keyboard on mobile web.
+- One AI-generated building and one animated walker go through the baker and look
+  right together in the scene.
+- An egui form works on desktop and in desktop browsers.
 - The simulation checksum matches between native, WASM and Android.
 - *If phones fail this, revisit the stack before building anything else.*
 
@@ -207,8 +227,9 @@ phone: roads, housing evolution, food and fleece, storage, services, taxes, both
 walker modes, saves. *Gate: someone new to it plays for 30 minutes on a phone
 without help, and wants to continue.*
 
-**M2: Studio core.** Map, events and playtest on desktop, web and phone, with undo
-and package files. *Gate: M1's map can be rebuilt entirely in the Studio.*
+**M2: Studio core.** Map, events and playtest on desktop and web, with undo and
+package files. *Gate: M1's map can be rebuilt entirely in the Studio, then played on
+a phone.*
 
 **M3: Myth and world.** Elite housing, first gods, heroes and monsters, world map,
 trade, colonies, a short adventure.
@@ -230,14 +251,15 @@ shared battle contract.
 | Scope: a game, an editor, a service and an exporter | Ship in order. M1 must be fun before M2 starts |
 | Field combat is close to a second game | Last milestone. The shared contract means nothing waits for it |
 | Bevy on phones and mobile web | M0 tests it before we commit |
-| Studio on phones | One command layer, two layouts, simplest editors first |
-| Making enough art | One model kit and shared materials. M1 uses placeholders |
+| iOS problems found late, while the Mac is on its way | Run the iPhone test before M2. Build for iOS in CI until then |
+| AI-generated art looks inconsistent or has unclear rights | Style guide, uniform baking, approval by eye, a source record per model. M1 can use placeholders |
 | Resemblance to the original games | Original art, text, audio, names and interface |
 
 ## 10. Open questions
 
-1. **iOS hardware:** is a Mac and an iPhone available? CI can build for iOS, but
-   the M0 performance test needs a real phone.
-2. **Name:** what replaces "Jank City Builder" before anything is public?
-3. **Repository:** private or public, and under which licence?
-4. **Art:** who makes the 3D models: you, purchased kits, generated, or an artist?
+1. **Licence:** the repo is public, so which licence covers the code, and which
+   covers the art and content? Until one is added, nobody else has permission to
+   reuse either.
+2. **Model generator:** which tool, run locally or hosted? Decide in M0 after
+   checking terms and comparing results on the same few buildings.
+3. **Final name:** needed before a store listing or workshop launch.
