@@ -126,7 +126,7 @@ pub struct Walker {
     pub id: String,
     pub name: String,
     pub speed: Speed,
-    /// A picture from the adventure's art. Without one, a figure in `colour`.
+    /// One of the game's pictures. Without one, a figure in `colour`.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub sprite: String,
     pub colour: Colour,
@@ -168,8 +168,8 @@ pub struct Building {
     pub round: Option<Round>,
 }
 
-/// A picture from the adventure's art if `sprite` names one, and otherwise a
-/// plain block in these colours.
+/// One of the game's pictures if `sprite` names one, drawn to fit the building,
+/// and otherwise a plain block in these colours.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Look {

@@ -195,6 +195,7 @@
       "jobs": 0,
       "road_reach": 2,
       "look": {
+        "sprite": "house-1",
         "shape": "block",
         "walls": [
           216,
@@ -216,6 +217,7 @@
             "tax": 0,
             "needs": [],
             "look": {
+              "sprite": "house-1",
               "shape": "block",
               "walls": [
                 205,
@@ -243,6 +245,7 @@
               }
             ],
             "look": {
+              "sprite": "house-2",
               "shape": "block",
               "walls": [
                 224,
@@ -275,6 +278,7 @@
               }
             ],
             "look": {
+              "sprite": "house-3",
               "shape": "block",
               "walls": [
                 236,
@@ -302,6 +306,7 @@
               }
             ],
             "look": {
+              "sprite": "house-4",
               "shape": "block",
               "walls": [
                 242,
@@ -334,6 +339,7 @@
               }
             ],
             "look": {
+              "sprite": "house-5",
               "shape": "courtyard",
               "walls": [
                 248,
@@ -361,6 +367,7 @@
       "jobs": 10,
       "road_reach": 1,
       "look": {
+        "sprite": "wheat-farm",
         "shape": "field",
         "walls": [
           217,
@@ -395,6 +402,7 @@
       "jobs": 6,
       "road_reach": 1,
       "look": {
+        "sprite": "granary",
         "shape": "block",
         "walls": [
           233,
@@ -425,6 +433,7 @@
       "jobs": 6,
       "road_reach": 1,
       "look": {
+        "sprite": "pasture",
         "shape": "field",
         "walls": [
           238,
@@ -459,6 +468,7 @@
       "jobs": 6,
       "road_reach": 1,
       "look": {
+        "sprite": "olive-grove",
         "shape": "field",
         "walls": [
           111,
@@ -493,6 +503,7 @@
       "jobs": 6,
       "road_reach": 1,
       "look": {
+        "sprite": "olive-press",
         "shape": "block",
         "walls": [
           226,
@@ -532,6 +543,7 @@
       "jobs": 6,
       "road_reach": 1,
       "look": {
+        "sprite": "storehouse",
         "shape": "block",
         "walls": [
           217,
@@ -563,6 +575,7 @@
       "jobs": 5,
       "road_reach": 1,
       "look": {
+        "sprite": "market",
         "shape": "courtyard",
         "walls": [
           234,
@@ -609,6 +622,7 @@
       "jobs": 3,
       "road_reach": 1,
       "look": {
+        "sprite": "fountain",
         "shape": "block",
         "walls": [
           223,
@@ -643,6 +657,7 @@
       "jobs": 4,
       "road_reach": 1,
       "look": {
+        "sprite": "tax-office",
         "shape": "block",
         "walls": [
           239,
@@ -677,6 +692,7 @@
       "jobs": 8,
       "road_reach": 1,
       "look": {
+        "sprite": "theatre",
         "shape": "courtyard",
         "walls": [
           239,

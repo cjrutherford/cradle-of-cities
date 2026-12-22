@@ -1,0 +1,22 @@
+{
+  "px_per_tile": 128,
+  "look": {"sun": [1.0, 0.94, 0.82], "sun_strength": 0.8, "sun_from": [-0.75, 0.65, 0.45], "sky": [0.9, 0.9, 1.0], "sky_strength": 0.85, "strokes": 0, "brush": 0, "roof": [0.82, 0.8, 0.76], "wall": [0.82, 0.8, 0.76], "stone": [0.82, 0.8, 0.76]},
+  "models": [
+    {"name": "house-1", "file": "house-1.glb", "tiles": 2, "straighten": true},
+    {"name": "house-2", "file": "house-2.glb", "tiles": 2, "straighten": true},
+    {"name": "house-3", "file": "house-3.glb", "tiles": 2, "straighten": true},
+    {"name": "house-4", "file": "house-4.glb", "tiles": 2, "straighten": true},
+    {"name": "house-5", "file": "house-5.glb", "tiles": 2, "straighten": true},
+    {"name": "wheat-farm", "file": "wheat-farm.glb", "tiles": 3, "straighten": true},
+    {"name": "granary", "file": "granary.glb", "tiles": 4, "straighten": true},
+    {"name": "pasture", "file": "pasture.glb", "tiles": 3, "straighten": true},
+    {"name": "olive-grove", "file": "olive-grove.glb", "tiles": 3, "straighten": true},
+    {"name": "olive-press", "file": "olive-press.glb", "tiles": 2, "straighten": true},
+    {"name": "storehouse", "file": "storehouse.glb", "tiles": 3, "straighten": true},
+    {"name": "market", "file": "market.glb", "tiles": 2, "straighten": true},
+    {"name": "fountain", "file": "fountain.glb", "tiles": 1, "straighten": true},
+    {"name": "tax-office", "file": "tax-office.glb", "tiles": 2, "straighten": true},
+    {"name": "theatre", "file": "theatre.glb", "tiles": 4, "straighten": true}
+  ],
+  "walkers": []
+}

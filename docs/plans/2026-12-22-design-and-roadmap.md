@@ -140,6 +140,13 @@ polygon counts never reach the player's device. The harder problems are:
   until that is settled or another model replaces it.
   TripoSG itself is MIT, but its stock setup pulls in `diso` (CC BY-NC) and BRIA
   RMBG-1.4 (its own licence). `tools/modelgen` replaces both.
+- **How our Greek set is made.** FLUX.2 klein 4B (Apache 2.0) paints a front view
+  from a description, TripoSG makes an untextured model of it, and the baker draws
+  that as grey clay from four sides. The same image model then paints each side from
+  the clay view and a description of the materials. The clay's outline cuts it out, so
+  every side fits the grid. Giving the painter the front view as well made it repeat
+  the front on every side. Until all sides are painted, `pictures/greek.png` holds
+  the front views alone, so buildings do not change when the view turns. Everything needed to repeat this is in `tools/picturegen`.
 - **Disclosure.** Check each store's current rules on AI-generated content at release.
 
 ## 5. Combat
@@ -296,7 +303,8 @@ The three versions are three files in `adventures/`, chosen in the game under Ga
 each keeps its own town. Hints (a text and the goal that ends it) and a time limit are
 adventure data with forms in the Studio. The test town wins the challenge in 13 of its
 24 months by building in a known good order; whether 24 is fair to a person is a guess
-until people play it. Still missing: a faster zoomed-out view and real art. GitHub checks the rules, the game and
+until people play it. Its buildings are
+painted; walkers are still plain figures. Still missing: a faster zoomed-out view. GitHub checks the rules, the game and
 the Studio on every push.
 
 **M2: Studio core.** Map, events and playtest on desktop and web, with undo and
@@ -306,7 +314,7 @@ a phone.*
 M2 so far: started early, so that the game is made with its own tool. The Studio edits
 every list in an adventure, its rules, goals and map, explains what is wrong, opens and
 saves files, and starts a playtest in a second window or tab. Still missing: events,
-pictures (importing and choosing them), elevation, and the gate itself.
+importing pictures (the game's own can be chosen), elevation, and the gate itself.
 
 **M3: Myth and world.** Elite housing, first gods, heroes and monsters, world map,
 trade, colonies, a short adventure.
@@ -337,5 +345,5 @@ shared battle contract.
 1. **Art and content licence:** the code is MIT. Decide whether that also covers
    our art and adventures. Needed before the repo goes public.
 2. **Model generator:** TripoSG fits the RTX 5060 and its terms are clear. Still to
-   settle: the image model that feeds it, and whether a set of buildings looks consistent.
+   settle: walkers, which need movement.
 3. **Final name:** needed before a store listing or workshop launch.

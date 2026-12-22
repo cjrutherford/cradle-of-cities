@@ -5,7 +5,7 @@ A cross-platform city builder in the spirit of *Zeus: Master of Olympus* and
 and a workshop for publishing them.
 
 **Status:** early M1. One town is playable from first hut to goals, by mouse or
-touch, as a guided game, a sandbox or a challenge, with plain blocks for art. The Studio makes and playtests whole adventures:
+touch, as a guided game, a sandbox or a challenge. The Studio makes and playtests whole adventures:
 terrain, goods, services, walkers, buildings, housing levels, rules, goals, hints and map.
 
 ```sh
@@ -32,8 +32,12 @@ pack file lists the models and sets the light, colours and brushwork.
 ```sh
 cargo run --release -p baker -- --sample tools/baker/example
 cargo run --release -p baker -- tools/baker/example/pack.json dist/example
-cargo run --release -p app -- --art dist/example    # desktop only for now
+cargo run --release -p app -- --art dist/example    # desktop only: try another sheet
 ```
+
+The game's own sheet is in `pictures/`; [tools/picturegen](tools/picturegen/README.md)
+tells how it was made. An adventure names the pictures it uses, and the Studio
+offers them in a list.
 
 ## Licence
 

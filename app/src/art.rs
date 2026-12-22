@@ -61,6 +61,39 @@ impl Canvas {
     }
 }
 
+/// Adds copies at a half, a quarter and so on, for the graphics card to use when
+/// the view is far away: it is faster, and thin lines do not flicker.
+fn add_smaller_copies(image: &mut Image) {
+    const COPIES: u32 = 4;
+    let Some(data) = &mut image.data else { return };
+    let size = image.texture_descriptor.size;
+    let (mut from, mut w, mut h) = (0, size.width as usize, size.height as usize);
+    for _ in 0..COPIES {
+        if w < 2 || h < 2 {
+            break;
+        }
+        let next = data.len();
+        for y in 0..h / 2 {
+            for x in 0..w / 2 {
+                let at = from + (y * 2 * w + x * 2) * 4;
+                let four = [at, at + 4, at + w * 4, at + w * 4 + 4];
+                let alpha: u32 = four.iter().map(|&i| u32::from(data[i + 3])).sum();
+                // See-through pixels must not lend their colour to the rest.
+                let mean = |c: usize| {
+                    let sum = |&i: &usize| u32::from(data[i + c]) * u32::from(data[i + 3]);
+                    four.iter().map(sum).sum::<u32>().checked_div(alpha)
+                };
+                let plain =
+                    |c: usize| four.iter().map(|&i| u32::from(data[i + c])).sum::<u32>() / 4;
+                let [r, g, b] = [0, 1, 2].map(|c| mean(c).unwrap_or_else(|| plain(c)) as u8);
+                data.extend([r, g, b, (alpha / 4) as u8]);
+            }
+        }
+        (from, w, h) = (next, w / 2, h / 2);
+        image.texture_descriptor.mip_level_count += 1;
+    }
+}
+
 fn shade([r, g, b]: [u8; 3], f: f32) -> [u8; 3] {
     [r, g, b].map(|c| (f32::from(c) * f).min(255.0) as u8)
 }
@@ -130,6 +163,16 @@ pub struct BuildingArt {
 }
 
 impl BuildingArt {
+    /// The same pictures, drawn to fit another footprint.
+    fn standing_on(&self, tiles: i32) -> Self {
+        let scale = tiles as f32 / self.tiles as f32;
+        Self {
+            tiles,
+            index: self.index,
+            sizes: self.sizes.map(|s| s * scale),
+        }
+    }
+
     pub fn turn(&self, turns: u8) -> (usize, Vec2) {
         let t = usize::from(turns % 4);
         (self.index[t], self.sizes[t])
@@ -283,6 +326,12 @@ impl Sheet {
         }
     }
 
+    /// The last step before it is drawn.
+    pub fn ready(mut self) -> Self {
+        add_smaller_copies(&mut self.image);
+        self
+    }
+
     /// Put a baked sheet below the placeholders. Its pictures replace those of
     /// looks that name them, and the benchmark's of the same size.
     pub fn with_baked(mut self, json: &str, png: &[u8]) -> Result<Self, String> {
@@ -326,8 +375,8 @@ impl Sheet {
                 add(&mut layout, &r);
             }
             for look in self.kinds.iter_mut().flatten() {
-                if look.sprite == b.name && look.art.tiles == art.tiles {
-                    look.art = art.clone();
+                if look.sprite == b.name {
+                    look.art = art.standing_on(look.art.tiles);
                 }
             }
             self.crowd.push(art);
@@ -490,6 +539,37 @@ mod tests {
     use super::*;
 
     #[test]
+    fn the_games_pictures_are_readable_and_every_building_has_one() {
+        let list = crate::pictures();
+        let known = |name: &str| list.buildings.iter().any(|b| b.name == name);
+        for adventure in crate::games() {
+            let sheet = Sheet::placeholders(&adventure);
+            sheet
+                .with_baked(crate::PICTURE_LIST, crate::PICTURES)
+                .unwrap();
+            for b in &adventure.buildings {
+                let levels = b.home.iter().flat_map(|h| h.levels.iter().map(|l| &l.look));
+                for look in levels.chain([&b.look]) {
+                    assert!(known(&look.sprite), "{}: {:?}", b.name, look.sprite);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn smaller_copies_keep_colours_apart_from_see_through_pixels() {
+        let mut canvas = Canvas::new(UVec2::new(4, 2));
+        canvas.put(0, 0, [200, 100, 50]);
+        canvas.put(2, 0, [10, 20, 30]);
+        canvas.put(3, 1, [30, 40, 50]);
+        let mut image = canvas.into_image();
+        add_smaller_copies(&mut image);
+        assert_eq!(image.texture_descriptor.mip_level_count, 2);
+        let data = image.data.unwrap();
+        assert_eq!(data[32..], [200, 100, 50, 63, 20, 30, 40, 127]);
+    }
+
+    #[test]
     fn baked_art_replaces_only_the_looks_that_name_it() {
         let mut adventure = crate::games().remove(0);
         let sprite = |a: &mut Adventure, id: &str, name: &str| {
@@ -498,7 +578,7 @@ mod tests {
             kind
         };
         let press = sprite(&mut adventure, "olive-press", "a");
-        // Named, but the wrong size to stand on.
+        // Twice as wide as the picture was made for.
         let theatre = sprite(&mut adventure, "theatre", "a");
         adventure.walkers[1].sprite = "w".into();
         let plain = Sheet::placeholders(&adventure);
@@ -527,10 +607,10 @@ mod tests {
         assert_eq!(size, Vec2::new(128.0, 160.0));
         assert_eq!(sheet.layout.textures[index].min, UVec2::new(8, 4 + top));
         assert_eq!(sheet.crowd_building(2, 7).turn(3).0, index);
-        for (kind, level) in [(theatre, 0), (0, 4)] {
-            let (now, before) = (sheet.building(kind, level), plain.building(kind, level));
-            assert_eq!(now.turn(1), before.turn(1));
-        }
+        let large = sheet.building(theatre, 0).turn(3);
+        assert_eq!(large, (index, Vec2::new(256.0, 320.0)));
+        let (now, before) = (sheet.building(0, 4), plain.building(0, 4));
+        assert_eq!(now.turn(1), before.turn(1));
         assert_eq!(sheet.walker(0).tint, Some(adventure.walkers[0].colour));
         let walker = sheet.walker(1);
         assert_eq!(walker.lift, Vec2::new(6.0, 12.0) * 4.0);

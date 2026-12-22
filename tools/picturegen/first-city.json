@@ -6,80 +6,95 @@
     {
       "name": "house-1",
       "prompt": "A humble one-room hut with rough mud-brick walls, a low thatched roof and a wooden door.",
-      "seed": 7
+      "seed": 7,
+      "paint": "It is a humble ancient Greek hut. Walls of rough brown mud brick, a roof of golden thatched straw, plain brown wooden doors and a base of bare trodden earth."
     },
     {
       "name": "house-2",
       "prompt": "A small cottage of whitewashed plaster with a low gabled roof of terracotta tiles, one door and one shuttered window.",
-      "seed": 7
+      "seed": 7,
+      "paint": "It is a small ancient Greek cottage. Walls of whitewashed plaster, a roof of terracotta tiles, a brown wooden door, brown shutters and a base of pale paving stones."
     },
     {
       "name": "house-3",
       "prompt": "Turn this cottage into a larger homestead: a second room at the side with its own lower tiled roof, and a small porch on two wooden posts.",
       "seed": 7,
-      "from": "house-2"
+      "from": "house-2",
+      "paint": "It is an ancient Greek homestead. Walls of whitewashed plaster, roofs of terracotta tiles, porch posts of brown wood, brown wooden doors and shutters and a base of pale paving stones."
     },
     {
       "name": "house-4",
       "prompt": "Turn this cottage into a two-storey terrace house: taller plaster walls, a row of shuttered windows on the upper floor, a tiled gabled roof and a small balcony.",
       "seed": 7,
-      "from": "house-2"
+      "from": "house-2",
+      "paint": "It is a two-storey ancient Greek town house. Walls of whitewashed plaster, a roof of terracotta tiles, brown wooden doors and shutters and a base of pale paving stones."
     },
     {
       "name": "house-5",
       "prompt": "Turn this cottage into a wealthy courtyard house: four low tiled wings around a square open courtyard with white columns and a small pool.",
       "seed": 7,
-      "from": "house-2"
+      "from": "house-2",
+      "paint": "It is a wealthy ancient Greek house around a courtyard. Walls of whitewashed plaster, white marble columns, roofs of terracotta tiles, brown wooden doors, a pool of blue water and a base of pale paving stones."
     },
     {
       "name": "wheat-farm",
       "prompt": "A square wheat field with thick rows of golden wheat and a tiny plaster farm shed with a tiled roof in one corner.",
-      "seed": 7
+      "seed": 7,
+      "paint": "It is a field of golden wheat with a small ancient Greek farm shed. Walls of cream plaster, a roof of terracotta tiles, a brown wooden door and a base of brown soil."
     },
     {
       "name": "pasture",
       "prompt": "A square grassy pasture with a low stone wall around it, a small open wooden shelter with a tiled roof in one corner, and three white sheep.",
-      "seed": 7
+      "seed": 7,
+      "paint": "It is a grassy pasture for sheep. Green grass, white woolly sheep, a low wall of grey field stones around the edge and a small wooden shelter with a roof of terracotta tiles."
     },
     {
       "name": "olive-grove",
       "prompt": "A square plot of dry earth with nine round olive trees in three rows and a small stone hut in one corner.",
-      "seed": 7
+      "seed": 7,
+      "paint": "It is an olive grove. Round olive trees with grey-green leaves and brown trunks, dry ochre earth, and a small stone farmhouse with a roof of terracotta tiles."
     },
     {
       "name": "olive-press",
       "prompt": "An olive press workshop: a plaster building with a tiled roof, open at the front, with a large round millstone and clay amphorae outside.",
-      "seed": 7
+      "seed": 7,
+      "paint": "It is an ancient Greek olive press workshop. Walls of cream plaster, a roof of terracotta tiles, a round grey millstone, orange clay jars, a brown wooden door and a base of pale paving stones."
     },
     {
       "name": "granary",
       "prompt": "A granary: a tall raised stone storehouse with buttressed plaster walls, small high vents, a broad tiled roof and wooden steps to its door.",
-      "seed": 7
+      "seed": 7,
+      "paint": "It is an ancient Greek granary tower. Walls of warm cream plaster with pale stone blocks at the corners, roofs of terracotta tiles, brown wooden doors and shutters and a base of pale paving stones."
     },
     {
       "name": "storehouse",
       "prompt": "A long low storehouse with a tiled roof, wide open wooden doors, and stacked crates and clay amphorae beside it.",
-      "seed": 7
+      "seed": 7,
+      "paint": "It is an ancient Greek storehouse. Walls of cream plaster and field stones, a roof of terracotta tiles, brown wooden doors, brown wooden crates, orange clay jars and a base of pale paving stones."
     },
     {
       "name": "market",
       "prompt": "A small market: an open colonnade with a tiled roof along two sides of a paved square, with cloth-covered stalls of fruit and pottery.",
-      "seed": 7
+      "seed": 7,
+      "paint": "It is an ancient Greek market. Walls of cream plaster, white columns, roofs of terracotta tiles, a pale yellow cloth awning, stalls of red and green fruit and a base of pale paving stones."
     },
     {
       "name": "fountain",
       "prompt": "A public fountain house: a small marble pavilion with four columns, a tiled roof and a square stone basin full of clear blue water.",
-      "seed": 7
+      "seed": 7,
+      "paint": "It is an ancient Greek public fountain. White marble walls and columns, a roof of terracotta tiles, a basin of clear blue water and a base of white marble."
     },
     {
       "name": "tax-office",
       "prompt": "A tax office: a dignified small stone building with two marble columns at the entrance, a tiled gabled roof, a blue painted frieze and bronze-bound doors.",
-      "seed": 7
+      "seed": 7,
+      "paint": "It is a dignified ancient Greek tax office. Walls of honey-coloured stone blocks, white marble columns, a blue painted band under the roof, a roof of terracotta tiles, brown wooden doors and a base of pale paving stones."
     },
     {
       "name": "theatre",
       "prompt": "A small open-air Greek theatre: a half circle of stepped stone seats around a round stage, with a low columned stage building behind it.",
-      "seed": 7
+      "seed": 7,
+      "paint": "It is a small open-air ancient Greek theatre. Steps of pale limestone seats around a round stage of beige sand, white columns, roofs of terracotta tiles and a base of pale paving stones."
     }
   ]
 }

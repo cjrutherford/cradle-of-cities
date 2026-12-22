@@ -14,6 +14,8 @@ mod play;
 mod saves;
 mod ui;
 
+pub use atlas;
+
 use bevy::ecs::schedule::ScheduleLabel;
 use bevy::input::mouse::{AccumulatedMouseMotion, AccumulatedMouseScroll, MouseScrollUnit};
 use bevy::input::touch::TouchInput;
@@ -55,6 +57,15 @@ impl World {
             map_size: self.size() as f32,
         }
     }
+}
+
+/// The pictures that come with the game, for any adventure to name, and the list
+/// of what they are. `tools/picturegen` tells how they were made.
+pub const PICTURES: &[u8] = include_bytes!("../../pictures/greek.png");
+const PICTURE_LIST: &str = include_str!("../../pictures/greek.json");
+
+pub fn pictures() -> atlas::Atlas {
+    serde_json::from_str(PICTURE_LIST).expect("the game's own list is readable")
 }
 
 /// The adventures that come with the game.
@@ -299,10 +310,11 @@ fn sheet(world: &World, adventure: &Adventure) -> Result<art::Sheet, String> {
         World::Bench(_) => adventure,
         World::Game(town) => &town.rules().adventure,
     });
-    match after("--art") {
+    let art = match after("--art") {
         Some(prefix) => baked_art(art, &prefix),
-        None => Ok(art),
-    }
+        None => art.with_baked(PICTURE_LIST, PICTURES),
+    };
+    art.map(art::Sheet::ready)
 }
 
 /// The town kept for this adventure or else a new one, and whether it was kept.
@@ -370,7 +382,8 @@ fn try_change_town(world: &mut bevy::ecs::world::World) -> Result<(), String> {
     Ok(())
 }
 
-/// Desktop only: `--art PREFIX` uses the baker's PREFIX.json and PREFIX.png.
+/// Desktop only: `--art PREFIX` uses PREFIX.json and PREFIX.png from the baker
+/// instead of the pictures that come with the game.
 fn baked_art(art: art::Sheet, prefix: &str) -> Result<art::Sheet, String> {
     let read = |ending: &str| {
         let path = format!("{prefix}.{ending}");

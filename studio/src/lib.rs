@@ -6,6 +6,7 @@ mod editor;
 mod files;
 mod forms;
 mod map_view;
+mod pictures;
 
 use bevy::prelude::*;
 use bevy::render::view::screenshot::{Screenshot, save_to_disk};

@@ -9,6 +9,8 @@ use content::{
     new_id,
 };
 
+use crate::pictures;
+
 /// The form for one part. Returns where to go next, if that changed.
 pub fn show(ui: &mut Ui, a: &mut Adventure, place: Place) -> Option<Place> {
     match place {
@@ -489,9 +491,9 @@ fn walker(ui: &mut Ui, w: &mut Walker) {
         });
         ui.end_row();
         colour(ui, "Colour", &mut w.colour);
-        text(ui, "Picture", &mut w.sprite, limits::NAME);
+        picture(ui, &mut w.sprite, pictures::of_walkers());
     });
-    ui.weak("The colour is used while there is no picture of that name.");
+    ui.weak("The colour is used while no picture is chosen.");
 }
 
 fn building(ui: &mut Ui, b: &mut Building, a: &Adventure) {
@@ -816,10 +818,38 @@ fn look(ui: &mut Ui, id: &str, look: &mut Look, size: i32) {
                 limits::HEIGHT,
                 "tenths of a tile",
             );
-            text(ui, "Picture", &mut look.sprite, limits::NAME);
+            picture(ui, &mut look.sprite, pictures::of_buildings());
         });
-        preview(ui, look, size);
+        match pictures::building(ui, &look.sprite) {
+            Some(texture) => {
+                let area = vec2(180.0, 150.0);
+                ui.add(egui::Image::new(&texture).fit_to_exact_size(area));
+            }
+            None => preview(ui, look, size),
+        }
     });
+}
+
+/// Chooses one of the game's pictures, or none. A name that the game has no
+/// picture for stays until another is chosen.
+fn picture(ui: &mut Ui, sprite: &mut String, known: impl Iterator<Item = &'static str>) {
+    const NONE: &str = "none, a plain shape";
+    ui.label("Picture");
+    let known: Vec<_> = known.collect();
+    let now = match sprite.as_str() {
+        "" => NONE.into(),
+        name if known.contains(&name) => name.into(),
+        name => format!("{name} (not in the game)"),
+    };
+    egui::ComboBox::from_id_salt("picture")
+        .selected_text(now)
+        .show_ui(ui, |ui| {
+            ui.selectable_value(sprite, String::new(), NONE);
+            for name in known {
+                ui.selectable_value(sprite, name.into(), name);
+            }
+        });
+    ui.end_row();
 }
 
 /// The same plain block that the game draws while there is no picture.

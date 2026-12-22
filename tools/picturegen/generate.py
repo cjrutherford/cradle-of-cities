@@ -30,12 +30,18 @@ def say(text):
     print(f"{time.time() - started:6.0f} s  {peak:.1f} GiB  {text}", flush=True)
 
 
-def in_order(pictures, wanted):
-    """The wanted pictures and those they start from, which must come earlier."""
+def sources(picture):
+    """Names of the pictures this one starts from."""
+    source = picture.get("from", [])
+    return [source] if isinstance(source, str) else source
+
+
+def in_order(pictures, wanted, out):
+    """The wanted pictures. Those they start from come earlier or exist already."""
     known = {}
     for picture in pictures:
-        source = picture.get("from")
-        if picture["name"] in known or (source and source not in known):
+        missing = [s for s in sources(picture) if s not in known and not (out / f"{s}.png").exists()]
+        if picture["name"] in known or missing:
             sys.exit(f"{picture['name']}: named twice, or drawn from a later picture")
         known[picture["name"]] = picture
     if missing := set(wanted) - set(known):
@@ -47,7 +53,7 @@ def main():
     listing = json.loads(Path(sys.argv[1]).read_text())
     out = Path(sys.argv[2])
     out.mkdir(parents=True, exist_ok=True)
-    pictures = in_order(listing["pictures"], sys.argv[3:])
+    pictures = in_order(listing["pictures"], sys.argv[3:], out)
     size = listing.get("size", 1024)
 
     encoder = Qwen3ForCausalLM.from_pretrained(
@@ -74,9 +80,9 @@ def main():
     pipe.set_progress_bar_config(disable=True)
     say("painter loaded")
     for picture in pictures:
-        source = picture.get("from")
+        start = [Image.open(out / f"{s}.png").convert("RGB") for s in sources(picture)]
         image = pipe(
-            image=Image.open(out / f"{source}.png").convert("RGB") if source else None,
+            image=start or None,
             prompt_embeds=described[picture["name"]].to("cuda"),
             height=size, width=size, num_inference_steps=4, guidance_scale=1.0,
             generator=torch.Generator("cuda").manual_seed(picture["seed"]),

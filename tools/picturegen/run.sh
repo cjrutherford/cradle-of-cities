@@ -27,7 +27,7 @@ compgen -G "$out/*.png" >/dev/null && scp -q "$out"/*.png "$host:$dir/pictures/o
 ssh "$host" "docker run --rm --name jank-pictures-$id --gpus all \
   --memory 8g --memory-swap 8g --cpus 6 --cap-drop ALL \
   --security-opt no-new-privileges --user 1000:1000 --network none \
-  -e HOME=/work/pictures/home -e HF_HUB_OFFLINE=1 \
+  -e HOME=/work/pictures/home -e USER=painter -e HF_HUB_OFFLINE=1 -e USE_HUB_KERNELS=NO \
   -e PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
   -v $dir:/work python:3.11-slim /work/pictures/venv/bin/python \
   /work/pictures/generate.py /work/pictures/in/$id.json /work/pictures/out/$id $*"
