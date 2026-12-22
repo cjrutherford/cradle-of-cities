@@ -313,6 +313,10 @@ until people play it. Its buildings are
 painted; walkers are still plain figures. GitHub checks the rules, the game and the
 Studio on every push.
 
+Open in M1: the first person to play it found that the game works at a general level
+but that the economy needs tightening (2026-12-22). Which prices, wages or yields are
+off is not known yet. They are all in the adventure files.
+
 **M2: Studio core.** Map, events and playtest on desktop and web, with undo and
 package files. *Gate: M1's map can be rebuilt entirely in the Studio, then played on
 a phone.*
@@ -323,9 +327,13 @@ saves files, and starts a playtest in a second window or tab. Events are
 adventure data with a form: a month, something reached or a chance leads to money, goods,
 settlers, or a change of speed or price, and may first ask the player. The game always
 shows what an event does. Creators can bring in their own pictures for
-buildings, homes and walkers, with one image or one for each side. Still missing:
-opening a package on a phone, steps for walkers with their own pictures, elevation,
-and the gate itself.
+buildings, homes and walkers, with one image or one for each side. The Android game
+opens a package from its Games list, or when another app opens or shares one with it.
+It keeps a copy, and gives it a town apart from one of the game's own with the same
+name. A newer file with the same name replaces the older, but a town already begun
+stays as it was. Two creators who choose the same name still collide until packages
+carry an author. Still missing: removing an opened adventure, opening one in the web
+game, steps for walkers with their own pictures, elevation, and the gate itself.
 
 **M3: Myth and world.** Elite housing, first gods, heroes and monsters, world map,
 trade, colonies, a short adventure.

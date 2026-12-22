@@ -5,13 +5,13 @@
 use bevy::prelude::*;
 use bevy::time::common_conditions::on_real_timer;
 use bevy::window::{AppLifecycle, WindowFocused};
-use content::Adventure;
-use package::Package;
 use sim::town::Town;
 use std::time::Duration;
 
-use crate::World;
 use crate::draw::MapEdits;
+use crate::{Games, World};
+#[cfg(not(target_arch = "wasm32"))]
+use {content::Adventure, package::Package};
 
 /// Holds the name of the game last played.
 const LAST: &str = "last";
@@ -26,19 +26,12 @@ pub struct Keeper {
 
 impl Keeper {
     /// For this adventure, which becomes the one to begin with next time.
-    pub fn new(adventure: &Adventure) -> Self {
-        if let Err(problem) = store::write(LAST, &adventure.name) {
+    pub fn new(slot: &str) -> Self {
+        if let Err(problem) = store::write(LAST, slot) {
             error!("SAVE failed: {problem}");
         }
-
-        // Names may hold anything; file names may not.
-        let plain = |c: char| match c.to_ascii_lowercase() {
-            c if c.is_ascii_alphanumeric() => c,
-            _ => '-',
-        };
-        let name: String = adventure.name.chars().map(plain).take(60).collect();
         Self {
-            name: format!("{name}.town"),
+            name: format!("{slot}.town"),
             written: None,
         }
     }
@@ -75,10 +68,71 @@ impl Keeper {
     }
 }
 
-/// Position of the game last played, if it is still among these.
-pub fn last(games: &[Package]) -> Option<usize> {
-    let name = store::read(LAST)?;
-    games.iter().position(|g| g.adventure.name == name)
+/// Names may hold anything; file names may not.
+fn plain(name: &str) -> String {
+    let plain = |c: char| match c.to_ascii_lowercase() {
+        c if c.is_ascii_alphanumeric() => c,
+        _ => '-',
+    };
+    name.chars().map(plain).take(60).collect()
+}
+
+/// The slot of an adventure that the player brought in. It is never that of one
+/// of the game's own, nor of one whose name only looks the same when plain.
+fn brought(name: &str) -> String {
+    let hash = package::picture::hash(name.as_bytes());
+    format!("opened-{}-{hash:016x}", plain(name))
+}
+
+impl Games {
+    /// What everything kept for a game is called.
+    pub fn slot(&self, game: usize) -> String {
+        let name = &self.all[game].adventure.name;
+        match game < self.ours {
+            true => plain(name),
+            false => brought(name),
+        }
+    }
+
+    /// Position of the game last played, if it is still there.
+    pub fn last(&self) -> Option<usize> {
+        // Earlier versions wrote the name itself.
+        let slot = plain(&store::read(LAST)?);
+        (0..self.all.len()).find(|i| self.slot(*i) == slot)
+    }
+}
+
+/// Copies an adventure that the player brought in. Pictures are never replaced,
+/// as their names stand for what is in them; an older town may still need them.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn take_in(package: &Package) -> Result<(), String> {
+    for (name, bytes) in &package.files {
+        store::write_bytes(&format!("pictures/{name}"), bytes)?;
+    }
+    let name = brought(&package.adventure.name);
+    store::write(&format!("opened/{name}.json"), &package.adventure.write())
+}
+
+/// The adventures brought in so far, without their pictures.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn taken_in() -> Vec<Package> {
+    let read = |text: String| Adventure::read(&text).map(Package::from);
+    let adventures = store::texts("opened").into_iter().map(read);
+    let readable =
+        |a: Result<Package, String>| a.map_err(|e| error!("OPENED unreadable: {e}")).ok();
+    adventures.filter_map(readable).collect()
+}
+
+/// Adds the pictures that the adventure needs and that were kept.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn add_pictures(files: &mut package::Files, adventure: &Adventure) {
+    for name in package::needed(adventure) {
+        if !files.contains_key(name)
+            && let Some(bytes) = store::read_bytes(&format!("pictures/{name}"))
+        {
+            files.insert(name.into(), bytes.into());
+        }
+    }
 }
 
 pub fn plugin(app: &mut App) {
@@ -128,15 +182,35 @@ mod store {
     }
 
     pub fn read(name: &str) -> Option<String> {
-        std::fs::read_to_string(folder()?.join(name)).ok()
+        String::from_utf8(read_bytes(name)?).ok()
+    }
+
+    pub fn read_bytes(name: &str) -> Option<Vec<u8>> {
+        std::fs::read(folder()?.join(name)).ok()
+    }
+
+    /// Every `.json` file in this folder, always in the same order.
+    pub fn texts(within: &str) -> Vec<String> {
+        let files = folder().and_then(|f| std::fs::read_dir(f.join(within)).ok());
+        let paths = files.into_iter().flatten().flatten().map(|f| f.path());
+        let mut paths: Vec<_> = paths
+            .filter(|p| p.extension() == Some("json".as_ref()))
+            .collect();
+        paths.sort();
+        let read = |p: PathBuf| std::fs::read_to_string(p).ok();
+        paths.into_iter().filter_map(read).collect()
+    }
+
+    pub fn write(name: &str, text: &str) -> Result<(), String> {
+        write_bytes(name, text.as_bytes())
     }
 
     /// Beside it first, so that stopping halfway leaves the old one whole.
-    pub fn write(name: &str, text: &str) -> Result<(), String> {
+    pub fn write_bytes(name: &str, bytes: &[u8]) -> Result<(), String> {
         let folder = folder().ok_or("there is nowhere to keep towns")?;
         let (new, path) = (folder.join(format!("{name}.new")), folder.join(name));
-        std::fs::create_dir_all(&folder)
-            .and_then(|()| std::fs::write(&new, text))
+        std::fs::create_dir_all(path.parent().unwrap_or(&folder))
+            .and_then(|()| std::fs::write(&new, bytes))
             .and_then(|()| std::fs::rename(&new, &path))
             .map_err(|e| format!("{}: {e}", path.display()))
     }

@@ -1,0 +1,97 @@
+package dev.jankcity;
+
+import android.app.NativeActivity;
+import android.content.ContentResolver;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Bundle;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+
+/**
+ * Receives the files that a player picks or that other apps hand over, which a
+ * native activity cannot do by itself. Everything else is in app/src/android.rs.
+ */
+public final class Game extends NativeActivity {
+    private static final int PICKED = 1;
+    private Uri file;
+
+    @Override
+    protected void onCreate(Bundle before) {
+        super.onCreate(before);
+        // From the list of recent apps, the same file comes again.
+        boolean again = (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0;
+        if (before == null && !again) {
+            offer(getIntent());
+        }
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        offer(intent);
+    }
+
+    @Override
+    protected void onActivityResult(int request, int result, Intent answer) {
+        super.onActivityResult(request, result, answer);
+        if (request == PICKED && result == RESULT_OK && answer != null) {
+            hold(answer.getData());
+        }
+    }
+
+    @SuppressWarnings("deprecation") // The new way needs a newer Android.
+    private void offer(Intent intent) {
+        if (Intent.ACTION_VIEW.equals(intent.getAction())) {
+            hold(intent.getData());
+        } else if (Intent.ACTION_SEND.equals(intent.getAction())) {
+            hold((Uri) intent.getParcelableExtra(Intent.EXTRA_STREAM));
+        }
+    }
+
+    /** Only what another app shares; a plain path could point at our own files. */
+    private synchronized void hold(Uri uri) {
+        if (uri != null && ContentResolver.SCHEME_CONTENT.equals(uri.getScheme())) {
+            file = uri;
+        }
+    }
+
+    /** Lets the player pick a file. */
+    public void pick() {
+        // No kind of file is registered for .city, so all are on show.
+        Intent ask = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        ask.addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
+        runOnUiThread(() -> {
+            try {
+                startActivityForResult(ask, PICKED);
+            } catch (android.content.ActivityNotFoundException none) {
+                android.util.Log.e("JankCity", "nothing here can pick files", none);
+            }
+        });
+    }
+
+    /** The file waiting to be read, once. */
+    public synchronized Uri take() {
+        Uri taken = file;
+        file = null;
+        return taken;
+    }
+
+    /** Reads at most one byte more than `most`, which tells that it is too large. */
+    public byte[] read(Uri uri, int most) throws IOException {
+        try (InputStream in = getContentResolver().openInputStream(uri)) {
+            if (in == null) {
+                throw new IOException("nothing to read");
+            }
+            ByteArrayOutputStream all = new ByteArrayOutputStream();
+            byte[] part = new byte[1 << 16];
+            int n;
+            while (all.size() <= most
+                    && (n = in.read(part, 0, Math.min(part.length, most + 1 - all.size()))) > 0) {
+                all.write(part, 0, n);
+            }
+            return all.toByteArray();
+        }
+    }
+}

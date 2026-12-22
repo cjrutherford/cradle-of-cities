@@ -1,0 +1,149 @@
+//! Adventures that the player brings in from files. They are copied, so that
+//! they stay when the file goes, and are listed with the game's own.
+
+use bevy::prelude::*;
+use package::Package;
+use std::sync::Mutex;
+use std::sync::mpsc::{Receiver, Sender, channel};
+
+use crate::play::{Leaving, Play};
+use crate::{Games, World, saves};
+
+type Answer = Result<Package, String>;
+
+/// Files are read beside the game, which goes on meanwhile.
+#[derive(Resource)]
+pub struct Desk {
+    send: Sender<Answer>,
+    answers: Mutex<Receiver<Answer>>,
+}
+
+impl Default for Desk {
+    fn default() -> Self {
+        let (send, answers) = channel();
+        Self {
+            send,
+            answers: Mutex::new(answers),
+        }
+    }
+}
+
+impl Desk {
+    pub fn open(&self, read: impl FnOnce() -> Result<Vec<u8>, String> + Send + 'static) {
+        let send = self.send.clone();
+        std::thread::spawn(move || {
+            // Nobody listens any more once the game closes.
+            let _ = send.send(read().and_then(|bytes| take_in(&bytes)));
+        });
+    }
+}
+
+/// Checks the adventure and copies it.
+fn take_in(bytes: &[u8]) -> Answer {
+    let package = Package::read(bytes)?;
+    crate::new_town(package.adventure.clone())
+        .map_err(|problem| format!("This adventure cannot be played yet. {problem}"))?;
+    saves::take_in(&package).map_err(|problem| format!("It cannot be kept: {problem}"))?;
+    Ok(package)
+}
+
+pub fn plugin(app: &mut App) {
+    app.init_resource::<Desk>()
+        .add_systems(Startup, asked_for)
+        .add_systems(Update, answer.run_if(crate::playing));
+    #[cfg(target_os = "android")]
+    app.add_systems(
+        Update,
+        look_for_files.run_if(bevy::time::common_conditions::on_real_timer(
+            std::time::Duration::from_millis(300),
+        )),
+    );
+}
+
+/// Desktop only: `--open FILE` does what picking a file does on a phone.
+fn asked_for(desk: Res<Desk>) {
+    if let Some(path) = crate::after("--open") {
+        desk.open(move || std::fs::read(&path).map_err(|e| format!("{path}: {e}")));
+    }
+}
+
+#[cfg(target_os = "android")]
+fn look_for_files(desk: Res<Desk>, mut play: ResMut<Play>) {
+    if let Some(file) = crate::android::file() {
+        play.notice = Some("Opening the file...".into());
+        desk.open(move || crate::android::read(&file, package::LARGEST));
+    }
+}
+
+fn answer(desk: Res<Desk>, mut games: ResMut<Games>, mut play: ResMut<Play>, world: Res<World>) {
+    // The town is about to change, and the next answer can wait.
+    if !matches!(*world, World::Game(_)) || crate::play::is_leaving(&play) {
+        return;
+    }
+    let answer = desk.answers.lock().ok().and_then(|a| a.try_recv().ok());
+    match answer {
+        None => {}
+        Some(Ok(package)) => {
+            info!("OPENED {}", package.adventure.name);
+            play.leaving = Leaving::To(games.bring(package));
+        }
+        Some(Err(problem)) => {
+            error!("NOT OPENED: {problem}");
+            play.notice = Some(format!("The file was not opened. {problem}"));
+        }
+    }
+}
+
+impl Games {
+    /// Lists the adventure and tells its position. A newer version of one that
+    /// was brought in before takes its place.
+    fn bring(&mut self, package: Package) -> usize {
+        let name = &package.adventure.name;
+        let brought = &self.all[self.ours..];
+        let same = brought.iter().position(|g| g.adventure.name == *name);
+        // Its pictures are read from their copies when they are needed.
+        let game = Package::from(package.adventure);
+        match same {
+            Some(i) => self.all[self.ours + i] = game,
+            None => self.all.push(game),
+        }
+        same.map_or(self.all.len() - 1, |i| self.ours + i)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_adventure_brought_in_never_replaces_the_games_own() {
+        let all: Vec<Package> = crate::games().into_iter().map(Package::from).collect();
+        let (ours, own) = (all.len(), all[0].clone());
+        let mut games = Games { all, now: 0, ours };
+        let mut brought = own.clone();
+        brought.adventure.description = "Mine".into();
+        assert_eq!(games.bring(brought.clone()), ours);
+        assert_eq!(games.all[0], own);
+        assert_ne!(games.slot(0), games.slot(ours));
+
+        brought.adventure.description = "Better".into();
+        assert_eq!(games.bring(brought.clone()), ours, "a newer version");
+        assert_eq!(games.all[ours], brought);
+        brought.adventure.name = "Other".into();
+        assert_eq!(games.bring(brought.clone()), ours + 1);
+        for name in ["冒険", "城市"] {
+            brought.adventure.name = name.into();
+            games.bring(brought.clone());
+        }
+        assert_ne!(games.slot(ours + 2), games.slot(ours + 3));
+    }
+
+    #[test]
+    fn what_cannot_be_played_is_refused_before_it_is_kept() {
+        let mut adventure = crate::games().remove(0);
+        adventure.buildings.clear();
+        let bytes = Package::from(adventure).write().unwrap();
+        assert!(take_in(&bytes).unwrap_err().contains("cannot be played"));
+        assert!(take_in(b"hello").is_err());
+    }
+}

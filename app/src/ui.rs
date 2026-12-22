@@ -191,8 +191,17 @@ fn setup(
             bottom.spawn((Needs::Games, row())).with_children(|r| {
                 for (i, game) in games.all.iter().enumerate() {
                     if i != games.now {
-                        r.spawn(button(&game.adventure.name, Action::Open(i)));
+                        let name = &game.adventure.name;
+                        // It may be called the same as one of the game's own.
+                        let name = match i < games.ours {
+                            true => name.clone(),
+                            false => format!("{name} (opened)"),
+                        };
+                        r.spawn(button(&name, Action::Open(i)));
                     }
+                }
+                if cfg!(target_os = "android") {
+                    r.spawn(button("Open a file", Action::Pick));
                 }
                 r.spawn(button("Start again", Action::Restart));
             });
@@ -321,8 +330,8 @@ fn message(play: &Play, town: &Town) -> String {
             adventure.name, adventure.description
         );
     }
-    if play.welcome {
-        return format!("Welcome back to {}. Tap Play to go on.", adventure.name);
+    if let Some(notice) = &play.notice {
+        return notice.clone();
     }
     if let Some(plan) = &play.plan {
         let round = play.planned_building();

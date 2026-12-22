@@ -12,6 +12,8 @@ mod demo;
 mod draw;
 mod edges;
 mod iso;
+#[cfg(not(target_arch = "wasm32"))]
+mod opened;
 mod play;
 mod saves;
 mod ui;
@@ -123,6 +125,8 @@ pub enum Keep {
 pub struct Games {
     pub all: Vec<Package>,
     pub now: usize,
+    /// How many of them were there at the start. The player brought in the rest.
+    pub ours: usize,
 }
 
 /// Runs at the start and whenever another town takes the place of this one:
@@ -189,8 +193,24 @@ pub fn main() {
 pub fn run(all: Vec<Package>, canvas: &str, keep: Keep) {
     // Pictures and demonstrations must not touch the player's own town.
     let own = keep == Keep::Town && !has("--shot");
-    let now = own.then(|| saves::last(&all)).flatten().unwrap_or(0);
-    let package = all[now].clone();
+    let ours = all.len();
+    #[allow(unused_mut)]
+    let mut games = Games { all, now: 0, ours };
+    #[cfg(not(target_arch = "wasm32"))]
+    if own && !has("--adventure") {
+        games.all.extend(saves::taken_in());
+    }
+    if own {
+        games.now = games.last().unwrap_or(0);
+    }
+    // A game brought in long ago must not keep the player from the others.
+    if games.now >= ours
+        && let Err(problem) = can_begin(&games, games.now)
+    {
+        error!("OPENED unplayable: {problem}");
+        games.now = 0;
+    }
+    let package = games.all[games.now].clone();
     let adventure = &package.adventure;
     let window = Window {
         title: format!("{} - Jank City Builder", adventure.name),
@@ -213,14 +233,15 @@ pub fn run(all: Vec<Package>, canvas: &str, keep: Keep) {
         demo::run(&mut town, ticks.parse().unwrap_or(0));
         World::Game(town)
     } else if let Some(path) = after("--town") {
-        play = play::Play::welcome_back();
-        World::Game(or_exit(read_town(&path)))
+        let town = or_exit(read_town(&path));
+        play = play::Play::welcome_back(&town, &town.rules().adventure);
+        World::Game(town)
     } else {
-        let (kept, town, old) = or_exit(settle(adventure, own));
+        let (kept, town, old) = or_exit(settle(&games, games.now, own));
         keeper = kept;
         // Nothing should happen before the player has found their place again.
         if old {
-            play = play::Play::welcome_back();
+            play = play::Play::welcome_back(&town, adventure);
         }
         World::Game(town)
     };
@@ -238,7 +259,7 @@ pub fn run(all: Vec<Package>, canvas: &str, keep: Keep) {
     .insert_resource(ClearColor(Color::srgb(0.20, 0.38, 0.48)))
     .insert_resource(Time::<Fixed>::from_hz(f64::from(TICKS_PER_SECOND)))
     .insert_resource(world)
-    .insert_resource(Games { all, now })
+    .insert_resource(games)
     .insert_resource(play)
     .insert_resource(Art(art))
     .insert_resource(turns)
@@ -266,6 +287,10 @@ pub fn run(all: Vec<Package>, canvas: &str, keep: Keep) {
     .add_systems(Update, change_town.run_if(play::leaves).before(Look))
     .add_systems(FixedUpdate, step_world.run_if(play::running))
     .add_systems(Update, (control, place_camera).chain().in_set(Look));
+    #[cfg(not(target_arch = "wasm32"))]
+    if own {
+        app.add_plugins(opened::plugin);
+    }
     if let Some(keeper) = keeper {
         app.insert_resource(keeper);
     }
@@ -325,27 +350,42 @@ fn sheet(world: &World, package: &Package) -> Result<art::Sheet, String> {
         Some(prefix) => baked_art(art, &prefix),
         None => art.with_baked(PICTURE_LIST, PICTURES),
     };
-    let art = art?.with_own(&adventure.pictures, &package.files)?;
+    #[allow(unused_mut)]
+    let mut files = package.files.clone();
+    #[cfg(not(target_arch = "wasm32"))]
+    saves::add_pictures(&mut files, adventure);
+    let art = art?.with_own(&adventure.pictures, &files)?;
     Ok(art.ready())
 }
 
-/// The town kept for this adventure or else a new one, and whether it was kept.
+/// The town kept for this game or else a new one, and whether it was kept.
 fn settle(
-    adventure: &Adventure,
+    games: &Games,
+    now: usize,
     keep: bool,
 ) -> Result<(Option<saves::Keeper>, Town, bool), String> {
-    let keeper = keep.then(|| saves::Keeper::new(adventure));
+    let adventure = &games.all[now].adventure;
+    let keeper = keep.then(|| saves::Keeper::new(&games.slot(now)));
     match keeper.as_ref().and_then(saves::Keeper::town) {
         Some(town) => Ok((keeper, town, true)),
         None => Ok((keeper, new_town(adventure.clone())?, false)),
     }
 }
 
+fn can_begin(games: &Games, now: usize) -> Result<(), String> {
+    let package = &games.all[now];
+    let kept = saves::Keeper::new(&games.slot(now)).town();
+    let town = kept.map_or_else(|| new_town(package.adventure.clone()), Ok)?;
+    sheet(&World::Game(town), package).map(|_| ())
+}
+
 /// The player begins again, or goes to another game.
 fn change_town(world: &mut bevy::ecs::world::World) {
     if let Err(problem) = try_change_town(world) {
         error!("{problem}");
-        world.resource_mut::<play::Play>().leaving = play::Leaving::No;
+        let mut play = world.resource_mut::<play::Play>();
+        play.leaving = play::Leaving::No;
+        play.notice = Some(format!("That game cannot begin. {problem}"));
     }
 }
 
@@ -360,6 +400,7 @@ fn try_change_town(world: &mut bevy::ecs::world::World) -> Result<(), String> {
     let package = games.all.get(now).ok_or("There is no such game.")?.clone();
     let adventure = &package.adventure;
     let mut play = play::Play::default();
+    let mut new_keeper = None;
     let town = if leaving == play::Leaving::Again {
         new_town(adventure.clone())?
     } else {
@@ -371,17 +412,19 @@ fn try_change_town(world: &mut bevy::ecs::world::World) -> Result<(), String> {
             world.insert_resource(keeper);
         }
         let keeps = world.contains_resource::<saves::Keeper>();
-        let (keeper, town, old) = settle(adventure, keeps)?;
-        if let Some(keeper) = keeper {
-            world.insert_resource(keeper);
-        }
+        let (keeper, town, old) = settle(world.resource::<Games>(), now, keeps)?;
+        new_keeper = keeper;
         if old {
-            play = play::Play::welcome_back();
+            play = play::Play::welcome_back(&town, adventure);
         }
         town
     };
     let town = World::Game(town);
     let art = sheet(&town, &package)?;
+    // Only now, or a failure would keep this town in the place of the other.
+    if let Some(keeper) = new_keeper {
+        world.insert_resource(keeper);
+    }
     let centre = first_view(&town, world.resource::<Turns>());
     world.insert_resource(Art(art));
     world.insert_resource(town);

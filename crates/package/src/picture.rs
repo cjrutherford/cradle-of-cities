@@ -115,8 +115,8 @@ fn shrink(mut image: RgbaImage) -> RgbaImage {
     small
 }
 
-/// FNV-1a. It only has to tell a creator's own images apart.
-fn hash(bytes: &[u8]) -> u64 {
+/// FNV-1a. Good for telling things apart, not for keeping anyone from forging them.
+pub fn hash(bytes: &[u8]) -> u64 {
     bytes.iter().fold(0xcbf2_9ce4_8422_2325, |h, b| {
         (h ^ u64::from(*b)).wrapping_mul(0x0100_0000_01b3)
     })

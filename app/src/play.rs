@@ -37,8 +37,8 @@ pub struct Play {
     pub speed: u32,
     /// The town before each change since it was paused.
     past: Vec<Town>,
-    /// The game went on with a town from before, and nothing was done yet.
-    pub welcome: bool,
+    /// Something to tell the player until they do something.
+    pub notice: Option<String>,
     /// Showing the other games there are.
     pub choosing: bool,
     pub leaving: Leaving,
@@ -56,6 +56,10 @@ pub enum Leaving {
 }
 
 pub fn leaves(play: Res<Play>) -> bool {
+    is_leaving(&play)
+}
+
+pub fn is_leaving(play: &Play) -> bool {
     matches!(play.leaving, Leaving::Again | Leaving::To(_))
 }
 
@@ -68,7 +72,7 @@ impl Default for Play {
             selected: None,
             speed: 1,
             past: Vec::new(),
-            welcome: false,
+            notice: None,
             choosing: false,
             leaving: Leaving::No,
         }
@@ -91,6 +95,8 @@ pub enum Action {
     Turn,
     /// Show or hide the games there are.
     Games,
+    /// Bring in another one from a file.
+    Pick,
     /// Go to one of them. The town here is kept.
     Open(usize),
     /// Give up this town for a new one, once confirmed.
@@ -154,10 +160,22 @@ pub fn running(play: Res<Play>) -> bool {
 }
 
 impl Play {
-    pub fn welcome_back() -> Self {
+    /// The game goes on with a town from before, of this adventure.
+    pub fn welcome_back(town: &Town, adventure: &Adventure) -> Self {
+        // A town keeps to the rules it was begun with.
+        let changed = match town.rules().adventure == *adventure {
+            true => "",
+            false => {
+                " The adventure has changed since you began this town, which stays \
+                 as it was. To play the new one, start again under Games."
+            }
+        };
+        let name = &adventure.name;
         Self {
             speed: 0,
-            welcome: true,
+            notice: Some(format!(
+                "Welcome back to {name}.{changed} Tap Play to go on."
+            )),
             ..Self::default()
         }
     }
@@ -238,7 +256,7 @@ impl Play {
             let _ = town.apply(&Command::Answer(yes));
             return false;
         }
-        self.welcome = false;
+        self.notice = None;
         let asked = std::mem::replace(&mut self.leaving, Leaving::No) == Leaving::Asked;
         match action {
             Action::Confirm if asked => self.leaving = Leaving::Again,
@@ -282,7 +300,7 @@ impl Play {
                 self.selected = None;
                 self.choosing = false;
             }
-            Action::Turn | Action::Answer(_) => {}
+            Action::Turn | Action::Pick | Action::Answer(_) => {}
         }
         false
     }
@@ -556,6 +574,10 @@ fn perform(
 ) {
     if action == Action::Turn {
         turn_view(world, turns, camera);
+    }
+    #[cfg(target_os = "android")]
+    if action == Action::Pick {
+        crate::android::pick();
     }
     if let Action::Speed(speed @ 1..) = action {
         // More ticks a second, not more per tick, so that walkers stay smooth.
