@@ -33,7 +33,7 @@
 | Rendering slices were marked complete while the screen showed a flat fill | Image tests check rendered output from the first milestone |
 | Its roadmap flags that `f32` cannot promise identical results across platforms | The simulation uses integers and fixed-point only |
 | `MAP_SIZE` was a compile-time constant threaded through everything | Map size is content |
-| Its roadmap calls retrofitted undo "the classic editor-killer" | Every Studio edit is a reversible command from the start |
+| Its roadmap calls retrofitted undo "the classic editor-killer" | Every Studio edit can be undone from the start |
 | Versioned content, stable IDs and migrations | Adopt from the first file format |
 | Mobile was planned but never built | Phones are in the first milestone, not the last |
 
@@ -93,7 +93,7 @@ crates/
   battle/     field battle simulation (M7). Same rules as sim
   render/     isometric drawing, depth sorting, overlays
   bake/       3D model -> sprite atlas
-  studio/     editors, all edits as reversible commands
+  studio/     editors, every edit can be undone
   workshop/   API service, uses content/ to validate uploads
 app/          one Bevy app: play and Studio (desktop, web), or play only (phones, exports)
 content/greek/   the base set, loaded the same way as creator content
@@ -182,8 +182,14 @@ result's consequences (looting, damage, tribute) are applied to the city.
 
 The Studio runs on desktop and web, and assumes a mouse, a keyboard and a large
 window. Phones play, browse and download adventures, but do not edit them. All
-edits still go through one command layer, which undo needs anyway and which leaves
-room for a mobile Studio later.
+edits go through one document that keeps the adventure as it was before each of the
+last 200 changes. An adventure is small, so that is simpler than a reversible command
+per kind of edit, and no edit can be forgotten.
+
+**No hidden behaviour.** Everything a creator sees in the first game is data in
+`adventures/first-city.json`, which the Studio opens, changes and saves like any other.
+The engine knows what a building *can* do (house people, make, store, fetch, send
+someone round), never what a particular building *is*.
 
 **No scripting in the first release.** Events are data. This keeps downloaded
 content from executing code, which simplifies security and app-store review.
@@ -268,8 +274,8 @@ The web build is 8.8 MB compressed. Two things to remember for M2:
 - `bevy_egui` reads Ctrl and Shift once per frame. If a whole shortcut fits inside
   one slow frame it types a letter instead. At 60 fps, 40 out of 40 were right.
 
-For now `studio/` is its own program, so phone builds cannot pick up `egui`. M2
-decides how it joins `app/`.
+`studio/` is its own program that contains the game for playtests, so phone builds
+cannot pick up `egui`.
 
 **M1: City economy.** One map, playable start to finish on desktop, web and phone:
 roads, housing evolution, food and fleece, storage, services, taxes, both walker
@@ -278,16 +284,22 @@ modes, saves. It ships in three versions, set by adventure data alone: *guided*
 and time, no hints). Guided is built and tested first. *Gate: someone new to it plays
 guided for 30 minutes on a phone without help, and wants to continue.*
 
-M1 so far (first slice): roads, roadblocks, houses that grow and shrink, farms and
-granaries can be placed and removed by touch. Settlers, carts and deliveries walk the
-roads in both walker modes. Checked on desktop and in Chrome at phone size, not yet on
-a phone. Stand-ins to replace: fed houses pay tax by themselves until there are tax
-collectors, and the granary delivers directly until there is an agora. Workers soon
-outnumber jobs, so labour only becomes a real constraint with more industries.
+M1 so far: the whole economy above except saves, with tax collectors, a market, a
+theatre, stores and an oil industry; three kinds of goal; and "why won't this
+evolve?" on every building. All of it is read from the adventure file. A town built
+sensibly wins the starter between months 6 and 10. An earlier build was played by touch
+on the tablet. Still missing: saves, hints for the guided version, the other two
+versions, a faster zoomed-out view and real art. GitHub checks the rules, the game and
+the Studio on every push.
 
 **M2: Studio core.** Map, events and playtest on desktop and web, with undo and
 package files. *Gate: M1's map can be rebuilt entirely in the Studio, then played on
 a phone.*
+
+M2 so far: started early, so that the game is made with its own tool. The Studio edits
+every list in an adventure, its rules, goals and map, explains what is wrong, opens and
+saves files, and starts a playtest in a second window or tab. Still missing: events,
+pictures (importing and choosing them), elevation, and the gate itself.
 
 **M3: Myth and world.** Elite housing, first gods, heroes and monsters, world map,
 trade, colonies, a short adventure.

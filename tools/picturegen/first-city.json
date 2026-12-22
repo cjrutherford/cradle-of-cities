@@ -1,0 +1,85 @@
+{
+  "size": 1024,
+  "style": "A single small ancient Greek building for a city building game, seen from above at a three-quarter angle, with two walls and the whole roof visible. Hand-painted storybook illustration with visible brush strokes, warm sunlit colours and soft even light. The entire building is in view, centred, standing on a thin square base, with nothing cut off. Plain pure white background, no shadow on the background, no people, no text.",
+  "restyle": "Keep the same painted style, the same camera angle, the same colours of stone, plaster and roof tile, and the same plain pure white background. The entire building is in view and centred on a thin square base. No people, no text.",
+  "pictures": [
+    {
+      "name": "house-1",
+      "prompt": "A humble one-room hut with rough mud-brick walls, a low thatched roof and a wooden door.",
+      "seed": 7
+    },
+    {
+      "name": "house-2",
+      "prompt": "A small cottage of whitewashed plaster with a low gabled roof of terracotta tiles, one door and one shuttered window.",
+      "seed": 7
+    },
+    {
+      "name": "house-3",
+      "prompt": "Turn this cottage into a larger homestead: a second room at the side with its own lower tiled roof, and a small porch on two wooden posts.",
+      "seed": 7,
+      "from": "house-2"
+    },
+    {
+      "name": "house-4",
+      "prompt": "Turn this cottage into a two-storey terrace house: taller plaster walls, a row of shuttered windows on the upper floor, a tiled gabled roof and a small balcony.",
+      "seed": 7,
+      "from": "house-2"
+    },
+    {
+      "name": "house-5",
+      "prompt": "Turn this cottage into a wealthy courtyard house: four low tiled wings around a square open courtyard with white columns and a small pool.",
+      "seed": 7,
+      "from": "house-2"
+    },
+    {
+      "name": "wheat-farm",
+      "prompt": "A square wheat field with thick rows of golden wheat and a tiny plaster farm shed with a tiled roof in one corner.",
+      "seed": 7
+    },
+    {
+      "name": "pasture",
+      "prompt": "A square grassy pasture with a low stone wall around it, a small open wooden shelter with a tiled roof in one corner, and three white sheep.",
+      "seed": 7
+    },
+    {
+      "name": "olive-grove",
+      "prompt": "A square plot of dry earth with nine round olive trees in three rows and a small stone hut in one corner.",
+      "seed": 7
+    },
+    {
+      "name": "olive-press",
+      "prompt": "An olive press workshop: a plaster building with a tiled roof, open at the front, with a large round millstone and clay amphorae outside.",
+      "seed": 7
+    },
+    {
+      "name": "granary",
+      "prompt": "A granary: a tall raised stone storehouse with buttressed plaster walls, small high vents, a broad tiled roof and wooden steps to its door.",
+      "seed": 7
+    },
+    {
+      "name": "storehouse",
+      "prompt": "A long low storehouse with a tiled roof, wide open wooden doors, and stacked crates and clay amphorae beside it.",
+      "seed": 7
+    },
+    {
+      "name": "market",
+      "prompt": "A small market: an open colonnade with a tiled roof along two sides of a paved square, with cloth-covered stalls of fruit and pottery.",
+      "seed": 7
+    },
+    {
+      "name": "fountain",
+      "prompt": "A public fountain house: a small marble pavilion with four columns, a tiled roof and a square stone basin full of clear blue water.",
+      "seed": 7
+    },
+    {
+      "name": "tax-office",
+      "prompt": "A tax office: a dignified small stone building with two marble columns at the entrance, a tiled gabled roof, a blue painted frieze and bronze-bound doors.",
+      "seed": 7
+    },
+    {
+      "name": "theatre",
+      "prompt": "A small open-air Greek theatre: a half circle of stepped stone seats around a round stage, with a low columned stage building behind it.",
+      "seed": 7
+    }
+  ]
+}
