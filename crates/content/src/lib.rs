@@ -1,0 +1,392 @@
+//! An adventure: everything a creator decides, as plain data.
+//!
+//! The Studio writes it, the game runs it. The engine has no buildings, goods
+//! or maps of its own, so anything in the game can be made in the Studio.
+
+#![forbid(unsafe_code)]
+
+pub mod limits;
+mod map;
+mod problems;
+mod rng;
+
+pub use map::Map;
+pub use problems::{Place, Problem};
+pub use rng::Rng;
+
+use serde::{Deserialize, Serialize};
+
+/// Raised when old files can no longer be read as they are.
+pub const FORMAT: u32 = 1;
+/// The largest file worth opening. Packages come from strangers.
+pub const LARGEST_FILE: usize = 4 * 1024 * 1024;
+pub const TICKS_PER_DAY: i32 = 20;
+
+pub type Colour = [u8; 3];
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Adventure {
+    pub format: u32,
+    pub name: String,
+    pub description: String,
+    pub rules: Rules,
+    /// The first is what an empty map is made of.
+    pub terrain: Vec<Terrain>,
+    pub goods: Vec<Good>,
+    pub services: Vec<Service>,
+    pub walkers: Vec<Walker>,
+    pub buildings: Vec<Building>,
+    /// All must be met at once to win. None makes it a sandbox.
+    pub goals: Vec<Goal>,
+    pub map: Map,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Rules {
+    pub money: i32,
+    /// What the money is called, such as "dr".
+    pub currency: String,
+    pub road_cost: i32,
+    pub roadblock_cost: i32,
+    pub days_per_month: i32,
+    /// Of every 100 people, this many work.
+    pub workers_per_100: i32,
+    pub roaming: Roaming,
+    /// The walker that settlers look like, and how many come at once.
+    pub settler: String,
+    pub settlers_at_once: i32,
+    /// Days a house must deserve a change before it happens.
+    pub days_to_grow: i32,
+    pub days_to_shrink: i32,
+    /// Houses pay tax only while they have this service. Without one, they
+    /// pay by themselves.
+    pub tax_service: Option<String>,
+}
+
+/// How a walker on its round chooses at a junction.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Roaming {
+    /// The exit it walked longest ago, so every trip takes the same route.
+    Patrol,
+    /// A seeded random exit.
+    Classic,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Terrain {
+    pub id: String,
+    pub name: String,
+    /// Stands for this terrain in the map's rows.
+    pub symbol: char,
+    pub buildable: bool,
+    pub colour: Colour,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Good {
+    pub id: String,
+    pub name: String,
+    /// What 100 people use up in a month, once their house needs it.
+    pub monthly_use: i32,
+}
+
+/// Something a passing walker gives a house, such as water or a play.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Service {
+    pub id: String,
+    pub name: String,
+    /// Days until the house needs another visit.
+    pub days: i32,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Walker {
+    pub id: String,
+    pub name: String,
+    pub speed: Speed,
+    pub colour: Colour,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Speed {
+    Slow,
+    Normal,
+    Fast,
+}
+
+/// A square building. What it does is any mix of the optional parts.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Building {
+    pub id: String,
+    pub name: String,
+    pub description: String,
+    /// Buildings with the same category share a button.
+    pub category: String,
+    /// Tiles along each side.
+    pub size: i32,
+    pub cost: i32,
+    pub jobs: i32,
+    /// How many tiles away a road may be. 1 means touching a side.
+    pub road_reach: i32,
+    pub look: Look,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub home: Option<Home>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub makes: Option<Makes>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stores: Option<Stores>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fetches: Option<Fetches>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub round: Option<Round>,
+}
+
+/// A picture from the adventure's art if `sprite` names one, and otherwise a
+/// plain block in these colours.
+#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Look {
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub sprite: String,
+    pub shape: Shape,
+    pub walls: Colour,
+    pub roof: Colour,
+    /// Height of the walls, in tenths of a tile.
+    pub height: i32,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Shape {
+    /// Walls and a flat roof.
+    Block,
+    /// Open in the middle.
+    Courtyard,
+    /// Rows of crops or trees, with no walls.
+    Field,
+}
+
+/// People live here. The first level is what settlers move into.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Home {
+    pub levels: Vec<Level>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Level {
+    pub name: String,
+    /// People who can live here.
+    pub room: i32,
+    /// Monthly, from a full house.
+    pub tax: i32,
+    /// Needed on top of everything the levels below need.
+    pub needs: Vec<Need>,
+    pub look: Look,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case", deny_unknown_fields)]
+pub enum Need {
+    /// At least this percentage of a month's use, in the house.
+    Good {
+        good: String,
+        percent: i32,
+    },
+    Service {
+        service: String,
+    },
+}
+
+/// Turns ingredients, if any, into a good, and sends it to whoever takes it.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Makes {
+    pub good: String,
+    pub amount: i32,
+    /// Days for one batch when fully staffed.
+    pub days: i32,
+    pub uses: Vec<Amount>,
+    /// Must stand on this terrain, and works faster the more it covers.
+    pub terrain: Option<String>,
+    /// Batches of product and of ingredients there is room for.
+    pub batches_kept: i32,
+    /// Who carries the product away, and how much at once.
+    pub walker: String,
+    pub load: i32,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Amount {
+    pub good: String,
+    pub amount: i32,
+}
+
+/// Takes in goods that carts bring.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Stores {
+    pub goods: Vec<String>,
+    /// Room for each good.
+    pub room: i32,
+}
+
+/// Sends someone to buildings that store these goods, to bring some back.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Fetches {
+    pub goods: Vec<String>,
+    /// Room for each good.
+    pub room: i32,
+    pub walker: String,
+    pub load: i32,
+}
+
+/// Sends a walker along the roads to serve the houses it passes.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Round {
+    pub walker: String,
+    /// Tiles it walks before taking the shortest way home.
+    pub tiles: i32,
+    /// Pause between rounds when fully staffed.
+    pub rest_days: i32,
+    /// Handed out from this building's stock.
+    pub goods: Vec<String>,
+    /// How much of each good it carries.
+    pub load: i32,
+    pub services: Vec<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case", deny_unknown_fields)]
+pub enum Goal {
+    People {
+        count: i32,
+    },
+    Money {
+        amount: i32,
+    },
+    /// Homes at this level or above, counting levels from 0.
+    Homes {
+        building: String,
+        level: usize,
+        count: i32,
+    },
+    /// In all buildings that store it.
+    Stored {
+        good: String,
+        amount: i32,
+    },
+}
+
+/// Things other parts of an adventure refer to by `id`.
+pub trait Named {
+    /// What it is called in messages, such as "good".
+    const WHAT: &str;
+    fn id(&self) -> &str;
+    fn name(&self) -> &str;
+}
+
+macro_rules! named {
+    ($($kind:ident $what:literal),*) => {$(
+        impl Named for $kind {
+            const WHAT: &str = $what;
+            fn id(&self) -> &str {
+                &self.id
+            }
+            fn name(&self) -> &str {
+                &self.name
+            }
+        }
+    )*};
+}
+named!(Terrain "terrain", Good "good", Service "service", Walker "walker", Building "building");
+
+pub fn find<T: Named>(list: &[T], id: &str) -> Option<usize> {
+    list.iter().position(|item| item.id() == id)
+}
+
+/// An unused id made from a name: "Olive press" becomes "olive-press".
+pub fn new_id<T: Named>(list: &[T], name: &str) -> String {
+    let mut slug = String::new();
+    for c in name.chars() {
+        match c.to_ascii_lowercase() {
+            c if c.is_ascii_alphanumeric() => slug.push(c),
+            _ if !slug.is_empty() && !slug.ends_with('-') => slug.push('-'),
+            _ => {}
+        }
+    }
+    slug.truncate(40);
+    let slug = match slug.trim_end_matches('-') {
+        "" => T::WHAT,
+        slug => slug,
+    };
+    let mut ids = std::iter::once(slug.to_string()).chain((2..).map(|n| format!("{slug}-{n}")));
+    ids.find(|id| find(list, id).is_none())
+        .unwrap_or_else(|| slug.to_string())
+}
+
+impl Building {
+    /// Goods that carts may bring.
+    pub fn takes(&self) -> impl Iterator<Item = &str> {
+        let stored = self.stores.iter().flat_map(|s| &s.goods);
+        let used = self.makes.iter().flat_map(|m| m.uses.iter());
+        stored
+            .map(String::as_str)
+            .chain(used.map(|u| u.good.as_str()))
+    }
+
+    /// Goods that can ever be in stock here.
+    pub fn holds(&self) -> impl Iterator<Item = &str> {
+        let made = self.makes.iter().map(|m| m.good.as_str());
+        let fetched = self.fetches.iter().flat_map(|f| &f.goods);
+        self.takes().chain(made).chain(fetched.map(String::as_str))
+    }
+}
+
+impl Adventure {
+    /// Reads a file whose shape is sound. It may still have [`problems`] that
+    /// its creator has to fix.
+    ///
+    /// [`problems`]: Self::problems
+    pub fn read(text: &str) -> Result<Self, String> {
+        if text.len() > LARGEST_FILE {
+            return Err("The file is too large to be an adventure.".into());
+        }
+        let adventure: Self =
+            serde_json::from_str(text).map_err(|e| format!("Not a readable adventure: {e}"))?;
+        if adventure.format != FORMAT {
+            return Err(format!(
+                "Made for format {}, but this version reads format {FORMAT}.",
+                adventure.format
+            ));
+        }
+        adventure.map.check_shape()?;
+        Ok(adventure)
+    }
+
+    pub fn write(&self) -> String {
+        let text = serde_json::to_string_pretty(self);
+        // Plain structs with string keys always convert.
+        text.expect("an adventure is always valid JSON") + "\n"
+    }
+
+    pub fn month_ticks(&self) -> i32 {
+        self.rules.days_per_month * TICKS_PER_DAY
+    }
+}
+
+#[cfg(test)]
+mod tests;

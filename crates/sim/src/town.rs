@@ -1,105 +1,47 @@
-//! The playable town: roads, housing, jobs, and food from field to table.
+//! The playable town. What can be built, and what it does, comes from the
+//! adventure through [`Rules`].
 //!
 //! The only input is [`Town::apply`]. The same commands at the same ticks give
 //! the same town on every platform, and undoing a command is the same as never
 //! having sent it.
 
-use crate::{Dir, Rng, TILE, WALK_SPEED};
+use crate::rules::{GoodId, Kind, KindId, Rules};
+use crate::{Dir, Rng};
+use content::{Adventure, Goal, Problem, Roaming};
 use std::collections::{BTreeMap, VecDeque};
 use std::hash::{Hash, Hasher};
+use std::ops::Deref;
+use std::sync::Arc;
 
 pub type Tile = (i32, i32);
 
-pub const MONTH: u64 = 800;
-/// Tiles a delivery walker roams before taking the shortest way home.
-pub const RANGE: usize = 40;
-/// Houses use roads up to this many tiles away. Other buildings must touch one.
-const HOUSE_REACH: i32 = 2;
-const START_MONEY: i32 = 1_000;
-const ROAD_COST: i32 = 4;
-const ROADBLOCK_COST: i32 = 4;
-/// Of every five people, this many work.
-const WORKERS_IN_FIVE: i32 = 2;
-/// Food is counted in portions: what one person eats in a month.
-const HARVEST: i32 = 50;
-const HARVEST_TICKS: i32 = 400;
-const CART_LOAD: i32 = 50;
-const BASKET_LOAD: i32 = 300;
-/// Pause between deliveries when fully staffed.
-const REST_TICKS: i32 = 60;
-const FAR: u16 = u16::MAX;
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum Kind {
-    House,
-    Farm,
-    Granary,
-}
-
-impl Kind {
-    pub const ALL: [Kind; 3] = [Kind::House, Kind::Farm, Kind::Granary];
-
-    pub fn size(self) -> i32 {
-        [2, 3, 4][self as usize]
-    }
-
-    pub fn cost(self) -> i32 {
-        [10, 60, 100][self as usize]
-    }
-
-    pub fn jobs(self) -> i32 {
-        [0, 10, 8][self as usize]
-    }
-
-    fn reach(self) -> i32 {
-        if self == Kind::House { HOUSE_REACH } else { 1 }
-    }
-}
-
-/// Room for people at each house level.
-pub const HOUSE_ROOM: [i32; 3] = [8, 16, 24];
-/// Monthly tax from a full house at each level.
-const HOUSE_TAX: [i32; 3] = [0, 4, 12];
-pub const TOP_LEVEL: usize = HOUSE_ROOM.len() - 1;
+pub(crate) const FAR: u16 = u16::MAX;
 
 /// `x`, `y` is the corner nearest the map origin.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct Building {
-    pub kind: Kind,
+    pub kind: KindId,
     pub x: i32,
     pub y: i32,
     pub workers: i32,
-    /// Food in the larder, waiting for a cart, or in store.
-    pub stock: i32,
-    /// Houses only.
+    /// By good.
+    pub stock: Vec<i32>,
+    /// Homes only.
     pub level: usize,
     pub people: i32,
-    /// Towards the next harvest, delivery or portion eaten.
-    progress: i32,
-    /// Checks in a row that said grow (positive) or shrink (negative).
-    trend: i32,
-    last_visit: Option<u64>,
-}
-
-impl Building {
-    /// Food a farm or granary has room for, or a house keeps in the larder.
-    pub fn capacity(&self) -> i32 {
-        match self.kind {
-            Kind::House if self.people == 0 => 0,
-            Kind::House => HOUSE_ROOM[self.level] * 2,
-            Kind::Farm => 100,
-            Kind::Granary => 800,
-        }
-    }
-
-    fn deserved_level(&self) -> usize {
-        match self.stock {
-            _ if self.people == 0 => 0,
-            0 => 0,
-            food if food * 2 < self.people => 1,
-            _ => 2,
-        }
-    }
+    /// Tiles of the terrain it works on.
+    pub(crate) ground: i32,
+    /// Towards the next batch, and the next round.
+    pub(crate) made: i32,
+    pub(crate) rested: i32,
+    /// Homes, by good: towards the next one used up, and when someone who
+    /// hands it out last came by.
+    pub(crate) used: Vec<i32>,
+    pub(crate) offered: Vec<Option<u64>>,
+    /// Homes, by service: the last visit.
+    pub(crate) served: Vec<Option<u64>>,
+    /// Days in a row that said grow (positive) or shrink (negative).
+    pub(crate) trend: i32,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
@@ -108,17 +50,27 @@ pub enum Job {
         house: u32,
         people: i32,
     },
-    /// `to` is `None` on the way back to the farm.
+    /// Takes goods from `home` to `to`, which is `None` on the way back.
     Cart {
-        farm: u32,
+        home: u32,
         to: Option<u32>,
+        good: GoodId,
         load: i32,
     },
-    /// `trail` is where this trip has been, oldest first.
-    Deliver {
-        granary: u32,
+    /// Brings goods from `from` to `home`. `from` is `None` on the way back.
+    Fetch {
+        home: u32,
+        from: Option<u32>,
+        good: GoodId,
         load: i32,
+    },
+    /// Serves houses on the way. `loads` is by good, and `trail` is where this
+    /// trip has been, oldest first.
+    Round {
+        home: u32,
+        loads: Vec<i32>,
         trail: Vec<Tile>,
+        returning: bool,
     },
 }
 
@@ -126,6 +78,8 @@ pub enum Job {
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct Walker {
     pub id: u32,
+    /// Position in the adventure's walkers.
+    pub looks: usize,
     pub x: i32,
     pub y: i32,
     pub prev_x: i32,
@@ -138,25 +92,16 @@ pub struct Walker {
 pub enum Cover {
     Empty,
     Road,
-    /// A road that delivery walkers will not roam past.
+    /// A road that walkers on a round will not go past.
     Roadblock,
     Building(u32),
-}
-
-/// How a delivery walker chooses at a junction. Set by the adventure.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum Roaming {
-    /// The exit it walked longest ago, so every trip takes the same route.
-    Patrol,
-    /// A seeded random exit.
-    Classic,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Command {
     Road(Vec<Tile>),
     Roadblock(Tile),
-    Build(Kind, Tile),
+    Build(KindId, Tile),
     Remove(Vec<Tile>),
 }
 
@@ -164,7 +109,10 @@ pub enum Command {
 pub enum Refusal {
     OffMap,
     Occupied,
-    NeedsMeadow,
+    /// Nothing can be built on this terrain.
+    BadGround,
+    /// Must cover some of this terrain.
+    NeedsTerrain(usize),
     NeedsRoad,
     NoMoney,
     NothingThere,
@@ -172,89 +120,92 @@ pub enum Refusal {
     Entrance,
 }
 
-/// What most holds a building back, for the player to act on.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Status {
-    NoRoad,
-    AwaitingSettlers,
-    /// No delivery walker has come by for months.
-    NoDeliveries,
-    /// Walkers come by, but the larder is empty.
-    Hungry,
-    /// Fed, but too little at a time to grow further.
-    LowFood,
-    /// Has what it needs and is about to grow.
-    Improving,
-    Thriving,
-    NoWorkers,
-    FewWorkers,
-    NoGranary,
-    GranariesFull,
-    NothingStored,
-    Working,
-}
-
-/// All food ever grown is eaten, lost, or still somewhere in the town.
+/// All goods ever made are used, lost, or still somewhere in the town.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct Totals {
-    pub grown: i64,
-    pub eaten: i64,
+    pub made: i64,
+    pub used: i64,
     pub lost: i64,
+}
+
+/// Never changes during a game, so it takes no part in the checksum.
+#[derive(Clone)]
+pub(crate) struct Shared(Arc<Rules>);
+
+impl Hash for Shared {
+    fn hash<H: Hasher>(&self, _: &mut H) {}
+}
+
+impl Deref for Shared {
+    type Target = Rules;
+    fn deref(&self) -> &Rules {
+        &self.0
+    }
 }
 
 #[derive(Clone, Hash)]
 pub struct Town {
+    pub(crate) rules: Shared,
     size: i32,
-    roaming: Roaming,
-    meadow: Vec<bool>,
+    entrance: Tile,
+    /// Position in the adventure's terrain, by tile.
+    terrain: Vec<u8>,
     cover: Vec<Cover>,
     /// Steps along roads from the entrance, or `FAR`.
     from_entrance: Vec<u16>,
-    buildings: BTreeMap<u32, Building>,
-    walkers: Vec<Walker>,
-    money: i32,
-    totals: Totals,
+    pub(crate) buildings: BTreeMap<u32, Building>,
+    pub(crate) walkers: Vec<Walker>,
+    pub(crate) money: i32,
+    /// By good.
+    pub(crate) totals: Vec<Totals>,
     next_id: u32,
-    rng: Rng,
-    tick: u64,
+    pub(crate) rng: Rng,
+    pub(crate) tick: u64,
 }
 
 impl Town {
-    /// Open country with patches of meadow and a short road in from the west.
-    pub fn new(size: i32, seed: u64, roaming: Roaming) -> Self {
-        assert!((16..=256).contains(&size), "unsupported map size {size}");
-        let mut rng = Rng::new(seed);
-        let tiles = (size * size) as usize;
-        let mut meadow = vec![false; tiles];
-        for _ in 0..size / 6 {
-            let mut near = || rng.below(size as u32) as i32;
-            let (cx, cy) = (near(), near());
-            let r = 3 + rng.below(3) as i32;
-            for i in 0..size * size {
-                let (dx, dy) = (i % size - cx, i / size - cy);
-                meadow[i as usize] |= dx * dx + dy * dy <= r * r;
-            }
-        }
+    pub fn new(adventure: Adventure, seed: u64) -> Result<Self, Vec<Problem>> {
+        let rules = Shared(Arc::new(Rules::new(adventure)?));
+        let map = &rules.adventure.map;
+        let size = map.size();
+        let tiles = || square((0, 0), size);
+        let terrain = |(x, y): Tile| {
+            let symbol = map.ground(x, y);
+            let all = &rules.adventure.terrain;
+            all.iter()
+                .position(|t| Some(t.symbol) == symbol)
+                .unwrap_or(0) as u8
+        };
+        let cover = |(x, y): Tile| match map.is_road(x, y) {
+            true => Cover::Road,
+            false => Cover::Empty,
+        };
         let mut town = Self {
             size,
-            roaming,
-            meadow,
-            cover: vec![Cover::Empty; tiles],
+            entrance: map.entrance,
+            terrain: tiles().map(terrain).collect(),
+            cover: tiles().map(cover).collect(),
             from_entrance: Vec::new(),
             buildings: BTreeMap::new(),
             walkers: Vec::new(),
-            money: START_MONEY,
-            totals: Totals::default(),
+            money: rules.adventure.rules.money,
+            totals: vec![Totals::default(); rules.adventure.goods.len()],
             next_id: 0,
-            rng,
+            rng: Rng::new(seed),
             tick: 0,
+            rules,
         };
-        for x in 0..size / 4 {
-            let at = town.index((x, town.entrance().1));
-            town.cover[at] = Cover::Road;
-        }
         town.roads_changed();
-        town
+        Ok(town)
+    }
+
+    pub fn rules(&self) -> &Rules {
+        &self.rules
+    }
+
+    /// The rules for this building.
+    pub fn kind(&self, b: &Building) -> &Kind {
+        &self.rules.kinds[b.kind]
     }
 
     pub fn size(&self) -> i32 {
@@ -269,12 +220,8 @@ impl Town {
         self.money
     }
 
-    pub fn totals(&self) -> Totals {
-        self.totals
-    }
-
-    pub fn roaming(&self) -> Roaming {
-        self.roaming
+    pub fn totals(&self, good: GoodId) -> Totals {
+        self.totals[good]
     }
 
     pub fn walkers(&self) -> &[Walker] {
@@ -296,25 +243,57 @@ impl Town {
     /// People able to work, and the jobs open to them.
     pub fn labour(&self) -> (i32, i32) {
         let jobs = self.buildings.values().filter(|b| self.connected(b));
-        let jobs = jobs.map(|b| b.kind.jobs()).sum();
-        (self.people() * WORKERS_IN_FIVE / 5, jobs)
+        let jobs = jobs.map(|b| self.kind(b).jobs).sum();
+        let share = i64::from(self.rules.adventure.rules.workers_per_100);
+        ((i64::from(self.people()) * share / 100) as i32, jobs)
     }
 
-    /// Food in all granaries.
-    pub fn stored(&self) -> i32 {
-        let granaries = self.buildings.values().filter(|b| b.kind == Kind::Granary);
-        granaries.map(|b| b.stock).sum()
+    /// In all buildings that store it.
+    pub fn stored(&self, good: GoodId) -> i32 {
+        let stores = self
+            .buildings
+            .values()
+            .filter(|b| self.kind(b).stores[good]);
+        stores.map(|b| b.stock[good]).sum()
+    }
+
+    /// For each of the adventure's goals: how much there is, and how much it takes.
+    pub fn goals(&self) -> Vec<(i32, i32)> {
+        let adventure = &self.rules.adventure;
+        let progress = |goal: &Goal| match goal {
+            Goal::People { count } => (self.people(), *count),
+            Goal::Money { amount } => (self.money, *amount),
+            Goal::Homes {
+                building,
+                level,
+                count,
+            } => {
+                let kind = content::find(&adventure.buildings, building);
+                let good = |b: &&Building| Some(b.kind) == kind && b.level >= *level;
+                (self.buildings.values().filter(good).count() as i32, *count)
+            }
+            Goal::Stored { good, amount } => {
+                let good = content::find(&adventure.goods, good);
+                (good.map_or(0, |g| self.stored(g)), *amount)
+            }
+        };
+        adventure.goals.iter().map(progress).collect()
+    }
+
+    pub fn won(&self) -> bool {
+        let goals = self.goals();
+        !goals.is_empty() && goals.iter().all(|(have, want)| have >= want)
     }
 
     pub fn entrance(&self) -> Tile {
-        (0, self.size / 2)
+        self.entrance
     }
 
     fn inside(&self, (x, y): Tile) -> bool {
         (0..self.size).contains(&x) && (0..self.size).contains(&y)
     }
 
-    fn index(&self, (x, y): Tile) -> usize {
+    pub(crate) fn index(&self, (x, y): Tile) -> usize {
         (y * self.size + x) as usize
     }
 
@@ -323,47 +302,63 @@ impl Town {
         self.inside(tile).then(|| self.cover[self.index(tile)])
     }
 
-    pub fn is_meadow(&self, tile: Tile) -> bool {
-        self.inside(tile) && self.meadow[self.index(tile)]
+    /// Position in the adventure's terrain. `None` off the map.
+    pub fn terrain(&self, tile: Tile) -> Option<usize> {
+        self.inside(tile)
+            .then(|| usize::from(self.terrain[self.index(tile)]))
     }
 
     pub fn is_road(&self, tile: Tile) -> bool {
         matches!(self.cover(tile), Some(Cover::Road | Cover::Roadblock))
     }
 
+    fn check_ground(&self, tile: Tile) -> Result<(), Refusal> {
+        let terrain = self.terrain(tile).ok_or(Refusal::OffMap)?;
+        match self.rules.adventure.terrain[terrain].buildable {
+            true => Ok(()),
+            false => Err(Refusal::BadGround),
+        }
+    }
+
     // ---- Commands ----
 
     /// What the command would cost, or why it cannot be done.
     pub fn check(&self, command: &Command) -> Result<i32, Refusal> {
+        let costs = &self.rules.adventure.rules;
         let cost = match command {
             Command::Road(tiles) => {
                 let mut new: Vec<Tile> = Vec::new();
                 for &tile in tiles {
                     match self.cover(tile).ok_or(Refusal::OffMap)? {
                         Cover::Building(_) => return Err(Refusal::Occupied),
-                        Cover::Empty if !new.contains(&tile) => new.push(tile),
+                        Cover::Empty if !new.contains(&tile) => {
+                            self.check_ground(tile)?;
+                            new.push(tile);
+                        }
                         _ => {}
                     }
                 }
-                new.len() as i32 * ROAD_COST
+                new.len() as i32 * costs.road_cost
             }
             &Command::Roadblock(tile) => match self.cover(tile).ok_or(Refusal::OffMap)? {
-                Cover::Road => ROADBLOCK_COST,
+                Cover::Road => costs.roadblock_cost,
                 Cover::Roadblock => return Err(Refusal::Occupied),
                 _ => return Err(Refusal::NeedsRoad),
             },
             &Command::Build(kind, at) => {
-                let mut meadow = 0;
-                for tile in square(at, kind.size()) {
+                let kind = self.rules.kinds.get(kind).ok_or(Refusal::NothingThere)?;
+                for tile in square(at, kind.size) {
                     match self.cover(tile).ok_or(Refusal::OffMap)? {
-                        Cover::Empty => meadow += i32::from(self.is_meadow(tile)),
+                        Cover::Empty => self.check_ground(tile)?,
                         _ => return Err(Refusal::Occupied),
                     }
                 }
-                if kind == Kind::Farm && meadow == 0 {
-                    return Err(Refusal::NeedsMeadow);
+                if let Some(terrain) = kind.makes.as_ref().and_then(|m| m.terrain)
+                    && self.covered(at, kind.size, terrain) == 0
+                {
+                    return Err(Refusal::NeedsTerrain(terrain.into()));
                 }
-                kind.cost()
+                kind.cost
             }
             Command::Remove(tiles) => {
                 let removable = |&&t: &&Tile| {
@@ -401,21 +396,33 @@ impl Town {
             }
             &Command::Build(kind, (x, y)) => {
                 let id = self.new_id();
-                for tile in square((x, y), kind.size()) {
+                let size = self.rules.kinds[kind].size;
+                for tile in square((x, y), size) {
                     let at = self.index(tile);
                     self.cover[at] = Cover::Building(id);
                 }
+                let rules = self.rules.clone();
+                let terrain = rules.kinds[kind].makes.as_ref().and_then(|m| m.terrain);
+                let by_good = rules.adventure.goods.len();
+                let (goods, services) = match rules.kinds[kind].is_home() {
+                    true => (by_good, rules.adventure.services.len()),
+                    false => (0, 0),
+                };
                 let building = Building {
                     kind,
                     x,
                     y,
                     workers: 0,
-                    stock: 0,
+                    stock: vec![0; by_good],
                     level: 0,
                     people: 0,
-                    progress: 0,
+                    ground: terrain.map_or(size * size, |t| self.covered((x, y), size, t)),
+                    made: 0,
+                    rested: 0,
+                    used: vec![0; goods],
+                    offered: vec![None; goods],
+                    served: vec![None; services],
                     trend: 0,
-                    last_visit: None,
                 };
                 self.buildings.insert(id, building);
             }
@@ -429,7 +436,7 @@ impl Town {
         Ok(cost)
     }
 
-    /// Clears a roadblock back to a road, a road to grass, or a whole building.
+    /// Clears a roadblock back to a road, a road to bare ground, or a whole building.
     fn remove(&mut self, tile: Tile) {
         let at = match self.cover(tile) {
             Some(_) if tile != self.entrance() => self.index(tile),
@@ -441,8 +448,11 @@ impl Town {
             Cover::Roadblock => self.cover[at] = Cover::Road,
             Cover::Building(id) => {
                 if let Some(b) = self.buildings.remove(&id) {
-                    self.totals.lost += i64::from(b.stock);
-                    for tile in square((b.x, b.y), b.kind.size()) {
+                    for (total, stock) in self.totals.iter_mut().zip(&b.stock) {
+                        total.lost += i64::from(*stock);
+                    }
+                    let size = self.rules.kinds[b.kind].size;
+                    for tile in square((b.x, b.y), size) {
                         let at = self.index(tile);
                         self.cover[at] = Cover::Empty;
                     }
@@ -451,7 +461,13 @@ impl Town {
         }
     }
 
-    fn new_id(&mut self) -> u32 {
+    /// Tiles of this terrain under a building here.
+    fn covered(&self, at: Tile, size: i32, terrain: u8) -> i32 {
+        let on = |&t: &Tile| self.terrain(t) == Some(terrain.into());
+        square(at, size).filter(on).count() as i32
+    }
+
+    pub(crate) fn new_id(&mut self) -> u32 {
         self.next_id += 1;
         self.next_id
     }
@@ -465,7 +481,7 @@ impl Town {
     /// Steps along roads from the nearest of `starts`, or `FAR`.
     // ponytail: searched afresh whenever a walker needs its way. Cache by
     // destination if towns grow to thousands of walkers.
-    fn distances(&self, starts: &[Tile], past_roadblocks: bool) -> Vec<u16> {
+    pub(crate) fn distances(&self, starts: &[Tile], past_roadblocks: bool) -> Vec<u16> {
         let mut steps = vec![FAR; self.cover.len()];
         let mut queue = VecDeque::new();
         for &start in starts {
@@ -491,8 +507,8 @@ impl Town {
     }
 
     /// Roads the building can use, all joined to the entrance.
-    fn doors(&self, b: &Building) -> Vec<Tile> {
-        let (reach, size) = (b.kind.reach(), b.kind.size());
+    pub(crate) fn doors(&self, b: &Building) -> Vec<Tile> {
+        let (reach, size) = (self.kind(b).reach, self.kind(b).size);
         let around = square((b.x - reach, b.y - reach), size + 2 * reach);
         around
             .filter(|&(x, y)| {
@@ -506,13 +522,13 @@ impl Town {
             .collect()
     }
 
-    fn connected(&self, b: &Building) -> bool {
+    pub(crate) fn connected(&self, b: &Building) -> bool {
         !self.doors(b).is_empty()
     }
 
     /// First step from `from` to building `to`: `Ok(None)` on arrival, `Err` if
     /// there is no way or no building.
-    fn way(&self, from: Tile, to: u32) -> Result<Option<Dir>, ()> {
+    pub(crate) fn way(&self, from: Tile, to: u32) -> Result<Option<Dir>, ()> {
         let doors = self.doors(self.buildings.get(&to).ok_or(())?);
         let steps = self.distances(&doors, true);
         match steps[self.index(from)] {
@@ -530,9 +546,9 @@ impl Town {
 
     // ---- Roaming ----
 
-    /// Where a delivery walker goes next. It turns back only at a dead end or a
+    /// Where a walker on its round goes next. It turns back only at a dead end or a
     /// roadblock. `None` if it is shut in.
-    fn roam(&self, rng: &mut Rng, trail: &[Tile], heading: Dir) -> Option<Dir> {
+    pub(crate) fn roam(&self, rng: &mut Rng, trail: &[Tile], heading: Dir) -> Option<Dir> {
         let here = *trail.last()?;
         let open = |dir: &Dir| self.cover(ahead(here, *dir)) == Some(Cover::Road);
         // Straight on, right, left: the order that settles a tie.
@@ -541,7 +557,7 @@ impl Town {
         if exits.is_empty() {
             return Some(heading.opposite()).filter(open);
         }
-        match self.roaming {
+        match self.rules.roaming() {
             Roaming::Classic => Some(exits[rng.below(exits.len() as u32) as usize]),
             Roaming::Patrol => exits.into_iter().min_by_key(|&dir| {
                 let to = ahead(here, dir);
@@ -550,42 +566,45 @@ impl Town {
         }
     }
 
-    /// Roads a granary's walker serves: the exact route there and back for
+    /// Roads that this building's walker serves, if it sends one on rounds: the exact route there and back for
     /// Patrol, or everywhere it could wander for Classic.
-    pub fn reach(&self, granary: u32) -> Vec<Tile> {
-        let Some(b) = self.buildings.get(&granary) else {
+    pub fn reach(&self, id: u32) -> Vec<Tile> {
+        let Some(b) = self.buildings.get(&id) else {
             return Vec::new();
         };
-        let Some(&door) = self.doors(b).first() else {
+        let (Some(&door), Some(round)) = (self.doors(b).first(), &self.kind(b).round) else {
             return Vec::new();
         };
-        if self.roaming == Roaming::Classic {
+        if self.rules.roaming() == Roaming::Classic {
             let steps = self.distances(&[door], false);
-            let near = |t: &Tile| usize::from(steps[self.index(*t)]) <= RANGE;
+            let near = |t: &Tile| usize::from(steps[self.index(*t)]) <= round.tiles;
             return square((0, 0), self.size).filter(near).collect();
         }
         let mut trail = vec![door];
         let mut heading = Dir::East;
         let mut unused = Rng::new(0);
-        while trail.len() <= RANGE
+        while trail.len() <= round.tiles
             && let Some(dir) = self.roam(&mut unused, &trail, heading)
         {
             heading = dir;
             trail.push(ahead(trail[trail.len() - 1], dir));
         }
-        while let Ok(Some(dir)) = self.way(trail[trail.len() - 1], granary) {
+        while let Ok(Some(dir)) = self.way(trail[trail.len() - 1], id) {
             trail.push(ahead(trail[trail.len() - 1], dir));
         }
         trail
     }
 
-    /// Houses that a walker on `tile` can serve.
-    fn houses_near(&self, (x, y): Tile) -> Vec<u32> {
-        let around = square((x - HOUSE_REACH, y - HOUSE_REACH), 2 * HOUSE_REACH + 1);
+    /// Homes that a walker on `tile` can serve: those that could use the road.
+    pub(crate) fn houses_near(&self, (x, y): Tile) -> Vec<u32> {
+        let farthest = *content::limits::ROAD_REACH.end();
+        let around = square((x - farthest, y - farthest), 2 * farthest + 1);
         let mut found = Vec::new();
         for tile in around {
             if let Some(Cover::Building(id)) = self.cover(tile)
-                && self.buildings[&id].kind == Kind::House
+                && self.kind(&self.buildings[&id]).is_home()
+                && (tile.0 - x).abs().max((tile.1 - y).abs())
+                    <= self.kind(&self.buildings[&id]).reach
                 && !found.contains(&id)
             {
                 found.push(id);
@@ -600,353 +619,6 @@ impl Town {
         all.sort_unstable();
         all.dedup();
         all
-    }
-
-    // ---- Time ----
-
-    pub fn step(&mut self) {
-        self.tick += 1;
-        if self.tick.is_multiple_of(MONTH) {
-            self.collect_tax();
-        }
-        if self.tick.is_multiple_of(20) {
-            self.share_workers();
-        }
-        if self.tick.is_multiple_of(40) {
-            self.send_settlers();
-            self.review_houses();
-        }
-        let ids: Vec<u32> = self.buildings.keys().copied().collect();
-        for id in ids {
-            match self.buildings[&id].kind {
-                Kind::House => self.eat(id),
-                Kind::Farm => self.work_farm(id),
-                Kind::Granary => self.work_granary(id),
-            }
-        }
-        for mut walker in std::mem::take(&mut self.walkers) {
-            (walker.prev_x, walker.prev_y) = (walker.x, walker.y);
-            let centred = walker.x % TILE == TILE / 2 && walker.y % TILE == TILE / 2;
-            if centred {
-                match self.direct(&mut walker) {
-                    Some(dir) => walker.dir = dir,
-                    None => continue,
-                }
-            }
-            let (dx, dy) = walker.dir.delta();
-            walker.x += dx * WALK_SPEED;
-            walker.y += dy * WALK_SPEED;
-            self.walkers.push(walker);
-        }
-    }
-
-    /// A stand-in until tax collectors arrive: fed houses pay by themselves.
-    fn collect_tax(&mut self) {
-        for b in self.buildings.values().filter(|b| b.kind == Kind::House) {
-            self.money += HOUSE_TAX[b.level] * b.people / HOUSE_ROOM[b.level];
-        }
-    }
-
-    /// When workers are short, every workplace gets the same share.
-    fn share_workers(&mut self) {
-        let (workers, jobs) = self.labour();
-        let filled = workers.min(jobs);
-        let (mut before, mut open) = (0, Vec::new());
-        for (&id, b) in &self.buildings {
-            let jobs_here = if self.connected(b) { b.kind.jobs() } else { 0 };
-            open.push((id, before, before + jobs_here));
-            before += jobs_here;
-        }
-        for (id, from, to) in open {
-            // Running totals, so that rounding neither adds nor loses anyone.
-            let share = |upto: i32| upto * filled / jobs.max(1);
-            if let Some(b) = self.buildings.get_mut(&id) {
-                b.workers = share(to) - share(from);
-            }
-        }
-    }
-
-    fn send_settlers(&mut self) {
-        let coming = |id: u32| -> i32 {
-            let settlers = self.walkers.iter().map(|w| match w.job {
-                Job::Settle { house, people } if house == id => people,
-                _ => 0,
-            });
-            settlers.sum()
-        };
-        let room = self.buildings.iter().find_map(|(&id, b)| {
-            let free = HOUSE_ROOM[b.level] - b.people - coming(id);
-            (b.kind == Kind::House && free > 0 && self.connected(b)).then_some((id, free))
-        });
-        if let Some((house, free)) = room {
-            let people = free.min(4);
-            self.send(self.entrance(), Dir::East, Job::Settle { house, people });
-        }
-    }
-
-    fn review_houses(&mut self) {
-        for b in self.buildings.values_mut() {
-            if b.kind != Kind::House {
-                continue;
-            }
-            let wanted = b.deserved_level();
-            b.trend = match wanted.cmp(&b.level) {
-                std::cmp::Ordering::Greater => b.trend.max(0) + 1,
-                std::cmp::Ordering::Equal => 0,
-                std::cmp::Ordering::Less => b.trend.min(0) - 1,
-            };
-            // Slower to shrink than to grow, so one late delivery does no harm.
-            if b.trend >= 4 {
-                b.level += 1;
-                b.trend = 0;
-            } else if b.trend <= -10 {
-                b.level -= 1;
-                b.trend = 0;
-                b.people = b.people.min(HOUSE_ROOM[b.level]);
-            }
-        }
-    }
-
-    fn eat(&mut self, id: u32) {
-        let Some(b) = self.buildings.get_mut(&id) else {
-            return;
-        };
-        if b.stock == 0 {
-            b.progress = 0;
-            return;
-        }
-        b.progress += b.people;
-        if b.progress >= MONTH as i32 {
-            b.progress -= MONTH as i32;
-            b.stock -= 1;
-            self.totals.eaten += 1;
-        }
-    }
-
-    fn work_farm(&mut self, id: u32) {
-        let (x, y) = (self.buildings[&id].x, self.buildings[&id].y);
-        let plot = Kind::Farm.size();
-        let meadow = square((x, y), plot).filter(|&t| self.is_meadow(t)).count() as i32;
-        let Some(b) = self.buildings.get_mut(&id) else {
-            return;
-        };
-        if b.stock + HARVEST <= b.capacity() {
-            b.progress += b.workers * meadow;
-            let full = Kind::Farm.jobs() * plot * plot * HARVEST_TICKS;
-            if b.progress >= full {
-                b.progress -= full;
-                b.stock += HARVEST;
-                self.totals.grown += i64::from(HARVEST);
-            }
-        }
-        let (stock, staffed) = (b.stock, b.workers > 0);
-        let away = |w: &Walker| matches!(w.job, Job::Cart { farm, .. } if farm == id);
-        if stock == 0 || !staffed || self.walkers.iter().any(away) {
-            return;
-        }
-        let load = stock.min(CART_LOAD);
-        let Some(&door) = self.doors(&self.buildings[&id]).first() else {
-            return;
-        };
-        if let Some(granary) = self.granary_with_room(door, load)
-            && let Some(b) = self.buildings.get_mut(&id)
-        {
-            b.stock -= load;
-            let to = Some(granary);
-            self.send(door, Dir::East, Job::Cart { farm: id, to, load });
-        }
-    }
-
-    /// The nearest staffed granary with room, counting loads on their way.
-    fn granary_with_room(&self, from: Tile, load: i32) -> Option<u32> {
-        let steps = self.distances(&[from], true);
-        let fits = |id: u32, b: &Building| {
-            let coming = self.walkers.iter().map(|w| match w.job {
-                Job::Cart { to, load, .. } if to == Some(id) => load,
-                // A returning delivery walker puts back what is left.
-                Job::Deliver { granary, load, .. } if granary == id => load,
-                _ => 0,
-            });
-            b.stock + coming.sum::<i32>() + load <= b.capacity()
-        };
-        let open = self
-            .buildings
-            .iter()
-            .filter(|&(&id, b)| b.kind == Kind::Granary && b.workers > 0 && fits(id, b));
-        let near = open.filter_map(|(&id, b)| {
-            let doors = self.doors(b).into_iter();
-            let nearest = doors.map(|t| steps[self.index(t)]).min()?;
-            (nearest != FAR).then_some((nearest, id))
-        });
-        near.min().map(|(_, id)| id)
-    }
-
-    fn work_granary(&mut self, id: u32) {
-        let away = |w: &Walker| matches!(w.job, Job::Deliver { granary, .. } if granary == id);
-        if self.walkers.iter().any(away) {
-            return;
-        }
-        let door = self.doors(&self.buildings[&id]).first().copied();
-        let (Some(b), Some(door)) = (self.buildings.get_mut(&id), door) else {
-            return;
-        };
-        let ready = Kind::Granary.jobs() * REST_TICKS;
-        b.progress = (b.progress + b.workers).min(ready);
-        if b.progress < ready || b.stock == 0 {
-            return;
-        }
-        b.progress = 0;
-        let load = b.stock.min(BASKET_LOAD);
-        b.stock -= load;
-        let trail = Vec::new();
-        self.send(
-            door,
-            Dir::East,
-            Job::Deliver {
-                granary: id,
-                load,
-                trail,
-            },
-        );
-    }
-
-    fn send(&mut self, from: Tile, dir: Dir, job: Job) {
-        let (x, y) = (from.0 * TILE + TILE / 2, from.1 * TILE + TILE / 2);
-        let id = self.new_id();
-        self.walkers.push(Walker {
-            id,
-            x,
-            y,
-            prev_x: x,
-            prev_y: y,
-            dir,
-            job,
-        });
-    }
-
-    /// What a walker at the centre of a tile does next. `None` when it is done.
-    fn direct(&mut self, walker: &mut Walker) -> Option<Dir> {
-        let here = (walker.x / TILE, walker.y / TILE);
-        match &mut walker.job {
-            &mut Job::Settle { house, people } => {
-                let way = self.way(here, house);
-                if way == Ok(None)
-                    && let Some(b) = self.buildings.get_mut(&house)
-                {
-                    b.people = (b.people + people).min(HOUSE_ROOM[b.level]);
-                }
-                way.ok().flatten()
-            }
-            Job::Cart { farm, to, load } => {
-                if let Some(granary) = *to {
-                    match self.way(here, granary) {
-                        Ok(Some(dir)) => return Some(dir),
-                        Ok(None) => {
-                            self.put_back(granary, *load);
-                            (*load, *to) = (0, None);
-                        }
-                        Err(()) => *to = None,
-                    }
-                }
-                self.go_home(here, *farm, *load)
-            }
-            Job::Deliver {
-                granary,
-                load,
-                trail,
-            } => {
-                for house in self.houses_near(here) {
-                    if let Some(b) = self.buildings.get_mut(&house) {
-                        let given = (b.capacity() - b.stock).clamp(0, *load);
-                        b.stock += given;
-                        *load -= given;
-                        b.last_visit = Some(self.tick);
-                    }
-                }
-                trail.push(here);
-                let roaming = trail.len() <= RANGE && *load > 0 && self.is_road(here);
-                if roaming {
-                    let mut rng = self.rng.clone();
-                    let way = self.roam(&mut rng, trail, walker.dir);
-                    self.rng = rng;
-                    if way.is_some() {
-                        return way;
-                    }
-                }
-                // Stay on the way home once turned for it.
-                trail.resize(RANGE + 1, here);
-                self.go_home(here, *granary, *load)
-            }
-        }
-    }
-
-    /// The next step home. On arrival, or if home cannot be reached, the walker
-    /// is done and its load goes back into stock.
-    fn go_home(&mut self, here: Tile, home: u32, load: i32) -> Option<Dir> {
-        let way = self.way(here, home).ok().flatten();
-        if way.is_none() {
-            self.put_back(home, load);
-        }
-        way
-    }
-
-    /// The load is lost only if the building is gone.
-    fn put_back(&mut self, id: u32, load: i32) {
-        match self.buildings.get_mut(&id) {
-            Some(b) => b.stock += load,
-            None => self.totals.lost += i64::from(load),
-        }
-    }
-
-    // ---- Answers for the player ----
-
-    pub fn status(&self, id: u32) -> Option<Status> {
-        let b = self.buildings.get(&id)?;
-        let Some(&door) = self.doors(b).first() else {
-            return Some(Status::NoRoad);
-        };
-        if b.kind != Kind::House && b.workers == 0 {
-            return Some(Status::NoWorkers);
-        }
-        let recent = |t: u64| self.tick - t < MONTH * 3;
-        let granaries = self.buildings.values().filter(|b| b.kind == Kind::Granary);
-        Some(match b.kind {
-            Kind::House if b.people == 0 => Status::AwaitingSettlers,
-            Kind::House if b.stock == 0 && !b.last_visit.is_some_and(recent) => {
-                Status::NoDeliveries
-            }
-            Kind::House if b.stock == 0 => Status::Hungry,
-            Kind::House if b.deserved_level() < TOP_LEVEL => Status::LowFood,
-            Kind::House if b.level < TOP_LEVEL => Status::Improving,
-            Kind::House => Status::Thriving,
-            Kind::Farm if granaries.filter(|b| b.workers > 0).count() == 0 => Status::NoGranary,
-            Kind::Farm
-                if b.stock > 0
-                    && self
-                        .granary_with_room(door, b.stock.min(CART_LOAD))
-                        .is_none() =>
-            {
-                Status::GranariesFull
-            }
-            Kind::Granary if b.stock == 0 && !self.has_basket_out(id) => Status::NothingStored,
-            _ if b.workers < b.kind.jobs() => Status::FewWorkers,
-            _ => Status::Working,
-        })
-    }
-
-    fn has_basket_out(&self, id: u32) -> bool {
-        let from_here = |w: &Walker| matches!(w.job, Job::Deliver { granary, .. } if granary == id);
-        self.walkers.iter().any(from_here)
-    }
-
-    /// Food in buildings and in walkers' hands.
-    pub fn food_present(&self) -> i64 {
-        let kept: i32 = self.buildings.values().map(|b| b.stock).sum();
-        let carried = self.walkers.iter().map(|w| match w.job {
-            Job::Settle { .. } => 0,
-            Job::Cart { load, .. } | Job::Deliver { load, .. } => load,
-        });
-        i64::from(kept) + i64::from(carried.sum::<i32>())
     }
 
     /// Covers the whole state, because every field takes part in `Hash`.
@@ -980,7 +652,7 @@ impl Hasher for Fnv {
     }
 }
 
-fn square((x, y): Tile, size: i32) -> impl Iterator<Item = Tile> {
+pub(crate) fn square((x, y): Tile, size: i32) -> impl Iterator<Item = Tile> {
     (0..size * size).map(move |i| (x + i % size, y + i / size))
 }
 
@@ -990,24 +662,39 @@ fn ahead((x, y): Tile, dir: Dir) -> Tile {
 }
 
 /// A small working town, played the same way on every platform to prove they
-/// agree. Also the layout most tests start from.
+/// agree. It has its own adventure, so that changing the game's does not
+/// change what is expected here.
 pub fn reference_town(roaming: Roaming) -> Town {
-    let mut town = Town::new(64, 2026, roaming);
-    town.meadow.fill(true);
+    let text = include_str!("../reference.json");
+    let mut adventure = Adventure::read(text).expect("the reference adventure is readable");
+    adventure.rules.roaming = roaming;
+    let kinds = adventure.buildings.clone();
+    let kind = |id: &str| content::find(&kinds, id).expect("a kind in the reference adventure");
+    let mut town = Town::new(adventure, 2026).expect("the reference adventure has no problems");
     let (_, y) = town.entrance();
     let line = |x0: i32, x1: i32, y: i32| (x0..=x1).map(move |x| (x, y));
     let mut roads: Vec<Tile> = line(0, 32, y).chain(line(12, 32, y + 7)).collect();
     roads.extend((y..=y + 7).flat_map(|y| [(12, y), (32, y)]));
-    let mut orders = vec![
-        Command::Road(roads),
-        Command::Build(Kind::Farm, (4, y + 1)),
-        Command::Build(Kind::Farm, (8, y + 1)),
-        Command::Build(Kind::Granary, (13, y + 1)),
-    ];
-    let homes = (0..7).map(|i| Command::Build(Kind::House, (18 + i * 2, y + 1)));
-    orders.extend(homes);
-    let homes = (0..7).map(|i| Command::Build(Kind::House, (13 + i * 2, y + 8)));
-    orders.extend(homes);
+    let mut orders = vec![Command::Road(roads)];
+    for (id, x, dy) in [
+        ("farm", 1, 1),
+        ("farm", 4, 1),
+        ("farm", 8, 1),
+        ("farm", 9, -3),
+        ("granary", 13, 1),
+        ("grove", 1, -3),
+        ("press", 4, -2),
+        ("storehouse", 6, -3),
+        ("market", 14, -2),
+        ("market", 17, -2),
+        ("fountain", 22, -1),
+        ("tax-office", 24, -2),
+    ] {
+        orders.push(Command::Build(kind(id), (x, y + dy)));
+    }
+    let homes = (0..7).map(|i| (18 + i * 2, y + 1));
+    let homes = homes.chain((0..7).map(|i| (13 + i * 2, y + 8)));
+    orders.extend(homes.map(|at| Command::Build(kind("house"), at)));
     for order in &orders {
         let done = town.apply(order);
         assert!(done.is_ok(), "{order:?}: {done:?}");
@@ -1025,7 +712,7 @@ pub fn reference_checksum() -> u64 {
 }
 
 /// Expected value of [`reference_checksum`]. Changes whenever the rules do.
-pub const REFERENCE_CHECKSUM: u64 = 0x875a_a27e_ffba_426b;
+pub const REFERENCE_CHECKSUM: u64 = 0xac22_12b2_adac_62b4;
 
 #[cfg(test)]
 #[path = "town_tests.rs"]

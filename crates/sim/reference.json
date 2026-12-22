@@ -1,0 +1,723 @@
+{
+  "format": 1,
+  "name": "Reference",
+  "description": "Used by the tests to prove that every platform computes the same town.",
+  "rules": {
+    "money": 1500,
+    "currency": "dr",
+    "road_cost": 4,
+    "roadblock_cost": 4,
+    "days_per_month": 40,
+    "workers_per_100": 40,
+    "roaming": "patrol",
+    "settler": "settler",
+    "settlers_at_once": 4,
+    "days_to_grow": 8,
+    "days_to_shrink": 20,
+    "tax_service": "tax"
+  },
+  "terrain": [
+    {
+      "id": "grass",
+      "name": "grass",
+      "symbol": ".",
+      "buildable": true,
+      "colour": [
+        143,
+        174,
+        93
+      ]
+    },
+    {
+      "id": "meadow",
+      "name": "meadow",
+      "symbol": "m",
+      "buildable": true,
+      "colour": [
+        195,
+        184,
+        98
+      ]
+    },
+    {
+      "id": "water",
+      "name": "water",
+      "symbol": "w",
+      "buildable": false,
+      "colour": [
+        91,
+        147,
+        171
+      ]
+    }
+  ],
+  "goods": [
+    {
+      "id": "food",
+      "name": "food",
+      "monthly_use": 100
+    },
+    {
+      "id": "olives",
+      "name": "olives",
+      "monthly_use": 10
+    },
+    {
+      "id": "oil",
+      "name": "oil",
+      "monthly_use": 10
+    }
+  ],
+  "services": [
+    {
+      "id": "water",
+      "name": "water",
+      "days": 30
+    },
+    {
+      "id": "tax",
+      "name": "tax collection",
+      "days": 60
+    }
+  ],
+  "walkers": [
+    {
+      "id": "settler",
+      "name": "Settler",
+      "speed": "normal",
+      "colour": [
+        232,
+        220,
+        192
+      ]
+    },
+    {
+      "id": "carter",
+      "name": "Carter",
+      "speed": "slow",
+      "colour": [
+        154,
+        106,
+        58
+      ]
+    },
+    {
+      "id": "porter",
+      "name": "Porter",
+      "speed": "fast",
+      "colour": [
+        201,
+        139,
+        47
+      ]
+    },
+    {
+      "id": "seller",
+      "name": "Market seller",
+      "speed": "normal",
+      "colour": [
+        197,
+        80,
+        58
+      ]
+    },
+    {
+      "id": "water-carrier",
+      "name": "Water carrier",
+      "speed": "normal",
+      "colour": [
+        63,
+        127,
+        181
+      ]
+    },
+    {
+      "id": "tax-collector",
+      "name": "Tax collector",
+      "speed": "normal",
+      "colour": [
+        109,
+        74,
+        143
+      ]
+    }
+  ],
+  "buildings": [
+    {
+      "id": "house",
+      "name": "House",
+      "description": "For tests.",
+      "category": "Homes",
+      "size": 2,
+      "cost": 10,
+      "jobs": 0,
+      "road_reach": 2,
+      "look": {
+        "shape": "block",
+        "walls": [
+          216,
+          195,
+          154
+        ],
+        "roof": [
+          185,
+          138,
+          85
+        ],
+        "height": 6
+      },
+      "home": {
+        "levels": [
+          {
+            "name": "Hut",
+            "room": 8,
+            "tax": 0,
+            "needs": [],
+            "look": {
+              "shape": "block",
+              "walls": [
+                205,
+                178,
+                134
+              ],
+              "roof": [
+                169,
+                138,
+                82
+              ],
+              "height": 5
+            }
+          },
+          {
+            "name": "Cottage",
+            "room": 14,
+            "tax": 4,
+            "needs": [
+              {
+                "good": {
+                  "good": "food",
+                  "percent": 1
+                }
+              }
+            ],
+            "look": {
+              "shape": "block",
+              "walls": [
+                224,
+                205,
+                166
+              ],
+              "roof": [
+                185,
+                118,
+                74
+              ],
+              "height": 7
+            }
+          },
+          {
+            "name": "Homestead",
+            "room": 20,
+            "tax": 9,
+            "needs": [
+              {
+                "service": {
+                  "service": "water"
+                }
+              },
+              {
+                "good": {
+                  "good": "food",
+                  "percent": 40
+                }
+              }
+            ],
+            "look": {
+              "shape": "block",
+              "walls": [
+                236,
+                224,
+                196
+              ],
+              "roof": [
+                191,
+                104,
+                69
+              ],
+              "height": 9
+            }
+          },
+          {
+            "name": "Villa",
+            "room": 26,
+            "tax": 16,
+            "needs": [
+              {
+                "good": {
+                  "good": "oil",
+                  "percent": 20
+                }
+              }
+            ],
+            "look": {
+              "shape": "block",
+              "walls": [
+                242,
+                234,
+                214
+              ],
+              "roof": [
+                192,
+                95,
+                62
+              ],
+              "height": 12
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "farm",
+      "name": "Farm",
+      "description": "For tests.",
+      "category": "Food",
+      "size": 3,
+      "cost": 60,
+      "jobs": 10,
+      "road_reach": 1,
+      "look": {
+        "shape": "field",
+        "walls": [
+          217,
+          184,
+          74
+        ],
+        "roof": [
+          169,
+          132,
+          54
+        ],
+        "height": 3
+      },
+      "makes": {
+        "good": "food",
+        "amount": 50,
+        "days": 20,
+        "uses": [],
+        "terrain": "meadow",
+        "batches_kept": 2,
+        "walker": "carter",
+        "load": 50
+      }
+    },
+    {
+      "id": "granary",
+      "name": "Granary",
+      "description": "For tests.",
+      "category": "Food",
+      "size": 4,
+      "cost": 100,
+      "jobs": 6,
+      "road_reach": 1,
+      "look": {
+        "shape": "block",
+        "walls": [
+          233,
+          220,
+          192
+        ],
+        "roof": [
+          181,
+          100,
+          63
+        ],
+        "height": 14
+      },
+      "stores": {
+        "goods": [
+          "food"
+        ],
+        "room": 800
+      }
+    },
+    {
+      "id": "grove",
+      "name": "Grove",
+      "description": "For tests.",
+      "category": "Industry",
+      "size": 3,
+      "cost": 60,
+      "jobs": 6,
+      "road_reach": 1,
+      "look": {
+        "shape": "field",
+        "walls": [
+          111,
+          133,
+          81
+        ],
+        "roof": [
+          138,
+          122,
+          85
+        ],
+        "height": 6
+      },
+      "makes": {
+        "good": "olives",
+        "amount": 20,
+        "days": 20,
+        "uses": [],
+        "terrain": null,
+        "batches_kept": 2,
+        "walker": "carter",
+        "load": 20
+      }
+    },
+    {
+      "id": "press",
+      "name": "Press",
+      "description": "For tests.",
+      "category": "Industry",
+      "size": 2,
+      "cost": 80,
+      "jobs": 6,
+      "road_reach": 1,
+      "look": {
+        "shape": "block",
+        "walls": [
+          226,
+          210,
+          174
+        ],
+        "roof": [
+          127,
+          138,
+          74
+        ],
+        "height": 9
+      },
+      "makes": {
+        "good": "oil",
+        "amount": 10,
+        "days": 20,
+        "uses": [
+          {
+            "good": "olives",
+            "amount": 20
+          }
+        ],
+        "terrain": null,
+        "batches_kept": 4,
+        "walker": "carter",
+        "load": 20
+      }
+    },
+    {
+      "id": "storehouse",
+      "name": "Storehouse",
+      "description": "For tests.",
+      "category": "Industry",
+      "size": 3,
+      "cost": 80,
+      "jobs": 6,
+      "road_reach": 1,
+      "look": {
+        "shape": "block",
+        "walls": [
+          217,
+          199,
+          160
+        ],
+        "roof": [
+          138,
+          91,
+          60
+        ],
+        "height": 11
+      },
+      "stores": {
+        "goods": [
+          "oil"
+        ],
+        "room": 200
+      }
+    },
+    {
+      "id": "market",
+      "name": "Market",
+      "description": "For tests.",
+      "category": "Services",
+      "size": 2,
+      "cost": 50,
+      "jobs": 5,
+      "road_reach": 1,
+      "look": {
+        "shape": "courtyard",
+        "walls": [
+          234,
+          217,
+          180
+        ],
+        "roof": [
+          197,
+          80,
+          58
+        ],
+        "height": 7
+      },
+      "fetches": {
+        "goods": [
+          "food",
+          "oil"
+        ],
+        "room": 400,
+        "walker": "porter",
+        "load": 150
+      },
+      "round": {
+        "walker": "seller",
+        "tiles": 40,
+        "rest_days": 3,
+        "goods": [
+          "food",
+          "oil"
+        ],
+        "load": 300,
+        "services": []
+      }
+    },
+    {
+      "id": "fountain",
+      "name": "Fountain",
+      "description": "For tests.",
+      "category": "Services",
+      "size": 1,
+      "cost": 30,
+      "jobs": 3,
+      "road_reach": 1,
+      "look": {
+        "shape": "block",
+        "walls": [
+          223,
+          229,
+          226
+        ],
+        "roof": [
+          91,
+          147,
+          171
+        ],
+        "height": 5
+      },
+      "round": {
+        "walker": "water-carrier",
+        "tiles": 40,
+        "rest_days": 3,
+        "goods": [],
+        "load": 100,
+        "services": [
+          "water"
+        ]
+      }
+    },
+    {
+      "id": "tax-office",
+      "name": "Tax office",
+      "description": "For tests.",
+      "category": "Services",
+      "size": 2,
+      "cost": 50,
+      "jobs": 4,
+      "road_reach": 1,
+      "look": {
+        "shape": "block",
+        "walls": [
+          239,
+          230,
+          210
+        ],
+        "roof": [
+          109,
+          74,
+          143
+        ],
+        "height": 12
+      },
+      "round": {
+        "walker": "tax-collector",
+        "tiles": 40,
+        "rest_days": 8,
+        "goods": [],
+        "load": 100,
+        "services": [
+          "tax"
+        ]
+      }
+    }
+  ],
+  "goals": [
+    {
+      "people": {
+        "count": 100
+      }
+    },
+    {
+      "homes": {
+        "building": "house",
+        "level": 2,
+        "count": 5
+      }
+    },
+    {
+      "money": {
+        "amount": 100
+      }
+    },
+    {
+      "stored": {
+        "good": "food",
+        "amount": 10
+      }
+    }
+  ],
+  "map": {
+    "ground": [
+      "........................................wwwwwwwwwwwwwwwwwwwwwwww",
+      "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+      "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+      "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+      "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+      "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+      "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+      "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+      "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+      "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+      "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+      "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+      "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+      "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+      "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+      "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+      "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+      "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+      "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+      "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+      "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+      "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+      "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+      "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+      "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+      "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+      "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+      "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+      "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+      "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+      "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+      "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+      "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+      "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+      "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+      "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+      "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+      "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+      "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+      "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+      "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+      "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+      "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+      "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+      "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+      "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+      "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+      "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+      "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+      "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+      "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+      "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+      "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+      "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+      "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+      "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+      "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+      "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+      "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+      "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+      "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+      "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+      "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+      "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm"
+    ],
+    "roads": [
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "################................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................"
+    ],
+    "entrance": [
+      0,
+      32
+    ]
+  }
+}

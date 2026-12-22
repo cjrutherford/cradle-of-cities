@@ -1,0 +1,473 @@
+use crate::{Adventure, Building, Goal, Look, Named, Need, find, limits};
+
+/// Where in the adventure to look. Numbers are positions in its lists.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Place {
+    About,
+    Rules,
+    Terrain(usize),
+    Good(usize),
+    Service(usize),
+    Walker(usize),
+    Building(usize),
+    Goals,
+    Map,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Problem {
+    pub place: Place,
+    /// The game will not start until this is fixed. Otherwise it is a hint
+    /// about something that is allowed but probably not meant.
+    pub blocking: bool,
+    pub text: String,
+}
+
+struct Report<'a> {
+    adventure: &'a Adventure,
+    found: Vec<Problem>,
+}
+
+/// One entry of the adventure being checked: where it is and what it is called.
+#[derive(Clone, Copy)]
+struct Entry<'a>(Place, &'a str);
+
+impl Report<'_> {
+    fn add(&mut self, Entry(place, name): Entry, blocking: bool, text: String) {
+        let text = match name {
+            "" => text,
+            name => format!("{name}: {text}"),
+        };
+        self.found.push(Problem {
+            place,
+            blocking,
+            text,
+        });
+    }
+
+    fn error(&mut self, at: Entry, text: impl Into<String>) {
+        self.add(at, true, text.into());
+    }
+
+    fn hint(&mut self, at: Entry, text: impl Into<String>) {
+        self.add(at, false, text.into());
+    }
+
+    fn range(&mut self, at: Entry, what: &str, value: i32, allowed: limits::Range) {
+        if !allowed.contains(&value) {
+            let (low, high) = (allowed.start(), allowed.end());
+            self.error(
+                at,
+                format!("{what} is {value}; {low} to {high} is allowed."),
+            );
+        }
+    }
+
+    fn known<T: Named>(&mut self, at: Entry, list: &[T], id: &str) -> bool {
+        let known = find(list, id).is_some();
+        if !known {
+            self.error(
+                at,
+                format!("refers to the {} “{id}”, which does not exist.", T::WHAT),
+            );
+        }
+        known
+    }
+
+    fn goods(&mut self, at: Entry, what: &str, ids: &[String]) {
+        for (i, id) in ids.iter().enumerate() {
+            self.known(at, &self.adventure.goods, id);
+            if ids[..i].contains(id) {
+                self.error(at, format!("{what} “{id}” twice."));
+            }
+        }
+    }
+
+    fn list<T: Named>(&mut self, list: &[T], place: impl Fn(usize) -> Place) {
+        if list.len() > limits::LIST {
+            let most = limits::LIST;
+            self.error(
+                Entry(place(0), ""),
+                format!("More than {most} of one kind."),
+            );
+        }
+        for (i, item) in list.iter().enumerate() {
+            let at = Entry(place(i), item.name());
+            if item.name().trim().is_empty() {
+                self.error(at, format!("A {} has no name.", T::WHAT));
+            }
+            if item.name().chars().count() > limits::NAME {
+                self.error(
+                    at,
+                    format!("the name is longer than {} letters.", limits::NAME),
+                );
+            }
+            if item.id().is_empty() || find(list, item.id()) != Some(i) {
+                self.error(
+                    at,
+                    format!("another {} has the id “{}”.", T::WHAT, item.id()),
+                );
+            }
+        }
+    }
+
+    fn look(&mut self, at: Entry, look: &Look) {
+        self.range(at, "The height", look.height, limits::HEIGHT);
+    }
+
+    fn rules(&mut self) {
+        let (at, rules) = (Entry(Place::Rules, ""), &self.adventure.rules);
+        for (what, value, allowed) in [
+            ("Starting money", rules.money, limits::MONEY),
+            ("The cost of a road", rules.road_cost, limits::COST),
+            (
+                "The cost of a roadblock",
+                rules.roadblock_cost,
+                limits::COST,
+            ),
+            (
+                "The length of a month",
+                rules.days_per_month,
+                limits::MONTH_DAYS,
+            ),
+            (
+                "The share of people who work",
+                rules.workers_per_100,
+                limits::PERCENT,
+            ),
+            (
+                "Settlers arriving at once",
+                rules.settlers_at_once,
+                limits::SETTLERS,
+            ),
+            ("Days to grow", rules.days_to_grow, limits::DAYS),
+            ("Days to shrink", rules.days_to_shrink, limits::DAYS),
+        ] {
+            self.range(at, what, value, allowed);
+        }
+        self.known(at, &self.adventure.walkers, &rules.settler);
+        if let Some(tax) = &rules.tax_service
+            && self.known(at, &self.adventure.services, tax)
+            && !self.adventure.gives(tax)
+        {
+            self.hint(at, "No building collects tax, so no house will pay any.");
+        }
+    }
+
+    fn home(&mut self, at: Entry, building: &Building) {
+        let Some(home) = &building.home else { return };
+        let works = building.makes.is_some()
+            || building.stores.is_some()
+            || building.fetches.is_some()
+            || building.round.is_some();
+        if works || building.jobs > 0 {
+            self.error(at, "people live here, so it cannot also be a workplace.");
+        }
+        if !(1..=limits::LEVELS).contains(&home.levels.len()) {
+            self.error(at, format!("needs 1 to {} levels.", limits::LEVELS));
+        }
+        for level in &home.levels {
+            if level.name.trim().is_empty() {
+                self.error(at, "a level has no name.");
+            }
+            self.range(at, "Room for people", level.room, limits::ROOM);
+            self.range(at, "Tax", level.tax, limits::TAX);
+            self.look(at, &level.look);
+            for need in &level.needs {
+                match need {
+                    Need::Good { good, percent } => {
+                        self.range(at, "The part of a month's use", *percent, limits::NEED);
+                        let sold =
+                            |b: &Building| b.round.as_ref().is_some_and(|r| r.goods.contains(good));
+                        if self.known(at, &self.adventure.goods, good)
+                            && !self.adventure.buildings.iter().any(sold)
+                        {
+                            let text =
+                                format!("{} needs {good}, which nobody hands out.", level.name);
+                            self.hint(at, text);
+                        }
+                    }
+                    Need::Service { service } => {
+                        if self.known(at, &self.adventure.services, service)
+                            && !self.adventure.gives(service)
+                        {
+                            let text =
+                                format!("{} needs {service}, which nobody gives.", level.name);
+                            self.hint(at, text);
+                        }
+                    }
+                }
+            }
+        }
+        if home.levels.first().is_some_and(|l| !l.needs.is_empty()) {
+            self.hint(
+                at,
+                "the first level's needs are ignored, because settlers move in without them.",
+            );
+        }
+    }
+
+    fn work(&mut self, at: Entry, building: &Building) {
+        let adventure = self.adventure;
+        let all = &adventure.buildings;
+        if let Some(makes) = &building.makes {
+            self.range(at, "The amount made", makes.amount, limits::AMOUNT);
+            self.range(at, "Days for a batch", makes.days, limits::DAYS);
+            self.range(at, "Batches kept", makes.batches_kept, limits::BATCHES);
+            self.range(at, "A cart's load", makes.load, limits::AMOUNT);
+            self.known(at, &adventure.walkers, &makes.walker);
+            if self.known(at, &adventure.goods, &makes.good)
+                && !all.iter().any(|b| b.takes().any(|g| g == makes.good))
+            {
+                self.hint(at, format!("no building takes in {}.", makes.good));
+            }
+            let uses: Vec<String> = makes.uses.iter().map(|u| u.good.clone()).collect();
+            self.goods(at, "uses", &uses);
+            for used in &makes.uses {
+                self.range(at, "The amount used", used.amount, limits::AMOUNT);
+                let made = |b: &Building| b.makes.as_ref().is_some_and(|m| m.good == used.good);
+                if !all.iter().any(made) {
+                    self.hint(at, format!("nobody makes {}.", used.good));
+                }
+            }
+            if let Some(terrain) = &makes.terrain
+                && self.known(at, &adventure.terrain, terrain)
+                && let Some(ground) = adventure.terrain.iter().find(|t| t.id == *terrain)
+            {
+                if !ground.buildable {
+                    let text =
+                        format!("must stand on {}, where nothing can be built.", ground.name);
+                    self.error(at, text);
+                } else if !adventure
+                    .map
+                    .ground
+                    .iter()
+                    .any(|r| r.contains(ground.symbol))
+                {
+                    self.hint(
+                        at,
+                        format!("the map has no {} to build it on.", ground.name),
+                    );
+                }
+            }
+        }
+        if let Some(stores) = &building.stores {
+            self.range(at, "Room for each good", stores.room, limits::AMOUNT);
+            self.goods(at, "stores", &stores.goods);
+        }
+        if let Some(fetches) = &building.fetches {
+            self.range(at, "Room for each good", fetches.room, limits::AMOUNT);
+            self.range(at, "A load", fetches.load, limits::AMOUNT);
+            self.known(at, &adventure.walkers, &fetches.walker);
+            self.goods(at, "fetches", &fetches.goods);
+            for good in &fetches.goods {
+                let stored =
+                    |b: &Building| b.stores.as_ref().is_some_and(|s| s.goods.contains(good));
+                if !all.iter().any(stored) {
+                    self.hint(at, format!("no building stores {good} to fetch it from."));
+                }
+            }
+        }
+        let held: Vec<&str> = building.holds().collect();
+        for (i, good) in held.iter().enumerate() {
+            if held[..i].contains(good) {
+                self.error(
+                    at,
+                    format!("{good} can only come in one way: made, used, stored or fetched."),
+                );
+            }
+        }
+        if let Some(round) = &building.round {
+            self.range(
+                at,
+                "The length of a round",
+                round.tiles,
+                limits::ROUND_TILES,
+            );
+            self.range(
+                at,
+                "Days between rounds",
+                round.rest_days,
+                limits::REST_DAYS,
+            );
+            self.range(at, "A walker's load", round.load, limits::AMOUNT);
+            self.known(at, &adventure.walkers, &round.walker);
+            self.goods(at, "hands out", &round.goods);
+            for good in &round.goods {
+                if !held.contains(&good.as_str()) {
+                    self.error(at, format!("hands out {good}, but never has any."));
+                }
+            }
+            for service in &round.services {
+                self.known(at, &adventure.services, service);
+            }
+            if round.goods.is_empty() && round.services.is_empty() {
+                self.hint(at, "its walker brings nothing.");
+            }
+        }
+    }
+
+    fn goals(&mut self) {
+        let at = Entry(Place::Goals, "");
+        for goal in &self.adventure.goals {
+            let count = match goal {
+                Goal::People { count } => *count,
+                Goal::Money { amount } => *amount,
+                Goal::Stored { good, amount } => {
+                    self.known(at, &self.adventure.goods, good);
+                    *amount
+                }
+                Goal::Homes {
+                    building,
+                    level,
+                    count,
+                } => {
+                    let homes = &self.adventure.buildings;
+                    if self.known(at, homes, building) {
+                        let found = homes.iter().find(|b| b.id == *building);
+                        let home = found.and_then(|b| b.home.as_ref());
+                        if home.is_none_or(|h| *level >= h.levels.len()) {
+                            self.error(at, format!("{building} has no such level."));
+                        }
+                    }
+                    *count
+                }
+            };
+            self.range(at, "A goal", count, limits::COUNT);
+        }
+    }
+
+    fn map(&mut self) {
+        let (at, map) = (Entry(Place::Map, ""), &self.adventure.map);
+        if let Err(text) = map.check_shape() {
+            return self.error(at, text);
+        }
+        let symbol = |c: char| self.adventure.terrain.iter().any(|t| t.symbol == c);
+        if let Some(c) = map
+            .ground
+            .iter()
+            .flat_map(|r| r.chars())
+            .find(|&c| !symbol(c))
+        {
+            self.error(at, format!("No terrain has the symbol “{c}”."));
+        }
+        if map
+            .roads
+            .iter()
+            .any(|r| r.contains(|c| c != '#' && c != '.'))
+        {
+            self.error(at, "Roads are drawn with # and everything else with a dot.");
+        }
+        let ((x, y), last) = (map.entrance, map.size() - 1);
+        let edge = x == 0 || y == 0 || x == last || y == last;
+        if !map.is_road(x, y) || !edge {
+            self.error(at, "Settlers need a road at the map's edge to arrive by.");
+        }
+    }
+}
+
+impl Adventure {
+    fn gives(&self, service: &str) -> bool {
+        let gives = |b: &Building| {
+            let round = b.round.as_ref();
+            round.is_some_and(|r| r.services.iter().any(|s| s == service))
+        };
+        self.buildings.iter().any(gives)
+    }
+
+    /// Everything wrong or doubtful, worst first.
+    pub fn problems(&self) -> Vec<Problem> {
+        let mut report = Report {
+            adventure: self,
+            found: Vec::new(),
+        };
+        let about = Entry(Place::About, "");
+        if self.name.trim().is_empty() || self.name.chars().count() > limits::NAME {
+            report.error(
+                about,
+                format!(
+                    "The adventure needs a name of up to {} letters.",
+                    limits::NAME
+                ),
+            );
+        }
+        if self.description.chars().count() > limits::DESCRIPTION {
+            report.error(about, "The description is too long.");
+        }
+        report.rules();
+        report.list(&self.terrain, Place::Terrain);
+        if self.terrain.is_empty() {
+            report.error(
+                Entry(Place::Map, ""),
+                "There is no terrain to make a map of.",
+            );
+        }
+        for (i, terrain) in self.terrain.iter().enumerate() {
+            let at = Entry(Place::Terrain(i), &terrain.name);
+            if !terrain.symbol.is_ascii_graphic() {
+                report.error(at, "the symbol must be a plain letter, digit or sign.");
+            }
+            if self.terrain[..i].iter().any(|t| t.symbol == terrain.symbol) {
+                report.error(
+                    at,
+                    format!("the symbol “{}” is already taken.", terrain.symbol),
+                );
+            }
+        }
+        report.list(&self.goods, Place::Good);
+        for (i, good) in self.goods.iter().enumerate() {
+            let at = Entry(Place::Good(i), &good.name);
+            report.range(
+                at,
+                "Monthly use by 100 people",
+                good.monthly_use,
+                limits::AMOUNT,
+            );
+        }
+        report.list(&self.services, Place::Service);
+        for (i, service) in self.services.iter().enumerate() {
+            let at = Entry(Place::Service(i), &service.name);
+            report.range(at, "How long a visit lasts", service.days, limits::DAYS);
+        }
+        report.list(&self.walkers, Place::Walker);
+        report.list(&self.buildings, Place::Building);
+        if !self.buildings.iter().any(|b| b.home.is_some()) {
+            report.hint(
+                about,
+                "Nobody can live here: there is no building with homes.",
+            );
+        }
+        for (i, building) in self.buildings.iter().enumerate() {
+            let at = Entry(Place::Building(i), &building.name);
+            if building.description.chars().count() > limits::DESCRIPTION {
+                report.error(at, "the description is too long.");
+            }
+            if building.category.trim().is_empty() {
+                report.error(at, "needs a category to be found under.");
+            }
+            report.range(at, "The size", building.size, limits::SIZE);
+            report.range(at, "The cost", building.cost, limits::COST);
+            report.range(at, "The number of jobs", building.jobs, limits::JOBS);
+            report.range(
+                at,
+                "The distance to a road",
+                building.road_reach,
+                limits::ROAD_REACH,
+            );
+            report.look(at, &building.look);
+            report.home(at, building);
+            report.work(at, building);
+        }
+        report.goals();
+        report.map();
+        report.found.sort_by_key(|p| !p.blocking);
+        report.found
+    }
+
+    /// Only what stops the game from running it.
+    pub fn blocking_problems(&self) -> Vec<Problem> {
+        let mut all = self.problems();
+        all.retain(|p| p.blocking);
+        all
+    }
+}

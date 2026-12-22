@@ -1,0 +1,138 @@
+use super::*;
+
+fn starter() -> Adventure {
+    Adventure::read(include_str!("../../../adventures/first-city.json")).unwrap()
+}
+
+/// The texts of problems after a change to the starter adventure.
+fn after(change: impl FnOnce(&mut Adventure)) -> Vec<Problem> {
+    let mut adventure = starter();
+    change(&mut adventure);
+    adventure.problems()
+}
+
+#[test]
+fn the_starter_adventure_has_no_problems() {
+    assert_eq!(starter().problems(), []);
+}
+
+#[test]
+fn writing_and_reading_changes_nothing() {
+    let text = starter().write();
+    assert_eq!(Adventure::read(&text).unwrap(), starter());
+    let shipped = include_str!("../../../adventures/first-city.json");
+    let value = |t: &str| serde_json::from_str::<serde_json::Value>(t).unwrap();
+    assert_eq!(value(&text), value(shipped));
+}
+
+#[test]
+fn unreadable_files_are_refused_with_a_reason() {
+    let text = starter().write();
+    for (bad, reason) in [
+        ("{", "Not a readable adventure"),
+        (&text.replace("\"format\": 1", "\"format\": 9"), "format 9"),
+        (&text.replace("\"currency\"", "\"coin\""), "coin"),
+        (&text.replace("#", ""), "square"),
+        (&" ".repeat(LARGEST_FILE + 1), "too large"),
+    ] {
+        let error = Adventure::read(bad).unwrap_err();
+        assert!(error.contains(reason), "{error}");
+    }
+}
+
+#[test]
+fn mistakes_are_found_and_placed() {
+    type Change = fn(&mut Adventure);
+    let blocking: [(Change, Place, &str); 12] = [
+        (|a| a.name.clear(), Place::About, "needs a name"),
+        (|a| a.rules.settler = "ghost".into(), Place::Rules, "ghost"),
+        (|a| a.rules.days_per_month = 0, Place::Rules, "month is 0"),
+        (
+            |a| a.goods.push(a.goods[0].clone()),
+            Place::Good(4),
+            "has the id",
+        ),
+        (
+            |a| a.terrain[1].symbol = '.',
+            Place::Terrain(1),
+            "already taken",
+        ),
+        (
+            |a| a.buildings[1].size = 99,
+            Place::Building(1),
+            "size is 99",
+        ),
+        (|a| a.buildings[0].jobs = 5, Place::Building(0), "workplace"),
+        (
+            |a| a.buildings[2].makes = a.buildings[1].makes.clone(),
+            Place::Building(2),
+            "one way",
+        ),
+        (
+            |a| a.buildings[7].fetches = None,
+            Place::Building(7),
+            "never has any",
+        ),
+        (|a| a.map.set_road(0, 32, false), Place::Map, "to arrive by"),
+        (|a| a.map.set_ground(3, 3, '?'), Place::Map, "symbol"),
+        (
+            |a| {
+                a.goals.push(Goal::Homes {
+                    building: "granary".into(),
+                    level: 0,
+                    count: 1,
+                });
+            },
+            Place::Goals,
+            "no such level",
+        ),
+    ];
+    for (change, place, text) in blocking {
+        let found = after(change);
+        let hit = |p: &Problem| p.blocking && p.place == place && p.text.contains(text);
+        assert!(found.iter().any(hit), "{text:?} not in {found:#?}");
+    }
+    let hints: [(Change, &str); 4] = [
+        (|a| drop(a.buildings.remove(8)), "water, which nobody gives"),
+        (
+            |a| drop(a.buildings.remove(5)),
+            "no building takes in olives",
+        ),
+        (|a| drop(a.buildings.remove(4)), "nobody makes olives"),
+        (|a| a.map = Map::new(32, '.'), "the map has no meadow"),
+    ];
+    for (change, text) in hints {
+        let found = after(change);
+        let hit = |p: &Problem| !p.blocking && p.text.contains(text);
+        assert!(found.iter().any(hit), "{text:?} not in {found:#?}");
+        assert!(found.iter().all(|p| !p.blocking), "{found:#?}");
+    }
+}
+
+#[test]
+fn ids_come_from_names_and_never_clash() {
+    let goods = starter().goods;
+    assert_eq!(new_id(&goods, "Goat's  cheese!"), "goat-s-cheese");
+    assert_eq!(new_id(&goods, "Food"), "food-2");
+    assert_eq!(new_id(&goods, "!!"), "good");
+}
+
+#[test]
+fn maps_can_be_drawn_resized_and_scattered() {
+    let mut map = Map::new(20, '.');
+    map.set_ground(19, 19, 'w');
+    map.set_ground(20, 0, 'w');
+    map.set_ground(-1, 0, 'w');
+    map.set_road(5, 5, true);
+    assert_eq!(map.ground(19, 19), Some('w'));
+    assert_eq!(map.ground(20, 0), None);
+    let bigger = map.resized(30, 'm');
+    assert_eq!(bigger.size(), 30);
+    assert_eq!(bigger.ground(19, 19), Some('w'));
+    assert_eq!(bigger.ground(29, 0), Some('m'));
+    assert!(bigger.is_road(5, 5) && bigger.is_road(0, 10));
+    let mut scattered = bigger.clone();
+    scattered.scatter('f', 5, 3, 1);
+    assert_ne!(scattered, bigger);
+    assert_eq!(scattered.check_shape(), Ok(()));
+}

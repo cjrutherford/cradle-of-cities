@@ -6,7 +6,13 @@
 #![forbid(unsafe_code)]
 #![deny(clippy::float_arithmetic)]
 
+mod days;
+pub mod rules;
+mod status;
 pub mod town;
+
+pub use content::Rng;
+pub use status::Status;
 
 /// Sub-tile units per tile.
 pub const TILE: i32 = 256;
@@ -14,29 +20,6 @@ pub const TICKS_PER_SECOND: u32 = 20;
 /// Sub-tile units per tick: about 1.6 tiles per second. Must divide `TILE`, so
 /// that walkers land exactly on tile centres.
 const WALK_SPEED: i32 = 16;
-
-/// SplitMix64. Owned here so a dependency upgrade can never change a saved city.
-#[derive(Clone, Debug, Hash)]
-pub struct Rng(u64);
-
-impl Rng {
-    pub fn new(seed: u64) -> Self {
-        Self(seed)
-    }
-
-    pub fn next_u32(&mut self) -> u32 {
-        self.0 = self.0.wrapping_add(0x9E37_79B9_7F4A_7C15);
-        let mut z = self.0;
-        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
-        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
-        ((z ^ (z >> 31)) >> 32) as u32
-    }
-
-    /// Uniform enough for gameplay. `n` must be non-zero.
-    pub fn below(&mut self, n: u32) -> u32 {
-        ((u64::from(self.next_u32()) * u64::from(n)) >> 32) as u32
-    }
-}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[repr(u8)]
@@ -227,7 +210,7 @@ impl City {
         };
         add(self.size as u64);
         add(self.tick);
-        add(self.rng.0);
+        add(self.rng.state());
         self.ground.iter().for_each(|&g| add(g as u64));
         for b in &self.buildings {
             [b.x, b.y, b.size].into_iter().for_each(|v| add(v as u64));

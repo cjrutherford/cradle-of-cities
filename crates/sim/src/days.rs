@@ -1,0 +1,595 @@
+//! What happens as time passes.
+
+use crate::rules::{GoodId, Need};
+use crate::town::{Building, FAR, Job, Tile, Town, Walker};
+use crate::{Dir, Rng, TILE};
+use content::TICKS_PER_DAY;
+use std::cmp::Ordering;
+
+impl Building {
+    /// Parts done per tick, out of [`Town::effort`]. A building without jobs
+    /// runs by itself.
+    fn pace(&self, jobs: i32) -> i32 {
+        if jobs == 0 { 1 } else { self.workers }
+    }
+}
+
+impl Town {
+    pub fn step(&mut self) {
+        self.tick += 1;
+        if self.tick.is_multiple_of(self.rules.month as u64) {
+            self.collect_tax();
+        }
+        let day = TICKS_PER_DAY as u64;
+        if self.tick.is_multiple_of(day) {
+            self.share_workers();
+            self.send_settlers();
+            self.review_houses();
+        }
+        let ids: Vec<u32> = self.buildings.keys().copied().collect();
+        for id in ids {
+            if self.kind(&self.buildings[&id]).is_home() {
+                self.live(id);
+                continue;
+            }
+            self.make(id);
+            self.rest(id);
+            // Once a day each, spread out so that no tick has to do them all.
+            if (self.tick + u64::from(id)).is_multiple_of(day) && self.staffed(id) {
+                self.send_cart(id);
+                self.send_fetcher(id);
+                self.send_round(id);
+            }
+        }
+        for mut walker in std::mem::take(&mut self.walkers) {
+            (walker.prev_x, walker.prev_y) = (walker.x, walker.y);
+            let centred = walker.x % TILE == TILE / 2 && walker.y % TILE == TILE / 2;
+            if centred {
+                match self.direct(&mut walker) {
+                    Some(dir) => walker.dir = dir,
+                    None => continue,
+                }
+            }
+            let (dx, dy) = walker.dir.delta();
+            let speed = self.rules.speeds[walker.looks];
+            walker.x += dx * speed;
+            walker.y += dy * speed;
+            self.walkers.push(walker);
+        }
+    }
+
+    // ---- People ----
+
+    /// Whether a service still counts for this home.
+    pub(crate) fn has_service(&self, b: &Building, service: usize) -> bool {
+        b.served[service].is_some_and(|t| self.tick - t <= self.rules.service_ticks[service])
+    }
+
+    pub(crate) fn met(&self, b: &Building, need: Need) -> bool {
+        match need {
+            Need::Service(service) => self.has_service(b, service),
+            Need::Good(good, percent) => {
+                let stock = i64::from(b.stock[good]);
+                let month = i64::from(self.rules.adventure.goods[good].monthly_use);
+                stock > 0 && stock * 10_000 >= i64::from(b.people) * month * i64::from(percent)
+            }
+        }
+    }
+
+    /// The best level whose needs are all met.
+    pub(crate) fn deserved_level(&self, b: &Building) -> usize {
+        let levels = &self.kind(b).levels;
+        let met = |l: &usize| levels[*l].needs.iter().all(|&n| self.met(b, n));
+        match b.people {
+            0 => 0,
+            _ => (1..levels.len()).take_while(met).last().unwrap_or(0),
+        }
+    }
+
+    /// Room for a good. Homes keep two months of what they need, and of what
+    /// they would need to grow.
+    pub fn room(&self, b: &Building, good: GoodId) -> i32 {
+        let kind = self.kind(b);
+        let Some(level) = kind.levels.get(b.level) else {
+            return kind.room[good];
+        };
+        let next = kind.levels.get(b.level + 1).unwrap_or(level);
+        let wanted = |n: &Need| matches!(n, Need::Good(g, _) if *g == good);
+        if b.people == 0 || !next.needs.iter().any(wanted) {
+            return 0;
+        }
+        let month = self.rules.adventure.goods[good].monthly_use;
+        (level.room * month * 2 + 99) / 100
+    }
+
+    fn collect_tax(&mut self) {
+        let mut tax = 0;
+        for b in self.buildings.values() {
+            let paid = |service| self.has_service(b, service);
+            if let Some(level) = self.kind(b).levels.get(b.level)
+                && self.rules.tax_service.is_none_or(paid)
+            {
+                tax += level.tax * b.people / level.room;
+            }
+        }
+        self.money = self.money.saturating_add(tax);
+    }
+
+    /// When workers are short, every workplace gets the same share.
+    fn share_workers(&mut self) {
+        let (workers, jobs) = self.labour();
+        let filled = workers.min(jobs);
+        let (mut before, mut open) = (0, Vec::new());
+        for (&id, b) in &self.buildings {
+            let jobs_here = if self.connected(b) {
+                self.kind(b).jobs
+            } else {
+                0
+            };
+            open.push((id, before, before + jobs_here));
+            before += jobs_here;
+        }
+        for (id, from, to) in open {
+            // Running totals, so that rounding neither adds nor loses anyone.
+            let share =
+                |upto: i32| (i64::from(upto) * i64::from(filled) / i64::from(jobs.max(1))) as i32;
+            if let Some(b) = self.buildings.get_mut(&id) {
+                b.workers = share(to) - share(from);
+            }
+        }
+    }
+
+    /// One group a day, to the oldest home with room.
+    fn send_settlers(&mut self) {
+        let coming = |id: u32| -> i32 {
+            let settlers = self.walkers.iter().map(|w| match w.job {
+                Job::Settle { house, people } if house == id => people,
+                _ => 0,
+            });
+            settlers.sum()
+        };
+        let room = self.buildings.iter().find_map(|(&id, b)| {
+            let level = self.kind(b).levels.get(b.level)?;
+            let free = level.room - b.people - coming(id);
+            (free > 0 && self.connected(b)).then_some((id, free))
+        });
+        if let Some((house, free)) = room {
+            let people = free.min(self.rules.adventure.rules.settlers_at_once);
+            let looks = self.rules.settler;
+            self.send(self.entrance(), looks, Job::Settle { house, people });
+        }
+    }
+
+    fn review_houses(&mut self) {
+        let rules = self.rules.clone();
+        let wanted: Vec<(u32, usize)> = (self.buildings.iter())
+            .filter(|(_, b)| self.kind(b).is_home())
+            .map(|(&id, b)| (id, self.deserved_level(b)))
+            .collect();
+        for (id, wanted) in wanted {
+            let Some(b) = self.buildings.get_mut(&id) else {
+                continue;
+            };
+            b.trend = match wanted.cmp(&b.level) {
+                Ordering::Greater => b.trend.max(0) + 1,
+                Ordering::Equal => 0,
+                Ordering::Less => b.trend.min(0) - 1,
+            };
+            if b.trend >= rules.adventure.rules.days_to_grow {
+                b.level += 1;
+                b.trend = 0;
+            } else if b.trend <= -rules.adventure.rules.days_to_shrink {
+                b.level -= 1;
+                b.trend = 0;
+                b.people = b.people.min(rules.kinds[b.kind].levels[b.level].room);
+            }
+        }
+    }
+
+    /// Uses up what is in the larder.
+    fn live(&mut self, id: u32) {
+        let rules = self.rules.clone();
+        let Some(b) = self.buildings.get_mut(&id) else {
+            return;
+        };
+        for (good, about) in rules.adventure.goods.iter().enumerate() {
+            if b.stock[good] == 0 {
+                b.used[good] = 0;
+                continue;
+            }
+            let one = i64::from(rules.month) * 100;
+            let used = i64::from(b.used[good]) + i64::from(b.people) * i64::from(about.monthly_use);
+            let gone = (used / one).min(i64::from(b.stock[good]));
+            b.stock[good] -= gone as i32;
+            b.used[good] = (used % one) as i32;
+            self.totals[good].used += gone;
+        }
+    }
+
+    // ---- Work ----
+
+    pub(crate) fn staffed(&self, id: u32) -> bool {
+        let staffed = |b: &Building| b.workers > 0 || self.kind(b).jobs == 0;
+        self.buildings.get(&id).is_some_and(staffed)
+    }
+
+    /// The first ingredient there is too little of for another batch.
+    pub(crate) fn lacks(&self, b: &Building) -> Option<GoodId> {
+        let uses = self.kind(b).makes.iter().flat_map(|m| &m.uses);
+        let mut short = uses.filter(|&&(good, amount)| b.stock[good] < amount);
+        short.next().map(|&(good, _)| good)
+    }
+
+    fn make(&mut self, id: u32) {
+        let rules = self.rules.clone();
+        let b = &self.buildings[&id];
+        let kind = &rules.kinds[b.kind];
+        let Some(makes) = &kind.makes else { return };
+        if self.lacks(b).is_some() || b.stock[makes.good] + makes.amount > kind.room[makes.good] {
+            return;
+        }
+        let Some(b) = self.buildings.get_mut(&id) else {
+            return;
+        };
+        b.made += b.pace(kind.jobs) * b.ground;
+        let batch = kind.jobs.max(1) * kind.size * kind.size * makes.ticks;
+        if b.made < batch {
+            return;
+        }
+        b.made -= batch;
+        b.stock[makes.good] += makes.amount;
+        self.totals[makes.good].made += i64::from(makes.amount);
+        for &(good, amount) in &makes.uses {
+            b.stock[good] -= amount;
+            self.totals[good].used += i64::from(amount);
+        }
+    }
+
+    fn rest(&mut self, id: u32) {
+        let rules = self.rules.clone();
+        if let Some(b) = self.buildings.get_mut(&id)
+            && let Some(round) = &rules.kinds[b.kind].round
+        {
+            let jobs = rules.kinds[b.kind].jobs;
+            let ready = jobs.max(1) * round.rest_ticks;
+            b.rested = (b.rested + b.pace(jobs)).min(ready);
+        }
+    }
+
+    /// Room for a good, less what is already on its way.
+    pub(crate) fn free(&self, id: u32, good: GoodId) -> i32 {
+        let Some(b) = self.buildings.get(&id) else {
+            return 0;
+        };
+        let coming = self.walkers.iter().map(|w| match &w.job {
+            &Job::Cart {
+                to, good: g, load, ..
+            } if to == Some(id) && g == good => load,
+            &Job::Fetch {
+                home,
+                good: g,
+                load,
+                ..
+            } if home == id && g == good => load,
+            // Whoever comes back from a round returns what is left.
+            Job::Round { home, loads, .. } if *home == id => loads[good],
+            _ => 0,
+        });
+        (self.room(b, good) - b.stock[good] - coming.sum::<i32>()).max(0)
+    }
+
+    /// Whether a trip is worth it: room for a full load, or for half of all
+    /// that fits.
+    fn worthwhile(&self, id: u32, good: GoodId, load: i32) -> bool {
+        let half = (self.buildings.get(&id)).map_or(0, |b| self.room(b, good) / 2);
+        self.free(id, good) >= load.min(half).max(1)
+    }
+
+    /// The nearest of these buildings by road.
+    fn nearest(&self, from: Tile, among: &[u32]) -> Option<u32> {
+        // Most days nobody needs anything, so do not search for nothing.
+        if among.is_empty() {
+            return None;
+        }
+        let steps = self.distances(&[from], true);
+        let near = among.iter().filter_map(|&id| {
+            let doors = self.doors(&self.buildings[&id]).into_iter();
+            let nearest = doors.map(|t| steps[self.index(t)]).min()?;
+            (nearest != FAR).then_some((nearest, id))
+        });
+        near.min().map(|(_, id)| id)
+    }
+
+    /// Where a cart from here should go. Whoever makes something from the
+    /// good comes before whoever only stores it.
+    pub(crate) fn taker(&self, from: Tile, good: GoodId, load: i32) -> Option<u32> {
+        [false, true].into_iter().find_map(|stores| {
+            let open = self.buildings.iter().filter(|&(&id, b)| {
+                let kind = self.kind(b);
+                kind.takes[good]
+                    && kind.stores[good] == stores
+                    && self.staffed(id)
+                    && self.worthwhile(id, good, load)
+            });
+            let open: Vec<u32> = open.map(|(&id, _)| id).collect();
+            self.nearest(from, &open)
+        })
+    }
+
+    fn send_cart(&mut self, id: u32) {
+        let rules = self.rules.clone();
+        let b = &self.buildings[&id];
+        let Some(makes) = &rules.kinds[b.kind].makes else {
+            return;
+        };
+        let good = makes.good;
+        let away = |w: &Walker| matches!(w.job, Job::Cart { home, .. } if home == id);
+        let load = b.stock[good].min(makes.load);
+        if load == 0 || self.walkers.iter().any(away) {
+            return;
+        }
+        let Some(&door) = self.doors(b).first() else {
+            return;
+        };
+        let Some(taker) = self.taker(door, good, load) else {
+            return;
+        };
+        let load = load.min(self.free(taker, good));
+        self.take(id, good, load);
+        let to = Some(taker);
+        let home = id;
+        self.send(
+            door,
+            makes.walker,
+            Job::Cart {
+                home,
+                to,
+                good,
+                load,
+            },
+        );
+    }
+
+    fn send_fetcher(&mut self, id: u32) {
+        let rules = self.rules.clone();
+        let b = &self.buildings[&id];
+        let Some(fetches) = &rules.kinds[b.kind].fetches else {
+            return;
+        };
+        let away = |w: &Walker| matches!(w.job, Job::Fetch { home, .. } if home == id);
+        let Some(&door) = self.doors(b).first() else {
+            return;
+        };
+        if self.walkers.iter().any(away) {
+            return;
+        }
+        // What there is least of comes first.
+        let mut goods = fetches.goods.clone();
+        goods.sort_by_key(|&g| b.stock[g]);
+        for good in goods {
+            if !self.worthwhile(id, good, fetches.load) {
+                continue;
+            }
+            let has = |&(&from, b): &(&u32, &Building)| {
+                self.kind(b).stores[good] && b.stock[good] > 0 && self.staffed(from)
+            };
+            let stocked: Vec<u32> = self.buildings.iter().filter(has).map(|(&i, _)| i).collect();
+            if let Some(from) = self.nearest(door, &stocked) {
+                let job = Job::Fetch {
+                    home: id,
+                    from: Some(from),
+                    good,
+                    load: 0,
+                };
+                return self.send(door, fetches.walker, job);
+            }
+        }
+    }
+
+    fn send_round(&mut self, id: u32) {
+        let rules = self.rules.clone();
+        let b = &self.buildings[&id];
+        let kind = &rules.kinds[b.kind];
+        let Some(round) = &kind.round else { return };
+        let away = |w: &Walker| matches!(w.job, Job::Round { home, .. } if home == id);
+        let empty = round.services.is_empty() && round.goods.iter().all(|&g| b.stock[g] == 0);
+        if b.rested < kind.jobs.max(1) * round.rest_ticks || empty || self.walkers.iter().any(away)
+        {
+            return;
+        }
+        let Some(&door) = self.doors(b).first() else {
+            return;
+        };
+        let mut loads = vec![0; b.stock.len()];
+        for &good in &round.goods {
+            loads[good] = b.stock[good].min(round.load);
+        }
+        for (good, load) in loads.iter().enumerate() {
+            self.take(id, good, *load);
+        }
+        if let Some(b) = self.buildings.get_mut(&id) {
+            b.rested = 0;
+        }
+        let job = Job::Round {
+            home: id,
+            loads,
+            trail: Vec::new(),
+            returning: false,
+        };
+        self.send(door, round.walker, job);
+    }
+
+    fn take(&mut self, id: u32, good: GoodId, load: i32) {
+        if let Some(b) = self.buildings.get_mut(&id) {
+            b.stock[good] -= load;
+        }
+    }
+
+    /// The load is lost only if the building is gone.
+    fn put(&mut self, id: u32, good: GoodId, load: i32) {
+        match self.buildings.get_mut(&id) {
+            Some(b) => b.stock[good] += load,
+            None => self.totals[good].lost += i64::from(load),
+        }
+    }
+
+    // ---- Walkers ----
+
+    fn send(&mut self, from: Tile, looks: usize, job: Job) {
+        let (x, y) = (from.0 * TILE + TILE / 2, from.1 * TILE + TILE / 2);
+        let id = self.new_id();
+        self.walkers.push(Walker {
+            id,
+            looks,
+            x,
+            y,
+            prev_x: x,
+            prev_y: y,
+            dir: Dir::East,
+            job,
+        });
+    }
+
+    /// What a walker at the centre of a tile does next. `None` when it is done.
+    fn direct(&mut self, walker: &mut Walker) -> Option<Dir> {
+        let here = (walker.x / TILE, walker.y / TILE);
+        match &mut walker.job {
+            &mut Job::Settle { house, people } => {
+                let way = self.way(here, house);
+                let rules = self.rules.clone();
+                if way == Ok(None)
+                    && let Some(b) = self.buildings.get_mut(&house)
+                {
+                    let room = rules.kinds[b.kind].levels[b.level].room;
+                    b.people = (b.people + people).min(room);
+                }
+                way.ok().flatten()
+            }
+            Job::Cart {
+                home,
+                to,
+                good,
+                load,
+            } => {
+                if let Some(taker) = *to {
+                    match self.way(here, taker) {
+                        Ok(Some(dir)) => return Some(dir),
+                        Ok(None) => {
+                            let b = &self.buildings[&taker];
+                            let given = (self.room(b, *good) - b.stock[*good]).clamp(0, *load);
+                            self.put(taker, *good, given);
+                            *load -= given;
+                            *to = None;
+                        }
+                        Err(()) => *to = None,
+                    }
+                }
+                let way = self.homewards(here, *home);
+                if way.is_none() {
+                    self.put(*home, *good, *load);
+                }
+                way
+            }
+            Job::Fetch {
+                home,
+                from,
+                good,
+                load,
+            } => {
+                if let Some(store) = *from {
+                    match self.way(here, store) {
+                        Ok(Some(dir)) => return Some(dir),
+                        Ok(None) => {
+                            let most = self.fetch_load(*home).min(self.free(*home, *good));
+                            *load = self.buildings[&store].stock[*good].min(most);
+                            self.take(store, *good, *load);
+                            *from = None;
+                        }
+                        Err(()) => *from = None,
+                    }
+                }
+                let way = self.homewards(here, *home);
+                if way.is_none() {
+                    self.put(*home, *good, *load);
+                }
+                way
+            }
+            Job::Round {
+                home,
+                loads,
+                trail,
+                returning,
+            } => {
+                let rules = self.rules.clone();
+                let kind = self.buildings.get(home).map(|b| &rules.kinds[b.kind]);
+                if let Some(round) = kind.and_then(|k| k.round.as_ref()) {
+                    self.serve(here, round, loads);
+                    trail.push(here);
+                    let done = round.services.is_empty() && loads.iter().all(|&l| l == 0);
+                    *returning |= trail.len() > round.tiles || done || !self.is_road(here);
+                } else {
+                    *returning = true;
+                }
+                if !*returning {
+                    let mut rng: Rng = self.rng.clone();
+                    let way = self.roam(&mut rng, trail, walker.dir);
+                    self.rng = rng;
+                    if way.is_some() {
+                        return way;
+                    }
+                    *returning = true;
+                }
+                let way = self.homewards(here, *home);
+                if way.is_none() {
+                    for (good, load) in loads.iter().enumerate() {
+                        self.put(*home, good, *load);
+                    }
+                }
+                way
+            }
+        }
+    }
+
+    fn fetch_load(&self, id: u32) -> i32 {
+        let fetches = |b: &Building| self.kind(b).fetches.as_ref().map(|f| f.load);
+        self.buildings.get(&id).and_then(fetches).unwrap_or(0)
+    }
+
+    /// Gives every home near this tile what it has room for.
+    fn serve(&mut self, here: Tile, round: &crate::rules::Round, loads: &mut [i32]) {
+        for house in self.houses_near(here) {
+            for &good in &round.goods {
+                let b = &self.buildings[&house];
+                let given = (self.room(b, good) - b.stock[good]).clamp(0, loads[good]);
+                loads[good] -= given;
+                self.put(house, good, given);
+            }
+            if let Some(b) = self.buildings.get_mut(&house) {
+                for &good in &round.goods {
+                    b.offered[good] = Some(self.tick);
+                }
+                for &service in &round.services {
+                    b.served[service] = Some(self.tick);
+                }
+            }
+        }
+    }
+
+    /// The next step home, or `None` on arrival or if there is no way.
+    fn homewards(&self, here: Tile, home: u32) -> Option<Dir> {
+        self.way(here, home).ok().flatten()
+    }
+
+    /// In buildings and in walkers' hands.
+    pub fn present(&self, good: GoodId) -> i64 {
+        let kept: i32 = self.buildings.values().map(|b| b.stock[good]).sum();
+        let carried = self.walkers.iter().map(|w| match &w.job {
+            Job::Cart { good: g, load, .. } | Job::Fetch { good: g, load, .. } if *g == good => {
+                *load
+            }
+            Job::Round { loads, .. } => loads[good],
+            _ => 0,
+        });
+        i64::from(kept) + i64::from(carried.sum::<i32>())
+    }
+}

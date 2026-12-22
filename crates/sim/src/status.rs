@@ -1,0 +1,108 @@
+//! Answers for the player.
+
+use crate::rules::{GoodId, Need};
+use crate::town::{Building, Job, Town, Walker};
+
+/// What most holds a building back, for the player to act on.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Status {
+    NoRoad,
+    AwaitingSettlers,
+    /// The next level needs this and the home has none of it. `passes` says
+    /// whether someone who brings it has come by lately.
+    Missing {
+        need: Need,
+        passes: bool,
+    },
+    /// Has some, but too little at a time to grow further.
+    Low(GoodId),
+    /// Has what it needs and is about to grow.
+    Improving,
+    Thriving,
+    NoWorkers,
+    FewWorkers,
+    NoIngredient(GoodId),
+    /// Nobody in town takes this in.
+    NowhereToSend(GoodId),
+    /// Everyone who takes this in is full.
+    StoresFull(GoodId),
+    NothingToHandOut,
+    Working,
+}
+
+impl Town {
+    pub fn status(&self, id: u32) -> Option<Status> {
+        let b = self.buildings.get(&id)?;
+        let kind = self.kind(b);
+        let Some(&door) = self.doors(b).first() else {
+            return Some(Status::NoRoad);
+        };
+        if kind.is_home() {
+            return Some(self.home_status(b));
+        }
+        if !self.staffed(id) {
+            return Some(Status::NoWorkers);
+        }
+        if let Some(makes) = &kind.makes {
+            let good = makes.good;
+            let load = b.stock[good].min(makes.load);
+            if load > 0 && self.taker(door, good, load).is_none() {
+                let takes = |(&id, b): (&u32, &Building)| {
+                    self.kind(b).takes[good] && self.staffed(id) && self.connected(b)
+                };
+                return Some(match self.buildings.iter().any(takes) {
+                    true => Status::StoresFull(good),
+                    false => Status::NowhereToSend(good),
+                });
+            }
+            if let Some(good) = self.lacks(b) {
+                return Some(Status::NoIngredient(good));
+            }
+        }
+        if let Some(round) = &kind.round {
+            let out = |w: &Walker| matches!(w.job, Job::Round { home, .. } if home == id);
+            let empty = !round.goods.is_empty() && round.goods.iter().all(|&g| b.stock[g] == 0);
+            if empty && round.services.is_empty() && !self.walkers.iter().any(out) {
+                return Some(Status::NothingToHandOut);
+            }
+        }
+        Some(match b.workers < kind.jobs {
+            true => Status::FewWorkers,
+            false => Status::Working,
+        })
+    }
+
+    fn home_status(&self, b: &Building) -> Status {
+        if b.people == 0 {
+            return Status::AwaitingSettlers;
+        }
+        let deserved = self.deserved_level(b);
+        let Some(next) = self.kind(b).levels.get(deserved + 1) else {
+            return match b.level < deserved {
+                true => Status::Improving,
+                false => Status::Thriving,
+            };
+        };
+        let lately =
+            |t: &Option<u64>| t.is_some_and(|t| self.tick - t < 3 * self.rules.month as u64);
+        // Some need of the next level is unmet, or the home would deserve it.
+        let unmet = next.needs.iter().find(|&&n| !self.met(b, n));
+        match unmet.copied() {
+            Some(Need::Good(good, _)) if b.stock[good] > 0 => Status::Low(good),
+            Some(need) => {
+                let passes = match need {
+                    Need::Good(good, _) => lately(&b.offered[good]),
+                    Need::Service(service) => lately(&b.served[service]),
+                };
+                Status::Missing { need, passes }
+            }
+            None => Status::Improving,
+        }
+    }
+
+    /// Whether a home pays tax, as far as collecting it goes.
+    pub fn taxed(&self, b: &Building) -> bool {
+        let collected = |service| self.has_service(b, service);
+        self.kind(b).is_home() && self.rules.tax_service.is_none_or(collected)
+    }
+}

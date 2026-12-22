@@ -1,0 +1,862 @@
+{
+  "format": 1,
+  "name": "First City",
+  "description": "A small settlement on a river plain. Feed it, clothe it, and give it something to be proud of.",
+  "rules": {
+    "money": 1500,
+    "currency": "dr",
+    "road_cost": 4,
+    "roadblock_cost": 4,
+    "days_per_month": 40,
+    "workers_per_100": 40,
+    "roaming": "patrol",
+    "settler": "settler",
+    "settlers_at_once": 4,
+    "days_to_grow": 8,
+    "days_to_shrink": 20,
+    "tax_service": "tax"
+  },
+  "terrain": [
+    {
+      "id": "grass",
+      "name": "grass",
+      "symbol": ".",
+      "buildable": true,
+      "colour": [
+        143,
+        174,
+        93
+      ]
+    },
+    {
+      "id": "meadow",
+      "name": "meadow",
+      "symbol": "m",
+      "buildable": true,
+      "colour": [
+        195,
+        184,
+        98
+      ]
+    },
+    {
+      "id": "stony",
+      "name": "stony ground",
+      "symbol": "s",
+      "buildable": true,
+      "colour": [
+        179,
+        166,
+        140
+      ]
+    },
+    {
+      "id": "forest",
+      "name": "forest",
+      "symbol": "f",
+      "buildable": false,
+      "colour": [
+        86,
+        118,
+        63
+      ]
+    },
+    {
+      "id": "water",
+      "name": "water",
+      "symbol": "w",
+      "buildable": false,
+      "colour": [
+        91,
+        147,
+        171
+      ]
+    }
+  ],
+  "goods": [
+    {
+      "id": "food",
+      "name": "food",
+      "monthly_use": 100
+    },
+    {
+      "id": "fleece",
+      "name": "fleece",
+      "monthly_use": 20
+    },
+    {
+      "id": "olives",
+      "name": "olives",
+      "monthly_use": 10
+    },
+    {
+      "id": "oil",
+      "name": "oil",
+      "monthly_use": 10
+    }
+  ],
+  "services": [
+    {
+      "id": "water",
+      "name": "water",
+      "days": 30
+    },
+    {
+      "id": "culture",
+      "name": "plays",
+      "days": 60
+    },
+    {
+      "id": "tax",
+      "name": "tax collection",
+      "days": 60
+    }
+  ],
+  "walkers": [
+    {
+      "id": "settler",
+      "name": "Settler",
+      "speed": "normal",
+      "colour": [
+        232,
+        220,
+        192
+      ]
+    },
+    {
+      "id": "carter",
+      "name": "Carter",
+      "speed": "normal",
+      "colour": [
+        154,
+        106,
+        58
+      ]
+    },
+    {
+      "id": "porter",
+      "name": "Porter",
+      "speed": "normal",
+      "colour": [
+        201,
+        139,
+        47
+      ]
+    },
+    {
+      "id": "seller",
+      "name": "Market seller",
+      "speed": "normal",
+      "colour": [
+        197,
+        80,
+        58
+      ]
+    },
+    {
+      "id": "water-carrier",
+      "name": "Water carrier",
+      "speed": "normal",
+      "colour": [
+        63,
+        127,
+        181
+      ]
+    },
+    {
+      "id": "tax-collector",
+      "name": "Tax collector",
+      "speed": "normal",
+      "colour": [
+        109,
+        74,
+        143
+      ]
+    },
+    {
+      "id": "actor",
+      "name": "Actor",
+      "speed": "normal",
+      "colour": [
+        217,
+        164,
+        65
+      ]
+    }
+  ],
+  "buildings": [
+    {
+      "id": "house",
+      "name": "House",
+      "description": "Settlers move in by themselves. A house grows as it gets what it needs from walkers passing on nearby roads.",
+      "category": "Homes",
+      "size": 2,
+      "cost": 10,
+      "jobs": 0,
+      "road_reach": 2,
+      "look": {
+        "shape": "block",
+        "walls": [
+          216,
+          195,
+          154
+        ],
+        "roof": [
+          185,
+          138,
+          85
+        ],
+        "height": 6
+      },
+      "home": {
+        "levels": [
+          {
+            "name": "Hut",
+            "room": 8,
+            "tax": 0,
+            "needs": [],
+            "look": {
+              "shape": "block",
+              "walls": [
+                205,
+                178,
+                134
+              ],
+              "roof": [
+                169,
+                138,
+                82
+              ],
+              "height": 5
+            }
+          },
+          {
+            "name": "Cottage",
+            "room": 14,
+            "tax": 4,
+            "needs": [
+              {
+                "good": {
+                  "good": "food",
+                  "percent": 1
+                }
+              }
+            ],
+            "look": {
+              "shape": "block",
+              "walls": [
+                224,
+                205,
+                166
+              ],
+              "roof": [
+                185,
+                118,
+                74
+              ],
+              "height": 7
+            }
+          },
+          {
+            "name": "Homestead",
+            "room": 20,
+            "tax": 9,
+            "needs": [
+              {
+                "service": {
+                  "service": "water"
+                }
+              },
+              {
+                "good": {
+                  "good": "food",
+                  "percent": 40
+                }
+              }
+            ],
+            "look": {
+              "shape": "block",
+              "walls": [
+                236,
+                224,
+                196
+              ],
+              "roof": [
+                191,
+                104,
+                69
+              ],
+              "height": 9
+            }
+          },
+          {
+            "name": "Terrace house",
+            "room": 26,
+            "tax": 16,
+            "needs": [
+              {
+                "good": {
+                  "good": "fleece",
+                  "percent": 20
+                }
+              }
+            ],
+            "look": {
+              "shape": "block",
+              "walls": [
+                242,
+                234,
+                214
+              ],
+              "roof": [
+                192,
+                95,
+                62
+              ],
+              "height": 12
+            }
+          },
+          {
+            "name": "Courtyard house",
+            "room": 32,
+            "tax": 26,
+            "needs": [
+              {
+                "service": {
+                  "service": "culture"
+                }
+              },
+              {
+                "good": {
+                  "good": "oil",
+                  "percent": 20
+                }
+              }
+            ],
+            "look": {
+              "shape": "courtyard",
+              "walls": [
+                248,
+                243,
+                230
+              ],
+              "roof": [
+                196,
+                85,
+                58
+              ],
+              "height": 13
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "wheat-farm",
+      "name": "Wheat farm",
+      "description": "Grows food on meadow. The more meadow it covers, the faster it grows.",
+      "category": "Food",
+      "size": 3,
+      "cost": 60,
+      "jobs": 10,
+      "road_reach": 1,
+      "look": {
+        "shape": "field",
+        "walls": [
+          217,
+          184,
+          74
+        ],
+        "roof": [
+          169,
+          132,
+          54
+        ],
+        "height": 3
+      },
+      "makes": {
+        "good": "food",
+        "amount": 50,
+        "days": 20,
+        "uses": [],
+        "terrain": "meadow",
+        "batches_kept": 2,
+        "walker": "carter",
+        "load": 50
+      }
+    },
+    {
+      "id": "granary",
+      "name": "Granary",
+      "description": "Keeps food until a market fetches it.",
+      "category": "Food",
+      "size": 4,
+      "cost": 100,
+      "jobs": 6,
+      "road_reach": 1,
+      "look": {
+        "shape": "block",
+        "walls": [
+          233,
+          220,
+          192
+        ],
+        "roof": [
+          181,
+          100,
+          63
+        ],
+        "height": 14
+      },
+      "stores": {
+        "goods": [
+          "food"
+        ],
+        "room": 800
+      }
+    },
+    {
+      "id": "sheep-pasture",
+      "name": "Sheep pasture",
+      "description": "Raises sheep for fleece, on any open ground.",
+      "category": "Industry",
+      "size": 3,
+      "cost": 60,
+      "jobs": 6,
+      "road_reach": 1,
+      "look": {
+        "shape": "field",
+        "walls": [
+          238,
+          234,
+          223
+        ],
+        "roof": [
+          143,
+          174,
+          93
+        ],
+        "height": 3
+      },
+      "makes": {
+        "good": "fleece",
+        "amount": 20,
+        "days": 20,
+        "uses": [],
+        "terrain": null,
+        "batches_kept": 2,
+        "walker": "carter",
+        "load": 20
+      }
+    },
+    {
+      "id": "olive-grove",
+      "name": "Olive grove",
+      "description": "Grows olives on stony ground, for a press.",
+      "category": "Industry",
+      "size": 3,
+      "cost": 60,
+      "jobs": 6,
+      "road_reach": 1,
+      "look": {
+        "shape": "field",
+        "walls": [
+          111,
+          133,
+          81
+        ],
+        "roof": [
+          138,
+          122,
+          85
+        ],
+        "height": 6
+      },
+      "makes": {
+        "good": "olives",
+        "amount": 20,
+        "days": 20,
+        "uses": [],
+        "terrain": "stony",
+        "batches_kept": 2,
+        "walker": "carter",
+        "load": 20
+      }
+    },
+    {
+      "id": "olive-press",
+      "name": "Olive press",
+      "description": "Presses olives into oil.",
+      "category": "Industry",
+      "size": 2,
+      "cost": 80,
+      "jobs": 6,
+      "road_reach": 1,
+      "look": {
+        "shape": "block",
+        "walls": [
+          226,
+          210,
+          174
+        ],
+        "roof": [
+          127,
+          138,
+          74
+        ],
+        "height": 9
+      },
+      "makes": {
+        "good": "oil",
+        "amount": 10,
+        "days": 20,
+        "uses": [
+          {
+            "good": "olives",
+            "amount": 20
+          }
+        ],
+        "terrain": null,
+        "batches_kept": 4,
+        "walker": "carter",
+        "load": 20
+      }
+    },
+    {
+      "id": "storehouse",
+      "name": "Storehouse",
+      "description": "Keeps fleece and oil until a market fetches them.",
+      "category": "Industry",
+      "size": 3,
+      "cost": 80,
+      "jobs": 6,
+      "road_reach": 1,
+      "look": {
+        "shape": "block",
+        "walls": [
+          217,
+          199,
+          160
+        ],
+        "roof": [
+          138,
+          91,
+          60
+        ],
+        "height": 11
+      },
+      "stores": {
+        "goods": [
+          "fleece",
+          "oil"
+        ],
+        "room": 200
+      }
+    },
+    {
+      "id": "market",
+      "name": "Market",
+      "description": "Fetches food, fleece and oil, and sends a seller past the houses.",
+      "category": "Services",
+      "size": 2,
+      "cost": 50,
+      "jobs": 5,
+      "road_reach": 1,
+      "look": {
+        "shape": "courtyard",
+        "walls": [
+          234,
+          217,
+          180
+        ],
+        "roof": [
+          197,
+          80,
+          58
+        ],
+        "height": 7
+      },
+      "fetches": {
+        "goods": [
+          "food",
+          "fleece",
+          "oil"
+        ],
+        "room": 400,
+        "walker": "porter",
+        "load": 150
+      },
+      "round": {
+        "walker": "seller",
+        "tiles": 40,
+        "rest_days": 3,
+        "goods": [
+          "food",
+          "fleece",
+          "oil"
+        ],
+        "load": 300,
+        "services": []
+      }
+    },
+    {
+      "id": "fountain",
+      "name": "Fountain",
+      "description": "Sends a water carrier past the houses.",
+      "category": "Services",
+      "size": 1,
+      "cost": 30,
+      "jobs": 3,
+      "road_reach": 1,
+      "look": {
+        "shape": "block",
+        "walls": [
+          223,
+          229,
+          226
+        ],
+        "roof": [
+          91,
+          147,
+          171
+        ],
+        "height": 5
+      },
+      "round": {
+        "walker": "water-carrier",
+        "tiles": 40,
+        "rest_days": 3,
+        "goods": [],
+        "load": 100,
+        "services": [
+          "water"
+        ]
+      }
+    },
+    {
+      "id": "tax-office",
+      "name": "Tax office",
+      "description": "Houses pay only where the tax collector has called.",
+      "category": "Services",
+      "size": 2,
+      "cost": 50,
+      "jobs": 4,
+      "road_reach": 1,
+      "look": {
+        "shape": "block",
+        "walls": [
+          239,
+          230,
+          210
+        ],
+        "roof": [
+          109,
+          74,
+          143
+        ],
+        "height": 12
+      },
+      "round": {
+        "walker": "tax-collector",
+        "tiles": 40,
+        "rest_days": 8,
+        "goods": [],
+        "load": 100,
+        "services": [
+          "tax"
+        ]
+      }
+    },
+    {
+      "id": "theatre",
+      "name": "Theatre",
+      "description": "Sends actors out to bring people a play.",
+      "category": "Services",
+      "size": 4,
+      "cost": 150,
+      "jobs": 8,
+      "road_reach": 1,
+      "look": {
+        "shape": "courtyard",
+        "walls": [
+          239,
+          232,
+          216
+        ],
+        "roof": [
+          217,
+          164,
+          65
+        ],
+        "height": 9
+      },
+      "round": {
+        "walker": "actor",
+        "tiles": 40,
+        "rest_days": 6,
+        "goods": [],
+        "load": 100,
+        "services": [
+          "culture"
+        ]
+      }
+    }
+  ],
+  "goals": [
+    {
+      "people": {
+        "count": 250
+      }
+    },
+    {
+      "homes": {
+        "building": "house",
+        "level": 4,
+        "count": 5
+      }
+    },
+    {
+      "money": {
+        "amount": 1000
+      }
+    }
+  ],
+  "map": {
+    "ground": [
+      "...f...........f.f.f...............f.f..............wwwww.......",
+      ".fffffff....ffffffffff...........ffffffff............wwwww......",
+      ".ffffffff..ffffffffffffff.......fffffffff.............wwwww.....",
+      "fffffffff.fffffffffffffff......ffffffffff.............wwwww.....",
+      "ffffffffff.fffffffffffff.......ffffffffff..............wwwww....",
+      "ffffffffff..fffffffffff..........fffffff...............wwwwww...",
+      "ffffffffff........f.....................................wwwww...",
+      "fffffffffff.............................................wwwww...",
+      "ffffffffff..............................................wwwwww..",
+      "ffffffffff..............ss..............................wwwwww..",
+      "fffffffff...........ssssssss...............mmm..........wwwwww..",
+      "..fffff.............ssssssssss..........mmmmmmmm........wwwww...",
+      "...fff.............ssssssssss..........mmmmmmmmmmm......wwwww...",
+      "....................ssssssssss........mmmmmmmmmmmm......wwwww...",
+      ".....................ssssssss..........mmmmmmmmmmmm....wwwwww...",
+      "........................s.............mmmmmmmmmmmmm....wwwww....",
+      "........................................mmmmmmmmmm.....wwwww....",
+      ".........................................mmmmmmmm.....wwwwww...f",
+      "....mmmmmmmm.................................m........wwwww...f.",
+      "...mmmmmmmmm..........................................wwwww...f.",
+      "..mmmmmmmmmmm.........................................wwwww.....",
+      ".mmmmmmmmmmmm.........................................wwwww..f..",
+      "..mmmmmmmmmmmm.......................................wwwwww.....",
+      ".mmmmmmmmmmmm........................................wwwwww.....",
+      "..mmmmmmmmmm.........................................wwwwww.....",
+      "...mmmmmmmmmm........................................wwwww......",
+      "....mmmmmmm..........................................wwwww......",
+      ".......mm............................................wwwww......",
+      ".....................................................wwwww......",
+      ".....................................................wwwww......",
+      ".....................................................wwwww....f.",
+      "....................................................wwwww...f...",
+      "....................................................wwwww....f..",
+      "...................................................wwwww......ff",
+      "...................................................wwwww........",
+      "..................................................wwwww........f",
+      ".................................................wwwwww.....f...",
+      ".................................................wwwww..........",
+      ".......ssss.....................................wwwww...........",
+      "......sssss.....................................wwwww....f......",
+      "....ssssssss...................................wwwww...f...f....",
+      "....sssssssss..........mmmmmmmm................wwwww.......f..f.",
+      "....ssssssssss........mmmmmmmmmmm..............wwwww..f.........",
+      "...sssssssssss.......mmmmmmmmmmmmm............wwwwww....f......f",
+      "....ssssssssss.......mmmmmmmmmmmmm............wwwwww............",
+      "....sssssssss.......mmmmmmmmmmmmmmm.....s......wwwww........f...",
+      ".....sssssss........mmmmmmmmmmmmmmm.sssssssss..wwwww........f...",
+      "......sssss..........mmmmmmmmmmmmm..sssssssss..wwwwww.....f.....",
+      "........s.............mmmmmmmmmmm..sssssssssss..wwwww..........f",
+      ".......................m.mmmmmm...ssssssssssss..wwwwww..........",
+      ".........................m.m.......sssssssssss...wwwww..........",
+      "....................................sssssssss.....wwwww...f....f",
+      ".f...f..............................ssssssss.......wwwww........",
+      ".fffff.................................sss.........wwwwww.......",
+      "ffffffff............................................wwwww.......",
+      "fffffffff............................................wwwww......",
+      "fffffffff.......................................f.f..wwwww......",
+      "ffffffffff..........fff......................fffffff..wwwww.....",
+      "fffffffff.....fffffffffffff.................ffffffffffwwwww.....",
+      "ffffffffff...ffffffffffffff.f..............fffffffffffwwwww.....",
+      "fffffffff....ffffffffffffffff.............ffffffffffffwwwwww....",
+      "ffffffff....f.ffffffffffffff...............fffffffffffwwwwww....",
+      "fffffff.......ffffffffffff..................fffffffff.wwwwww....",
+      ".ffffff............fff.f....................fffffffff.wwwwww..f."
+    ],
+    "roads": [
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "################................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................"
+    ],
+    "entrance": [
+      0,
+      32
+    ]
+  }
+}

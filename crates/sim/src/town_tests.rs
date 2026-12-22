@@ -1,22 +1,45 @@
 use super::*;
+use crate::rules::Need;
+use crate::{Status, TILE};
 
 const BOTH: [Roaming; 2] = [Roaming::Patrol, Roaming::Classic];
+
+const FOOD: GoodId = 0;
 
 fn run(town: &mut Town, ticks: u32) {
     for _ in 0..ticks {
         town.step();
-        let t = town.totals;
-        assert_eq!(
-            t.grown,
-            t.eaten + t.lost + town.food_present(),
-            "food leaked"
-        );
+        for good in 0..town.totals.len() {
+            let t = town.totals(good);
+            let accounted = t.used + t.lost + town.present(good);
+            assert_eq!(t.made, accounted, "good {good} leaked");
+        }
     }
 }
 
-fn find(town: &Town, kind: Kind) -> Vec<u32> {
+fn adventure() -> Adventure {
+    Adventure::read(include_str!("../reference.json")).unwrap()
+}
+
+/// The reference adventure without any roads but the way in.
+fn empty(change: impl FnOnce(&mut Adventure)) -> Town {
+    let mut adventure = adventure();
+    change(&mut adventure);
+    Town::new(adventure, 1).unwrap()
+}
+
+fn kind(id: &str) -> KindId {
+    content::find(&adventure().buildings, id).unwrap()
+}
+
+fn find(town: &Town, id: &str) -> Vec<u32> {
+    let kind = kind(id);
     let found = town.buildings().filter(|(_, b)| b.kind == kind);
     found.map(|(id, _)| id).collect()
+}
+
+fn top_level(town: &Town) -> usize {
+    town.rules().kinds[kind("house")].levels.len() - 1
 }
 
 fn order(town: &mut Town, command: Command) {
@@ -24,9 +47,11 @@ fn order(town: &mut Town, command: Command) {
         .unwrap_or_else(|e| panic!("{command:?}: {e:?}"));
 }
 
-fn deliverer(town: &Town) -> Option<&Walker> {
-    let deliver = |w: &&Walker| matches!(w.job, Job::Deliver { .. });
-    town.walkers().iter().find(deliver)
+/// The market's seller, while out.
+fn seller(town: &Town) -> Option<&Walker> {
+    let market = find(town, "market")[0];
+    let selling = |w: &&Walker| matches!(w.job, Job::Round { home, .. } if home == market);
+    town.walkers().iter().find(selling)
 }
 
 #[test]
@@ -39,22 +64,30 @@ fn matches_the_reference_checksum() {
 fn a_connected_town_feeds_itself_and_grows() {
     for roaming in BOTH {
         let mut town = reference_town(roaming);
-        run(&mut town, 16_000);
-        assert!(town.totals.eaten > 500, "{roaming:?}: {:?}", town.totals);
-        let homes = find(&town, Kind::House);
-        let top = homes
-            .iter()
-            .filter(|id| town.buildings[id].level == TOP_LEVEL);
-        let top = top.count();
+        run(&mut town, 24_000);
+        let homes = find(&town, "house");
+        let top = top_level(&town);
+        let levels: Vec<usize> = homes.iter().map(|id| town.buildings[id].level).collect();
         println!(
-            "{roaming:?} people {} money {} stored {} top {top}/{}",
+            "{roaming:?} people {} money {} levels {levels:?} totals {:?}",
             town.people(),
             town.money(),
-            town.stored(),
-            homes.len()
+            town.totals
         );
-        assert!(top * 2 > homes.len(), "{roaming:?}: only {top} thrive");
-        assert!(town.money() > 0);
+        for (good, about) in town.rules().adventure.goods.iter().enumerate() {
+            assert!(
+                town.totals(good).used > 50,
+                "{roaming:?}: no {}",
+                about.name
+            );
+        }
+        let grown = levels.iter().filter(|&&l| l == top).count();
+        assert!(grown * 2 > homes.len(), "{roaming:?}: only {grown} thrive");
+        // What is in the granary comes and goes, so only the others are sure.
+        let goals = town.goals();
+        assert_eq!(goals[3], (town.stored(FOOD), 10));
+        assert!(goals[..3].iter().all(|(have, want)| have >= want));
+        assert_eq!(town.won(), goals[3].0 >= 10);
     }
 }
 
@@ -63,16 +96,22 @@ fn hungry_houses_shrink_and_say_why() {
     let mut town = reference_town(Roaming::Patrol);
     run(&mut town, 16_000);
     let people = town.people();
-    let granary = town.building(find(&town, Kind::Granary)[0]).unwrap();
-    let at = (granary.x, granary.y);
-    order(&mut town, Command::Remove(vec![at]));
-    run(&mut town, 6_000);
-    for id in find(&town, Kind::House) {
-        assert_eq!(town.building(id).unwrap().level, 0);
-        assert_eq!(town.status(id), Some(Status::NoDeliveries));
+    for gone in [find(&town, "granary"), find(&town, "market")].concat() {
+        let b = town.building(gone).unwrap();
+        let at = (b.x, b.y);
+        order(&mut town, Command::Remove(vec![at]));
     }
-    for id in find(&town, Kind::Farm) {
-        assert_eq!(town.status(id), Some(Status::NoGranary));
+    run(&mut town, 9_000);
+    let missing = Status::Missing {
+        need: Need::Good(FOOD, 1),
+        passes: false,
+    };
+    for id in find(&town, "house") {
+        assert_eq!(town.building(id).unwrap().level, 0);
+        assert_eq!(town.status(id), Some(missing));
+    }
+    for id in find(&town, "farm") {
+        assert_eq!(town.status(id), Some(Status::NowhereToSend(FOOD)));
     }
     assert!(town.people() < people);
     assert!(
@@ -82,13 +121,55 @@ fn hungry_houses_shrink_and_say_why() {
 }
 
 #[test]
+fn makers_come_before_stores_and_stop_without_ingredients() {
+    let mut town = reference_town(Roaming::Patrol);
+    run(&mut town, 8_000);
+    let grove = town.building(find(&town, "grove")[0]).unwrap();
+    let at = (grove.x, grove.y);
+    order(&mut town, Command::Remove(vec![at]));
+    run(&mut town, 4_000);
+    let press = find(&town, "press")[0];
+    let olives = content::find(&adventure().goods, "olives").unwrap();
+    assert_eq!(town.status(press), Some(Status::NoIngredient(olives)));
+}
+
+#[test]
+fn houses_pay_only_where_tax_is_collected() {
+    let paid = |service: Option<&str>, collected: bool| {
+        let mut town = reference_town(Roaming::Patrol);
+        let mut adventure = town.rules().adventure.clone();
+        adventure.rules.tax_service = service.map(str::to_string);
+        town.rules = Shared(Arc::new(Rules::new(adventure).unwrap()));
+        if !collected {
+            let office = town.building(find(&town, "tax-office")[0]).unwrap();
+            let at = (office.x, office.y);
+            order(&mut town, Command::Remove(vec![at]));
+        }
+        let before = town.money();
+        run(&mut town, 12_000);
+        town.money() - before
+    };
+    assert!(paid(Some("tax"), true) > 0);
+    assert_eq!(paid(Some("tax"), false), 0);
+    assert!(paid(None, false) > 0, "houses pay by themselves");
+}
+
+#[test]
+fn an_adventure_with_a_blocking_problem_does_not_start() {
+    let mut broken = adventure();
+    broken.buildings[1].makes.as_mut().unwrap().good = "gold".into();
+    let problems = Town::new(broken, 1).err().unwrap();
+    assert!(problems[0].text.contains("gold"), "{problems:?}");
+}
+
+#[test]
 fn a_patrol_takes_the_route_it_shows_every_trip() {
     let mut town = reference_town(Roaming::Patrol);
-    let route = town.reach(find(&town, Kind::Granary)[0]);
+    let route = town.reach(find(&town, "market")[0]);
     let (mut trip, mut trips) = (Vec::new(), 0);
     for _ in 0..16_000 {
         town.step();
-        match deliverer(&town) {
+        match seller(&town) {
             Some(w) => {
                 let tile = (w.prev_x / TILE, w.prev_y / TILE);
                 if trip.last() != Some(&tile) {
@@ -117,9 +198,9 @@ fn classic_walkers_vary_their_route() {
         if let Some(Walker {
             x,
             y,
-            job: Job::Deliver { trail, .. },
+            job: Job::Round { trail, .. },
             ..
-        }) = deliverer(&town)
+        }) = seller(&town)
             && trail.len() == 20
         {
             ends.insert((x / TILE, y / TILE));
@@ -129,17 +210,17 @@ fn classic_walkers_vary_their_route() {
 }
 
 #[test]
-fn roadblocks_stop_roaming_but_not_carts_and_settlers() {
+fn roadblocks_stop_rounds_but_not_carts_and_settlers() {
     for roaming in BOTH {
         let mut town = reference_town(roaming);
         let (_, y) = town.entrance();
-        // Between the granary and the farms, and across the way to the far row.
+        // Between the market and the farms, and across the way to the far row.
         order(&mut town, Command::Roadblock((12, y)));
         order(&mut town, Command::Roadblock((32, y + 3)));
         let mut delivered = false;
         for _ in 0..12_000 {
             town.step();
-            if let Some(w) = deliverer(&town) {
+            if let Some(w) = seller(&town) {
                 delivered = true;
                 let (x, wy) = (w.x / TILE, w.y / TILE);
                 assert!(x >= 13 && wy <= y + 3, "{roaming:?} roamed to {x},{wy}");
@@ -148,9 +229,9 @@ fn roadblocks_stop_roaming_but_not_carts_and_settlers() {
         assert!(delivered, "carts bring food past the roadblock");
         let far = town
             .buildings()
-            .filter(|(_, b)| b.kind == Kind::House && b.y > y + 7);
+            .filter(|(_, b)| b.kind == kind("house") && b.y > y + 7);
         for (_, b) in far {
-            assert_eq!((b.level, b.stock), (0, 0));
+            assert_eq!((b.level, b.stock[FOOD]), (0, 0));
             assert!(b.people > 0, "settlers pass the roadblock");
         }
     }
@@ -158,10 +239,9 @@ fn roadblocks_stop_roaming_but_not_carts_and_settlers() {
 
 #[test]
 fn nothing_works_without_a_road_and_each_building_says_so() {
-    let mut town = Town::new(64, 1, Roaming::Patrol);
-    town.meadow.fill(true);
-    for (kind, x) in [(Kind::House, 40), (Kind::Farm, 44), (Kind::Granary, 48)] {
-        order(&mut town, Command::Build(kind, (x, 10)));
+    let mut town = empty(|_| {});
+    for (id, x) in [("house", 40), ("farm", 44), ("granary", 48), ("market", 54)] {
+        order(&mut town, Command::Build(kind(id), (x, 10)));
     }
     run(&mut town, 2_000);
     assert!(town.walkers().is_empty());
@@ -172,19 +252,30 @@ fn nothing_works_without_a_road_and_each_building_says_so() {
 
 #[test]
 fn refusals_change_nothing() {
-    let mut town = Town::new(64, 1, Roaming::Patrol);
+    let mut town = empty(|_| {});
     let (_, y) = town.entrance();
-    town.meadow.fill(false);
+    let grass = (4, 4);
+    for tile in square(grass, 3) {
+        let at = town.index(tile);
+        town.terrain[at] = 0;
+    }
+    let meadow = content::find(&adventure().terrain, "meadow").unwrap();
     let cases = [
-        (Command::Build(Kind::House, (63, 63)), Refusal::OffMap),
-        (Command::Build(Kind::House, (2, y - 1)), Refusal::Occupied),
-        (Command::Build(Kind::Farm, (4, 4)), Refusal::NeedsMeadow),
+        (Command::Build(kind("house"), (63, 63)), Refusal::OffMap),
+        (Command::Build(kind("house"), (2, y - 1)), Refusal::Occupied),
+        (
+            Command::Build(kind("farm"), grass),
+            Refusal::NeedsTerrain(meadow),
+        ),
+        (Command::Build(kind("house"), (50, 0)), Refusal::BadGround),
+        (Command::Road(vec![(50, 1), (50, 0)]), Refusal::BadGround),
+        (Command::Build(99, (4, 4)), Refusal::NothingThere),
         (Command::Roadblock((4, 4)), Refusal::NeedsRoad),
         (Command::Remove(vec![(4, 4)]), Refusal::NothingThere),
         (Command::Remove(vec![(0, y)]), Refusal::Entrance),
         (Command::Road(vec![(5, 5), (-1, 5)]), Refusal::OffMap),
         (
-            Command::Road(square((20, 0), 20).collect()),
+            Command::Road(square((20, 1), 25).collect()),
             Refusal::NoMoney,
         ),
     ];
@@ -197,10 +288,10 @@ fn refusals_change_nothing() {
 
 #[test]
 fn roads_cost_only_what_is_new() {
-    let mut town = Town::new(64, 1, Roaming::Patrol);
+    let mut town = empty(|_| {});
     let (_, y) = town.entrance();
     let road = Command::Road(vec![(15, y), (16, y), (17, y), (17, y)]);
-    assert_eq!(town.apply(&road), Ok(2 * ROAD_COST));
+    assert_eq!(town.apply(&road), Ok(8));
     assert_eq!(town.apply(&road), Ok(0));
 }
 
@@ -214,7 +305,10 @@ fn workers_are_shared_without_inventing_any() {
             let placed: i32 = town.buildings().map(|(_, b)| b.workers).sum();
             // Settlers may arrive after the share-out in the same tick.
             assert!(placed <= workers.min(jobs) && placed + 4 >= workers.min(jobs));
-            assert!(town.buildings().all(|(_, b)| b.workers <= b.kind.jobs()));
+            assert!(
+                town.buildings()
+                    .all(|(_, b)| b.workers <= town.kind(b).jobs)
+            );
         }
     }
 }
@@ -234,14 +328,16 @@ fn survives_a_careless_player() {
                 0 | 1 => Command::Road(line),
                 2 => Command::Roadblock(a),
                 3 | 4 => Command::Remove(vec![a, b]),
-                n => Command::Build(Kind::ALL[n as usize - 5], a),
+                _ => Command::Build(dice.below(9) as usize, a),
             };
             town.money += 50;
             let _ = town.apply(&command);
             run(&mut town, 40);
             for (_, b) in town.buildings() {
-                assert!(b.stock >= 0 && b.people >= 0 && b.workers >= 0, "{b:?}");
-                assert!(b.kind != Kind::House || b.people <= HOUSE_ROOM[b.level]);
+                let stocked = b.stock.iter().all(|&s| s >= 0);
+                assert!(stocked && b.people >= 0 && b.workers >= 0, "{b:?}");
+                let level = town.kind(b).levels.get(b.level);
+                assert!(level.is_none_or(|l| b.people <= l.room));
             }
         }
         town.checksum()

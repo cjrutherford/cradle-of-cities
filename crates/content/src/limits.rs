@@ -1,0 +1,31 @@
+//! What the engine accepts. The Studio offers the same ranges.
+
+use std::ops::RangeInclusive;
+
+pub type Range = RangeInclusive<i32>;
+
+pub const NAME: usize = 40;
+pub const DESCRIPTION: usize = 500;
+/// Entries in any one list.
+pub const LIST: usize = 200;
+
+pub const MONEY: Range = 0..=1_000_000;
+pub const COST: Range = 0..=100_000;
+pub const PERCENT: Range = 0..=100;
+pub const NEED: Range = 1..=100;
+pub const MONTH_DAYS: Range = 1..=60;
+pub const DAYS: Range = 1..=1_000;
+pub const REST_DAYS: Range = 0..=1_000;
+pub const SETTLERS: Range = 1..=50;
+pub const SIZE: Range = 1..=6;
+pub const JOBS: Range = 0..=100;
+pub const ROAD_REACH: Range = 1..=4;
+pub const HEIGHT: Range = 0..=60;
+pub const LEVELS: usize = 12;
+pub const ROOM: Range = 1..=200;
+pub const TAX: Range = 0..=10_000;
+/// Goods in a batch, a load or a store.
+pub const AMOUNT: Range = 1..=10_000;
+pub const BATCHES: Range = 1..=20;
+pub const ROUND_TILES: Range = 1..=200;
+pub const COUNT: Range = 1..=1_000_000;

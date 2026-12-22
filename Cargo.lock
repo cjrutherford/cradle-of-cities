@@ -252,6 +252,7 @@ dependencies = [
  "atlas",
  "bevy",
  "image",
+ "jni 0.21.1",
  "serde_json",
  "sim",
  "wasm-bindgen",
@@ -2335,6 +2336,14 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e1aaf9b65849a68662ac6c0810c8893a765c960b907dd7cfab9c4a50bf764fbc"
 dependencies = [
  "const_soft_float",
+]
+
+[[package]]
+name = "content"
+version = "0.0.1"
+dependencies = [
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -5004,6 +5013,9 @@ checksum = "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba"
 [[package]]
 name = "sim"
 version = "0.0.1"
+dependencies = [
+ "content",
+]
 
 [[package]]
 name = "simd-adler32"
