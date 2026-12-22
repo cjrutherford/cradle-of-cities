@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jank City Builder Studio (M0)</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1b1b1b; overflow: hidden }
+  #studio { width: 100%; height: 100%; touch-action: none; outline: none }
+  #note { position: fixed; inset: 45% 0 auto; text-align: center; color: #fff; font: 16px sans-serif }
+</style>
+<div id="note">Loading…</div>
+<canvas id="studio"></canvas>
+<script type="module">
+  import init from "./pkg/studio.js";
+  // Keep Tab, Ctrl+S and the like for the Studio. Copy, cut and paste only reach
+  // it as browser events, so those must go through, as must reload and F-keys.
+  addEventListener("keydown", (event) => {
+    const command = event.ctrlKey || event.metaKey;
+    const browsers = /^F\d+$/.test(event.key) || (command && "cxvr".includes(event.key.toLowerCase()));
+    if (!browsers) event.preventDefault();
+  });
+  for (const kind of ["contextmenu", "wheel"])
+    document.getElementById("studio").addEventListener(kind, (event) => event.preventDefault(), { passive: false });
+  const note = document.getElementById("note");
+  try {
+    await init();
+    note.remove();
+  } catch (error) {
+    // winit leaves its start function by throwing; that one is not a failure.
+    if (String(error).includes("Using exceptions for control flow")) note.remove();
+    else { note.textContent = `Could not start: ${error}`; throw error; }
+  }
+</script>
+</html>

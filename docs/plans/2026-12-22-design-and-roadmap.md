@@ -250,6 +250,22 @@ The simulation takes under 0.05 ms per tick, so the cost is in drawing. M1 shoul
 draw less when zoomed out, and keep the screen awake during play. Neither device
 is a mid-range phone, so that target is not formally met yet.
 
+The baker works on stand-in models: buildings and an animated walker sort and face
+correctly in all four rotations, and cost no measurable frame rate on desktop. A
+real AI-generated building has not been through it yet.
+
+The Studio form works in Chrome and Firefox on Linux: typing (Greek included),
+menus, checks, copy, paste and undo. On desktop the window opens and draws, and
+automated tests drive the same form without a window. Safari waits for the Mac.
+The web build is 8.8 MB compressed. Two things to remember for M2:
+- Paste only works in a browser if Bevy stops blocking browser key events
+  (`prevent_default_event_handling: false`). The web page then blocks the others.
+- `bevy_egui` reads Ctrl and Shift once per frame. If a whole shortcut fits inside
+  one slow frame it types a letter instead. At 60 fps, 40 out of 40 were right.
+
+For now `studio/` is its own program, so phone builds cannot pick up `egui`. M2
+decides how it joins `app/`.
+
 **M1: City economy.** One map, playable start to finish on desktop, web and phone:
 roads, housing evolution, food and fleece, storage, services, taxes, both walker
 modes, saves. It ships in three versions, set by adventure data alone: *guided*

@@ -9,8 +9,10 @@ built-in benchmark. It is not a game yet.
 
 ```sh
 cargo run --release -p app          # desktop
+cargo run --release -p studio       # the Studio's first form
 cargo test --release --workspace
 tools/build-web.sh                  # dist/web; SMALL=1 for a smaller download
+tools/build-web.sh studio           # dist/web-studio
 tools/build-android.sh arm64        # dist/jank-city-arm64-v8a.apk
 ```
 
