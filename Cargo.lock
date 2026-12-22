@@ -251,6 +251,7 @@ version = "0.0.1"
 dependencies = [
  "atlas",
  "bevy",
+ "content",
  "image",
  "jni 0.21.1",
  "serde_json",

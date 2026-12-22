@@ -2,7 +2,10 @@
 
 use bevy::prelude::*;
 use bevy::time::Real;
-use sim::town::{HOUSE_ROOM, Kind, MONTH, Status, Town};
+use content::{Adventure, Goal};
+use sim::Status;
+use sim::rules::Need;
+use sim::town::{Building, Town};
 
 use crate::bench::Bench;
 use crate::edges::Edge;
@@ -26,6 +29,7 @@ enum Needs {
     Message,
     Plan,
     Undo,
+    Menu(usize),
 }
 
 #[derive(Component)]
@@ -72,7 +76,7 @@ fn row() -> Node {
 }
 
 fn setup(mut commands: Commands, world: Res<World>) {
-    if matches!(*world, World::Bench(_)) {
+    let World::Game(town) = &*world else {
         commands.spawn((
             Speed,
             Text::default(),
@@ -87,7 +91,9 @@ fn setup(mut commands: Commands, world: Res<World>) {
             BackgroundColor(PANEL),
         ));
         return;
-    }
+    };
+    let adventure = &town.rules().adventure;
+    let categories = categories(adventure);
     let panel = |edge: Node| {
         (
             Node {
@@ -128,7 +134,7 @@ fn setup(mut commands: Commands, world: Res<World>) {
                 ..row()
             })
             .with_children(|r| {
-                for i in 0..TOTALS {
+                for i in 0..totals(town).len() {
                     r.spawn(text(Line::Total(i)));
                 }
             });
@@ -154,20 +160,36 @@ fn setup(mut commands: Commands, world: Res<World>) {
                 r.spawn(button("Confirm", Action::Confirm));
                 r.spawn(button("Cancel", Action::Cancel));
             });
+            for (i, category) in categories.iter().enumerate() {
+                bottom.spawn((Needs::Menu(i), row())).with_children(|r| {
+                    for (kind, b) in adventure.buildings.iter().enumerate() {
+                        if b.category == *category {
+                            r.spawn(button(&b.name, Action::Tool(Tool::Build(kind))));
+                        }
+                    }
+                });
+            }
             bottom.spawn(row()).with_children(|r| {
-                for (label, tool) in [
-                    ("Look", Tool::Look),
-                    ("Road", Tool::Road),
-                    ("House", Tool::Build(Kind::House)),
-                    ("Farm", Tool::Build(Kind::Farm)),
-                    ("Granary", Tool::Build(Kind::Granary)),
-                    ("Block", Tool::Roadblock),
-                    ("Clear", Tool::Clear),
-                ] {
-                    r.spawn(button(label, Action::Tool(tool)));
+                r.spawn(button("Look", Action::Tool(Tool::Look)));
+                r.spawn(button("Road", Action::Tool(Tool::Road)));
+                for (i, category) in categories.iter().enumerate() {
+                    r.spawn(button(category, Action::Menu(i)));
                 }
+                r.spawn(button("Block", Action::Tool(Tool::Roadblock)));
+                r.spawn(button("Clear", Action::Tool(Tool::Clear)));
             });
         });
+}
+
+/// In the order the adventure first mentions them.
+fn categories(adventure: &Adventure) -> Vec<&str> {
+    let mut all: Vec<&str> = Vec::new();
+    for b in &adventure.buildings {
+        if !all.contains(&b.category.as_str()) {
+            all.push(&b.category);
+        }
+    }
+    all
 }
 
 fn write_lines(world: Res<World>, play: Res<Play>, mut lines: Query<(&Line, &mut Text)>) {
@@ -196,6 +218,7 @@ fn show_state(
             Needs::Message => !message(&play, town).is_empty(),
             Needs::Plan => play.plan.is_some(),
             Needs::Undo => play.can_undo(),
+            Needs::Menu(category) => play.menu == Some(*category),
         };
         let display = if show { Display::Flex } else { Display::None };
         if node.display != display {
@@ -203,35 +226,56 @@ fn show_state(
         }
     }
     for (act, mut colour) in &mut buttons {
-        let in_use = act.0 == Action::Tool(play.tool) || act.0 == Action::Speed(play.speed);
+        let in_use = match act.0 {
+            Action::Tool(tool) => tool == play.tool && (tool != Tool::Look || play.menu.is_none()),
+            Action::Menu(category) => play.menu == Some(category),
+            Action::Speed(speed) => speed == play.speed,
+            _ => false,
+        };
         colour.set_if_neq(BackgroundColor(if in_use { IN_USE } else { BUTTON }));
     }
 }
 
-const TOTALS: usize = 6;
-
-fn totals(town: &Town) -> [String; TOTALS] {
+/// Money, people, and every good that some building stores.
+fn totals(town: &Town) -> Vec<String> {
+    let rules = town.rules();
+    let adventure = &rules.adventure;
     let (workers, jobs) = town.labour();
-    [
-        format!("{} dr", town.money()),
+    let mut all = vec![
+        format!("{} {}", town.money(), adventure.rules.currency),
         format!("People {}", town.people()),
         format!("Workers {workers}"),
         format!("Jobs {jobs}"),
-        format!("Food {}", town.stored()),
-        format!("Month {}", town.ticks() / MONTH + 1),
-    ]
+    ];
+    for (good, g) in adventure.goods.iter().enumerate() {
+        if rules.kinds.iter().any(|k| k.stores[good]) {
+            all.push(format!("{} {}", capital(&g.name), town.stored(good)));
+        }
+    }
+    all.push(format!("Month {}", town.ticks() / rules.month as u64 + 1));
+    all
+}
+
+fn capital(text: &str) -> String {
+    let mut letters = text.chars();
+    let first = letters.next().into_iter().flat_map(char::to_uppercase);
+    first.chain(letters).collect()
 }
 
 /// The plan's cost or problem, what is selected, or how to use the tool.
 fn message(play: &Play, town: &Town) -> String {
+    let adventure = &town.rules().adventure;
+    let currency = &adventure.rules.currency;
     if let Some(plan) = &play.plan {
+        let round = play.planned_building();
+        let round = round.is_some_and(|(kind, _)| town.rules().kinds[kind].round.is_some());
         return match town.check(plan) {
             Ok(0) => "Tap Confirm to do it.".into(),
-            Ok(cost) if matches!(play.tool, Tool::Build(Kind::Granary)) => {
-                format!("{cost} dr. Blue: the roads and houses its walker serves.")
+            Ok(cost) if round => {
+                format!("{cost} {currency}. Blue: the roads and houses its walker serves.")
             }
-            Ok(cost) => format!("{cost} dr"),
-            Err(refusal) => explain(refusal).into(),
+            Ok(cost) => format!("{cost} {currency}"),
+            Err(refusal) => explain(refusal, adventure),
         };
     }
     if let Some(id) = play.selected
@@ -240,56 +284,157 @@ fn message(play: &Play, town: &Town) -> String {
         return text;
     }
     match play.tool {
+        Tool::Look if play.menu.is_some() => String::new(),
         Tool::Look if town.buildings().next().is_none() => {
-            "Settlers come by the road. Build houses beside it.".into()
+            format!("{}\n{}", adventure.description, goals(town))
         }
-        Tool::Look => String::new(),
+        Tool::Look if town.won() && !adventure.goals.is_empty() => {
+            format!(
+                "You have met every goal! Play on as long as you like.\n{}",
+                goals(town)
+            )
+        }
+        Tool::Look => goals(town),
         Tool::Road => "Drag to lay a road.".into(),
         Tool::Clear => "Tap or drag over what to clear.".into(),
-        Tool::Roadblock => "Tap a road. Delivery walkers turn back there.".into(),
-        Tool::Build(Kind::Farm) => "Tap a place. More meadow, more food.".into(),
-        Tool::Build(_) => "Tap a place near a road.".into(),
+        Tool::Roadblock => "Tap a road. Walkers on a round turn back there.".into(),
+        Tool::Build(kind) => {
+            let b = &adventure.buildings[kind];
+            format!(
+                "{} {currency}. {}\n{}",
+                b.cost,
+                b.description,
+                needs_ground(adventure, kind)
+            )
+        }
     }
 }
 
+fn needs_ground(adventure: &Adventure, kind: usize) -> String {
+    let makes = adventure.buildings[kind].makes.as_ref();
+    let id = makes.and_then(|m| m.terrain.as_ref());
+    let terrain = id.and_then(|id| content::find(&adventure.terrain, id));
+    match terrain {
+        Some(t) => format!("Tap some {} beside a road.", adventure.terrain[t].name),
+        None => "Tap a place beside a road.".into(),
+    }
+}
+
+fn goals(town: &Town) -> String {
+    let adventure = &town.rules().adventure;
+    let parts = adventure.goals.iter().zip(town.goals());
+    let parts = parts.map(|(goal, (have, want))| {
+        let what = match goal {
+            Goal::People { .. } => "people".into(),
+            Goal::Money { .. } => adventure.rules.currency.clone(),
+            Goal::Homes {
+                building, level, ..
+            } => {
+                let found = content::find(&adventure.buildings, building);
+                let home = found.and_then(|b| adventure.buildings[b].home.as_ref());
+                let level = home.and_then(|h| h.levels.get(*level));
+                format!("at {} or better", level.map_or("", |l| &l.name))
+            }
+            Goal::Stored { good, .. } => {
+                let good = content::find(&adventure.goods, good);
+                format!("{} stored", good.map_or("", |g| &adventure.goods[g].name))
+            }
+        };
+        format!("{have} of {want} {what}")
+    });
+    let parts: Vec<String> = parts.collect();
+    match parts.is_empty() {
+        true => String::new(),
+        false => format!("Goals: {}", parts.join(", ")),
+    }
+}
+
+/// What it is, what it holds, and what it is waiting for.
 fn describe(town: &Town, id: u32) -> Option<String> {
     let b = town.building(id)?;
-    let facts = match b.kind {
-        Kind::House => format!(
-            "{}: {} of {} people, food {}",
-            ["Hut", "Cottage", "Homestead"][b.level],
-            b.people,
-            HOUSE_ROOM[b.level],
-            b.stock
+    let adventure = &town.rules().adventure;
+    let kind = town.kind(b);
+    let about = &adventure.buildings[b.kind];
+    let mut facts = match &about.home {
+        Some(home) => format!(
+            "{}: {} of {} people",
+            home.levels[b.level].name, b.people, kind.levels[b.level].room
         ),
-        Kind::Farm | Kind::Granary => format!(
-            "{}: {} of {} workers, food {}",
-            if b.kind == Kind::Farm {
-                "Farm"
-            } else {
-                "Granary"
-            },
-            b.workers,
-            b.kind.jobs(),
-            b.stock
-        ),
+        None if kind.jobs > 0 => {
+            format!("{}: {} of {} workers", about.name, b.workers, kind.jobs)
+        }
+        None => about.name.clone(),
     };
-    let why = match town.status(id)? {
+    for (good, g) in adventure.goods.iter().enumerate() {
+        let wanted = kind.levels[..kind.levels.len().min(b.level + 2)].iter();
+        let wanted = wanted.flat_map(|l| &l.needs);
+        let wanted = wanted
+            .into_iter()
+            .any(|n| matches!(n, Need::Good(g, _) if *g == good));
+        if b.stock[good] > 0 || wanted || !kind.is_home() && kind.room[good] > 0 {
+            facts += &format!(", {} {}", g.name, b.stock[good]);
+        }
+    }
+    if kind.is_home() && !town.taxed(b) && kind.levels[b.level].tax > 0 {
+        facts += ", pays no tax";
+    }
+    Some(format!("{facts}\n{}", why(town, b, town.status(id)?)))
+}
+
+fn why(town: &Town, b: &Building, status: Status) -> String {
+    let adventure = &town.rules().adventure;
+    let good = |good: usize| &adventure.goods[good].name;
+    let text = match status {
         Status::NoRoad => "No road joins it to the way into town.",
         Status::AwaitingSettlers => "Waiting for settlers to arrive.",
-        Status::NoDeliveries => "Needs food to grow. No granary's walker comes by.",
-        Status::Hungry => "Walkers come by, but too little food reaches it.",
-        Status::LowFood => "Needs a fuller larder to grow.",
-        Status::Improving => "Well fed, and about to grow.",
-        Status::Thriving => "Well fed. As grand as it gets, for now.",
+        Status::Missing { need, passes } => {
+            let what = match need {
+                Need::Good(id, _) => good(id),
+                Need::Service(service) => &adventure.services[service].name,
+            };
+            let from = bringers(adventure, need).join(" or ");
+            return match (passes, from.is_empty()) {
+                (true, _) => {
+                    format!("Needs {what} to grow. The {from} comes by with none to spare.")
+                }
+                (false, false) => format!("Needs {what} to grow. No {from} serves this road."),
+                (false, true) => format!("Needs {what} to grow, and nothing here provides it."),
+            };
+        }
+        Status::Low(id) => return format!("Needs more {} to grow.", good(id)),
+        Status::Improving => "Has what it needs, and is about to grow.",
+        Status::Thriving => "Thriving. This is as grand as it gets.",
         Status::NoWorkers => "Nobody to work here. More people are needed.",
         Status::FewWorkers => "Short of workers, so it runs slowly.",
-        Status::NoGranary => "No working granary to send food to.",
-        Status::GranariesFull => "The granaries are full.",
-        Status::NothingStored => "Empty. Farms must send it food.",
+        Status::NoIngredient(id) => return format!("Waiting for {}.", good(id)),
+        Status::NowhereToSend(id) => {
+            let takers = adventure.buildings.iter();
+            let takers = takers.filter(|k| k.takes().any(|g| *g == adventure.goods[id].id));
+            let takers: Vec<_> = takers.map(|k| k.name.to_lowercase()).collect();
+            return format!(
+                "No working {} to send {} to.",
+                takers.join(" or "),
+                good(id)
+            );
+        }
+        Status::StoresFull(id) => return format!("Everywhere that takes {} is full.", good(id)),
+        Status::NothingToHandOut => "Has nothing to hand out yet.",
+        Status::Working if town.kind(b).jobs == 0 => "",
         Status::Working => "Working well.",
     };
-    Some(format!("{facts}\n{why}"))
+    text.into()
+}
+
+/// Buildings whose walkers bring this to homes.
+fn bringers(adventure: &Adventure, need: Need) -> Vec<String> {
+    let brings = |b: &&content::Building| {
+        b.round.as_ref().is_some_and(|r| match need {
+            Need::Good(id, _) => r.goods.contains(&adventure.goods[id].id),
+            Need::Service(id) => r.services.contains(&adventure.services[id].id),
+        })
+    };
+    let all = adventure.buildings.iter().filter(brings);
+    all.map(|b| b.name.to_lowercase()).collect()
 }
 
 /// The benchmark's running frame rate and results.
@@ -315,4 +460,24 @@ fn write_speed(
         "{fps:.0} fps  {BENCH_WALKERS} walkers  {state}\n{}",
         bench.report
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_building_in_a_working_town_explains_itself() {
+        let mut town = crate::new_town(crate::starter()).unwrap();
+        crate::demo::run(&mut town, 10_000);
+        let mut seen = std::collections::BTreeSet::new();
+        for (id, _) in town.buildings() {
+            let text = describe(&town, id).unwrap();
+            assert!(!text.ends_with('\n'), "{text}");
+            seen.insert(text);
+        }
+        assert!(seen.len() > 8, "{seen:#?}");
+        assert_eq!(categories(&town.rules().adventure).len(), 4);
+        assert!(goals(&town).contains("of 5 at Courtyard house or better"));
+    }
 }

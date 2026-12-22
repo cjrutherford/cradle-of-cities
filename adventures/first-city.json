@@ -1,7 +1,7 @@
 {
   "format": 1,
   "name": "First City",
-  "description": "A small settlement on a river plain. Feed it, clothe it, and give it something to be proud of.",
+  "description": "A small settlement on a river plain. Settlers come by the road, so build houses beside it. Then feed them, clothe them, and give them something to be proud of.",
   "rules": {
     "money": 1500,
     "currency": "dr",

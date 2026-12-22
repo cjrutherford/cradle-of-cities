@@ -3,9 +3,11 @@
 use bevy::asset::RenderAssetUsages;
 use bevy::mesh::{Indices, PrimitiveTopology};
 use bevy::prelude::*;
-use sim::town::{Cover, Job, Kind};
+use sim::rules::KindId;
+use sim::town::Cover;
 use sim::{Dir, Ground, TILE};
 
+use crate::art::WalkerArt;
 use crate::iso::{TILE_H, View};
 use crate::play::{Marks, Play};
 use crate::{Art, Look, Turns, World, art};
@@ -74,19 +76,11 @@ fn setup(
 struct Placed {
     /// 0 in the benchmark, which marks nothing.
     id: u32,
-    /// Empty for any look that fits.
-    name: &'static str,
+    /// Kind and level. None is any look that fits, for the benchmark.
+    look: Option<(KindId, usize)>,
     x: i32,
     y: i32,
     size: i32,
-}
-
-fn look(kind: Kind, level: usize) -> &'static str {
-    match kind {
-        Kind::House => ["hut", "cottage", "homestead"][level],
-        Kind::Farm => "farm",
-        Kind::Granary => "granary",
-    }
 }
 
 fn buildings(world: &World) -> Vec<Placed> {
@@ -94,7 +88,7 @@ fn buildings(world: &World) -> Vec<Placed> {
         World::Bench(city) => {
             let all = city.buildings.iter().map(|b| Placed {
                 id: 0,
-                name: "",
+                look: None,
                 x: b.x,
                 y: b.y,
                 size: b.size,
@@ -104,10 +98,10 @@ fn buildings(world: &World) -> Vec<Placed> {
         World::Game(town) => {
             let all = town.buildings().map(|(id, b)| Placed {
                 id,
-                name: look(b.kind, b.level),
+                look: Some((b.kind, b.level)),
                 x: b.x,
                 y: b.y,
-                size: b.kind.size(),
+                size: town.kind(b).size,
             });
             all.collect()
         }
@@ -156,29 +150,36 @@ fn draw_ground(
 ) {
     old.iter().for_each(|e| commands.entity(e).despawn());
     let size = world.size();
+    let terrains: Vec<[u8; 3]> = match &*world {
+        World::Bench(_) => vec![[122, 158, 84], [164, 178, 84]],
+        World::Game(town) => {
+            let terrain = &town.rules().adventure.terrain;
+            terrain.iter().map(|t| t.colour).collect()
+        }
+    };
     let tiles = (0..size * size).map(|i| (i % size, i / size));
     let mut uvs = Vec::with_capacity((size * size * 4) as usize);
     let quads = tiles.map(|(x, y)| {
         let tile = match &*world {
             World::Bench(city) => match city.ground(x, y) {
-                Some(Ground::Road) => 2,
+                Some(Ground::Road) => terrains.len() + art::ROAD,
                 Some(Ground::Meadow) => 1,
                 _ => 0,
             },
             World::Game(town) => match town.cover((x, y)) {
-                Some(Cover::Road) => 2,
-                Some(Cover::Roadblock) => 3,
-                _ => usize::from(town.is_meadow((x, y))),
+                Some(Cover::Road) => terrains.len() + art::ROAD,
+                Some(Cover::Roadblock) => terrains.len() + art::ROADBLOCK,
+                _ => town.terrain((x, y)).unwrap_or(0),
             },
         };
-        let (u0, u1) = art::ground_u(tile);
+        let (u0, u1) = art::ground_u(tile, terrains.len());
         uvs.extend([[u0, 0.0], [u1, 0.0], [u1, 1.0], [u0, 1.0]]);
         (x, y)
     });
     let mesh =
         tile_mesh(world.view(&turns), quads).with_inserted_attribute(Mesh::ATTRIBUTE_UV_0, uvs);
     let material = material
-        .get_or_insert_with(|| materials.add(images.add(art::ground_atlas())))
+        .get_or_insert_with(|| materials.add(images.add(art::ground_atlas(&terrains))))
         .clone();
     commands.spawn((
         GroundMesh,
@@ -267,16 +268,18 @@ fn place_buildings(
     *placed_before = true;
     let view = world.view(&turns);
     let standing = buildings(&world);
-    let planned = play.planned_building().map(|(kind, (x, y))| Placed {
-        id: 0,
-        name: look(kind, 0),
-        x,
-        y,
-        size: kind.size(),
-    });
-    let allowed = match &*world {
-        World::Game(town) => play.plan.as_ref().is_some_and(|p| town.check(p).is_ok()),
-        World::Bench(_) => false,
+    let (planned, allowed) = match (&*world, &play.plan) {
+        (World::Game(town), Some(plan)) => {
+            let planned = play.planned_building().map(|(kind, (x, y))| Placed {
+                id: 0,
+                look: Some((kind, 0)),
+                x,
+                y,
+                size: town.rules().kinds[kind].size,
+            });
+            (planned, town.check(plan).is_ok())
+        }
+        _ => (None, false),
     };
     for (which, mut sprite, mut transform, mut visibility) in &mut sprites {
         let (b, id, colour) = match *which {
@@ -298,9 +301,9 @@ fn place_buildings(
         };
         visibility.set_if_neq(shown);
         let Some(b) = b else { continue };
-        let art = match b.name {
-            "" => art.0.building(b.size, id),
-            name => art.0.named(name),
+        let art = match b.look {
+            None => art.0.crowd_building(b.size, id),
+            Some((kind, level)) => art.0.building(kind, level),
         };
         let (index, size) = art.turn(turns.0);
         if let Some(atlas) = &mut sprite.texture_atlas {
@@ -326,9 +329,6 @@ fn place_walkers(
     mut sprites: Query<(&WalkerSprite, &mut Sprite, &mut Transform, &mut Visibility)>,
 ) {
     const WHITE: Color = Color::WHITE;
-    const RED: Color = Color::srgb(0.95, 0.55, 0.45);
-    const BLUE: Color = Color::srgb(0.50, 0.70, 0.95);
-    const YELLOW: Color = Color::srgb(0.95, 0.85, 0.45);
     let view = world.view(&turns);
     // Clock time runs on while the town is paused.
     let t = match play.speed {
@@ -337,19 +337,15 @@ fn place_walkers(
     };
     let between = |a: i32, b: i32| (a as f32 + (b - a) as f32 * t) / TILE as f32;
     for (n, mut sprite, mut transform, mut visibility) in &mut sprites {
-        // Where from, where to, facing, which look, and its colour.
-        let found: Option<([i32; 4], Dir, usize, Color)> = match &*world {
+        // Where from, where to, facing, its number, and its look.
+        let found: Option<([i32; 4], Dir, usize, &WalkerArt)> = match &*world {
             World::Bench(city) => city.walkers.get(n.0).map(|w| {
-                let colour = [WHITE, RED, BLUE, YELLOW][n.0 % 4];
-                ([w.prev_x, w.x, w.prev_y, w.y], w.dir, n.0, colour)
+                let look = art.0.crowd_walker(n.0);
+                ([w.prev_x, w.x, w.prev_y, w.y], w.dir, n.0, look)
             }),
             World::Game(town) => town.walkers().get(n.0).map(|w| {
-                let colour = match w.job {
-                    Job::Settle { .. } => WHITE,
-                    Job::Cart { .. } => YELLOW,
-                    Job::Deliver { .. } => BLUE,
-                };
-                ([w.prev_x, w.x, w.prev_y, w.y], w.dir, w.id as usize, colour)
+                let look = art.0.walker(w.looks);
+                ([w.prev_x, w.x, w.prev_y, w.y], w.dir, w.id as usize, look)
             }),
         };
         let shown = match found {
@@ -357,16 +353,15 @@ fn place_walkers(
             None => Visibility::Hidden,
         };
         visibility.set_if_neq(shown);
-        let Some(([x0, x1, y0, y1], dir, id, colour)) = found else {
+        let Some(([x0, x1, y0, y1], dir, id, look)) = found else {
             continue;
         };
         let (x, y) = (between(x0, x1), between(y0, y1));
-        let look = art.0.walker(id);
         let (dx, dy) = dir.delta();
         // A different starting step for each, so that crowds do not march.
         let along = x * dx as f32 + y * dy as f32 + id as f32 * 0.37;
         let index = look.frame(dir as usize + usize::from(turns.0), along);
-        let colour = if look.tint { colour } else { WHITE };
+        let colour = look.tint.map_or(WHITE, |[r, g, b]| Color::srgb_u8(r, g, b));
         if sprite.color != colour || sprite.custom_size != Some(look.size) {
             sprite.color = colour;
             sprite.custom_size = Some(look.size);

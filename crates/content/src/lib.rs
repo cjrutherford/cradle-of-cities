@@ -111,6 +111,9 @@ pub struct Walker {
     pub id: String,
     pub name: String,
     pub speed: Speed,
+    /// A picture from the adventure's art. Without one, a figure in `colour`.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub sprite: String,
     pub colour: Colour,
 }
 

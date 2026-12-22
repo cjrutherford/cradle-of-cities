@@ -13,6 +13,7 @@ crate-type = ["cdylib", "rlib"]
 [dependencies]
 atlas = { path = "../crates/atlas" }
 serde_json = "1"
+content = { path = "../crates/content" }
 sim = { path = "../crates/sim" }
 
 [dependencies.bevy]

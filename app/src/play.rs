@@ -4,8 +4,10 @@
 use bevy::input::touch::Touches;
 use bevy::prelude::*;
 use bevy::window::PrimaryWindow;
+use content::Adventure;
 use sim::TICKS_PER_SECOND;
-use sim::town::{Command, Cover, Kind, Refusal, Tile, Town};
+use sim::rules::KindId;
+use sim::town::{Command, Cover, Refusal, Tile, Town};
 
 use crate::draw::MapEdits;
 use crate::{Camera, Look, Turns, World, turn_view};
@@ -18,7 +20,7 @@ pub enum Tool {
     /// Drag to move the view, tap to inspect.
     Look,
     Road,
-    Build(Kind),
+    Build(KindId),
     Roadblock,
     Clear,
 }
@@ -26,6 +28,8 @@ pub enum Tool {
 #[derive(Resource)]
 pub struct Play {
     pub tool: Tool,
+    /// The category of buildings on show.
+    pub menu: Option<usize>,
     /// Shown on the map, and done when the player confirms.
     pub plan: Option<Command>,
     pub selected: Option<u32>,
@@ -39,6 +43,7 @@ impl Default for Play {
     fn default() -> Self {
         Self {
             tool: Tool::Look,
+            menu: None,
             plan: None,
             selected: None,
             speed: 1,
@@ -56,6 +61,8 @@ pub struct Marks {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Action {
     Tool(Tool),
+    /// Show or hide the buildings of a category.
+    Menu(usize),
     Speed(u32),
     Undo,
     Turn,
@@ -120,31 +127,31 @@ impl Play {
         self.speed == 0 && !self.past.is_empty()
     }
 
-    pub fn planned_building(&self) -> Option<(Kind, Tile)> {
+    pub fn planned_building(&self) -> Option<(KindId, Tile)> {
         match self.plan {
             Some(Command::Build(kind, at)) => Some((kind, at)),
             _ => None,
         }
     }
 
-    fn plan_covers(&self, tile: Tile) -> bool {
+    fn plan_covers(&self, tile: Tile, town: &Town) -> bool {
         match &self.plan {
             None => false,
             Some(Command::Road(tiles) | Command::Remove(tiles)) => tiles.contains(&tile),
             Some(Command::Roadblock(at)) => *at == tile,
-            Some(Command::Build(kind, at)) => footprint(*kind, *at).any(|t| t == tile),
+            Some(Command::Build(kind, at)) => footprint(town, *kind, *at).any(|t| t == tile),
         }
     }
 
     /// What the tool would do for a drag, or a tap when both ends are the same.
-    fn propose(&mut self, from: Tile, to: Tile) {
+    fn propose(&mut self, from: Tile, to: Tile, town: &Town) {
         self.plan = match self.tool {
             Tool::Look => None,
             Tool::Road => Some(Command::Road(corner_path(from, to))),
             Tool::Clear => Some(Command::Remove(corner_path(from, to))),
             Tool::Roadblock => Some(Command::Roadblock(to)),
             Tool::Build(kind) => {
-                let middle = (kind.size() - 1) / 2;
+                let middle = (town.rules().kinds[kind].size - 1) / 2;
                 Some(Command::Build(kind, (to.0 - middle, to.1 - middle)))
             }
         };
@@ -157,10 +164,10 @@ impl Play {
                 Some(Cover::Building(id)) => Some(id),
                 _ => None,
             };
-        } else if self.plan_covers(tile) {
+        } else if self.plan_covers(tile, town) {
             return self.confirm(town);
         } else {
-            self.propose(tile, tile);
+            self.propose(tile, tile, town);
         }
         false
     }
@@ -184,8 +191,16 @@ impl Play {
         match action {
             Action::Tool(tool) => {
                 self.tool = tool;
+                if !matches!(tool, Tool::Build(_)) {
+                    self.menu = None;
+                }
                 self.plan = None;
                 self.selected = None;
+            }
+            Action::Menu(category) => {
+                let open = self.menu != Some(category);
+                self.act(Action::Tool(Tool::Look), town);
+                self.menu = open.then_some(category);
             }
             Action::Speed(speed) => {
                 self.speed = speed;
@@ -227,7 +242,7 @@ impl Play {
         let Some(plan) = &self.plan else {
             if let Some(b) = self.selected.and_then(|id| town.building(id)) {
                 let id = self.selected.unwrap_or_default();
-                if b.kind == Kind::Granary {
+                if town.kind(b).round.is_some() {
                     reach(town, id);
                 }
                 marks.buildings.push((id, chosen));
@@ -238,7 +253,9 @@ impl Play {
         let mut after = town.clone();
         let allowed = after.apply(plan).is_ok();
         let newest = after.buildings().last().map(|(id, _)| id);
-        if let (true, Command::Build(Kind::Granary, _), Some(id)) = (allowed, plan, newest) {
+        if let (true, &Command::Build(kind, _), Some(id)) = (allowed, plan, newest)
+            && town.rules().kinds[kind].round.is_some()
+        {
             reach(&after, id);
         }
         let colour = if allowed { GOOD } else { BAD };
@@ -248,7 +265,7 @@ impl Play {
             Command::Build(kind, at) => {
                 marks
                     .tiles
-                    .extend(footprint(*kind, *at).map(|t| (t, colour)));
+                    .extend(footprint(town, *kind, *at).map(|t| (t, colour)));
             }
             Command::Remove(tiles) => {
                 for &tile in tiles {
@@ -291,7 +308,7 @@ impl Play {
                 Tool::Road | Tool::Clear => true,
                 Tool::Look => false,
                 // Drag the building itself to move it, or elsewhere to look around.
-                Tool::Build(_) | Tool::Roadblock => self.plan_covers(*tile),
+                Tool::Build(_) | Tool::Roadblock => self.plan_covers(*tile, town),
             };
             *hold = match draws {
                 true => Hold::Drawing {
@@ -302,7 +319,7 @@ impl Play {
             };
         }
         if let Hold::Drawing { from, .. } = *hold {
-            self.propose(from, touch.tile);
+            self.propose(from, touch.tile, town);
         }
         let mut changed = false;
         if touch.up {
@@ -325,8 +342,8 @@ struct Touching {
     up: bool,
 }
 
-fn footprint(kind: Kind, (x, y): Tile) -> impl Iterator<Item = Tile> {
-    let n = kind.size();
+fn footprint(town: &Town, kind: KindId, (x, y): Tile) -> impl Iterator<Item = Tile> + use<> {
+    let n = town.rules().kinds[kind].size;
     (0..n * n).map(move |i| (x + i % n, y + i / n))
 }
 
@@ -485,22 +502,29 @@ fn perform(
     }
 }
 
-pub fn explain(refusal: Refusal) -> &'static str {
-    match refusal {
+pub fn explain(refusal: Refusal, adventure: &Adventure) -> String {
+    let text = match refusal {
         Refusal::OffMap => "That is off the map.",
         Refusal::Occupied => "Something is in the way.",
-        Refusal::NeedsMeadow => "Farms need meadow, the yellower grass.",
+        Refusal::BadGround => "Nothing can be built on this ground.",
+        Refusal::NeedsTerrain(needed) => {
+            return format!("This must stand on {}.", adventure.terrain[needed].name);
+        }
         Refusal::NeedsRoad => "Roadblocks go on roads.",
         Refusal::NoMoney => "Not enough money.",
         Refusal::NothingThere => "Nothing to clear there.",
         Refusal::Entrance => "Settlers arrive by this road.",
-    }
+    };
+    text.into()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use sim::town::Roaming;
+
+    fn kind(id: &str) -> KindId {
+        content::find(&crate::starter().buildings, id).unwrap()
+    }
 
     /// A finger that touches, moves through tiles and lifts.
     struct Finger {
@@ -512,7 +536,8 @@ mod tests {
     impl Finger {
         fn new(tool: Tool) -> Self {
             let play = Play { tool, ..default() };
-            let (hold, town) = (Hold::Idle, Town::new(64, 1, Roaming::Patrol));
+            let town = Town::new(crate::starter(), 1).unwrap();
+            let hold = Hold::Idle;
             Self { play, hold, town }
         }
 
@@ -544,10 +569,10 @@ mod tests {
     fn dragging_plans_a_road_that_waits_for_confirmation() {
         let mut f = Finger::new(Tool::Road);
         let money = f.town.money();
-        f.drag((10, 5), (14, 7));
-        assert!(!f.town.is_road((12, 5)));
+        f.drag((24, 22), (28, 24));
+        assert!(!f.town.is_road((26, 22)));
         assert!(f.play.act(Action::Confirm, &mut f.town));
-        for tile in [(10, 5), (14, 5), (14, 6), (14, 7)] {
+        for tile in [(24, 22), (28, 22), (28, 23), (28, 24)] {
             assert!(f.town.is_road(tile), "{tile:?}");
         }
         assert_eq!(f.town.money(), money - 7 * 4);
@@ -568,7 +593,7 @@ mod tests {
 
     #[test]
     fn tap_to_place_tap_again_to_build_and_undo_while_paused() {
-        let mut f = Finger::new(Tool::Build(Kind::House));
+        let mut f = Finger::new(Tool::Build(kind("house")));
         f.play.act(Action::Speed(0), &mut f.town);
         let before = f.town.checksum();
         assert!(!f.tap((20, 20)), "the first tap only shows it");
@@ -581,27 +606,27 @@ mod tests {
 
     #[test]
     fn a_planned_building_can_be_dragged_and_the_view_panned_beside_it() {
-        let mut f = Finger::new(Tool::Build(Kind::House));
+        let mut f = Finger::new(Tool::Build(kind("house")));
         f.tap((20, 20));
         f.drag((21, 21), (30, 31));
-        assert_eq!(f.play.planned_building(), Some((Kind::House, (30, 31))));
+        assert_eq!(f.play.planned_building(), Some((kind("house"), (30, 31))));
         f.frame((5, 5), 1, true, false);
         f.frame((9, 9), 1, false, false);
         assert_eq!(f.hold, Hold::Panning);
-        assert_eq!(f.play.planned_building(), Some((Kind::House, (30, 31))));
+        assert_eq!(f.play.planned_building(), Some((kind("house"), (30, 31))));
     }
 
     #[test]
-    fn planning_a_granary_colours_the_houses_it_would_serve() {
-        let mut f = Finger::new(Tool::Build(Kind::House));
+    fn planning_a_fountain_colours_the_houses_it_would_serve() {
+        let mut f = Finger::new(Tool::Build(kind("house")));
         let (_, y) = f.town.entrance();
         for tile in [(6, y + 1), (30, 5)] {
             f.tap(tile);
             assert!(f.tap(tile));
         }
         f.play
-            .act(Action::Tool(Tool::Build(Kind::Granary)), &mut f.town);
-        f.tap((10, y - 3));
+            .act(Action::Tool(Tool::Build(kind("fountain"))), &mut f.town);
+        f.tap((10, y - 1));
         let near = f.town.buildings().next().map(|(id, _)| id);
         let marked = f.play.marks(&f.town).buildings;
         assert_eq!(marked.iter().map(|m| Some(m.0)).collect::<Vec<_>>(), [near]);
@@ -609,10 +634,21 @@ mod tests {
 
     #[test]
     fn a_refused_plan_stays_to_be_moved() {
-        let mut f = Finger::new(Tool::Build(Kind::House));
+        let mut f = Finger::new(Tool::Build(kind("house")));
         let road = f.town.entrance();
         f.tap(road);
         assert!(!f.tap(road));
         assert!(f.play.plan.is_some());
+    }
+
+    #[test]
+    fn a_category_opens_closes_and_stays_open_while_building() {
+        let mut f = Finger::new(Tool::Road);
+        f.play.act(Action::Menu(1), &mut f.town);
+        assert_eq!((f.play.tool, f.play.menu), (Tool::Look, Some(1)));
+        f.play.act(Action::Tool(Tool::Build(2)), &mut f.town);
+        assert_eq!(f.play.menu, Some(1));
+        f.play.act(Action::Menu(1), &mut f.town);
+        assert_eq!((f.play.tool, f.play.menu), (Tool::Look, None));
     }
 }

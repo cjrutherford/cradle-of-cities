@@ -6,6 +6,7 @@
 
 mod art;
 mod bench;
+mod demo;
 mod draw;
 mod edges;
 mod iso;
@@ -22,11 +23,11 @@ use bevy::window::{PresentMode, PrimaryWindow};
 use bevy::winit::WinitSettings;
 
 use bench::Bench;
+use content::Adventure;
 use iso::{TILE_H, TILE_W, View};
-use sim::town::{self, Roaming, Town};
+use sim::town::{self, Town};
 use sim::{City, TICKS_PER_SECOND};
 
-const MAP_SIZE: i32 = 64;
 const SEED: u64 = 2026;
 const BENCH_MAP_SIZE: i32 = 128;
 const BENCH_WALKERS: usize = 1_500;
@@ -52,6 +53,32 @@ impl World {
             map_size: self.size() as f32,
         }
     }
+}
+
+/// The adventure that comes with the game.
+fn starter() -> Adventure {
+    let text = include_str!("../../adventures/first-city.json");
+    Adventure::read(text).expect("the starter adventure is readable")
+}
+
+/// Desktop only: `--adventure FILE` plays another one.
+fn read_adventure(path: &str) -> Result<Adventure, String> {
+    let text = std::fs::read_to_string(path).map_err(|e| format!("{path}: {e}"))?;
+    Adventure::read(&text).map_err(|e| format!("{path}: {e}"))
+}
+
+fn new_town(adventure: Adventure) -> Result<Town, String> {
+    Town::new(adventure, SEED).map_err(|problems| {
+        let lines = problems.iter().map(|p| p.text.as_str());
+        lines.collect::<Vec<_>>().join("\n")
+    })
+}
+
+fn or_exit<T>(result: Result<T, String>) -> T {
+    result.unwrap_or_else(|problem| {
+        eprintln!("{problem}");
+        std::process::exit(1);
+    })
 }
 
 fn playing(world: Res<World>) -> bool {
@@ -110,23 +137,23 @@ pub fn main() {
         ..default()
     };
 
-    let art = match after("--art").map(|prefix| baked_art(&prefix)) {
-        None => art::Sheet::placeholders(),
-        Some(Ok(sheet)) => sheet,
-        Some(Err(problem)) => {
-            eprintln!("--art: {problem}");
-            std::process::exit(1);
-        }
+    let adventure = match after("--adventure") {
+        None => starter(),
+        Some(path) => or_exit(read_adventure(&path)),
     };
+    let mut art = art::Sheet::placeholders(&adventure);
+    if let Some(prefix) = after("--art") {
+        art = or_exit(baked_art(art, &prefix));
+    }
 
     let world = if has("--bench") || web_asks_for_bench() {
         World::Bench(City::generate(BENCH_MAP_SIZE, BENCH_WALKERS, SEED))
     } else if let Some(ticks) = after("--demo") {
-        let mut town = sim::town::reference_town(Roaming::Patrol);
-        (0..ticks.parse().unwrap_or(0)).for_each(|_| town.step());
+        let mut town = or_exit(new_town(starter()));
+        demo::run(&mut town, ticks.parse().unwrap_or(0));
         World::Game(town)
     } else {
-        World::Game(Town::new(MAP_SIZE, SEED, Roaming::Patrol))
+        World::Game(or_exit(new_town(adventure)))
     };
     let turns = Turns(after("--turn").and_then(|t| t.parse().ok()).unwrap_or(0));
     let view = world.view(&turns);
@@ -189,13 +216,13 @@ fn web_asks_for_bench() -> bool {
 }
 
 /// Desktop only: `--art PREFIX` uses the baker's PREFIX.json and PREFIX.png.
-fn baked_art(prefix: &str) -> Result<art::Sheet, String> {
+fn baked_art(art: art::Sheet, prefix: &str) -> Result<art::Sheet, String> {
     let read = |ending: &str| {
         let path = format!("{prefix}.{ending}");
         std::fs::read(&path).map_err(|e| format!("{path}: {e}"))
     };
     let list = String::from_utf8(read("json")?).map_err(|e| e.to_string())?;
-    art::Sheet::placeholders().with_baked(&list, &read("png")?)
+    art.with_baked(&list, &read("png")?)
 }
 
 /// Every platform must compute the same towns.
