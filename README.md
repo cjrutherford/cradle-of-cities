@@ -4,11 +4,11 @@ A cross-platform city builder in the spirit of *Zeus: Master of Olympus* and
 *Poseidon: Master of Atlantis*, with a built-in Studio for designing adventures
 and a workshop for publishing them.
 
-**Status:** M0, a technical spike: an isometric town with 1,500 walkers and a
-built-in benchmark. It is not a game yet.
+**Status:** early M1. You can lay roads, place houses, farms and granaries, and
+watch the town feed itself and grow. Most of the game is still to come.
 
 ```sh
-cargo run --release -p app          # desktop
+cargo run --release -p app          # the game; add `-- --bench` for the benchmark
 cargo run --release -p studio       # the Studio's first form
 cargo test --release --workspace
 tools/build-web.sh                  # dist/web; SMALL=1 for a smaller download

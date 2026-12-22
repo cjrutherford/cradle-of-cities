@@ -1,0 +1,618 @@
+//! What the player is doing: the tool in hand, the plan awaiting confirmation,
+//! and how taps and drags change them. Everything works with one finger.
+
+use bevy::input::touch::Touches;
+use bevy::prelude::*;
+use bevy::window::PrimaryWindow;
+use sim::TICKS_PER_SECOND;
+use sim::town::{Command, Cover, Kind, Refusal, Tile, Town};
+
+use crate::draw::MapEdits;
+use crate::{Camera, Look, Turns, World, turn_view};
+
+/// Moving less than this, in logical pixels, is a tap.
+const TAP_SLOP: f32 = 10.0;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Tool {
+    /// Drag to move the view, tap to inspect.
+    Look,
+    Road,
+    Build(Kind),
+    Roadblock,
+    Clear,
+}
+
+#[derive(Resource)]
+pub struct Play {
+    pub tool: Tool,
+    /// Shown on the map, and done when the player confirms.
+    pub plan: Option<Command>,
+    pub selected: Option<u32>,
+    /// Times normal speed. 0 is paused.
+    pub speed: u32,
+    /// The town before each change since it was paused.
+    past: Vec<Town>,
+}
+
+impl Default for Play {
+    fn default() -> Self {
+        Self {
+            tool: Tool::Look,
+            plan: None,
+            selected: None,
+            speed: 1,
+            past: Vec::new(),
+        }
+    }
+}
+
+#[derive(Resource, Default)]
+pub struct Marks {
+    pub tiles: Vec<(Tile, [f32; 4])>,
+    pub buildings: Vec<(u32, Color)>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Action {
+    Tool(Tool),
+    Speed(u32),
+    Undo,
+    Turn,
+    Confirm,
+    Cancel,
+}
+
+/// A button on screen.
+#[derive(Component)]
+pub struct Act(pub Action);
+
+/// Part of the interface that keeps touches from reaching the map.
+#[derive(Component)]
+pub struct Solid;
+
+/// The finger or mouse button being held, if any.
+#[derive(Resource, Default, Debug, PartialEq)]
+pub enum Hold {
+    #[default]
+    Idle,
+    /// It began on a button, or was given up.
+    Ignored,
+    /// Not yet known whether this is a tap or a drag.
+    Pressed {
+        at: Vec2,
+        tile: Tile,
+        before: Option<Command>,
+    },
+    Panning,
+    Drawing {
+        from: Tile,
+        before: Option<Command>,
+    },
+    /// Two fingers, until both are lifted.
+    Pinching,
+}
+
+impl Hold {
+    pub fn pans(&self) -> bool {
+        matches!(self, Hold::Idle | Hold::Panning | Hold::Pinching)
+    }
+}
+
+pub fn plugin(app: &mut App) {
+    app.init_resource::<Play>()
+        .init_resource::<Hold>()
+        .add_systems(
+            Update,
+            (gesture, keyboard)
+                .chain()
+                .before(Look)
+                .run_if(crate::playing),
+        );
+}
+
+pub fn running(play: Res<Play>) -> bool {
+    play.speed > 0
+}
+
+impl Play {
+    pub fn can_undo(&self) -> bool {
+        self.speed == 0 && !self.past.is_empty()
+    }
+
+    pub fn planned_building(&self) -> Option<(Kind, Tile)> {
+        match self.plan {
+            Some(Command::Build(kind, at)) => Some((kind, at)),
+            _ => None,
+        }
+    }
+
+    fn plan_covers(&self, tile: Tile) -> bool {
+        match &self.plan {
+            None => false,
+            Some(Command::Road(tiles) | Command::Remove(tiles)) => tiles.contains(&tile),
+            Some(Command::Roadblock(at)) => *at == tile,
+            Some(Command::Build(kind, at)) => footprint(*kind, *at).any(|t| t == tile),
+        }
+    }
+
+    /// What the tool would do for a drag, or a tap when both ends are the same.
+    fn propose(&mut self, from: Tile, to: Tile) {
+        self.plan = match self.tool {
+            Tool::Look => None,
+            Tool::Road => Some(Command::Road(corner_path(from, to))),
+            Tool::Clear => Some(Command::Remove(corner_path(from, to))),
+            Tool::Roadblock => Some(Command::Roadblock(to)),
+            Tool::Build(kind) => {
+                let middle = (kind.size() - 1) / 2;
+                Some(Command::Build(kind, (to.0 - middle, to.1 - middle)))
+            }
+        };
+    }
+
+    /// Tapping a plan a second time confirms it.
+    fn tap(&mut self, tile: Tile, town: &mut Town) -> bool {
+        if self.tool == Tool::Look {
+            self.selected = match town.cover(tile) {
+                Some(Cover::Building(id)) => Some(id),
+                _ => None,
+            };
+        } else if self.plan_covers(tile) {
+            return self.confirm(town);
+        } else {
+            self.propose(tile, tile);
+        }
+        false
+    }
+
+    /// Whether the town changed. A plan that is refused stays, to be moved.
+    fn confirm(&mut self, town: &mut Town) -> bool {
+        let Some(plan) = &self.plan else { return false };
+        if town.check(plan).is_err() {
+            return false;
+        }
+        if self.speed == 0 {
+            self.past.push(town.clone());
+        }
+        let done = town.apply(plan).is_ok();
+        self.plan = None;
+        done
+    }
+
+    /// Whether the town changed.
+    pub fn act(&mut self, action: Action, town: &mut Town) -> bool {
+        match action {
+            Action::Tool(tool) => {
+                self.tool = tool;
+                self.plan = None;
+                self.selected = None;
+            }
+            Action::Speed(speed) => {
+                self.speed = speed;
+                self.past.clear();
+            }
+            Action::Undo => {
+                if let Some(before) = self.past.pop_if(|_| self.speed == 0) {
+                    *town = before;
+                    return true;
+                }
+            }
+            Action::Confirm => return self.confirm(town),
+            Action::Cancel => {
+                self.plan = None;
+                self.selected = None;
+            }
+            Action::Turn => {}
+        }
+        false
+    }
+
+    /// What to colour: the plan or selection, and what it would reach.
+    pub fn marks(&self, town: &Town) -> Marks {
+        const GOOD: [f32; 4] = [0.35, 0.9, 0.35, 0.55];
+        const BAD: [f32; 4] = [0.9, 0.15, 0.1, 0.6];
+        const ROUTE: [f32; 4] = [0.15, 0.4, 1.0, 0.45];
+        let served = Color::srgb(0.5, 0.75, 1.0);
+        let chosen = Color::srgb(1.0, 0.95, 0.45);
+        let doomed = Color::srgb(1.0, 0.45, 0.4);
+        let mut marks = Marks::default();
+        let mut reach = |town: &Town, id: u32| {
+            let mut route = town.reach(id);
+            let houses = town.houses_along(&route).into_iter();
+            marks.buildings.extend(houses.map(|id| (id, served)));
+            route.sort_unstable();
+            route.dedup();
+            marks.tiles.extend(route.into_iter().map(|t| (t, ROUTE)));
+        };
+        let Some(plan) = &self.plan else {
+            if let Some(b) = self.selected.and_then(|id| town.building(id)) {
+                let id = self.selected.unwrap_or_default();
+                if b.kind == Kind::Granary {
+                    reach(town, id);
+                }
+                marks.buildings.push((id, chosen));
+            }
+            return marks;
+        };
+        // Try it on a copy, to show exactly what would happen.
+        let mut after = town.clone();
+        let allowed = after.apply(plan).is_ok();
+        let newest = after.buildings().last().map(|(id, _)| id);
+        if let (true, Command::Build(Kind::Granary, _), Some(id)) = (allowed, plan, newest) {
+            reach(&after, id);
+        }
+        let colour = if allowed { GOOD } else { BAD };
+        match plan {
+            Command::Road(tiles) => marks.tiles.extend(tiles.iter().map(|&t| (t, colour))),
+            Command::Roadblock(tile) => marks.tiles.push((*tile, colour)),
+            Command::Build(kind, at) => {
+                marks
+                    .tiles
+                    .extend(footprint(*kind, *at).map(|t| (t, colour)));
+            }
+            Command::Remove(tiles) => {
+                for &tile in tiles {
+                    match town.cover(tile) {
+                        Some(Cover::Building(id)) => marks.buildings.push((id, doomed)),
+                        _ => marks.tiles.push((tile, BAD)),
+                    }
+                }
+            }
+        }
+        marks
+    }
+
+    /// Follows one finger or the mouse. Returns whether the town changed.
+    fn follow(&mut self, hold: &mut Hold, touch: Touching, town: &mut Town) -> bool {
+        if touch.fingers >= 2 {
+            // The first finger was not drawing after all.
+            if let Hold::Pressed { before, .. } | Hold::Drawing { before, .. } =
+                std::mem::take(hold)
+            {
+                self.plan = before;
+            }
+            *hold = Hold::Pinching;
+            return false;
+        }
+        if touch.down && *hold == Hold::Idle {
+            *hold = match touch.on_ui {
+                true => Hold::Ignored,
+                false => Hold::Pressed {
+                    at: touch.at,
+                    tile: touch.tile,
+                    before: self.plan.clone(),
+                },
+            };
+        }
+        if let Hold::Pressed { at, tile, before } = &mut *hold
+            && at.distance(touch.at) > TAP_SLOP
+        {
+            let draws = match self.tool {
+                Tool::Road | Tool::Clear => true,
+                Tool::Look => false,
+                // Drag the building itself to move it, or elsewhere to look around.
+                Tool::Build(_) | Tool::Roadblock => self.plan_covers(*tile),
+            };
+            *hold = match draws {
+                true => Hold::Drawing {
+                    from: *tile,
+                    before: before.take(),
+                },
+                false => Hold::Panning,
+            };
+        }
+        if let Hold::Drawing { from, .. } = *hold {
+            self.propose(from, touch.tile);
+        }
+        let mut changed = false;
+        if touch.up {
+            if let Hold::Pressed { tile, .. } = *hold {
+                changed = self.tap(tile, town);
+            }
+            *hold = Hold::Idle;
+        }
+        changed
+    }
+}
+
+/// One frame of input.
+struct Touching {
+    at: Vec2,
+    tile: Tile,
+    fingers: usize,
+    on_ui: bool,
+    down: bool,
+    up: bool,
+}
+
+fn footprint(kind: Kind, (x, y): Tile) -> impl Iterator<Item = Tile> {
+    let n = kind.size();
+    (0..n * n).map(move |i| (x + i % n, y + i / n))
+}
+
+/// Along the longer side first, then across.
+fn corner_path(from: Tile, to: Tile) -> Vec<Tile> {
+    let (dx, dy) = (to.0 - from.0, to.1 - from.1);
+    let mut path = vec![from];
+    let mut at = from;
+    let mut walk = |step: Tile, count: i32| {
+        for _ in 0..count {
+            at = (at.0 + step.0, at.1 + step.1);
+            path.push(at);
+        }
+    };
+    let (along_x, along_y) = (((dx.signum(), 0), dx.abs()), ((0, dy.signum()), dy.abs()));
+    let legs = match dx.abs() >= dy.abs() {
+        true => [along_x, along_y],
+        false => [along_y, along_x],
+    };
+    legs.into_iter().for_each(|(step, count)| walk(step, count));
+    path
+}
+
+fn gesture(
+    mut play: ResMut<Play>,
+    mut hold: ResMut<Hold>,
+    mut world: ResMut<World>,
+    mut edits: ResMut<MapEdits>,
+    mut camera: ResMut<Camera>,
+    mut turns: ResMut<Turns>,
+    window: Single<&Window, With<PrimaryWindow>>,
+    mouse: Res<ButtonInput<MouseButton>>,
+    touches: Res<Touches>,
+    ui: Query<(&ComputedNode, &UiGlobalTransform, Option<&Act>), With<Solid>>,
+    mut time: ResMut<Time<Fixed>>,
+) {
+    if touches.any_just_canceled() {
+        *hold = Hold::Idle;
+        return;
+    }
+    let held = touches.iter().next().map(|t| t.position());
+    let lifted = touches.iter_just_released().next().map(|t| t.position());
+    let (at, down, up) = match held.or(lifted) {
+        Some(at) => (at, touches.any_just_pressed(), held.is_none()),
+        None => {
+            let left = MouseButton::Left;
+            let up = mouse.just_released(left);
+            // Leaving the window ends a drag too.
+            match window.cursor_position() {
+                Some(at) => (at, mouse.just_pressed(left), up),
+                None if *hold == Hold::Idle => return,
+                None => {
+                    *hold = Hold::Idle;
+                    return;
+                }
+            }
+        }
+    };
+    if *hold == Hold::Idle && !down && touches.iter().count() < 2 {
+        return;
+    }
+    let point = at * window.scale_factor();
+    let touched = ui.iter().filter(|(n, t, _)| n.contains_point(**t, point));
+    let touched: Vec<Option<Action>> = touched.map(|(_, _, act)| act.map(|a| a.0)).collect();
+    if down
+        && *hold == Hold::Idle
+        && let Some(action) = touched.iter().flatten().next()
+    {
+        *hold = if up { Hold::Idle } else { Hold::Ignored };
+        perform(
+            *action,
+            &mut play,
+            &mut world,
+            &mut time,
+            &mut edits,
+            &mut camera,
+            &mut turns,
+        );
+        return;
+    }
+    let offset = (at - window.size() / 2.0) * Vec2::new(1.0, -1.0);
+    let view = world.view(&turns);
+    let (x, y) = view.unproject(camera.centre + offset * camera.scale);
+    let last = world.size() - 1;
+    let tile = |v: f32| (v.floor() as i32).clamp(0, last);
+    let touch = Touching {
+        at,
+        tile: (tile(x), tile(y)),
+        fingers: touches.iter().count(),
+        on_ui: !touched.is_empty(),
+        down,
+        up,
+    };
+    let World::Game(town) = &mut *world else {
+        return;
+    };
+    // Panning must not count as a change to the plan: marks would be redrawn.
+    let quiet = matches!(*hold, Hold::Panning | Hold::Ignored | Hold::Pinching);
+    let play = match quiet {
+        true => play.bypass_change_detection(),
+        false => &mut *play,
+    };
+    if play.follow(&mut hold, touch, town) {
+        edits.0 += 1;
+    }
+}
+
+/// Shortcuts. Nothing needs them.
+fn keyboard(
+    keys: Res<ButtonInput<KeyCode>>,
+    mut play: ResMut<Play>,
+    mut world: ResMut<World>,
+    mut time: ResMut<Time<Fixed>>,
+    mut edits: ResMut<MapEdits>,
+    mut camera: ResMut<Camera>,
+    mut turns: ResMut<Turns>,
+) {
+    let action = match keys.get_just_pressed().next() {
+        Some(KeyCode::Escape) => Action::Cancel,
+        Some(KeyCode::Enter) => Action::Confirm,
+        Some(KeyCode::KeyZ) => Action::Undo,
+        Some(KeyCode::Space) => Action::Speed(u32::from(play.speed == 0)),
+        _ => return,
+    };
+    perform(
+        action,
+        &mut play,
+        &mut world,
+        &mut time,
+        &mut edits,
+        &mut camera,
+        &mut turns,
+    );
+}
+
+fn perform(
+    action: Action,
+    play: &mut Play,
+    world: &mut World,
+    time: &mut Time<Fixed>,
+    edits: &mut MapEdits,
+    camera: &mut Camera,
+    turns: &mut Turns,
+) {
+    if action == Action::Turn {
+        turn_view(world, turns, camera);
+    }
+    if let Action::Speed(speed @ 1..) = action {
+        // More ticks a second, not more per tick, so that walkers stay smooth.
+        time.set_timestep_hz(f64::from(TICKS_PER_SECOND * speed));
+    }
+    if let World::Game(town) = world
+        && play.act(action, town)
+    {
+        edits.0 += 1;
+    }
+}
+
+pub fn explain(refusal: Refusal) -> &'static str {
+    match refusal {
+        Refusal::OffMap => "That is off the map.",
+        Refusal::Occupied => "Something is in the way.",
+        Refusal::NeedsMeadow => "Farms need meadow, the yellower grass.",
+        Refusal::NeedsRoad => "Roadblocks go on roads.",
+        Refusal::NoMoney => "Not enough money.",
+        Refusal::NothingThere => "Nothing to clear there.",
+        Refusal::Entrance => "Settlers arrive by this road.",
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use sim::town::Roaming;
+
+    /// A finger that touches, moves through tiles and lifts.
+    struct Finger {
+        play: Play,
+        hold: Hold,
+        town: Town,
+    }
+
+    impl Finger {
+        fn new(tool: Tool) -> Self {
+            let play = Play { tool, ..default() };
+            let (hold, town) = (Hold::Idle, Town::new(64, 1, Roaming::Patrol));
+            Self { play, hold, town }
+        }
+
+        fn frame(&mut self, tile: Tile, fingers: usize, down: bool, up: bool) -> bool {
+            let touch = Touching {
+                at: Vec2::new(tile.0 as f32, tile.1 as f32) * 32.0,
+                tile,
+                fingers,
+                on_ui: false,
+                down,
+                up,
+            };
+            self.play.follow(&mut self.hold, touch, &mut self.town)
+        }
+
+        fn drag(&mut self, from: Tile, to: Tile) {
+            self.frame(from, 1, true, false);
+            self.frame(to, 1, false, false);
+            self.frame(to, 0, false, true);
+        }
+
+        fn tap(&mut self, tile: Tile) -> bool {
+            self.frame(tile, 1, true, false);
+            self.frame(tile, 0, false, true)
+        }
+    }
+
+    #[test]
+    fn dragging_plans_a_road_that_waits_for_confirmation() {
+        let mut f = Finger::new(Tool::Road);
+        let money = f.town.money();
+        f.drag((10, 5), (14, 7));
+        assert!(!f.town.is_road((12, 5)));
+        assert!(f.play.act(Action::Confirm, &mut f.town));
+        for tile in [(10, 5), (14, 5), (14, 6), (14, 7)] {
+            assert!(f.town.is_road(tile), "{tile:?}");
+        }
+        assert_eq!(f.town.money(), money - 7 * 4);
+    }
+
+    #[test]
+    fn a_second_finger_gives_up_the_drawing() {
+        let mut f = Finger::new(Tool::Road);
+        f.frame((10, 5), 1, true, false);
+        f.frame((14, 5), 1, false, false);
+        assert!(f.play.plan.is_some());
+        f.frame((14, 5), 2, true, false);
+        assert_eq!((&f.play.plan, f.hold.pans()), (&None, true));
+        // The finger that stays down must not start drawing again.
+        f.frame((20, 9), 1, false, false);
+        assert_eq!(f.play.plan, None);
+    }
+
+    #[test]
+    fn tap_to_place_tap_again_to_build_and_undo_while_paused() {
+        let mut f = Finger::new(Tool::Build(Kind::House));
+        f.play.act(Action::Speed(0), &mut f.town);
+        let before = f.town.checksum();
+        assert!(!f.tap((20, 20)), "the first tap only shows it");
+        assert!(f.tap((21, 21)), "the second builds it");
+        assert_eq!(f.town.buildings().count(), 1);
+        assert!(f.play.act(Action::Undo, &mut f.town));
+        assert_eq!(f.town.checksum(), before);
+        assert!(!f.play.act(Action::Undo, &mut f.town));
+    }
+
+    #[test]
+    fn a_planned_building_can_be_dragged_and_the_view_panned_beside_it() {
+        let mut f = Finger::new(Tool::Build(Kind::House));
+        f.tap((20, 20));
+        f.drag((21, 21), (30, 31));
+        assert_eq!(f.play.planned_building(), Some((Kind::House, (30, 31))));
+        f.frame((5, 5), 1, true, false);
+        f.frame((9, 9), 1, false, false);
+        assert_eq!(f.hold, Hold::Panning);
+        assert_eq!(f.play.planned_building(), Some((Kind::House, (30, 31))));
+    }
+
+    #[test]
+    fn planning_a_granary_colours_the_houses_it_would_serve() {
+        let mut f = Finger::new(Tool::Build(Kind::House));
+        let (_, y) = f.town.entrance();
+        for tile in [(6, y + 1), (30, 5)] {
+            f.tap(tile);
+            assert!(f.tap(tile));
+        }
+        f.play
+            .act(Action::Tool(Tool::Build(Kind::Granary)), &mut f.town);
+        f.tap((10, y - 3));
+        let near = f.town.buildings().next().map(|(id, _)| id);
+        let marked = f.play.marks(&f.town).buildings;
+        assert_eq!(marked.iter().map(|m| Some(m.0)).collect::<Vec<_>>(), [near]);
+    }
+
+    #[test]
+    fn a_refused_plan_stays_to_be_moved() {
+        let mut f = Finger::new(Tool::Build(Kind::House));
+        let road = f.town.entrance();
+        f.tap(road);
+        assert!(!f.tap(road));
+        assert!(f.play.plan.is_some());
+    }
+}

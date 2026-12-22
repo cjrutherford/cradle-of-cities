@@ -32,6 +32,7 @@ image = { version = "0.25", default-features = false, features = ["png"] }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 wasm-bindgen = "0.2"
+web-sys = { version = "0.3", features = ["Window", "Location"] }
 
 # The wasm-opt that wasm-pack downloads is old and takes many minutes on this
 # file. Try a current binaryen release before the first public web build.

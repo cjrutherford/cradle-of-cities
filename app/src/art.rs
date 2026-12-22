@@ -8,10 +8,7 @@ use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
 
 use crate::iso::{TILE_H, TILE_W};
 
-const ATLAS: UVec2 = UVec2::new(1024, 512);
-const BUILDING_SIZES: [i32; 3] = [1, 2, 4];
-const WALL_HEIGHTS: [u32; 3] = [40, 56, 80];
-const ROW_Y: [u32; 3] = [0, 72, 192];
+const ATLAS: UVec2 = UVec2::new(1024, 1024);
 const WALKER_FRAMES: usize = 4;
 const WALKER: UVec2 = UVec2::new(12, 24);
 
@@ -65,14 +62,49 @@ fn shade([r, g, b]: [u8; 3], f: f32) -> [u8; 3] {
     [r, g, b].map(|c| (f32::from(c) * f).min(255.0) as u8)
 }
 
-/// Pixel size of a placeholder building. The footprint diamond is its bottom edge.
-fn building_px(kind: usize) -> UVec2 {
-    let n = BUILDING_SIZES[kind] as u32;
-    UVec2::new(n * TILE_W as u32, n * TILE_H as u32 + WALL_HEIGHTS[kind])
+/// A placeholder building: a tiled box, or a field if it has hardly any walls.
+struct Shape {
+    /// Empty for the benchmark's crowd scene.
+    name: &'static str,
+    tiles: i32,
+    walls: u32,
+    roof: [u8; 3],
+    /// Where its four turns start in the atlas.
+    at: UVec2,
 }
 
-/// One look for a building of a given size, in four turns.
+const fn shape(name: &'static str, tiles: i32, walls: u32, roof: [u8; 3], at: [u32; 2]) -> Shape {
+    Shape {
+        name,
+        tiles,
+        walls,
+        roof,
+        at: UVec2::new(at[0], at[1]),
+    }
+}
+
+const SHAPES: [Shape; 8] = [
+    shape("", 1, 40, [196, 108, 72], [0, 0]),
+    shape("", 2, 56, [188, 92, 64], [0, 72]),
+    shape("", 4, 80, [104, 140, 176], [0, 192]),
+    shape("hut", 2, 24, [190, 164, 104], [0, 400]),
+    shape("cottage", 2, 44, [196, 108, 72], [512, 400]),
+    shape("homestead", 2, 72, [172, 72, 56], [0, 510]),
+    shape("farm", 3, 4, [206, 178, 84], [0, 648]),
+    shape("granary", 4, 64, [104, 140, 176], [0, 750]),
+];
+
+impl Shape {
+    /// The footprint diamond is the bottom edge.
+    fn px(&self) -> UVec2 {
+        let n = self.tiles as u32;
+        UVec2::new(n * TILE_W as u32, n * TILE_H as u32 + self.walls)
+    }
+}
+
+/// One look for a building, in four turns.
 pub struct BuildingArt {
+    name: String,
     tiles: i32,
     first: usize,
     /// Size to draw each turn at, in world pixels.
@@ -118,9 +150,24 @@ pub struct Sheet {
 }
 
 impl Sheet {
-    /// Baked art wins over placeholders. Buildings take turns between looks.
+    /// A building in the game, by name.
+    pub fn named(&self, name: &str) -> &BuildingArt {
+        let found = self.buildings.iter().find(|b| b.name == name);
+        found.unwrap_or(&self.buildings[0])
+    }
+
+    /// Any look that fits, for the benchmark. Baked art wins over placeholders.
     pub fn building(&self, tiles: i32, id: usize) -> &BuildingArt {
-        let fits: Vec<_> = self.buildings.iter().filter(|b| b.tiles == tiles).collect();
+        let own = |b: &&BuildingArt| {
+            SHAPES
+                .iter()
+                .any(|s| !s.name.is_empty() && s.name == b.name)
+        };
+        let fits = self
+            .buildings
+            .iter()
+            .filter(|b| b.tiles == tiles && !own(b));
+        let fits: Vec<_> = fits.collect();
         fits.get(id % fits.len().max(1))
             .unwrap_or(&&self.buildings[0])
     }
@@ -147,16 +194,17 @@ impl Sheet {
             tint: true,
         }];
         let mut buildings = Vec::new();
-        for kind in 0..BUILDING_SIZES.len() {
-            let size = building_px(kind);
+        for shape in &SHAPES {
+            let size = shape.px();
             buildings.push(BuildingArt {
-                tiles: BUILDING_SIZES[kind],
+                name: shape.name.into(),
+                tiles: shape.tiles,
                 first: layout.len(),
                 sizes: [size.as_vec2(); 4],
             });
             for turn in 0..4 {
-                let at = UVec2::new(turn * size.x, ROW_Y[kind]);
-                draw_building(&mut canvas, at, kind, turn);
+                let at = shape.at + UVec2::new(turn * size.x, 0);
+                draw_building(&mut canvas, at, shape, turn);
                 layout.add_texture(URect::from_corners(at, at + size));
             }
         }
@@ -168,7 +216,8 @@ impl Sheet {
         }
     }
 
-    /// Put a baked sheet below the placeholders and use it where sizes match.
+    /// Put a baked sheet below the placeholders and use it for buildings
+    /// of the same name, and for the benchmark's of the same size.
     pub fn with_baked(self, json: &str, png: &[u8]) -> Result<Self, String> {
         let list: atlas::Atlas = serde_json::from_str(json).map_err(|e| e.to_string())?;
         let baked = Image::from_buffer(
@@ -192,7 +241,13 @@ impl Sheet {
         let mut layout = TextureAtlasLayout::new_empty(size);
         layout.textures = self.layout.textures;
         let mut buildings = self.buildings;
-        buildings.retain(|b| list.buildings.iter().all(|n| n.tiles as i32 != b.tiles));
+        buildings.retain(|b| match b.name.is_empty() {
+            true => list.buildings.iter().all(|n| n.tiles as i32 != b.tiles),
+            false => list
+                .buildings
+                .iter()
+                .all(|n| (n.name != b.name) || n.tiles as i32 != b.tiles),
+        });
         let add = |layout: &mut TextureAtlasLayout, r: &atlas::Rect| {
             let at = UVec2::new(r.x, r.y + ATLAS.y);
             layout.add_texture(URect::from_corners(at, at + UVec2::new(r.w, r.h)));
@@ -200,6 +255,7 @@ impl Sheet {
         let scale = TILE_W / list.px_per_tile as f32;
         for b in &list.buildings {
             buildings.push(BuildingArt {
+                name: b.name.clone(),
                 tiles: b.tiles as i32,
                 first: layout.len(),
                 sizes: b.turns.map(|r| Vec2::new(r.w as f32, r.h as f32) * scale),
@@ -250,13 +306,14 @@ impl Sheet {
 
 /// A box with a tiled roof. The door is on the world's +y side, so it comes and
 /// goes as the view turns.
-fn draw_building(canvas: &mut Canvas, at: UVec2, kind: usize, turn: u32) {
+fn draw_building(canvas: &mut Canvas, at: UVec2, shape: &Shape, turn: u32) {
     const WALL: [u8; 3] = [232, 220, 196];
     const DOOR: [u8; 3] = [92, 60, 40];
-    let size = building_px(kind);
+    const SOIL: [u8; 3] = [128, 96, 64];
+    let size = shape.px();
+    let field = shape.walls < 8;
     let (half_w, half_h) = (size.x as f32 / 2.0, size.x as f32 / 4.0);
-    let wall = WALL_HEIGHTS[kind] as f32;
-    let roof = [[196, 108, 72], [188, 92, 64], [104, 140, 176]][kind];
+    let wall = shape.walls as f32;
     let door_on_left = match turn {
         0 => Some(true),
         3 => Some(false),
@@ -271,9 +328,14 @@ fn draw_building(canvas: &mut Canvas, at: UVec2, kind: usize, turn: u32) {
             if down < roof_top || down >= roof_bottom + wall {
                 continue;
             }
-            let colour = if down < roof_bottom {
+            let colour = if field {
+                // Furrows between rows of grain.
+                let row = ((down - half_h) / half_h + across + 2.0).rem_euclid(0.2);
+                let grain = shade(shape.roof, 0.9 + ((x * 7 + y * 5) % 9) as f32 * 0.02);
+                if row < 0.07 { SOIL } else { grain }
+            } else if down < roof_bottom {
                 let ridge = ((down - half_h) / half_h + across).rem_euclid(0.25) < 0.04;
-                shade(roof, if ridge { 0.85 } else { 1.0 })
+                shade(shape.roof, if ridge { 0.85 } else { 1.0 })
             } else {
                 let left = across < 0.0;
                 let depth = down - roof_bottom;
@@ -305,20 +367,28 @@ fn draw_walker(canvas: &mut Canvas, at: UVec2, frame: u32) {
     }
 }
 
-pub const GROUND_TILES: usize = 3;
+/// Grass, meadow, road, roadblock.
+pub const GROUND_TILES: usize = 4;
 const GROUND_PX: u32 = 32;
 
 /// Square, seen from above. The ground mesh squashes each tile into a diamond.
 pub fn ground_atlas() -> Image {
     let mut canvas = Canvas::new(UVec2::new(GROUND_PX * GROUND_TILES as u32, GROUND_PX));
-    let colours = [[122, 158, 84], [142, 172, 88], [200, 184, 150]];
+    let colours = [
+        [122, 158, 84],
+        [164, 178, 84],
+        [200, 184, 150],
+        [200, 184, 150],
+    ];
     for (tile, colour) in colours.into_iter().enumerate() {
         for y in 0..GROUND_PX {
             for x in 0..GROUND_PX {
                 // A cheap fixed speckle.
                 let noise = (x * 7 + y * 13 + x * y * 3) % 11;
-                let kerb = tile == 2 && (x % 16 == 0 || y % 16 == 0);
+                let barrier = tile == 3 && (x.abs_diff(y) < 5 || (x + y).abs_diff(GROUND_PX) < 5);
+                let kerb = tile >= 2 && (x % 16 == 0 || y % 16 == 0);
                 let light = 0.94 + noise as f32 * 0.01 - if kerb { 0.08 } else { 0.0 };
+                let colour = if barrier { [176, 56, 44] } else { colour };
                 canvas.put(tile as u32 * GROUND_PX + x, y, shade(colour, light));
             }
         }
@@ -365,7 +435,9 @@ mod tests {
         // Drawn at the game's 64 pixels a tile, not the sheet's 16.
         assert_eq!(size, Vec2::new(128.0, 160.0));
         assert_eq!(sheet.layout.textures[index].min, UVec2::new(8, 4 + ATLAS.y));
-        assert_eq!(sheet.building(4, 0).turn(0).1, building_px(2).as_vec2());
+        assert_eq!(sheet.building(4, 0).turn(0).1, SHAPES[2].px().as_vec2());
+        assert_eq!(sheet.named("hut").turn(0).1, SHAPES[3].px().as_vec2());
+        assert_eq!(sheet.named("a").turn(0).0, sheet.building(2, 0).turn(0).0);
         let walker = sheet.walker(3);
         assert_eq!(walker.lift, Vec2::new(6.0, 12.0) * 4.0);
         // Half a tile per pass of two frames; backwards positions work too.

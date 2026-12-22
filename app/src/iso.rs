@@ -1,4 +1,4 @@
-//! Isometric projection, shared by drawing and (later) picking.
+//! Isometric projection, shared by drawing and picking.
 //!
 //! World units are tiles. On screen +x runs down-right and +y runs down-left,
 //! before the view is turned.
@@ -32,6 +32,17 @@ impl View {
         Vec2::new((x - y) * TILE_W / 2.0, -(x + y) * TILE_H / 2.0)
     }
 
+    /// The world position drawn at `p`: the reverse of `project`.
+    pub fn unproject(self, p: Vec2) -> (f32, f32) {
+        let (a, b) = (p.x / (TILE_W / 2.0), -p.y / (TILE_H / 2.0));
+        let (x, y) = ((a + b) / 2.0, (b - a) / 2.0);
+        let back = View {
+            turns: (4 - self.turns % 4) % 4,
+            ..self
+        };
+        back.turn(x, y)
+    }
+
     /// Sort key from the centre of a footprint; larger is nearer the viewer.
     ///
     /// This is exact for square footprints that do not overlap, whatever their
@@ -48,6 +59,15 @@ mod tests {
     use super::*;
 
     const S: f32 = 32.0;
+
+    #[test]
+    fn unproject_reverses_project_in_every_turn() {
+        for turns in 0..4 {
+            let view = View { turns, map_size: S };
+            let (x, y) = view.unproject(view.project(5.25, 20.5));
+            assert!((x - 5.25).abs() < 1e-3 && (y - 20.5).abs() < 1e-3);
+        }
+    }
 
     /// Square footprint in view space: (min x, min y, max x, max y).
     fn footprint(view: View, x: f32, y: f32, n: f32) -> (f32, f32, f32, f32) {

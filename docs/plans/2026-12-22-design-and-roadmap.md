@@ -251,8 +251,13 @@ draw less when zoomed out, and keep the screen awake during play. Neither device
 is a mid-range phone, so that target is not formally met yet.
 
 The baker works on stand-in models: buildings and an animated walker sort and face
-correctly in all four rotations, and cost no measurable frame rate on desktop. A
-real AI-generated building has not been through it yet.
+correctly in all four rotations, and cost no measurable frame rate on desktop.
+
+One AI-generated building has been through the whole pipeline, from picture to
+TripoSG on Shangri-La to baker to game. TripoSG took 83 s after 161 s of loading and
+used 2.3 GiB of GPU memory. The house is recognisable and square to the grid in all
+four turns. Its flaws: grey speckles on the roof and plants in roof red (its
+colours are chosen by shape), and one doorway you can see through. One building says nothing yet about consistency across a set.
 
 The Studio form works in Chrome and Firefox on Linux: typing (Greek included),
 menus, checks, copy, paste and undo. On desktop the window opens and draws, and
@@ -272,6 +277,13 @@ modes, saves. It ships in three versions, set by adventure data alone: *guided*
 (30-45 minutes, with hints), *sandbox* (no goal) and *challenge* (tight money, land
 and time, no hints). Guided is built and tested first. *Gate: someone new to it plays
 guided for 30 minutes on a phone without help, and wants to continue.*
+
+M1 so far (first slice): roads, roadblocks, houses that grow and shrink, farms and
+granaries can be placed and removed by touch. Settlers, carts and deliveries walk the
+roads in both walker modes. Checked on desktop and in Chrome at phone size, not yet on
+a phone. Stand-ins to replace: fed houses pay tax by themselves until there are tax
+collectors, and the granary delivers directly until there is an agora. Workers soon
+outnumber jobs, so labour only becomes a real constraint with more industries.
 
 **M2: Studio core.** Map, events and playtest on desktop and web, with undo and
 package files. *Gate: M1's map can be rebuilt entirely in the Studio, then played on
@@ -305,6 +317,6 @@ shared battle contract.
 
 1. **Art and content licence:** the code is MIT. Decide whether that also covers
    our art and adventures. Needed before the repo goes public.
-2. **Model generator:** which tool? It must fit an RTX 5060 with 8 GB. Decide in M0 after
-   checking terms and comparing results on the same few buildings.
+2. **Model generator:** TripoSG fits the RTX 5060 and its terms are clear. Still to
+   settle: the image model that feeds it, and whether a set of buildings looks consistent.
 3. **Final name:** needed before a store listing or workshop launch.

@@ -255,6 +255,7 @@ dependencies = [
  "serde_json",
  "sim",
  "wasm-bindgen",
+ "web-sys",
 ]
 
 [[package]]

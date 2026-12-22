@@ -1,13 +1,19 @@
-//! M0 spike: can Bevy draw a busy isometric city on every platform we want?
+//! The game. `--bench`, or `?bench` in a browser, draws a crowd scene and
+//! measures its speed instead.
+
+// Bevy systems take each thing they use as an argument.
+#![allow(clippy::too_many_arguments)]
 
 mod art;
 mod bench;
+mod draw;
 mod iso;
+mod play;
+mod ui;
 
-use bevy::asset::RenderAssetUsages;
 use bevy::input::mouse::{AccumulatedMouseMotion, AccumulatedMouseScroll, MouseScrollUnit};
+use bevy::input::touch::TouchInput;
 use bevy::input::touch::Touches;
-use bevy::mesh::{Indices, PrimitiveTopology};
 use bevy::platform::time::Instant;
 use bevy::prelude::*;
 use bevy::render::view::screenshot::{Screenshot, ScreenshotCaptured};
@@ -16,16 +22,40 @@ use bevy::winit::WinitSettings;
 
 use bench::Bench;
 use iso::{TILE_H, TILE_W, View};
-use sim::{City, Ground, TICKS_PER_SECOND, TILE};
+use sim::town::{self, Roaming, Town};
+use sim::{City, TICKS_PER_SECOND};
 
-const MAP_SIZE: i32 = 128;
-const WALKERS: usize = 1_500;
+const MAP_SIZE: i32 = 64;
 const SEED: u64 = 2026;
-/// Side of the turn button in the bottom right corner, in logical pixels.
-const TURN_BUTTON: f32 = 88.0;
+const BENCH_MAP_SIZE: i32 = 128;
+const BENCH_WALKERS: usize = 1_500;
 
+/// What is being simulated and drawn.
 #[derive(Resource)]
-struct Town(City);
+enum World {
+    Bench(City),
+    Game(Town),
+}
+
+impl World {
+    fn size(&self) -> i32 {
+        match self {
+            World::Bench(city) => city.size(),
+            World::Game(town) => town.size(),
+        }
+    }
+
+    fn view(&self, turns: &Turns) -> View {
+        View {
+            turns: turns.0,
+            map_size: self.size() as f32,
+        }
+    }
+}
+
+fn playing(world: Res<World>) -> bool {
+    matches!(*world, World::Game(_))
+}
 
 #[derive(Resource)]
 struct Turns(u8);
@@ -42,7 +72,7 @@ pub struct Camera {
     pub show_all: bool,
 }
 
-/// Time spent inside `City::step`.
+/// Time spent simulating.
 #[derive(Resource, Default)]
 pub struct SimCost {
     seconds: f64,
@@ -59,15 +89,6 @@ impl SimCost {
 #[derive(Resource)]
 struct Shot(String);
 
-#[derive(Component)]
-struct GroundMesh;
-#[derive(Component)]
-struct BuildingSprite(usize);
-#[derive(Component)]
-struct WalkerSprite(usize);
-#[derive(Component)]
-struct Hud;
-
 #[bevy_main]
 pub fn main() {
     let args: Vec<String> = std::env::args().collect();
@@ -75,12 +96,13 @@ pub fn main() {
         let at = args.iter().position(|a| a == flag)?;
         args.get(at + 1).cloned()
     };
+    let has = |flag: &str| args.iter().any(|a| a == flag);
     let window = Window {
-        title: "Jank City Builder (M0)".into(),
+        title: "Jank City Builder".into(),
         canvas: Some("#game".into()),
         fit_canvas_to_parent: true,
         // Uncapped shows how much room is left; phones and browsers cap anyway.
-        present_mode: match args.iter().any(|a| a == "--uncapped") {
+        present_mode: match has("--uncapped") {
             true => PresentMode::AutoNoVsync,
             false => PresentMode::AutoVsync,
         },
@@ -96,6 +118,26 @@ pub fn main() {
         }
     };
 
+    let world = if has("--bench") || web_asks_for_bench() {
+        World::Bench(City::generate(BENCH_MAP_SIZE, BENCH_WALKERS, SEED))
+    } else if let Some(ticks) = after("--demo") {
+        let mut town = sim::town::reference_town(Roaming::Patrol);
+        (0..ticks.parse().unwrap_or(0)).for_each(|_| town.step());
+        World::Game(town)
+    } else {
+        World::Game(Town::new(MAP_SIZE, SEED, Roaming::Patrol))
+    };
+    let turns = Turns(after("--turn").and_then(|t| t.parse().ok()).unwrap_or(0));
+    let view = world.view(&turns);
+    let centre = match &world {
+        World::Bench(_) => view.project(view.map_size / 2.0, view.map_size / 2.0),
+        World::Game(town) => {
+            let (x, y) = town.entrance();
+            view.project((x + town.size() / 4) as f32, y as f32)
+        }
+    };
+    let benchmark = matches!(world, World::Bench(_));
+
     let mut app = App::new();
     app.add_plugins(DefaultPlugins.set(WindowPlugin {
         primary_window: Some(window),
@@ -104,37 +146,26 @@ pub fn main() {
     .insert_resource(WinitSettings::continuous())
     .insert_resource(ClearColor(Color::srgb(0.20, 0.38, 0.48)))
     .insert_resource(Time::<Fixed>::from_hz(f64::from(TICKS_PER_SECOND)))
-    .insert_resource(Town(City::generate(MAP_SIZE, WALKERS, SEED)))
+    .insert_resource(world)
     .insert_resource(Art(art))
-    .insert_resource(Turns(
-        after("--turn").and_then(|t| t.parse().ok()).unwrap_or(0),
-    ))
+    .insert_resource(turns)
     .insert_resource(Camera {
-        centre: Vec2::new(0.0, -(MAP_SIZE as f32) * TILE_H / 2.0),
+        centre,
         scale: after("--zoom").and_then(|z| z.parse().ok()).unwrap_or(1.0),
         show_all: false,
     })
     .init_resource::<SimCost>()
     .init_resource::<Bench>()
-    .add_systems(Startup, (check_simulation, setup))
-    .add_systems(FixedUpdate, step_town)
-    .add_systems(
-        Update,
-        (
-            control,
-            draw_ground.run_if(resource_changed::<Turns>),
-            place_buildings.run_if(resource_changed::<Turns>),
-            place_walkers,
-            place_camera,
-            write_hud,
-        )
-            .chain(),
-    );
+    .add_plugins((draw::plugin, play::plugin, ui::plugin))
+    .add_systems(Startup, check_simulation)
+    .add_systems(FixedUpdate, step_world.run_if(play::running))
+    .add_systems(Update, (control, place_camera).chain().in_set(Look));
     match after("--shot") {
         Some(path) => app
             .insert_resource(Shot(path))
             .add_systems(Update, take_shot),
-        None => app.add_systems(Update, bench::run.before(place_camera)),
+        None if benchmark => app.add_systems(Update, bench::run.before(place_camera)),
+        None => &mut app,
     };
     app.run();
 }
@@ -143,6 +174,17 @@ pub fn main() {
 #[wasm_bindgen::prelude::wasm_bindgen(start)]
 pub fn start() {
     main();
+}
+
+#[cfg(target_arch = "wasm32")]
+fn web_asks_for_bench() -> bool {
+    let search = web_sys::window().and_then(|w| w.location().search().ok());
+    search.is_some_and(|s| s.contains("bench"))
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn web_asks_for_bench() -> bool {
+    false
 }
 
 /// Desktop only: `--art PREFIX` uses the baker's PREFIX.json and PREFIX.png.
@@ -155,242 +197,72 @@ fn baked_art(prefix: &str) -> Result<art::Sheet, String> {
     art::Sheet::placeholders().with_baked(&list, &read("png")?)
 }
 
+/// Every platform must compute the same towns.
 fn check_simulation() {
-    let got = sim::reference_checksum();
-    match got == sim::REFERENCE_CHECKSUM {
-        true => info!("CHECKSUM ok {got:#018x}"),
-        false => error!("CHECKSUM MISMATCH {got:#018x}"),
-    }
-}
-
-fn setup(
-    mut commands: Commands,
-    mut images: ResMut<Assets<Image>>,
-    mut layouts: ResMut<Assets<TextureAtlasLayout>>,
-    town: Res<Town>,
-    art: Res<Art>,
-) {
-    let image = images.add(art.0.image.clone());
-    let layout = layouts.add(art.0.layout.clone());
-    commands.spawn((Camera2d, Msaa::Off));
-
-    let sprite = |index: usize, color: Color| Sprite {
-        color,
-        ..Sprite::from_atlas_image(
-            image.clone(),
-            TextureAtlas {
-                layout: layout.clone(),
-                index,
-            },
-        )
-    };
-    for i in 0..town.0.buildings.len() {
-        let tint = 0.88 + (i % 5) as f32 * 0.03;
-        commands.spawn((BuildingSprite(i), sprite(0, Color::srgb(tint, tint, tint))));
-    }
-    let tunics = [
-        Color::srgb(1.0, 1.0, 1.0),
-        Color::srgb(0.95, 0.55, 0.45),
-        Color::srgb(0.50, 0.70, 0.95),
-        Color::srgb(0.95, 0.85, 0.45),
+    let pairs = [
+        (sim::reference_checksum(), sim::REFERENCE_CHECKSUM),
+        (town::reference_checksum(), town::REFERENCE_CHECKSUM),
     ];
-    for i in 0..town.0.walkers.len() {
-        let look = art.0.walker(i);
-        let tint = match look.tint {
-            true => tunics[i % tunics.len()],
-            false => Color::WHITE,
-        };
-        let sprite = Sprite {
-            custom_size: Some(look.size),
-            ..sprite(0, tint)
-        };
-        commands.spawn((WalkerSprite(i), sprite));
+    for (got, expected) in pairs {
+        match got == expected {
+            true => info!("CHECKSUM ok {got:#018x}"),
+            false => error!("CHECKSUM MISMATCH {got:#018x}"),
+        }
     }
-    info!(
-        "TOWN {MAP_SIZE}x{MAP_SIZE} buildings={} walkers={}",
-        town.0.buildings.len(),
-        town.0.walkers.len()
-    );
-
-    commands.spawn((
-        Hud,
-        Text::default(),
-        TextFont::from_font_size(14.0),
-        Node {
-            position_type: PositionType::Absolute,
-            top: px(44),
-            left: px(12),
-            padding: UiRect::all(px(8)),
-            ..default()
-        },
-        BackgroundColor(Color::srgba(0.0, 0.0, 0.0, 0.6)),
-    ));
-    commands.spawn((
-        Node {
-            position_type: PositionType::Absolute,
-            right: px(12),
-            bottom: px(12),
-            width: px(TURN_BUTTON - 12.0),
-            height: px(TURN_BUTTON - 12.0),
-            justify_content: JustifyContent::Center,
-            align_items: AlignItems::Center,
-            ..default()
-        },
-        BackgroundColor(Color::srgba(0.0, 0.0, 0.0, 0.6)),
-        children![(Text::new("Turn"), TextFont::from_font_size(18.0))],
-    ));
 }
 
-fn step_town(mut town: ResMut<Town>, mut cost: ResMut<SimCost>) {
+fn step_world(mut world: ResMut<World>, mut cost: ResMut<SimCost>) {
     let start = Instant::now();
-    town.0.step();
+    match &mut *world {
+        World::Bench(city) => city.step(),
+        World::Game(town) => town.step(),
+    }
     cost.seconds += start.elapsed().as_secs_f64();
     cost.ticks += 1;
 }
 
-fn view(turns: &Turns) -> View {
-    View {
-        turns: turns.0,
-        map_size: MAP_SIZE as f32,
-    }
+/// Where the camera moves. Runs after the player's gesture has been understood.
+#[derive(SystemSet, Clone, Debug, PartialEq, Eq, Hash)]
+struct Look;
+
+/// Turns the view a quarter, still looking at the same place.
+fn turn_view(world: &World, turns: &mut Turns, camera: &mut Camera) {
+    let (x, y) = world.view(turns).unproject(camera.centre);
+    turns.0 = (turns.0 + 1) % 4;
+    camera.centre = world.view(turns).project(x, y);
 }
 
-/// One mesh for the whole map, rebuilt only when the view turns.
-fn draw_ground(
-    mut commands: Commands,
-    old: Query<Entity, With<GroundMesh>>,
-    town: Res<Town>,
-    turns: Res<Turns>,
-    mut meshes: ResMut<Assets<Mesh>>,
-    mut materials: ResMut<Assets<ColorMaterial>>,
-    mut images: ResMut<Assets<Image>>,
-) {
-    old.iter().for_each(|e| commands.entity(e).despawn());
-    let view = view(&turns);
-    let tiles = (MAP_SIZE * MAP_SIZE) as usize;
-    let mut positions = Vec::with_capacity(tiles * 4);
-    let mut uvs = Vec::with_capacity(tiles * 4);
-    let mut indices = Vec::with_capacity(tiles * 6);
-    for y in 0..MAP_SIZE {
-        for x in 0..MAP_SIZE {
-            let (u0, u1) = art::ground_u(match town.0.ground(x, y) {
-                Some(Ground::Road) => 2,
-                Some(Ground::Meadow) => 1,
-                _ => 0,
-            });
-            let first = positions.len() as u32;
-            for (cx, cy) in [(0, 0), (1, 0), (1, 1), (0, 1)] {
-                let p = view.project((x + cx) as f32, (y + cy) as f32);
-                positions.push([p.x, p.y, 0.0]);
-                uvs.push([if cx == 0 { u0 } else { u1 }, cy as f32]);
-            }
-            indices.extend([0, 3, 2, 0, 2, 1].map(|i| first + i));
-        }
-    }
-    let mesh = Mesh::new(
-        PrimitiveTopology::TriangleList,
-        RenderAssetUsages::RENDER_WORLD,
-    )
-    .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, positions)
-    .with_inserted_attribute(Mesh::ATTRIBUTE_UV_0, uvs)
-    .with_inserted_indices(Indices::U32(indices));
-    commands.spawn((
-        GroundMesh,
-        Mesh2d(meshes.add(mesh)),
-        MeshMaterial2d(materials.add(images.add(art::ground_atlas()))),
-    ));
-}
-
-fn place_buildings(
-    town: Res<Town>,
-    art: Res<Art>,
-    turns: Res<Turns>,
-    mut sprites: Query<(&BuildingSprite, &mut Sprite, &mut Transform)>,
-) {
-    let view = view(&turns);
-    for (id, mut sprite, mut transform) in &mut sprites {
-        let b = town.0.buildings[id.0];
-        let (index, size) = art.0.building(b.size, id.0).turn(turns.0);
-        if let Some(atlas) = &mut sprite.texture_atlas {
-            atlas.index = index;
-        }
-        sprite.custom_size = Some(size);
-        let half = b.size as f32 / 2.0;
-        let (cx, cy) = (b.x as f32 + half, b.y as f32 + half);
-        // The sprite's bottom edge is the footprint's front corner.
-        let lift = (size.y - b.size as f32 * TILE_H) / 2.0;
-        let ground = view.project(cx, cy);
-        transform.translation = (ground + Vec2::Y * lift).extend(1.0 + view.depth(cx, cy));
-    }
-}
-
-fn place_walkers(
-    town: Res<Town>,
-    art: Res<Art>,
-    turns: Res<Turns>,
-    fixed: Res<Time<Fixed>>,
-    mut sprites: Query<(&WalkerSprite, &mut Sprite, &mut Transform)>,
-) {
-    let view = view(&turns);
-    let t = fixed.overstep_fraction();
-    let between = |a: i32, b: i32| (a as f32 + (b - a) as f32 * t) / TILE as f32;
-    for (id, mut sprite, mut transform) in &mut sprites {
-        let w = town.0.walkers[id.0];
-        let (x, y) = (between(w.prev_x, w.x), between(w.prev_y, w.y));
-        let look = art.0.walker(id.0);
-        let (dx, dy) = w.dir.delta();
-        // A different starting step for each, so that crowds do not march.
-        let along = x * dx as f32 + y * dy as f32 + id.0 as f32 * 0.37;
-        let index = look.frame(w.dir as usize + usize::from(turns.0), along);
-        if let Some(atlas) = &mut sprite.texture_atlas
-            && atlas.index != index
-        {
-            atlas.index = index;
-        }
-        let feet = view.project(x, y);
-        transform.translation = (feet + look.lift).extend(1.0 + view.depth(x, y));
-    }
-}
-
-/// Drag to pan, pinch or scroll to zoom, tap the button or press R to turn.
+/// Drag to pan, pinch or scroll to zoom, R to turn.
 fn control(
+    world: Res<World>,
+    hold: Res<play::Hold>,
     mut camera: ResMut<Camera>,
     mut turns: ResMut<Turns>,
-    window: Single<&Window, With<PrimaryWindow>>,
     keys: Res<ButtonInput<KeyCode>>,
     mouse: Res<ButtonInput<MouseButton>>,
     motion: Res<AccumulatedMouseMotion>,
     scroll: Res<AccumulatedMouseScroll>,
     touches: Res<Touches>,
+    mut touched: MessageReader<TouchInput>,
 ) {
-    let on_button =
-        |p: Vec2| p.x > window.width() - TURN_BUTTON && p.y > window.height() - TURN_BUTTON;
-    let clicked =
-        mouse.just_pressed(MouseButton::Left) && window.cursor_position().is_some_and(on_button);
-    let tapped = touches.iter_just_pressed().any(|t| on_button(t.position()));
-    if clicked || tapped || keys.just_pressed(KeyCode::KeyR) {
-        turns.0 = (turns.0 + 1) % 4;
-        // Keep looking at the same place after the turn.
-        let (a, b) = (
-            camera.centre.x / (TILE_W / 2.0),
-            -camera.centre.y / (TILE_H / 2.0),
-        );
-        let (x, y) = ((a + b) / 2.0, (b - a) / 2.0);
-        camera.centre = View {
-            turns: 1,
-            map_size: MAP_SIZE as f32,
-        }
-        .project(x, y);
+    if keys.just_pressed(KeyCode::KeyR) {
+        turn_view(&world, &mut turns, &mut camera);
     }
 
     let mut pan = Vec2::ZERO;
     let mut zoom = 1.0;
-    if mouse.pressed(MouseButton::Left) {
+    if mouse.any_pressed([MouseButton::Right, MouseButton::Middle])
+        || mouse.pressed(MouseButton::Left) && hold.pans()
+    {
         pan += motion.delta;
     }
     let fingers: Vec<_> = touches.iter().collect();
+    // Bevy keeps reporting a finger's last movement until the next touch event,
+    // which would slide the map under a finger held still.
+    let moved = touched.read().count() > 0;
     match fingers[..] {
-        [one] => pan += one.delta(),
+        _ if !moved => {}
+        [one] if hold.pans() => pan += one.delta(),
         [a, b] => {
             pan += (a.delta() + b.delta()) / 2.0;
             let before = a.previous_position().distance(b.previous_position());
@@ -414,13 +286,14 @@ fn control(
 }
 
 fn place_camera(
+    world: Res<World>,
     camera: Res<Camera>,
     window: Single<&Window, With<PrimaryWindow>>,
     mut target: Single<(&mut Transform, &mut Projection), With<Camera2d>>,
 ) {
     let (transform, projection) = &mut *target;
     let (centre, scale) = if camera.show_all {
-        let map = Vec2::new(TILE_W, TILE_H) * MAP_SIZE as f32;
+        let map = Vec2::new(TILE_W, TILE_H) * world.size() as f32;
         let fit = map / window.size().max(Vec2::ONE);
         (Vec2::new(0.0, -map.y / 2.0), fit.max_element() * 1.02)
     } else {
@@ -430,27 +303,6 @@ fn place_camera(
     if let Projection::Orthographic(ortho) = &mut **projection {
         ortho.scale = scale;
     }
-}
-
-fn write_hud(
-    time: Res<Time<Real>>,
-    bench: Res<Bench>,
-    mut hud: Single<&mut Text, With<Hud>>,
-    mut window: Local<(f32, u32)>,
-) {
-    window.0 += time.delta_secs();
-    window.1 += 1;
-    if window.0 < 0.5 {
-        return;
-    }
-    let fps = window.1 as f32 / window.0;
-    *window = (0.0, 0);
-    let state = if bench.finished() {
-        "done"
-    } else {
-        "measuring..."
-    };
-    hud.0 = format!("{fps:.0} fps  {WALKERS} walkers  {state}\n{}", bench.report);
 }
 
 fn take_shot(mut commands: Commands, shot: Res<Shot>, mut frame: Local<u32>) {
