@@ -10,10 +10,11 @@ use sim::town::Cover;
 use sim::{Dir, Ground, TILE};
 
 use crate::art::WalkerArt;
+use crate::ground::{self, Kind};
 use crate::iso::{TILE_H, View};
 use crate::play::{Marks, Play};
 use crate::relief::{CORNERS, LEVEL, SIDES};
-use crate::{Art, Begin, Look, Turns, World, art};
+use crate::{Art, Begin, Look, Turns, World};
 
 /// Counts changes to the map, so the ground is redrawn only when needed.
 #[derive(Resource, Default)]
@@ -132,43 +133,36 @@ fn draw_ground(
     mut material: Local<Option<Handle<ColorMaterial>>>,
 ) {
     old.iter().for_each(|e| commands.entity(e).despawn());
-    let size = world.size();
-    let terrains: Vec<[u8; 3]> = match &*world {
-        World::Bench(_) => vec![[122, 158, 84], [164, 178, 84]],
-        World::Game(town) => {
-            let terrain = &town.rules().adventure.terrain;
-            terrain.iter().map(|t| t.colour).collect()
-        }
-    };
+    let (size, art_changed) = (world.size(), art.is_changed());
+    let art = &art.1;
     let tiles = (0..size * size).map(|i| (i % size, i / size));
     let view = world.view(&turns);
     let mut uvs = Vec::with_capacity((size * size * 4) as usize);
     let mut ground = Quads::new(&world);
     for (x, y) in tiles {
-        let tile = match &*world {
+        let kind = match &*world {
             World::Bench(city) => match city.ground(x, y) {
-                Some(Ground::Road) => terrains.len() + art::ROAD,
-                Some(Ground::Meadow) => 1,
-                _ => 0,
+                Some(Ground::Road) => Kind::Road,
+                Some(Ground::Meadow) => Kind::Terrain(1),
+                _ => Kind::Terrain(0),
             },
             World::Game(town) => match town.cover((x, y)) {
-                Some(Cover::Road) => terrains.len() + art::ROAD,
-                Some(Cover::Roadblock) => terrains.len() + art::ROADBLOCK,
-                _ => town.terrain((x, y)).unwrap_or(0),
+                Some(Cover::Road) => Kind::Road,
+                Some(Cover::Roadblock) => Kind::Roadblock,
+                _ => Kind::Terrain(town.terrain((x, y)).unwrap_or(0)),
             },
         };
-        let (u0, u1) = art::ground_u(tile, terrains.len());
-        uvs.extend([[u0, 0.0], [u1, 0.0], [u1, 1.0], [u0, 1.0]]);
+        uvs.extend(CORNERS.map(|corner| art.uv(kind, on_picture((x, y), corner))));
         ground.tile(&world, view, (x, y));
         if let (false, World::Game(town)) = (ground.flat, &*world) {
             let corners = world.corners((x, y));
             let sloping = corners.iter().any(|c| *c != corners[0]);
             let light = 1.0 + 0.04 * corners[0] - if sloping { 0.08 } else { 0.0 };
             ground.light(light);
-            // Cliffs are of the ground itself, even under a road.
-            let (u0, u1) = art::ground_u(town.terrain((x, y)).unwrap_or(0), terrains.len());
-            for light in ground.cliffs(&world, view, (x, y)) {
-                uvs.extend([[u0, 0.0], [u1, 0.0], [u1, 1.0], [u0, 1.0]]);
+            // Without a picture they are of the ground itself, even under a road.
+            let kind = Kind::Cliff(town.terrain((x, y)).unwrap_or(0));
+            for (light, places) in ground.cliffs(&world, view, (x, y)) {
+                uvs.extend(places.map(|place| art.uv(kind, place)));
                 ground.light(light);
             }
         }
@@ -180,13 +174,13 @@ fn draw_ground(
     if hilly {
         mesh.insert_attribute(Mesh::ATTRIBUTE_COLOR, colours);
     }
-    if art.is_changed() {
+    if art_changed {
         *material = None;
     }
     let material = material
         .get_or_insert_with(|| {
             materials.add(ColorMaterial {
-                texture: Some(images.add(art::ground_atlas(&terrains))),
+                texture: Some(images.add(art.image.clone())),
                 // Opaque things hide by depth what is drawn after them.
                 alpha_mode: AlphaMode2d::Opaque,
                 ..default()
@@ -198,6 +192,12 @@ fn draw_ground(
         Mesh2d(meshes.add(mesh)),
         MeshMaterial2d(material),
     ));
+}
+
+/// Where a tile's corner is on a picture of ground, in tiles.
+fn on_picture((x, y): (i32, i32), (cx, cy): (i32, i32)) -> [f32; 2] {
+    let on = |tile: i32, corner: i32| (tile.rem_euclid(ground::TILES) + corner) as f32;
+    [on(x, cx), on(y, cy)]
 }
 
 /// Four-cornered pieces of ground. How far up a corner is drawn depends on its
@@ -236,10 +236,10 @@ impl Quads {
     }
 
     /// The sides that face the viewer where the next tile lies lower. Returns
-    /// how light each is.
-    fn cliffs(&mut self, world: &World, view: View, tile: (i32, i32)) -> Vec<f32> {
+    /// how light each is, and where its corners are on a picture of a cliff.
+    fn cliffs(&mut self, world: &World, view: View, tile: (i32, i32)) -> Vec<(f32, [[f32; 2]; 4])> {
         let corners = world.corners(tile);
-        let mut lights = Vec::new();
+        let mut cliffs = Vec::new();
         for ((dx, dy), ends, theirs) in SIDES {
             let turned = (view.turn(dx as f32, dy as f32), view.turn(0.0, 0.0));
             let (right, left) = (turned.0.0 - turned.1.0, turned.0.1 - turned.1.1);
@@ -251,13 +251,22 @@ impl Quads {
             if top[0] <= foot[0] && top[1] <= foot[1] {
                 continue;
             }
-            self.corner(view, tile, ends[0], top[0]);
-            self.corner(view, tile, ends[1], top[1]);
-            self.corner(view, tile, ends[1], foot[1].min(top[1]));
-            self.corner(view, tile, ends[0], foot[0].min(top[0]));
-            lights.push(if right > 0.0 { 0.55 } else { 0.7 });
+            let piece = [
+                (ends[0], top[0]),
+                (ends[1], top[1]),
+                (ends[1], foot[1].min(top[1])),
+                (ends[0], foot[0].min(top[0])),
+            ];
+            let places = piece.map(|(corner, level)| {
+                self.corner(view, tile, corner, level);
+                let [x, y] = on_picture(tile, CORNERS[corner]);
+                let along = if dx == 0 { x } else { y };
+                let down = (content::Map::HIGHEST as f32 - level) * ground::PER_LEVEL;
+                [along, down]
+            });
+            cliffs.push((if right > 0.0 { 0.55 } else { 0.7 }, places));
         }
-        lights
+        cliffs
     }
 
     fn mesh(self) -> Mesh {

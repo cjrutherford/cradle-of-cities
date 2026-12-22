@@ -154,9 +154,13 @@ impl<'a> Report<'a> {
                 }
             }
             self.range(at, "The size", picture.size, limits::PICTURE_SIZE);
-            let mut looks = self.adventure.buildings.iter().flat_map(Building::looks);
-            let mut walkers = self.adventure.walkers.iter();
-            if !looks.any(|l| l.sprite == picture.id) && !walkers.any(|w| w.sprite == picture.id) {
+            let adventure = self.adventure;
+            let looks = adventure.buildings.iter().flat_map(Building::looks);
+            let walkers = adventure.walkers.iter().map(|w| &w.sprite);
+            let ground = adventure.terrain.iter().map(|t| &t.sprite);
+            let rules = [&adventure.rules.road_sprite, &adventure.rules.cliff_sprite];
+            let mut used = looks.map(|l| &l.sprite).chain(walkers).chain(ground);
+            if !used.any(|s| *s == picture.id) && !rules.contains(&&picture.id) {
                 self.hint(at, "nothing uses this picture.");
             }
         }
@@ -164,6 +168,8 @@ impl<'a> Report<'a> {
 
     fn rules(&mut self) {
         let (at, rules) = (Entry(Place::Rules, ""), &self.adventure.rules);
+        self.sprite(at, &rules.road_sprite);
+        self.sprite(at, &rules.cliff_sprite);
         for (what, value, allowed) in [
             ("Starting money", rules.money, limits::MONEY),
             ("The cost of a road", rules.road_cost, limits::COST),
@@ -603,6 +609,7 @@ impl Adventure {
         }
         for (i, terrain) in self.terrain.iter().enumerate() {
             let at = Entry(Place::Terrain(i), &terrain.name);
+            report.sprite(at, &terrain.sprite);
             if !terrain.symbol.is_ascii_graphic() {
                 report.error(at, "the symbol must be a plain letter, digit or sign.");
             }

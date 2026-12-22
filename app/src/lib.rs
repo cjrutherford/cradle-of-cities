@@ -11,6 +11,7 @@ mod bench;
 mod demo;
 mod draw;
 mod edges;
+pub mod ground;
 mod iso;
 #[cfg(not(target_arch = "wasm32"))]
 mod opened;
@@ -143,7 +144,8 @@ fn playing(world: Res<World>) -> bool {
 struct Turns(u8);
 
 #[derive(Resource)]
-struct Art(art::Sheet);
+/// Buildings and walkers, and the ground.
+struct Art(art::Sheet, ground::Sheet);
 
 /// Where the player is looking. Kept apart from the Bevy camera entity.
 #[derive(Resource)]
@@ -262,7 +264,7 @@ pub fn run(all: Vec<Package>, canvas: &str, keep: Keep) {
     .insert_resource(world)
     .insert_resource(games)
     .insert_resource(play)
-    .insert_resource(Art(art))
+    .insert_resource(art)
     .insert_resource(turns)
     .insert_resource(Camera {
         centre,
@@ -341,7 +343,7 @@ fn first_view(world: &World, turns: &Turns) -> Vec2 {
 }
 
 /// The pictures for the adventure in play.
-fn sheet(world: &World, package: &Package) -> Result<art::Sheet, String> {
+fn sheet(world: &World, package: &Package) -> Result<Art, String> {
     let adventure = match world {
         World::Bench(_) => &package.adventure,
         World::Game(town) => &town.rules().adventure,
@@ -356,7 +358,11 @@ fn sheet(world: &World, package: &Package) -> Result<art::Sheet, String> {
     #[cfg(not(target_arch = "wasm32"))]
     saves::add_pictures(&mut files, adventure);
     let art = art?.with_own(&adventure.pictures, &files)?;
-    Ok(art.ready())
+    let ground = match world {
+        World::Bench(_) => ground::Sheet::of_colours(&bench::GROUND),
+        World::Game(_) => ground::Sheet::new(adventure, &files)?,
+    };
+    Ok(Art(art.ready(), ground))
 }
 
 /// The town kept for this game or else a new one, and whether it was kept.
@@ -428,7 +434,7 @@ fn try_change_town(world: &mut bevy::ecs::world::World) -> Result<(), String> {
         world.insert_resource(keeper);
     }
     let centre = first_view(&town, world.resource::<Turns>());
-    world.insert_resource(Art(art));
+    world.insert_resource(art);
     world.insert_resource(town);
     world.insert_resource(play);
     let mut games = world.resource_mut::<Games>();

@@ -17,6 +17,8 @@ pub struct Bench {
     pub report: String,
 }
 
+/// Grass and meadow.
+pub const GROUND: [[u8; 3]; 2] = [[122, 158, 84], [164, 178, 84]];
 /// Close up, then the whole map: few sprites drawn large, then all of them.
 const PHASES: [&str; 2] = ["near", "far"];
 

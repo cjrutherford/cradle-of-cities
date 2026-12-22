@@ -1,0 +1,55 @@
+{
+  "size": 1024,
+  "style": "Seen from directly above, perfectly flat and level, filling the whole image edge to edge with an even repeating texture. Hand-painted storybook illustration with soft visible brush strokes, warm sunlit colours, low contrast. No shadows from outside, no horizon, no border, no buildings, no people, no text.",
+  "pictures": [
+    {
+      "name": "grass",
+      "prompt": "Short summer meadow grass in soft sage green, with small tufts and a few tiny pale flowers.",
+      "seed": 21,
+      "repeat": 2,
+      "colour": [
+        143,
+        174,
+        93
+      ]
+    },
+    {
+      "name": "meadow",
+      "prompt": "Fertile dry golden grassland, yellow-ochre grass with small tufts and hints of green.",
+      "seed": 21,
+      "repeat": 2,
+      "colour": [
+        195,
+        184,
+        98
+      ]
+    },
+    {
+      "name": "stony",
+      "prompt": "Dry pale beige earth scattered with small flat grey and cream stones and a few sparse weeds.",
+      "seed": 21
+    },
+    {
+      "name": "forest",
+      "prompt": "A dense canopy of round dark green olive and pine tree crowns packed close together.",
+      "seed": 21
+    },
+    {
+      "name": "water",
+      "prompt": "Calm clear river water in soft blue-green with gentle small painted ripples.",
+      "seed": 7
+    },
+    {
+      "name": "road",
+      "prompt": "A road surface of worn pale cream limestone paving slabs of irregular shape, fitted closely, with thin sandy joints.",
+      "seed": 7,
+      "repeat": 4
+    },
+    {
+      "name": "cliff",
+      "prompt": "A rock face of layered warm grey-brown limestone with grassy cracks.",
+      "seed": 21,
+      "repeat": 2
+    }
+  ]
+}

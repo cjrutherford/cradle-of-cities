@@ -12,14 +12,7 @@ tools/picturegen/run.sh tools/picturegen/first-city.json pictures/            # 
 tools/picturegen/run.sh tools/picturegen/first-city.json pictures/ granary    # one
 ```
 
-The sheet in the game now is a quick one, made from the front views alone, so every
-side of a building shows its front:
-
-```sh
-python3 tools/picturegen/fronts.py tools/picturegen/greek-pack.json dist/pictures pictures/greek
-```
-
-The full way from pictures to sheet, with four real sides:
+From pictures to the sheet in the game, with four real sides:
 
 ```sh
 # 1. A front view of each building, and a model of each view.
@@ -43,3 +36,19 @@ It is installed on Shangri-La in `/mnt/toshiba/jank-triposg/pictures` by
 `install.sh` and runs in a throwaway container without network, capped at 8 GB of
 memory and 6 CPUs. Nothing stays running. It needs 4.5 GB of the graphics card, and
 says so if something else is using it.
+
+# Pictures of ground
+
+`grounds.json` lists the ground, road and hillside pictures of the first game. They
+are square and seen from straight above. `grounds.py` evens out their light and cuts
+them so that they repeat without a seam:
+
+```sh
+tools/picturegen/run.sh tools/picturegen/grounds.json dist/ground-chosen
+python3 tools/picturegen/grounds.py tools/picturegen/grounds.json dist/ground-chosen pictures/ground
+```
+
+A picture covers 8 by 8 tiles and then repeats. `repeat` puts it in that space more
+than once, for smaller stones or finer grass, and `colour` moves it towards a colour.
+Which terrain, road and hillside uses which picture is written in the adventure and
+chosen in the Studio, as are pictures a creator brings.

@@ -54,7 +54,7 @@ pub struct Adventure {
     pub map: Map,
 }
 
-/// A picture that a building or walker can name as its `sprite`. The image
+/// A picture that a building, walker or terrain can name as its `sprite`. The image
 /// files travel beside the adventure, in the same package.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -64,7 +64,8 @@ pub struct Picture {
     /// One for all sides, or one for each quarter turn of the view.
     pub files: Vec<String>,
     /// In percent. At 100 it is as wide as the building, or as tall as the
-    /// plain walkers are.
+    /// plain walkers are. Ground has no size: its picture always covers the
+    /// same number of tiles.
     pub size: i32,
 }
 
@@ -167,6 +168,12 @@ pub struct Rules {
     /// can use a road that is at most this much higher or lower.
     #[serde(default = "one", skip_serializing_if = "is_one")]
     pub road_climb: i32,
+    /// Pictures of roads, and of the steep side of a hill. Empty is plain paving,
+    /// and the colour of the ground above.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub road_sprite: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub cliff_sprite: String,
 }
 
 fn one() -> i32 {
@@ -195,7 +202,11 @@ pub struct Terrain {
     /// Stands for this terrain in the map's rows.
     pub symbol: char,
     pub buildable: bool,
+    /// On the Studio's map, and in the game if it has no picture.
     pub colour: Colour,
+    /// One of the game's or the adventure's pictures of ground, or empty.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub sprite: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

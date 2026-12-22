@@ -33,6 +33,21 @@ pub struct Walker {
     pub headings: [Vec<Rect>; 4],
 }
 
+/// Square pictures of ground seen from above, which repeat without a seam.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Grounds {
+    /// Pixels along each side of every picture.
+    pub side: u32,
+    pub grounds: Vec<Ground>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Ground {
+    pub name: String,
+    pub x: u32,
+    pub y: u32,
+}
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Rect {
     pub x: u32,

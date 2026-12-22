@@ -16,20 +16,20 @@ const WIDTH: u32 = 2048;
 const WALKER_FRAMES: usize = 4;
 const WALKER: UVec2 = UVec2::new(12, 24);
 
-struct Canvas {
+pub struct Canvas {
     size: UVec2,
     data: Vec<u8>,
 }
 
 impl Canvas {
-    fn new(size: UVec2) -> Self {
+    pub fn new(size: UVec2) -> Self {
         Self {
             size,
             data: vec![0; (size.x * size.y * 4) as usize],
         }
     }
 
-    fn put(&mut self, x: u32, y: u32, [r, g, b]: [u8; 3]) {
+    pub fn put(&mut self, x: u32, y: u32, [r, g, b]: [u8; 3]) {
         let i = ((y * self.size.x + x) * 4) as usize;
         self.data[i..i + 4].copy_from_slice(&[r, g, b, 255]);
     }
@@ -55,7 +55,7 @@ impl Canvas {
         }
     }
 
-    fn into_image(self) -> Image {
+    pub fn into_image(self) -> Image {
         Image::new(
             Extent3d {
                 width: self.size.x,
@@ -72,7 +72,7 @@ impl Canvas {
 
 /// Adds copies at a half, a quarter and so on, for the graphics card to use when
 /// the view is far away: it is faster, and thin lines do not flicker.
-fn add_smaller_copies(image: &mut Image) {
+pub fn add_smaller_copies(image: &mut Image) {
     const COPIES: u32 = 4;
     let Some(data) = &mut image.data else { return };
     let size = image.texture_descriptor.size;
@@ -103,7 +103,7 @@ fn add_smaller_copies(image: &mut Image) {
     }
 }
 
-fn shade([r, g, b]: [u8; 3], f: f32) -> [u8; 3] {
+pub fn shade([r, g, b]: [u8; 3], f: f32) -> [u8; 3] {
     [r, g, b].map(|c| (f32::from(c) * f).min(255.0) as u8)
 }
 
@@ -580,45 +580,6 @@ fn draw_walker(canvas: &mut Canvas, at: UVec2, frame: u32) {
             canvas.put(at.x + x, at.y + y, colour);
         }
     }
-}
-
-const GROUND_PX: u32 = 32;
-/// What the ground atlas holds after the terrains.
-pub const ROAD: usize = 0;
-pub const ROADBLOCK: usize = 1;
-
-/// Square, seen from above. The ground mesh squashes each tile into a diamond.
-pub fn ground_atlas(terrains: &[Colour]) -> Image {
-    const PAVING: Colour = [200, 184, 150];
-    let colours = terrains.iter().chain([&PAVING, &PAVING]);
-    let tiles = terrains.len() + 2;
-    let mut canvas = Canvas::new(UVec2::new(GROUND_PX * tiles as u32, GROUND_PX));
-    for (tile, &colour) in colours.enumerate() {
-        let paved = tile >= terrains.len();
-        let blocked = tile == terrains.len() + ROADBLOCK;
-        for y in 0..GROUND_PX {
-            for x in 0..GROUND_PX {
-                // A cheap fixed speckle.
-                let noise = (x * 7 + y * 13 + x * y * 3) % 11;
-                let barrier = blocked && (x.abs_diff(y) < 5 || (x + y).abs_diff(GROUND_PX) < 5);
-                let kerb = paved && (x % 16 == 0 || y % 16 == 0);
-                let light = 0.94 + noise as f32 * 0.01 - if kerb { 0.08 } else { 0.0 };
-                let colour = if barrier { [176, 56, 44] } else { colour };
-                canvas.put(tile as u32 * GROUND_PX + x, y, shade(colour, light));
-            }
-        }
-    }
-    canvas.into_image()
-}
-
-/// Horizontal texture range of a ground tile, inset to avoid bleeding.
-pub fn ground_u(tile: usize, terrains: usize) -> (f32, f32) {
-    let width = (GROUND_PX * (terrains as u32 + 2)) as f32;
-    let left = (tile as u32 * GROUND_PX) as f32;
-    (
-        (left + 0.5) / width,
-        (left + GROUND_PX as f32 - 0.5) / width,
-    )
 }
 
 #[cfg(test)]

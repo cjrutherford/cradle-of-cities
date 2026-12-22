@@ -42,7 +42,9 @@ pub fn show(
                 let symbol = free_symbol(&a.terrain);
                 a.terrain[at.index].symbol = symbol;
             }
-            return at.go(Place::Terrain, |i| terrain(ui, &mut a.terrain[i], i == 0));
+            return at.go(Place::Terrain, |i| {
+                terrain(ui, &mut a.terrain[i], &a.pictures, i == 0)
+            });
         }
         Place::Good(i) => {
             let at = manage(ui, &mut a.goods, i, 0, |t, id| t.id = id);
@@ -107,6 +109,7 @@ pub fn add(a: &mut Adventure, to: Place) -> Place {
                 symbol,
                 buildable: true,
                 colour: [160, 160, 120],
+                sprite: String::new(),
             });
             Place::Terrain(a.terrain.len() - 1)
         }
@@ -499,9 +502,36 @@ fn rules(ui: &mut Ui, a: &mut Adventure) {
     if r.tax_service.is_some() {
         ui.weak("Homes pay only while they have that service.");
     }
+    ui.add_space(8.0);
+    ui.horizontal_top(|ui| {
+        for (name, sprite) in [
+            ("Roads look like", &mut r.road_sprite),
+            ("Steep hillsides look like", &mut r.cliff_sprite),
+        ] {
+            ui.vertical(|ui| {
+                fields(ui, name, |ui| {
+                    picture(ui, name, sprite, &a.pictures, pictures::of_ground());
+                });
+                ground_shown(ui, &a.pictures, sprite);
+            });
+        }
+    });
 }
 
-fn terrain(ui: &mut Ui, t: &mut Terrain, first: bool) {
+/// A picture of ground, and what it takes for an image to work as one.
+fn ground_shown(ui: &mut Ui, own: &[Picture], sprite: &str) {
+    if let Some(texture) = pictures::ground(ui, own, sprite) {
+        ui.add(egui::Image::new(&texture).fit_to_exact_size(vec2(150.0, 150.0)));
+    }
+    if sprite.starts_with(OWN_PICTURE) {
+        ui.weak(format!(
+            "Seen from above. It covers {0} by {0} tiles and then repeats, so its edges should meet.",
+            app::ground::TILES
+        ));
+    }
+}
+
+fn terrain(ui: &mut Ui, t: &mut Terrain, own: &[Picture], first: bool) {
     fields(ui, "terrain", |ui| {
         text(ui, "Name", &mut t.name, limits::NAME);
         colour(ui, "Colour", &mut t.colour);
@@ -511,7 +541,10 @@ fn terrain(ui: &mut Ui, t: &mut Terrain, first: bool) {
             &mut t.buildable,
             "roads and buildings may stand here",
         );
+        picture(ui, "Picture", &mut t.sprite, own, pictures::of_ground());
     });
+    ground_shown(ui, own, &t.sprite);
+    ui.weak("The colour is for the map here, and for the game while no picture is chosen.");
     if first {
         ui.weak("First in the list, so new maps are made of this.");
     }
@@ -548,7 +581,7 @@ fn walker(ui: &mut Ui, w: &mut Walker, own: &[Picture]) {
         });
         ui.end_row();
         colour(ui, "Colour", &mut w.colour);
-        picture(ui, &mut w.sprite, own, pictures::of_walkers());
+        picture(ui, "Picture", &mut w.sprite, own, pictures::of_walkers());
     });
     if let Some(texture) = pictures::own(ui, own, &w.sprite) {
         ui.add(egui::Image::new(&texture).fit_to_exact_size(vec2(180.0, 150.0)));
@@ -878,7 +911,13 @@ fn look(ui: &mut Ui, id: &str, look: &mut Look, size: i32, own: &[Picture]) {
                 limits::HEIGHT,
                 "tenths of a tile",
             );
-            picture(ui, &mut look.sprite, own, pictures::of_buildings());
+            picture(
+                ui,
+                "Picture",
+                &mut look.sprite,
+                own,
+                pictures::of_buildings(),
+            );
         });
         let picture = pictures::own(ui, own, &look.sprite);
         match picture.or_else(|| pictures::building(ui, &look.sprite)) {
@@ -895,12 +934,13 @@ fn look(ui: &mut Ui, id: &str, look: &mut Look, size: i32, own: &[Picture]) {
 /// has no picture stays until another is chosen.
 fn picture(
     ui: &mut Ui,
+    label: &str,
     sprite: &mut String,
     own: &[Picture],
     known: impl Iterator<Item = &'static str>,
 ) {
     const NONE: &str = "none, a plain shape";
-    ui.label("Picture");
+    ui.label(label);
     let known: Vec<_> = known.collect();
     let now = match sprite.as_str() {
         "" => NONE.into(),
@@ -909,7 +949,7 @@ fn picture(
         id if id.starts_with(OWN_PICTURE) => "(missing)".into(),
         name => format!("{name} (not in the game)"),
     };
-    egui::ComboBox::from_id_salt("picture")
+    egui::ComboBox::from_id_salt(label)
         .selected_text(now)
         .show_ui(ui, |ui| {
             ui.selectable_value(sprite, String::new(), NONE);
@@ -929,7 +969,7 @@ fn picture(
 fn own_picture(ui: &mut Ui, p: &mut Picture, want: &mut Option<Want>) {
     fields(ui, "own", |ui| {
         text(ui, "Name", &mut p.name, limits::NAME);
-        let after = "% of the width of the building, or of the height of a plain walker";
+        let after = "% of the width of the building, or of the height of a plain walker. Ground has no size";
         number(ui, "Size", &mut p.size, limits::PICTURE_SIZE, after);
         let mut sides = p.files.len() == 4;
         check(ui, "Sides", &mut sides, "A different image for each side");

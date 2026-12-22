@@ -336,7 +336,9 @@ carry an author. An opened adventure can be removed again, with its town and the
 pictures nothing else needs. Maps can have hills: each tile has a height from 0 to 9,
 which the Studio's map tools set, or raise as hills in random places. Buildings stand on
 one level, and the adventure's rules say how many levels a road can climb from one tile
-to the next. A road slopes by itself, and hills hide what is behind them. Still missing:
+to the next. A road slopes by itself, and hills hide what is behind them. Terrain, roads
+and steep hillsides have painted pictures too, chosen in the Studio from the game's own or
+the creator's. Still missing:
 opening an adventure in the web game, steps for walkers with their own pictures, and the
 gate itself. First City is still flat.
 

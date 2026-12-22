@@ -14,7 +14,9 @@
     "settlers_at_once": 4,
     "days_to_grow": 8,
     "days_to_shrink": 20,
-    "tax_service": "tax"
+    "tax_service": "tax",
+    "road_sprite": "road",
+    "cliff_sprite": "cliff"
   },
   "terrain": [
     {
@@ -26,7 +28,8 @@
         143,
         174,
         93
-      ]
+      ],
+      "sprite": "grass"
     },
     {
       "id": "meadow",
@@ -37,7 +40,8 @@
         195,
         184,
         98
-      ]
+      ],
+      "sprite": "meadow"
     },
     {
       "id": "stony",
@@ -48,7 +52,8 @@
         179,
         166,
         140
-      ]
+      ],
+      "sprite": "stony"
     },
     {
       "id": "forest",
@@ -59,7 +64,8 @@
         86,
         118,
         63
-      ]
+      ],
+      "sprite": "forest"
     },
     {
       "id": "water",
@@ -70,7 +76,8 @@
         91,
         147,
         171
-      ]
+      ],
+      "sprite": "water"
     }
   ],
   "goods": [

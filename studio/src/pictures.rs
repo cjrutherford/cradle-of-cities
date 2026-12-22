@@ -37,6 +37,29 @@ pub fn of_walkers() -> impl Iterator<Item = &'static str> {
     list().walkers.iter().map(|w| w.name.as_str())
 }
 
+pub fn of_ground() -> impl Iterator<Item = &'static str> {
+    app::ground::names()
+}
+
+/// A picture of ground, the adventure's own or one of the game's.
+pub fn ground(ui: &Ui, list: &[Picture], name: &str) -> Option<TextureHandle> {
+    if let Some(own) = own(ui, list, name) {
+        return Some(own);
+    }
+    let id = egui::Id::new(("ground", name));
+    if let Some(ready) = ui.data(|d| d.get_temp(id)) {
+        return Some(ready);
+    }
+    let image = app::ground::known(name)?;
+    let size = [image.width() as usize, image.height() as usize];
+    let image = colours(size, image.as_raw());
+    let texture = ui
+        .ctx()
+        .load_texture(name, image, egui::TextureOptions::LINEAR);
+    ui.data_mut(|d| d.insert_temp(id, texture.clone()));
+    Some(texture)
+}
+
 fn own_id(file: &str) -> egui::Id {
     egui::Id::new(("own picture", file))
 }
