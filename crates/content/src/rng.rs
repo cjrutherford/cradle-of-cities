@@ -1,5 +1,7 @@
+use serde::{Deserialize, Serialize};
+
 /// SplitMix64. Owned here so a dependency upgrade can never change a saved city.
-#[derive(Clone, Debug, Hash)]
+#[derive(Clone, Debug, Hash, Serialize, Deserialize)]
 pub struct Rng(u64);
 
 impl Rng {

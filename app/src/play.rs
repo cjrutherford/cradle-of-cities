@@ -37,6 +37,21 @@ pub struct Play {
     pub speed: u32,
     /// The town before each change since it was paused.
     past: Vec<Town>,
+    /// The game went on with a town from before, and nothing was done yet.
+    pub welcome: bool,
+    /// Asking whether to give up this town, then doing it.
+    pub leaving: Leaving,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Leaving {
+    No,
+    Asked,
+    Sure,
+}
+
+pub fn starts_again(play: Res<Play>) -> bool {
+    play.leaving == Leaving::Sure
 }
 
 impl Default for Play {
@@ -48,6 +63,8 @@ impl Default for Play {
             selected: None,
             speed: 1,
             past: Vec::new(),
+            welcome: false,
+            leaving: Leaving::No,
         }
     }
 }
@@ -66,6 +83,8 @@ pub enum Action {
     Speed(u32),
     Undo,
     Turn,
+    /// Give up this town for a new one, once confirmed.
+    Restart,
     Confirm,
     Cancel,
 }
@@ -123,6 +142,19 @@ pub fn running(play: Res<Play>) -> bool {
 }
 
 impl Play {
+    pub fn welcome_back() -> Self {
+        Self {
+            speed: 0,
+            welcome: true,
+            ..Self::default()
+        }
+    }
+
+    /// Whether the player has to answer Confirm or Cancel.
+    pub fn asks(&self) -> bool {
+        self.plan.is_some() || self.leaving == Leaving::Asked
+    }
+
     pub fn can_undo(&self) -> bool {
         self.speed == 0 && !self.past.is_empty()
     }
@@ -188,7 +220,15 @@ impl Play {
 
     /// Whether the town changed.
     pub fn act(&mut self, action: Action, town: &mut Town) -> bool {
+        self.welcome = false;
+        let asked = std::mem::replace(&mut self.leaving, Leaving::No) == Leaving::Asked;
         match action {
+            Action::Confirm if asked => self.leaving = Leaving::Sure,
+            Action::Restart => {
+                self.act(Action::Tool(Tool::Look), town);
+                self.menu = None;
+                self.leaving = Leaving::Asked;
+            }
             Action::Tool(tool) => {
                 self.tool = tool;
                 if !matches!(tool, Tool::Build(_)) {
@@ -650,5 +690,18 @@ mod tests {
         assert_eq!(f.play.menu, Some(1));
         f.play.act(Action::Menu(1), &mut f.town);
         assert_eq!((f.play.tool, f.play.menu), (Tool::Look, None));
+    }
+
+    #[test]
+    fn a_town_is_given_up_only_after_confirming() {
+        let mut f = Finger::new(Tool::Road);
+        f.play.act(Action::Restart, &mut f.town);
+        assert!(f.play.asks());
+        f.play.act(Action::Cancel, &mut f.town);
+        f.play.act(Action::Confirm, &mut f.town);
+        assert_eq!(f.play.leaving, Leaving::No);
+        f.play.act(Action::Restart, &mut f.town);
+        f.play.act(Action::Confirm, &mut f.town);
+        assert_eq!(f.play.leaving, Leaving::Sure);
     }
 }

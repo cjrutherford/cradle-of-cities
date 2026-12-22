@@ -370,14 +370,19 @@ impl Adventure {
         }
         let adventure: Self =
             serde_json::from_str(text).map_err(|e| format!("Not a readable adventure: {e}"))?;
-        if adventure.format != FORMAT {
+        adventure.check_shape()?;
+        Ok(adventure)
+    }
+
+    /// For an adventure that came inside another file, such as a saved town.
+    pub fn check_shape(&self) -> Result<(), String> {
+        if self.format != FORMAT {
             return Err(format!(
                 "Made for format {}, but this version reads format {FORMAT}.",
-                adventure.format
+                self.format
             ));
         }
-        adventure.map.check_shape()?;
-        Ok(adventure)
+        self.map.check_shape()
     }
 
     pub fn write(&self) -> String {

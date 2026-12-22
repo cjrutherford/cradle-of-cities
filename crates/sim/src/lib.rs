@@ -12,6 +12,7 @@ mod status;
 pub mod town;
 
 pub use content::Rng;
+use serde::{Deserialize, Serialize};
 pub use status::Status;
 
 /// Sub-tile units per tile.
@@ -21,7 +22,7 @@ pub const TICKS_PER_SECOND: u32 = 20;
 /// that walkers land exactly on tile centres.
 const WALK_SPEED: i32 = 16;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[repr(u8)]
 pub enum Dir {
     East,

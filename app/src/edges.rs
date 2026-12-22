@@ -33,10 +33,11 @@ pub fn plugin(app: &mut App) {
 fn keep_clear(
     window: Single<&Window, With<PrimaryWindow>>,
     mut panels: Query<(&Edge, &mut Node)>,
+    new: Query<(), Added<Edge>>,
     mut last: Local<Option<Covered>>,
 ) {
     let covered = covered();
-    if *last == Some(covered) {
+    if *last == Some(covered) && new.is_empty() {
         return;
     }
     *last = Some(covered);

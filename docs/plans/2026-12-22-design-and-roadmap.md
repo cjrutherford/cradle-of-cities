@@ -284,11 +284,13 @@ modes, saves. It ships in three versions, set by adventure data alone: *guided*
 and time, no hints). Guided is built and tested first. *Gate: someone new to it plays
 guided for 30 minutes on a phone without help, and wants to continue.*
 
-M1 so far: the whole economy above except saves, with tax collectors, a market, a
+M1 so far: the whole economy above, with tax collectors, a market, a
 theatre, stores and an oil industry; three kinds of goal; and "why won't this
 evolve?" on every building. All of it is read from the adventure file. A town built
 sensibly wins the starter between months 6 and 10. An earlier build was played by touch
-on the tablet. Still missing: saves, hints for the guided version, the other two
+on the tablet. The town is kept by itself every ten seconds and whenever the game loses
+the screen, and play goes on from there; a saved town carries its adventure with it, so
+later changes to the adventure cannot break it. Still missing: hints for the guided version, the other two
 versions, a faster zoomed-out view and real art. GitHub checks the rules, the game and
 the Studio on every push.
 

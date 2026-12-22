@@ -11,6 +11,7 @@ terrain, goods, services, walkers, buildings, housing levels, rules, goals and m
 ```sh
 cargo run --release -p app          # the game; add `-- --bench` for the benchmark,
                                     # or `-- --adventure FILE` for another adventure
+                                    # or `-- --town FILE` for a saved town
 cargo run --release -p studio       # the Studio; `-- --open FILE` opens an adventure
 cargo test --release --workspace
 tools/build-web.sh                  # dist/web; SMALL=1 for a smaller download

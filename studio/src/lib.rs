@@ -40,7 +40,7 @@ fn empty() -> Adventure {
 
 pub fn main() {
     match files::to_play() {
-        Some(Ok(adventure)) => return app::run(adventure, CANVAS),
+        Some(Ok(adventure)) => return app::run(adventure, CANVAS, app::Keep::Nothing),
         Some(Err(problem)) => {
             error_and_exit(&problem);
             return;

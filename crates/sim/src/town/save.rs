@@ -1,0 +1,187 @@
+//! A town as text, and back. The adventure travels with it, so a town plays on
+//! by the rules it was begun with even after the adventure has changed.
+
+use super::*;
+use crate::TILE;
+
+/// Raise this when older saved towns can no longer be read.
+const SAVE_FORMAT: u32 = 1;
+
+/// Only what cannot be worked out again from the adventure.
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Saved {
+    save_format: u32,
+    adventure: Adventure,
+    roads: Vec<Tile>,
+    roadblocks: Vec<Tile>,
+    buildings: BTreeMap<u32, Building>,
+    walkers: Vec<Walker>,
+    money: i32,
+    totals: Vec<Totals>,
+    next_id: u32,
+    rng: Rng,
+    tick: u64,
+}
+
+impl Town {
+    pub fn save(&self) -> String {
+        let covered = |by: Cover| {
+            let tiles = square((0, 0), self.size);
+            tiles.filter(|&t| self.cover(t) == Some(by)).collect()
+        };
+        let saved = Saved {
+            save_format: SAVE_FORMAT,
+            adventure: self.rules.adventure.clone(),
+            roads: covered(Cover::Road),
+            roadblocks: covered(Cover::Roadblock),
+            buildings: self.buildings.clone(),
+            walkers: self.walkers.clone(),
+            money: self.money,
+            totals: self.totals.clone(),
+            next_id: self.next_id,
+            rng: self.rng.clone(),
+            tick: self.tick,
+        };
+        // Plain structs with number keys always convert.
+        serde_json::to_string(&saved).expect("a town is always valid JSON")
+    }
+
+    pub fn load(text: &str) -> Result<Self, String> {
+        let saved: Saved =
+            serde_json::from_str(text).map_err(|e| format!("Not a readable town: {e}"))?;
+        if saved.save_format != SAVE_FORMAT {
+            return Err(format!(
+                "Saved in format {}, but this version reads format {SAVE_FORMAT}.",
+                saved.save_format
+            ));
+        }
+        saved.adventure.check_shape()?;
+        let mut town = Self::new(saved.adventure, 0).map_err(|problems| {
+            let texts: Vec<_> = problems.into_iter().map(|p| p.text).collect();
+            texts.join("\n")
+        })?;
+        town.money = saved.money;
+        town.totals = saved.totals;
+        town.next_id = saved.next_id;
+        town.rng = saved.rng;
+        town.tick = saved.tick;
+        town.walkers = saved.walkers;
+        town.buildings = saved.buildings;
+        town.lay_out(&saved.roads, &saved.roadblocks)
+            .filter(|()| town.is_sound())
+            .ok_or("This saved town is damaged.")?;
+        town.roads_changed();
+        Ok(town)
+    }
+
+    /// Puts roads and buildings on the map. `None` if they do not fit.
+    fn lay_out(&mut self, roads: &[Tile], roadblocks: &[Tile]) -> Option<()> {
+        self.cover.fill(Cover::Empty);
+        let mut all: Vec<(Tile, Cover)> = Vec::new();
+        all.extend(roads.iter().map(|&t| (t, Cover::Road)));
+        all.extend(roadblocks.iter().map(|&t| (t, Cover::Roadblock)));
+        for (&id, b) in &self.buildings {
+            let size = self.rules.kinds.get(b.kind)?.size;
+            // First, because adding to a wild number would overflow.
+            self.cover((b.x, b.y))?;
+            all.extend(square((b.x, b.y), size).map(|t| (t, Cover::Building(id))));
+        }
+        for (tile, cover) in all {
+            if self.cover(tile)? != Cover::Empty {
+                return None;
+            }
+            let at = self.index(tile);
+            self.cover[at] = cover;
+        }
+        self.is_road(self.entrance).then_some(())
+    }
+
+    /// Whether every number that points somewhere points at something.
+    fn is_sound(&self) -> bool {
+        let adventure = &self.rules.adventure;
+        let (goods, services) = (adventure.goods.len(), adventure.services.len());
+        let building = |(&id, b): (&u32, &Building)| {
+            let kind = self.kind(b);
+            let (by_good, by_service) = match kind.is_home() {
+                true => (goods, services),
+                false => (0, 0),
+            };
+            id <= self.next_id
+                && b.stock.len() == goods
+                && b.used.len() == by_good
+                && b.offered.len() == by_good
+                && b.served.len() == by_service
+                && b.level < kind.levels.len().max(1)
+        };
+        let walker = |w: &Walker| {
+            let job = match &w.job {
+                Job::Settle { .. } => true,
+                Job::Cart { good, .. } | Job::Fetch { good, .. } => *good < goods,
+                Job::Round { loads, trail, .. } => {
+                    loads.len() == goods && trail.iter().all(|&t| self.inside(t))
+                }
+            };
+            let on_map = |x: i32, y: i32| self.inside((x.div_euclid(TILE), y.div_euclid(TILE)));
+            job && w.id <= self.next_id
+                && w.looks < adventure.walkers.len()
+                && on_map(w.x, w.y)
+                && on_map(w.prev_x, w.prev_y)
+        };
+        self.totals.len() == goods
+            && self.buildings.iter().all(building)
+            && self.walkers.iter().all(walker)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_loaded_town_goes_on_exactly_as_the_saved_one() {
+        for roaming in [Roaming::Patrol, Roaming::Classic] {
+            let mut town = reference_town(roaming);
+            let (x, y) = town.entrance();
+            assert!(town.apply(&Command::Roadblock((x + 20, y))).is_ok());
+            // At several moments, to catch walkers on every kind of errand.
+            for _ in 0..12 {
+                (0..517).for_each(|_| town.step());
+                let mut loaded = Town::load(&town.save()).unwrap();
+                assert_eq!(loaded.checksum(), town.checksum());
+                let mut original = town.clone();
+                (0..700).for_each(|_| (original.step(), loaded.step()).0);
+                assert_eq!(loaded.checksum(), original.checksum());
+            }
+        }
+    }
+
+    #[test]
+    fn damaged_towns_are_refused() {
+        let mut town = reference_town(Roaming::Patrol);
+        (0..3_000).for_each(|_| town.step());
+        let good: serde_json::Value = serde_json::from_str(&town.save()).unwrap();
+        let load = |change: &dyn Fn(&mut serde_json::Value)| {
+            let mut bad = good.clone();
+            change(&mut bad);
+            Town::load(&bad.to_string()).map(|_| ())
+        };
+        assert_eq!(load(&|_| {}), Ok(()));
+        let changes: [&dyn Fn(&mut serde_json::Value); 9] = [
+            &|v| v["save_format"] = 99.into(),
+            &|v| v["buildings"]["1"]["kind"] = 99.into(),
+            &|v| v["buildings"]["1"]["x"] = i32::MAX.into(),
+            &|v| v["buildings"]["1"]["stock"] = serde_json::json!([]),
+            &|v| v["buildings"]["1"]["level"] = 40.into(),
+            &|v| v["buildings"]["1"] = v["buildings"]["2"].clone(),
+            &|v| v["walkers"][0]["x"] = (-5000).into(),
+            &|v| v["totals"] = serde_json::json!([]),
+            &|v| v["roads"] = serde_json::json!([]),
+        ];
+        for (i, change) in changes.iter().enumerate() {
+            assert!(load(change).is_err(), "change {i} was accepted");
+        }
+        assert!(Town::load("").is_err());
+        assert!(Town::load(&town.save()[..2_000]).is_err());
+    }
+}

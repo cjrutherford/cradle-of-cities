@@ -9,8 +9,8 @@ use sim::town::{Building, Town};
 
 use crate::bench::Bench;
 use crate::edges::Edge;
-use crate::play::{Act, Action, Play, Solid, Tool, explain};
-use crate::{BENCH_WALKERS, World};
+use crate::play::{Act, Action, Leaving, Play, Solid, Tool, explain};
+use crate::{BENCH_WALKERS, Begin, World};
 
 const PANEL: Color = Color::srgba(0.09, 0.08, 0.07, 0.82);
 const BUTTON: Color = Color::srgb(0.27, 0.23, 0.19);
@@ -36,7 +36,7 @@ enum Needs {
 struct Speed;
 
 pub fn plugin(app: &mut App) {
-    app.add_systems(Startup, setup).add_systems(
+    app.add_systems(Begin, setup).add_systems(
         Update,
         (
             (write_lines, show_state).run_if(crate::playing),
@@ -75,7 +75,8 @@ fn row() -> Node {
     }
 }
 
-fn setup(mut commands: Commands, world: Res<World>) {
+fn setup(mut commands: Commands, world: Res<World>, old: Query<Entity, With<Edge>>) {
+    old.iter().for_each(|e| commands.entity(e).despawn());
     let World::Game(town) = &*world else {
         commands.spawn((
             Speed,
@@ -144,6 +145,7 @@ fn setup(mut commands: Commands, world: Res<World>) {
                 r.spawn(button("Fast", Action::Speed(3)));
                 r.spawn(button("Turn", Action::Turn));
                 r.spawn((Needs::Undo, button("Undo", Action::Undo)));
+                r.spawn(button("New", Action::Restart));
             });
         });
     commands
@@ -216,7 +218,7 @@ fn show_state(
     for (needs, mut node) in &mut parts {
         let show = match needs {
             Needs::Message => !message(&play, town).is_empty(),
-            Needs::Plan => play.plan.is_some(),
+            Needs::Plan => play.asks(),
             Needs::Undo => play.can_undo(),
             Needs::Menu(category) => play.menu == Some(*category),
         };
@@ -266,6 +268,12 @@ fn capital(text: &str) -> String {
 fn message(play: &Play, town: &Town) -> String {
     let adventure = &town.rules().adventure;
     let currency = &adventure.rules.currency;
+    if play.leaving == Leaving::Asked {
+        return "Give up this town and begin a new one? It cannot be brought back.".into();
+    }
+    if play.welcome {
+        return format!("Welcome back to {}. Tap Play to go on.", adventure.name);
+    }
     if let Some(plan) = &play.plan {
         let round = play.planned_building();
         let round = round.is_some_and(|(kind, _)| town.rules().kinds[kind].round.is_some());

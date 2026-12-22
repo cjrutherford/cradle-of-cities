@@ -8,17 +8,20 @@
 use crate::rules::{GoodId, Kind, KindId, Rules};
 use crate::{Dir, Rng};
 use content::{Adventure, Goal, Problem, Roaming};
+use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, VecDeque};
 use std::hash::{Hash, Hasher};
 use std::ops::Deref;
 use std::sync::Arc;
+
+mod save;
 
 pub type Tile = (i32, i32);
 
 pub(crate) const FAR: u16 = u16::MAX;
 
 /// `x`, `y` is the corner nearest the map origin.
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct Building {
     pub kind: KindId,
     pub x: i32,
@@ -44,7 +47,7 @@ pub struct Building {
     pub(crate) trend: i32,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum Job {
     Settle {
         house: u32,
@@ -75,7 +78,7 @@ pub enum Job {
 }
 
 /// Position is in sub-tile units and measured to the walker's centre.
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct Walker {
     pub id: u32,
     /// Position in the adventure's walkers.
@@ -121,7 +124,7 @@ pub enum Refusal {
 }
 
 /// All goods ever made are used, lost, or still somewhere in the town.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct Totals {
     pub made: i64,
     pub used: i64,

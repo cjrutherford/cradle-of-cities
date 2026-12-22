@@ -6,6 +6,8 @@ rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
 
-# Deliberately nothing but the adventure's data: no engine, no floats, no I/O.
+# Deliberately no engine, no floats and no I/O. A saved town is only text.
 [dependencies]
 content = { path = "../content" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

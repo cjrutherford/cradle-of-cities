@@ -10,7 +10,7 @@ use sim::{Dir, Ground, TILE};
 use crate::art::WalkerArt;
 use crate::iso::{TILE_H, View};
 use crate::play::{Marks, Play};
-use crate::{Art, Look, Turns, World, art};
+use crate::{Art, Begin, Look, Turns, World, art};
 
 /// Counts changes to the map, so the ground is redrawn only when needed.
 #[derive(Resource, Default)]
@@ -37,7 +37,10 @@ pub fn plugin(app: &mut App) {
     let turned = resource_changed::<Turns>;
     app.init_resource::<MapEdits>()
         .init_resource::<Marks>()
-        .add_systems(Startup, setup)
+        .add_systems(Startup, |mut commands: Commands| {
+            commands.spawn((Camera2d, Msaa::Off));
+        })
+        .add_systems(Begin, setup)
         .add_systems(
             Update,
             (
@@ -60,8 +63,11 @@ fn setup(
     mut images: ResMut<Assets<Image>>,
     mut layouts: ResMut<Assets<TextureAtlasLayout>>,
     art: Res<Art>,
+    buildings: Query<Entity, With<BuildingSprite>>,
+    walkers: Query<Entity, With<WalkerSprite>>,
 ) {
-    commands.spawn((Camera2d, Msaa::Off));
+    let old = buildings.iter().chain(&walkers);
+    old.for_each(|e| commands.entity(e).despawn());
     let sprite = Sprite::from_atlas_image(
         images.add(art.0.image.clone()),
         TextureAtlas {
@@ -122,6 +128,9 @@ fn add_sprites(
     atlas: Res<Atlas>,
     mut made: Local<(usize, usize)>,
 ) {
+    if atlas.is_changed() {
+        *made = (0, 0);
+    }
     let buildings = building_count(&world);
     let walkers = match &*world {
         World::Bench(city) => city.walkers.len(),
@@ -146,6 +155,7 @@ fn draw_ground(
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<ColorMaterial>>,
     mut images: ResMut<Assets<Image>>,
+    art: Res<Art>,
     mut material: Local<Option<Handle<ColorMaterial>>>,
 ) {
     old.iter().for_each(|e| commands.entity(e).despawn());
@@ -178,6 +188,9 @@ fn draw_ground(
     });
     let mesh =
         tile_mesh(world.view(&turns), quads).with_inserted_attribute(Mesh::ATTRIBUTE_UV_0, uvs);
+    if art.is_changed() {
+        *material = None;
+    }
     let material = material
         .get_or_insert_with(|| materials.add(images.add(art::ground_atlas(&terrains))))
         .clone();
