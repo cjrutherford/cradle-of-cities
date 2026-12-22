@@ -19,6 +19,17 @@ tools/build-android.sh arm64        # dist/jank-city-arm64-v8a.apk
 This is an original work. It recreates a style of play, and uses no names, art,
 audio, text or data files from the Sierra/Impressions games.
 
+## Baking art
+
+The baker turns 3D models (`.glb`) into the sprite sheet that the game draws. A
+pack file lists the models and sets the light, colours and brushwork.
+
+```sh
+cargo run --release -p baker -- --sample tools/baker/example/sample.glb
+cargo run --release -p baker -- tools/baker/example/pack.json dist/example
+cargo run --release -p app -- --art dist/example    # desktop only for now
+```
+
 ## Licence
 
 Code is under the [MIT licence](LICENSE).

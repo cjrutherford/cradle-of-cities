@@ -1,0 +1,20 @@
+{
+  "px_per_tile": 128,
+  "look": {
+    "sun": [1.0, 0.94, 0.82],
+    "sun_strength": 0.8,
+    "sun_from": [-0.75, 0.65, 0.45],
+    "sky": [0.90, 0.90, 1.0],
+    "sky_strength": 0.85,
+    "strokes": 0.5,
+    "brush": 1.5,
+    "roof": [0.78, 0.45, 0.31],
+    "wall": [0.93, 0.87, 0.75],
+    "stone": [0.76, 0.71, 0.62]
+  },
+  "models": [
+    { "name": "sample_small", "file": "sample.glb", "tiles": 1 },
+    { "name": "sample", "file": "sample.glb", "tiles": 2 },
+    { "name": "sample_large", "file": "sample.glb", "tiles": 4 }
+  ]
+}

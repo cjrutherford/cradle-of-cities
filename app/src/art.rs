@@ -1,14 +1,15 @@
-//! Placeholder art, drawn in code. The baker replaces this file.
+//! Placeholder art, drawn in code, plus any sprites from the baker.
 
 use bevy::asset::RenderAssetUsages;
-use bevy::math::{URect, UVec2};
+use bevy::image::{CompressedImageFormats, ImageSampler, ImageType};
+use bevy::math::{URect, UVec2, Vec2};
 use bevy::prelude::{Image, TextureAtlasLayout};
 use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
 
 use crate::iso::{TILE_H, TILE_W};
 
 const ATLAS: UVec2 = UVec2::new(1024, 512);
-pub const BUILDING_SIZES: [i32; 3] = [1, 2, 4];
+const BUILDING_SIZES: [i32; 3] = [1, 2, 4];
 const WALL_HEIGHTS: [u32; 3] = [40, 56, 80];
 const ROW_Y: [u32; 3] = [0, 72, 192];
 pub const WALKER_FRAMES: usize = 4;
@@ -32,6 +33,19 @@ impl Canvas {
         self.data[i..i + 4].copy_from_slice(&[r, g, b, 255]);
     }
 
+    fn copy(&mut self, from: &Image, top: u32) {
+        let row = from.width() as usize * 4;
+        for (y, line) in from
+            .data
+            .iter()
+            .flat_map(|d| d.chunks_exact(row))
+            .enumerate()
+        {
+            let at = (top as usize + y) * self.size.x as usize * 4;
+            self.data[at..at + row].copy_from_slice(line);
+        }
+    }
+
     fn into_image(self) -> Image {
         Image::new(
             Extent3d {
@@ -51,39 +65,119 @@ fn shade([r, g, b]: [u8; 3], f: f32) -> [u8; 3] {
     [r, g, b].map(|c| (f32::from(c) * f).min(255.0) as u8)
 }
 
-/// Pixel size of a building sprite. The footprint diamond is its bottom edge.
-pub fn building_px(kind: usize) -> UVec2 {
+/// Pixel size of a placeholder building. The footprint diamond is its bottom edge.
+fn building_px(kind: usize) -> UVec2 {
     let n = BUILDING_SIZES[kind] as u32;
     UVec2::new(n * TILE_W as u32, n * TILE_H as u32 + WALL_HEIGHTS[kind])
 }
 
-pub fn building_index(kind: usize, turns: u8) -> usize {
-    kind * 4 + usize::from(turns % 4)
+pub fn walker_index(frame: usize) -> usize {
+    frame % WALKER_FRAMES
 }
 
-pub fn walker_index(frame: usize) -> usize {
-    BUILDING_SIZES.len() * 4 + frame % WALKER_FRAMES
+/// One look for a building of a given size, in four turns.
+pub struct BuildingArt {
+    tiles: i32,
+    first: usize,
+    /// Size to draw each turn at, in world pixels.
+    sizes: [Vec2; 4],
+}
+
+impl BuildingArt {
+    pub fn turn(&self, turns: u8) -> (usize, Vec2) {
+        let t = usize::from(turns % 4);
+        (self.first + t, self.sizes[t])
+    }
 }
 
 /// All sprites share one texture, which lets the renderer batch them.
-pub fn sprite_atlas() -> (Image, TextureAtlasLayout) {
-    let mut canvas = Canvas::new(ATLAS);
-    let mut layout = TextureAtlasLayout::new_empty(ATLAS);
-    for kind in 0..BUILDING_SIZES.len() {
-        let size = building_px(kind);
-        for turn in 0..4 {
-            let at = UVec2::new(turn * size.x, ROW_Y[kind]);
-            draw_building(&mut canvas, at, kind, turn);
-            layout.add_texture(URect::from_corners(at, at + size));
+pub struct Sheet {
+    pub image: Image,
+    pub layout: TextureAtlasLayout,
+    buildings: Vec<BuildingArt>,
+}
+
+impl Sheet {
+    /// Baked art wins over placeholders. Buildings take turns between looks.
+    pub fn building(&self, tiles: i32, id: usize) -> &BuildingArt {
+        let fits: Vec<_> = self.buildings.iter().filter(|b| b.tiles == tiles).collect();
+        fits.get(id % fits.len().max(1))
+            .unwrap_or(&&self.buildings[0])
+    }
+
+    pub fn placeholders() -> Self {
+        let mut canvas = Canvas::new(ATLAS);
+        let mut layout = TextureAtlasLayout::new_empty(ATLAS);
+        for frame in 0..WALKER_FRAMES as u32 {
+            // Two spare pixels between frames, so filtering cannot bleed.
+            let at = UVec2::new(300 + frame * (WALKER.x + 2), 0);
+            draw_walker(&mut canvas, at, frame);
+            layout.add_texture(URect::from_corners(at, at + WALKER));
+        }
+        let mut buildings = Vec::new();
+        for kind in 0..BUILDING_SIZES.len() {
+            let size = building_px(kind);
+            buildings.push(BuildingArt {
+                tiles: BUILDING_SIZES[kind],
+                first: layout.len(),
+                sizes: [size.as_vec2(); 4],
+            });
+            for turn in 0..4 {
+                let at = UVec2::new(turn * size.x, ROW_Y[kind]);
+                draw_building(&mut canvas, at, kind, turn);
+                layout.add_texture(URect::from_corners(at, at + size));
+            }
+        }
+        Self {
+            image: canvas.into_image(),
+            layout,
+            buildings,
         }
     }
-    for frame in 0..WALKER_FRAMES as u32 {
-        // Two spare pixels between frames, so filtering cannot bleed.
-        let at = UVec2::new(300 + frame * (WALKER.x + 2), 0);
-        draw_walker(&mut canvas, at, frame);
-        layout.add_texture(URect::from_corners(at, at + WALKER));
+
+    /// Put a baked sheet below the placeholders and use it where sizes match.
+    pub fn with_baked(self, json: &str, png: &[u8]) -> Result<Self, String> {
+        let list: atlas::Atlas = serde_json::from_str(json).map_err(|e| e.to_string())?;
+        let baked = Image::from_buffer(
+            png,
+            ImageType::Extension("png"),
+            CompressedImageFormats::NONE,
+            true,
+            ImageSampler::Default,
+            RenderAssetUsages::MAIN_WORLD,
+        )
+        .map_err(|e| e.to_string())?;
+        if baked.size() != UVec2::from(list.size)
+            || baked.texture_descriptor.format != TextureFormat::Rgba8UnormSrgb
+        {
+            return Err("the picture and its list do not match".into());
+        }
+        let size = UVec2::new(ATLAS.x.max(list.size[0]), ATLAS.y + list.size[1]);
+        let mut canvas = Canvas::new(size);
+        canvas.copy(&self.image, 0);
+        canvas.copy(&baked, ATLAS.y);
+        let mut layout = TextureAtlasLayout::new_empty(size);
+        layout.textures = self.layout.textures;
+        let mut buildings = self.buildings;
+        buildings.retain(|b| list.buildings.iter().all(|n| n.tiles as i32 != b.tiles));
+        let scale = TILE_W / list.px_per_tile as f32;
+        for b in &list.buildings {
+            buildings.push(BuildingArt {
+                tiles: b.tiles as i32,
+                first: layout.len(),
+                sizes: b.turns.map(|r| Vec2::new(r.w as f32, r.h as f32) * scale),
+            });
+            for r in b.turns {
+                let at = UVec2::new(r.x, r.y + ATLAS.y);
+                layout.add_texture(URect::from_corners(at, at + UVec2::new(r.w, r.h)));
+            }
+        }
+        Ok(Self {
+            image: canvas.into_image(),
+            layout,
+            buildings,
+        })
     }
-    (canvas.into_image(), layout)
 }
 
 /// A box with a tiled roof. The door is on the world's +y side, so it comes and
@@ -172,4 +266,40 @@ pub fn ground_u(tile: usize) -> (f32, f32) {
         (left + 0.5) / width,
         (left + GROUND_PX as f32 - 0.5) / width,
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn baked_art_replaces_only_the_sizes_it_has() {
+        let mut png = std::io::Cursor::new(Vec::new());
+        Canvas::new(UVec2::splat(64))
+            .into_image()
+            .try_into_dynamic()
+            .unwrap()
+            .write_to(&mut png, image::ImageFormat::Png)
+            .unwrap();
+        let rect = r#"{"x":8,"y":4,"w":32,"h":40}"#;
+        let list = |side: u32| {
+            format!(
+                r#"{{"px_per_tile":16,"size":[{side},64],"buildings":[
+                    {{"name":"a","tiles":2,"turns":[{rect},{rect},{rect},{rect}]}}]}}"#
+            )
+        };
+        let sheet = Sheet::placeholders()
+            .with_baked(&list(64), png.get_ref())
+            .unwrap();
+        let (index, size) = sheet.building(2, 7).turn(3);
+        // Drawn at the game's 64 pixels a tile, not the sheet's 16.
+        assert_eq!(size, Vec2::new(128.0, 160.0));
+        assert_eq!(sheet.layout.textures[index].min, UVec2::new(8, 4 + ATLAS.y));
+        assert_eq!(sheet.building(4, 0).turn(0).1, building_px(2).as_vec2());
+        assert!(
+            Sheet::placeholders()
+                .with_baked(&list(32), png.get_ref())
+                .is_err()
+        );
+    }
 }

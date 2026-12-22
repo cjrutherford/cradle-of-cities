@@ -1,0 +1,86 @@
+//! The pack file: which models to bake, and the look they share.
+
+use serde::Deserialize;
+
+#[derive(Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Pack {
+    pub px_per_tile: u32,
+    pub look: Look,
+    pub models: Vec<Model>,
+}
+
+/// Belongs to the content pack, not the engine. Colours are sRGB, 0 to 1.
+#[derive(Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Look {
+    pub sun: [f32; 3],
+    pub sun_strength: f32,
+    /// Direction towards the sun as seen on screen: right, up, towards the viewer.
+    pub sun_from: [f32; 3],
+    pub sky: [f32; 3],
+    pub sky_strength: f32,
+    /// How strongly brush strokes vary the colour. 0 turns them off.
+    pub strokes: f32,
+    /// Brush size in finished pixels, for the smoothing pass. 0 turns it off.
+    pub brush: f32,
+    /// Used only on models that arrive without colours of their own.
+    pub roof: [f32; 3],
+    pub wall: [f32; 3],
+    pub stone: [f32; 3],
+}
+
+#[derive(Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Model {
+    pub name: String,
+    /// Path to a .glb or .gltf file, relative to the pack file.
+    pub file: String,
+    pub tiles: u32,
+    /// Degrees to turn the model about its vertical axis, after straightening.
+    #[serde(default)]
+    pub rotate: f32,
+    /// Line the walls up with the grid. Generated models arrive at any angle.
+    #[serde(default)]
+    pub straighten: bool,
+    /// Share of the footprint's width that the model fills.
+    #[serde(default = "default_fill")]
+    pub fill: f32,
+}
+
+fn default_fill() -> f32 {
+    0.94
+}
+
+impl Pack {
+    pub fn read(text: &str) -> Result<Self, String> {
+        let pack: Self = serde_json::from_str(text).map_err(|e| e.to_string())?;
+        if !(16..=512).contains(&pack.px_per_tile) || !pack.px_per_tile.is_multiple_of(4) {
+            return Err("px_per_tile must be a multiple of 4 from 16 to 512".into());
+        }
+        if pack.models.is_empty() {
+            return Err("the pack lists no models".into());
+        }
+        for m in &pack.models {
+            if !(1..=8).contains(&m.tiles) || !(0.1..=1.0).contains(&m.fill) {
+                return Err(format!("{}: tiles must be 1-8 and fill 0.1-1", m.name));
+            }
+        }
+        Ok(pack)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Pack;
+
+    #[test]
+    fn the_example_is_valid_and_mistakes_are_named() {
+        let example = include_str!("../example/pack.json");
+        assert!(Pack::read(example).is_ok());
+        let typo = example.replace("\"brush\"", "\"brsh\"");
+        assert!(Pack::read(&typo).err().unwrap().contains("brsh"));
+        let huge = example.replace("\"tiles\": 4", "\"tiles\": 40");
+        assert!(Pack::read(&huge).err().unwrap().contains("sample_large"));
+    }
+}

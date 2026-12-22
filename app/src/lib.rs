@@ -31,10 +31,7 @@ struct Town(City);
 struct Turns(u8);
 
 #[derive(Resource)]
-struct Art {
-    sprites: Handle<Image>,
-    layout: Handle<TextureAtlasLayout>,
-}
+struct Art(art::Sheet);
 
 /// Where the player is looking. Kept apart from the Bevy camera entity.
 #[derive(Resource)]
@@ -90,6 +87,15 @@ pub fn main() {
         ..default()
     };
 
+    let art = match after("--art").map(|prefix| baked_art(&prefix)) {
+        None => art::Sheet::placeholders(),
+        Some(Ok(sheet)) => sheet,
+        Some(Err(problem)) => {
+            eprintln!("--art: {problem}");
+            std::process::exit(1);
+        }
+    };
+
     let mut app = App::new();
     app.add_plugins(DefaultPlugins.set(WindowPlugin {
         primary_window: Some(window),
@@ -99,12 +105,13 @@ pub fn main() {
     .insert_resource(ClearColor(Color::srgb(0.20, 0.38, 0.48)))
     .insert_resource(Time::<Fixed>::from_hz(f64::from(TICKS_PER_SECOND)))
     .insert_resource(Town(City::generate(MAP_SIZE, WALKERS, SEED)))
+    .insert_resource(Art(art))
     .insert_resource(Turns(
         after("--turn").and_then(|t| t.parse().ok()).unwrap_or(0),
     ))
     .insert_resource(Camera {
         centre: Vec2::new(0.0, -(MAP_SIZE as f32) * TILE_H / 2.0),
-        scale: 1.0,
+        scale: after("--zoom").and_then(|z| z.parse().ok()).unwrap_or(1.0),
         show_all: false,
     })
     .init_resource::<SimCost>()
@@ -138,6 +145,16 @@ pub fn start() {
     main();
 }
 
+/// Desktop only: `--art PREFIX` uses the baker's PREFIX.json and PREFIX.png.
+fn baked_art(prefix: &str) -> Result<art::Sheet, String> {
+    let read = |ending: &str| {
+        let path = format!("{prefix}.{ending}");
+        std::fs::read(&path).map_err(|e| format!("{path}: {e}"))
+    };
+    let list = String::from_utf8(read("json")?).map_err(|e| e.to_string())?;
+    art::Sheet::placeholders().with_baked(&list, &read("png")?)
+}
+
 fn check_simulation() {
     let got = sim::reference_checksum();
     match got == sim::REFERENCE_CHECKSUM {
@@ -151,20 +168,18 @@ fn setup(
     mut images: ResMut<Assets<Image>>,
     mut layouts: ResMut<Assets<TextureAtlasLayout>>,
     town: Res<Town>,
+    art: Res<Art>,
 ) {
-    let (sprites, layout) = art::sprite_atlas();
-    let art = Art {
-        sprites: images.add(sprites),
-        layout: layouts.add(layout),
-    };
+    let image = images.add(art.0.image.clone());
+    let layout = layouts.add(art.0.layout.clone());
     commands.spawn((Camera2d, Msaa::Off));
 
     let sprite = |index: usize, color: Color| Sprite {
         color,
         ..Sprite::from_atlas_image(
-            art.sprites.clone(),
+            image.clone(),
             TextureAtlas {
-                layout: art.layout.clone(),
+                layout: layout.clone(),
                 index,
             },
         )
@@ -188,7 +203,6 @@ fn setup(
         town.0.buildings.len(),
         town.0.walkers.len()
     );
-    commands.insert_resource(art);
 
     commands.spawn((
         Hud,
@@ -281,23 +295,22 @@ fn draw_ground(
 
 fn place_buildings(
     town: Res<Town>,
+    art: Res<Art>,
     turns: Res<Turns>,
     mut sprites: Query<(&BuildingSprite, &mut Sprite, &mut Transform)>,
 ) {
     let view = view(&turns);
     for (id, mut sprite, mut transform) in &mut sprites {
         let b = town.0.buildings[id.0];
-        let kind = art::BUILDING_SIZES
-            .iter()
-            .position(|&s| s == b.size)
-            .unwrap_or(0);
+        let (index, size) = art.0.building(b.size, id.0).turn(turns.0);
         if let Some(atlas) = &mut sprite.texture_atlas {
-            atlas.index = art::building_index(kind, turns.0);
+            atlas.index = index;
         }
+        sprite.custom_size = Some(size);
         let half = b.size as f32 / 2.0;
         let (cx, cy) = (b.x as f32 + half, b.y as f32 + half);
         // The sprite's bottom edge is the footprint's front corner.
-        let lift = (art::building_px(kind).y as f32 - b.size as f32 * TILE_H) / 2.0;
+        let lift = (size.y - b.size as f32 * TILE_H) / 2.0;
         let ground = view.project(cx, cy);
         transform.translation = (ground + Vec2::Y * lift).extend(1.0 + view.depth(cx, cy));
     }
