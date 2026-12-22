@@ -14,7 +14,8 @@
 | Walkers | Each adventure chooses predictable patrols or classic random |
 | Combat | Creators choose between three modes (section 5) |
 | Studio | Desktop and web. Mobile Studio is deferred, with no milestone |
-| Art source | AI-generated 3D models, baked to sprites |
+| Art source | AI-generated 3D models, baked to sprites. Try generating on the owner's NVIDIA server (Shangri-La) first |
+| Art style | Each game's creator decides. Our first game is painterly |
 | Name | Jank City Builder, as a throwaway working title |
 | Repository | Private for now. Licence to be chosen before it goes public |
 | Publishing | Hosted workshop and standalone export |
@@ -69,7 +70,8 @@ paused, and priorities for labour and storage.
 Walkers physically carry services and goods in both modes. Only the choice made
 at a junction differs:
 
-- **Patrol (default):** follows a stable route that the player can see and adjust.
+- **Patrol (default):** each building works out a stable route, which the player can
+  see. Players shape it only with road layout and roadblocks, not by drawing it.
 - **Classic:** a seeded random choice at each junction, constrained by roadblocks.
 
 Both use the same movement and service code. The built-in campaign is balanced
@@ -102,14 +104,14 @@ commands, so the same commands and seed give the same checksum on every platform
 CI asserts this natively and in WASM. It also makes replays and bug reports cheap,
 and lets the workshop test an adventure without graphics.
 
-**Drawing.** Terrain uses `bevy_ecs_tilemap`; buildings and walkers are sorted
-sprites. The web build targets WebGL2, which should be enough for 2D.
+**Drawing.** Terrain is one mesh, rebuilt when the view turns. Buildings and walkers
+are sprites sorted by the centre of their footprint, which is exact only for square
+footprints, so content must use squares. The web build targets WebGL2, which should be enough for 2D.
 
 **UI.** The game HUD uses Bevy UI. The Studio uses `bevy_egui`, designed for
 mouse and keyboard. Phone builds leave the Studio out.
 
-**Versions.** Bevy 0.20.1, `bevy_egui` 0.43.2 and `bevy_ecs_tilemap` 0.20.0 all
-target Bevy 0.20 (checked 2026-12-22). Bevy makes breaking releases often. Keeping
+**Versions.** Bevy 0.20.1 and `bevy_egui` 0.43.2 both target Bevy 0.20 (checked 2026-12-22). Bevy makes breaking releases often. Keeping
 `sim`, `content` and `battle` free of Bevy limits each upgrade to the outer crates.
 
 ### Art baking
@@ -123,14 +125,19 @@ quickly use up phone memory. Creators may also supply finished PNGs.
 **Source models are AI-generated.** Baking suits this: messy geometry and high
 polygon counts never reach the player's device. The harder problems are:
 
-- **Consistency.** The baker applies one scale, camera, light, palette and set of
-  materials to everything. A written style guide and reference images come first,
+- **Consistency.** The engine fixes only what sprites need to fit together: camera
+  angle, tile size and scale. Light, palette and materials are a bake profile that
+  belongs to the content pack, so creators choose their own look. Our Greek pack's
+  profile is painterly and warm. For it, a written style guide and reference images come first,
   and every model is approved by eye beside its neighbours in a test scene.
 - **Animation.** Generated buildings are static. Moving parts and walker
   animations need separate models or rigs, so M0 also tries one animated walker.
 - **Rights.** Before choosing a generator, check that its terms allow
   redistribution and commercial use. Record the tool, version, prompt and terms
   for each model in the repo. Prompts must not name or imitate the original games.
+  The image model already on Shangri-La (Juggernaut XL v8) has unclear commercial
+  terms, so its pictures are for M0 trials only and must not feed shipped art
+  until that is settled or another model replaces it.
 - **Disclosure.** Check each store's current rules on AI-generated content at release.
 
 ## 5. Combat
@@ -222,10 +229,25 @@ Each milestone ends with something a person can use.
 - The simulation checksum matches between native, WASM and Android.
 - *If phones fail this, revisit the stack before building anything else.*
 
-**M1: City economy.** One map, playable start to finish on desktop, web and
-phone: roads, housing evolution, food and fleece, storage, services, taxes, both
-walker modes, saves. *Gate: someone new to it plays for 30 minutes on a phone
-without help, and wants to continue.*
+M0 results so far, all on the full 128x128 map with 1,500 walkers and the display's
+frame limit off. "Near" is normal zoom; "far" is zoomed out.
+
+| Target | Checksum | Near | Far |
+|---|---|---|---|
+| Linux desktop, RX 6600 XT | matches | 1,366 fps | 489 fps |
+| Chrome, same machine, WebGL2 | matches | 462 fps | 103 fps |
+| Chrome, size-optimised build | matches | 391 fps | 85 fps |
+| Android phone | not run | | |
+| iPhone | waiting for the Mac | | |
+
+The web download is 5.9 MB compressed (size-optimised) or 8.7 MB (speed-optimised).
+
+**M1: City economy.** One map, playable start to finish on desktop, web and phone:
+roads, housing evolution, food and fleece, storage, services, taxes, both walker
+modes, saves. It ships in three versions, set by adventure data alone: *guided*
+(30-45 minutes, with hints), *sandbox* (no goal) and *challenge* (tight money, land
+and time, no hints). Guided is built and tested first. *Gate: someone new to it plays
+guided for 30 minutes on a phone without help, and wants to continue.*
 
 **M2: Studio core.** Map, events and playtest on desktop and web, with undo and
 package files. *Gate: M1's map can be rebuilt entirely in the Studio, then played on
@@ -259,6 +281,6 @@ shared battle contract.
 
 1. **Licence:** which licence covers the code, and which covers the art and
    content? Needed before the repo goes public.
-2. **Model generator:** which tool, run locally or hosted? Decide in M0 after
+2. **Model generator:** which tool? It must fit an RTX 5060 with 8 GB. Decide in M0 after
    checking terms and comparing results on the same few buildings.
 3. **Final name:** needed before a store listing or workshop launch.

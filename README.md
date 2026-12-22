@@ -4,7 +4,15 @@ A cross-platform city builder in the spirit of *Zeus: Master of Olympus* and
 *Poseidon: Master of Atlantis*, with a built-in Studio for designing adventures
 and a workshop for publishing them.
 
-**Status:** planning. There is no code yet.
+**Status:** M0, a technical spike: an isometric town with 1,500 walkers and a
+built-in benchmark. It is not a game yet.
+
+```sh
+cargo run --release -p app          # desktop
+cargo test --release --workspace
+tools/build-web.sh                  # dist/web; SMALL=1 for a smaller download
+tools/build-android.sh arm64        # dist/jank-city-arm64-v8a.apk
+```
 
 - [Design and roadmap](docs/plans/2026-12-22-design-and-roadmap.md)
 
