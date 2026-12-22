@@ -858,5 +858,152 @@
       0,
       32
     ]
-  }
+  },
+  "hints": [
+    {
+      "text": "Settlers arrive by the road. Tap Homes, then House, and place four houses beside it.",
+      "until": {
+        "buildings": {
+          "building": "house",
+          "count": 4
+        }
+      }
+    },
+    {
+      "text": "Let time run with Play. Settlers will walk in and fill the houses.",
+      "until": {
+        "people": {
+          "count": 20
+        }
+      }
+    },
+    {
+      "text": "People need food. Wheat grows on the yellow meadow. Tap Food, build a wheat farm there, and lead a road to it.",
+      "until": {
+        "buildings": {
+          "building": "wheat-farm",
+          "count": 1
+        }
+      }
+    },
+    {
+      "text": "Wheat needs a granary. Place one beside the same road, near the farm.",
+      "until": {
+        "buildings": {
+          "building": "granary",
+          "count": 1
+        }
+      }
+    },
+    {
+      "text": "Build a market under Services, near the houses. Its sellers fetch food and carry it past every home they walk by.",
+      "until": {
+        "buildings": {
+          "building": "market",
+          "count": 1
+        }
+      }
+    },
+    {
+      "text": "A house that gets food becomes a cottage, and holds more people. Wait for three of them.",
+      "until": {
+        "homes": {
+          "building": "house",
+          "level": 1,
+          "count": 3
+        }
+      }
+    },
+    {
+      "text": "Homes want water next. A fountain, under Services, sends out someone who carries it.",
+      "until": {
+        "buildings": {
+          "building": "fountain",
+          "count": 1
+        }
+      }
+    },
+    {
+      "text": "Money is running down. A tax office sends a collector past your homes. Build one near them.",
+      "until": {
+        "buildings": {
+          "building": "tax-office",
+          "count": 1
+        }
+      }
+    },
+    {
+      "text": "Grow to 100 people. More people means more workers and more tax. A second farm keeps them fed.",
+      "until": {
+        "people": {
+          "count": 100
+        }
+      }
+    },
+    {
+      "text": "Homes with food and water now ask for fleece. Build a sheep pasture, under Industry.",
+      "until": {
+        "buildings": {
+          "building": "sheep-pasture",
+          "count": 1
+        }
+      }
+    },
+    {
+      "text": "Fleece is kept in a storehouse. Build one by the road, and the market will fetch from it.",
+      "until": {
+        "buildings": {
+          "building": "storehouse",
+          "count": 1
+        }
+      }
+    },
+    {
+      "text": "Wait for three terrace houses. Tap a house to see what it is missing.",
+      "until": {
+        "homes": {
+          "building": "house",
+          "level": 3,
+          "count": 3
+        }
+      }
+    },
+    {
+      "text": "The best homes want olive oil. Olives grow on stony ground. Build an olive grove there.",
+      "until": {
+        "buildings": {
+          "building": "olive-grove",
+          "count": 1
+        }
+      }
+    },
+    {
+      "text": "Build an olive press by the road. It turns olives into oil.",
+      "until": {
+        "buildings": {
+          "building": "olive-press",
+          "count": 1
+        }
+      }
+    },
+    {
+      "text": "They want plays as well. Build a theatre near the homes.",
+      "until": {
+        "buildings": {
+          "building": "theatre",
+          "count": 1
+        }
+      }
+    },
+    {
+      "text": "Now it is up to you. Reach the goals shown below.",
+      "until": {
+        "homes": {
+          "building": "house",
+          "level": 4,
+          "count": 5
+        }
+      }
+    }
+  ]
 }

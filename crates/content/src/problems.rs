@@ -11,6 +11,7 @@ pub enum Place {
     Walker(usize),
     Building(usize),
     Goals,
+    Hints,
     Map,
 }
 
@@ -37,7 +38,7 @@ fn called<'a, T: Named>(list: &'a [T], id: &'a str) -> &'a str {
     find(list, id).map_or(id, |i| list[i].name())
 }
 
-impl Report<'_> {
+impl<'a> Report<'a> {
     fn add(&mut self, Entry(place, name): Entry, blocking: bool, text: String) {
         let text = match name {
             "" => text,
@@ -343,36 +344,69 @@ impl Report<'_> {
     }
 
     fn goals(&mut self) {
-        let at = Entry(Place::Goals, "");
-        for goal in &self.adventure.goals {
-            let count = match goal {
-                Goal::People { count } => *count,
-                Goal::Money { amount } => *amount,
-                Goal::Stored { good, amount } => {
-                    self.known(at, &self.adventure.goods, good);
-                    *amount
-                }
-                Goal::Homes {
-                    building,
-                    level,
-                    count,
-                } => {
-                    let homes = &self.adventure.buildings;
-                    if self.known(at, homes, building) {
-                        let found = homes.iter().find(|b| b.id == *building);
-                        let home = found.and_then(|b| b.home.as_ref());
-                        if home.is_none_or(|h| *level >= h.levels.len()) {
-                            self.error(
-                                at,
-                                format!("{} has no such level.", called(homes, building)),
-                            );
-                        }
-                    }
-                    *count
-                }
-            };
-            self.range(at, "A goal", count, limits::COUNT);
+        let adventure = self.adventure;
+        for goal in &adventure.goals {
+            self.goal(Entry(Place::Goals, ""), "A goal", goal);
         }
+        if adventure.goals.len().max(adventure.hints.len()) > limits::LIST {
+            let most = limits::LIST;
+            self.error(
+                Entry(Place::Goals, ""),
+                format!("More than {most} goals or hints."),
+            );
+        }
+        for (i, hint) in adventure.hints.iter().enumerate() {
+            let name = format!("Hint {}", i + 1);
+            let at = Entry(Place::Hints, &name);
+            self.goal(at, "The number to reach", &hint.until);
+            if hint.text.trim().is_empty() {
+                self.hint(at, "it says nothing.");
+            }
+            if hint.text.chars().count() > limits::DESCRIPTION {
+                self.error(at, "its text is too long.");
+            }
+        }
+        if let Some(months) = adventure.rules.months {
+            let at = Entry(Place::Goals, "");
+            self.range(at, "The number of months", months, limits::MONTHS);
+            if adventure.goals.is_empty() {
+                self.hint(at, "There is a time limit, but no goal to reach.");
+            }
+        }
+    }
+
+    fn goal(&mut self, at: Entry, what: &str, goal: &Goal) {
+        let kinds = &self.adventure.buildings;
+        let count = match goal {
+            Goal::People { count } => *count,
+            Goal::Money { amount } => *amount,
+            Goal::Stored { good, amount } => {
+                self.known(at, &self.adventure.goods, good);
+                *amount
+            }
+            Goal::Buildings { building, count } => {
+                self.known(at, kinds, building);
+                *count
+            }
+            Goal::Homes {
+                building,
+                level,
+                count,
+            } => {
+                if self.known(at, kinds, building) {
+                    let found = kinds.iter().find(|b| b.id == *building);
+                    let home = found.and_then(|b| b.home.as_ref());
+                    if home.is_none_or(|h| *level >= h.levels.len()) {
+                        self.error(
+                            at,
+                            format!("{} has no such level.", called(kinds, building)),
+                        );
+                    }
+                }
+                *count
+            }
+        };
+        self.range(at, what, count, limits::COUNT);
     }
 
     fn map(&mut self) {

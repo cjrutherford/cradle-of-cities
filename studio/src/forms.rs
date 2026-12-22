@@ -4,8 +4,9 @@
 use bevy_egui::egui::{self, Color32, Pos2, RichText, Ui, vec2};
 use content::limits::{self, Range};
 use content::{
-    Adventure, Amount, Building, Colour, Fetches, Goal, Good, Home, Level, Look, Makes, Named,
-    Need, Place, Roaming, Round, Service, Shape, Speed, Stores, Terrain, Walker, find, new_id,
+    Adventure, Amount, Building, Colour, Fetches, Goal, Good, Hint, Home, Level, Look, Makes,
+    Named, Need, Place, Roaming, Round, Service, Shape, Speed, Stores, Terrain, Walker, find,
+    new_id,
 };
 
 /// The form for one part. Returns where to go next, if that changed.
@@ -14,6 +15,7 @@ pub fn show(ui: &mut Ui, a: &mut Adventure, place: Place) -> Option<Place> {
         Place::About => about(ui, a),
         Place::Rules => rules(ui, a),
         Place::Goals => goals(ui, a),
+        Place::Hints => hints(ui, a),
         Place::Map => {}
         Place::Terrain(i) => {
             // Its tiles must become something else when it goes.
@@ -885,50 +887,16 @@ fn goals(ui: &mut Ui, a: &mut Adventure) {
     ui.heading("Goals");
     ui.weak("The player wins when all of them are met at once. Leave it empty for a sandbox.");
     let mut gone = None;
-    let homes: Vec<&Building> = a.buildings.iter().filter(|b| b.home.is_some()).collect();
-    for (i, goal) in a.goals.iter_mut().enumerate() {
+    for (i, g) in a.goals.iter_mut().enumerate() {
         ui.horizontal(|ui| {
-            match goal {
-                Goal::People { count } => {
-                    drag(ui, count, limits::COUNT);
-                    ui.label("people");
-                }
-                Goal::Money { amount } => {
-                    drag(ui, amount, limits::COUNT);
-                    ui.label(&a.rules.currency);
-                }
-                Goal::Homes {
-                    building,
-                    level,
-                    count,
-                } => {
-                    drag(ui, count, limits::COUNT);
-                    let home = homes.iter().find(|b| b.id == *building);
-                    egui::ComboBox::from_id_salt(("goal-home", i))
-                        .selected_text(home.map_or("(missing)", |b| &b.name))
-                        .show_ui(ui, |ui| {
-                            for b in &homes {
-                                ui.selectable_value(building, b.id.clone(), &b.name);
-                            }
-                        });
-                    let levels = home.and_then(|b| b.home.as_ref()).map(|h| &h.levels);
-                    let name = levels.and_then(|l| l.get(*level));
-                    ui.label("at");
-                    egui::ComboBox::from_id_salt(("goal-level", i))
-                        .selected_text(name.map_or("(missing)", |l| &l.name))
-                        .show_ui(ui, |ui| {
-                            for (n, l) in levels.into_iter().flatten().enumerate() {
-                                ui.selectable_value(level, n, &l.name);
-                            }
-                        });
-                    ui.label("or better");
-                }
-                Goal::Stored { good, amount } => {
-                    drag(ui, amount, limits::COUNT);
-                    pick(ui, ("goal-good", i), good, &a.goods);
-                    ui.label("in stores");
-                }
-            }
+            goal(
+                ui,
+                ("goal", i),
+                g,
+                &a.buildings,
+                &a.goods,
+                &a.rules.currency,
+            );
             if ui.button("Remove").clicked() {
                 gone = Some(i);
             }
@@ -938,29 +906,174 @@ fn goals(ui: &mut Ui, a: &mut Adventure) {
         a.goals.remove(i);
     }
     ui.add_space(8.0);
+    if can(ui, a.goals.len() < limits::LIST, "Add a goal") {
+        a.goals.push(Goal::People { count: 100 });
+    }
+    ui.add_space(8.0);
     ui.horizontal(|ui| {
-        ui.label("Add a goal:");
-        if ui.button("People").clicked() {
-            a.goals.push(Goal::People { count: 100 });
+        let mut limited = a.rules.months.is_some();
+        if ui.checkbox(&mut limited, "Time limit").changed() {
+            a.rules.months = limited.then_some(24);
         }
-        if ui.button("Money").clicked() {
-            a.goals.push(Goal::Money { amount: 1000 });
-        }
-        let home = homes.first().map(|b| b.id.clone());
-        if let Some(building) = home
-            && ui.button("Homes").clicked()
-        {
-            a.goals.push(Goal::Homes {
-                building,
-                level: 0,
-                count: 5,
-            });
-        }
-        if ui.button("Goods in stores").clicked() {
-            a.goals.push(Goal::Stored {
-                good: first_id(&a.goods),
-                amount: 100,
-            });
+        if let Some(months) = &mut a.rules.months {
+            drag(ui, months, limits::MONTHS);
+            ui.label("months");
         }
     });
+}
+
+fn hints(ui: &mut Ui, a: &mut Adventure) {
+    ui.heading("Hints");
+    ui.weak("Shown one at a time, in this order. Each goes away once what follows \"until\" has been reached. Leave it empty for no help.");
+    // What was clicked: the hint, and where it goes. None removes it.
+    let mut moved: Option<(usize, Option<usize>)> = None;
+    let count = a.hints.len();
+    for (i, hint) in a.hints.iter_mut().enumerate() {
+        ui.add_space(6.0);
+        ui.horizontal(|ui| {
+            ui.strong(format!("Hint {}", i + 1));
+            if can(ui, i > 0, "Up") {
+                moved = Some((i, Some(i - 1)));
+            }
+            if can(ui, i + 1 < count, "Down") {
+                moved = Some((i, Some(i + 1)));
+            }
+            if ui.button("Remove").clicked() {
+                moved = Some((i, None));
+            }
+        });
+        let edit = egui::TextEdit::multiline(&mut hint.text).desired_rows(2);
+        ui.add(edit.desired_width(520.0));
+        length(ui, &hint.text, limits::DESCRIPTION);
+        ui.horizontal(|ui| {
+            ui.label("until");
+            let salt = ("hint", i);
+            goal(
+                ui,
+                salt,
+                &mut hint.until,
+                &a.buildings,
+                &a.goods,
+                &a.rules.currency,
+            );
+        });
+    }
+    match moved {
+        Some((i, Some(to))) => a.hints.swap(i, to),
+        Some((i, None)) => drop(a.hints.remove(i)),
+        None => {}
+    }
+    ui.add_space(8.0);
+    if can(ui, count < limits::LIST, "Add a hint") {
+        a.hints.push(Hint {
+            text: String::new(),
+            until: Goal::Buildings {
+                building: first_id(&a.buildings),
+                count: 1,
+            },
+        });
+    }
+}
+
+/// A button that can only be clicked when `allowed`.
+fn can(ui: &mut Ui, allowed: bool, text: &str) -> bool {
+    ui.add_enabled(allowed, egui::Button::new(text)).clicked()
+}
+
+/// What kind of goal it is, and its numbers.
+fn goal(
+    ui: &mut Ui,
+    salt: (&str, usize),
+    goal: &mut Goal,
+    buildings: &[Building],
+    goods: &[Good],
+    currency: &str,
+) {
+    let homes: Vec<Building> = buildings
+        .iter()
+        .filter(|b| b.home.is_some())
+        .cloned()
+        .collect();
+    let count = 10;
+    let kinds = [
+        ("People", Goal::People { count: 100 }),
+        ("Money", Goal::Money { amount: 1000 }),
+        (
+            "Homes",
+            Goal::Homes {
+                building: first_id(&homes),
+                level: 0,
+                count,
+            },
+        ),
+        (
+            "Goods in stores",
+            Goal::Stored {
+                good: first_id(goods),
+                amount: 100,
+            },
+        ),
+        (
+            "Buildings",
+            Goal::Buildings {
+                building: first_id(buildings),
+                count: 1,
+            },
+        ),
+    ];
+    let same = |a: &Goal, b: &Goal| std::mem::discriminant(a) == std::mem::discriminant(b);
+    let name = kinds
+        .iter()
+        .find(|(_, k)| same(k, goal))
+        .map_or("", |k| k.0);
+    egui::ComboBox::from_id_salt((salt, "kind"))
+        .selected_text(name)
+        .show_ui(ui, |ui| {
+            for (name, kind) in kinds {
+                let now = same(&kind, goal);
+                if ui.selectable_label(now, name).clicked() && !now {
+                    *goal = kind;
+                }
+            }
+        });
+    match goal {
+        Goal::People { count } => {
+            drag(ui, count, limits::COUNT);
+            ui.label("people");
+        }
+        Goal::Money { amount } => {
+            drag(ui, amount, limits::COUNT);
+            ui.label(currency);
+        }
+        Goal::Homes {
+            building,
+            level,
+            count,
+        } => {
+            drag(ui, count, limits::COUNT);
+            pick(ui, (salt, "home"), building, &homes);
+            let home = homes.iter().find(|b| b.id == *building);
+            let levels = home.and_then(|b| b.home.as_ref()).map(|h| &h.levels);
+            let name = levels.and_then(|l| l.get(*level));
+            ui.label("at");
+            egui::ComboBox::from_id_salt((salt, "level"))
+                .selected_text(name.map_or("(missing)", |l| &l.name))
+                .show_ui(ui, |ui| {
+                    for (n, l) in levels.into_iter().flatten().enumerate() {
+                        ui.selectable_value(level, n, &l.name);
+                    }
+                });
+            ui.label("or better");
+        }
+        Goal::Stored { good, amount } => {
+            drag(ui, amount, limits::COUNT);
+            pick(ui, (salt, "good"), good, goods);
+            ui.label("in stores");
+        }
+        Goal::Buildings { building, count } => {
+            drag(ui, count, limits::COUNT);
+            pick(ui, (salt, "building"), building, buildings);
+            ui.label("joined to the road");
+        }
+    }
 }

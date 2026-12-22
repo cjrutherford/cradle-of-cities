@@ -187,7 +187,7 @@ last 200 changes. An adventure is small, so that is simpler than a reversible co
 per kind of edit, and no edit can be forgotten.
 
 **No hidden behaviour.** Everything a creator sees in the first game is data in
-`adventures/first-city.json`, which the Studio opens, changes and saves like any other.
+`adventures/`, which the Studio opens, changes and saves like any other.
 The engine knows what a building *can* do (house people, make, store, fetch, send
 someone round), never what a particular building *is*.
 
@@ -285,13 +285,18 @@ and time, no hints). Guided is built and tested first. *Gate: someone new to it 
 guided for 30 minutes on a phone without help, and wants to continue.*
 
 M1 so far: the whole economy above, with tax collectors, a market, a
-theatre, stores and an oil industry; three kinds of goal; and "why won't this
+theatre, stores and an oil industry; five kinds of goal; and "why won't this
 evolve?" on every building. All of it is read from the adventure file. A town built
 sensibly wins the starter between months 6 and 10. An earlier build was played by touch
 on the tablet. The town is kept by itself every ten seconds and whenever the game loses
 the screen, and play goes on from there; a saved town carries its adventure with it, so
-later changes to the adventure cannot break it. Still missing: hints for the guided version, the other two
-versions, a faster zoomed-out view and real art. GitHub checks the rules, the game and
+later changes to the adventure cannot break it.
+
+The three versions are three files in `adventures/`, chosen in the game under Games;
+each keeps its own town. Hints (a text and the goal that ends it) and a time limit are
+adventure data with forms in the Studio. The test town wins the challenge in 13 of its
+24 months by building in a known good order; whether 24 is fair to a person is a guess
+until people play it. Still missing: a faster zoomed-out view and real art. GitHub checks the rules, the game and
 the Studio on every push.
 
 **M2: Studio core.** Map, events and playtest on desktop and web, with undo and

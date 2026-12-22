@@ -12,6 +12,8 @@ use std::time::Duration;
 use crate::World;
 use crate::draw::MapEdits;
 
+/// Holds the name of the game last played.
+const LAST: &str = "last";
 const EVERY: Duration = Duration::from_secs(10);
 
 /// Where the town is kept, and what was last written there.
@@ -22,7 +24,12 @@ pub struct Keeper {
 }
 
 impl Keeper {
+    /// For this adventure, which becomes the one to begin with next time.
     pub fn new(adventure: &Adventure) -> Self {
+        if let Err(problem) = store::write(LAST, &adventure.name) {
+            error!("SAVE failed: {problem}");
+        }
+
         // Names may hold anything; file names may not.
         let plain = |c: char| match c.to_ascii_lowercase() {
             c if c.is_ascii_alphanumeric() => c,
@@ -52,7 +59,7 @@ impl Keeper {
         }
     }
 
-    fn keep(&mut self, town: &Town, edits: u32) {
+    pub fn keep(&mut self, town: &Town, edits: u32) {
         let now = Some((town.ticks(), edits));
         if self.written == now {
             return;
@@ -65,6 +72,12 @@ impl Keeper {
             Err(problem) => error!("SAVE failed: {problem}"),
         }
     }
+}
+
+/// Position of the game last played, if it is still among these.
+pub fn last(games: &[Adventure]) -> Option<usize> {
+    let name = store::read(LAST)?;
+    games.iter().position(|g| g.name == name)
 }
 
 pub fn plugin(app: &mut App) {

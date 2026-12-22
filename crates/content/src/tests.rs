@@ -43,7 +43,21 @@ fn unreadable_files_are_refused_with_a_reason() {
 #[test]
 fn mistakes_are_found_and_placed() {
     type Change = fn(&mut Adventure);
-    let blocking: [(Change, Place, &str); 12] = [
+    let blocking: [(Change, Place, &str); 14] = [
+        (
+            |a| {
+                a.hints.push(Hint {
+                    text: "Build a temple.".into(),
+                    until: Goal::Buildings {
+                        building: "temple".into(),
+                        count: 1,
+                    },
+                });
+            },
+            Place::Hints,
+            "temple",
+        ),
+        (|a| a.rules.months = Some(0), Place::Goals, "months"),
         (|a| a.name.clear(), Place::About, "needs a name"),
         (|a| a.rules.settler = "ghost".into(), Place::Rules, "ghost"),
         (|a| a.rules.days_per_month = 0, Place::Rules, "month is 0"),
@@ -102,7 +116,11 @@ fn mistakes_are_found_and_placed() {
         (|a| a.map = Map::new(32, '.'), "the map has no meadow"),
     ];
     for (change, text) in hints {
-        let found = after(change);
+        let mut changed = starter();
+        // They name buildings that are taken away here.
+        changed.hints.clear();
+        change(&mut changed);
+        let found = changed.problems();
         let hit = |p: &Problem| !p.blocking && p.text.contains(text);
         assert!(found.iter().any(hit), "{text:?} not in {found:#?}");
         assert!(found.iter().all(|p| !p.blocking), "{found:#?}");

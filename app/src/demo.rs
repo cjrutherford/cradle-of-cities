@@ -61,12 +61,32 @@ pub fn run(town: &mut Town, ticks: u64) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use sim::town::Outcome;
+
+    /// The game at this position after this many months of the town above.
+    fn played(game: usize, months: u64) -> Town {
+        let mut town = crate::new_town(crate::games().remove(game)).unwrap();
+        run(&mut town, months * 40 * TICKS_PER_DAY as u64);
+        town
+    }
 
     #[test]
-    fn a_sensible_town_wins_the_starter() {
-        let mut town = crate::new_town(crate::starter()).unwrap();
-        let month = 40 * TICKS_PER_DAY as u64;
-        run(&mut town, 60 * month);
-        assert!(town.won(), "{:?}", town.goals());
+    fn a_sensible_town_wins_the_guided_game() {
+        let town = played(0, 60);
+        assert!(town.outcome() == Outcome::Won, "{:?}", town.goals());
+        assert_eq!(town.hint(), None, "a hint is left that cannot be met");
+    }
+
+    #[test]
+    fn the_free_game_has_nothing_to_win_or_lose() {
+        let town = played(1, 60);
+        assert!(town.outcome() == Outcome::Open);
+        assert_eq!((town.hint(), town.months_left()), (None, None));
+    }
+
+    #[test]
+    fn a_sensible_town_wins_the_lean_game_in_time() {
+        let town = played(2, 60);
+        assert!(town.outcome() == Outcome::Won, "{:?}", town.goals());
     }
 }

@@ -229,6 +229,7 @@ impl Editor {
         row(ui, Place::About, "About");
         row(ui, Place::Rules, "Rules");
         row(ui, Place::Goals, "Goals");
+        row(ui, Place::Hints, "Hints");
         row(ui, Place::Map, "Map");
         fn names<T: Named>(list: &[T]) -> Vec<String> {
             list.iter().map(|t| t.name().to_string()).collect()

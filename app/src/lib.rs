@@ -57,10 +57,15 @@ impl World {
     }
 }
 
-/// The adventure that comes with the game.
-fn starter() -> Adventure {
-    let text = include_str!("../../adventures/first-city.json");
-    Adventure::read(text).expect("the starter adventure is readable")
+/// The adventures that come with the game.
+fn games() -> Vec<Adventure> {
+    let texts = [
+        include_str!("../../adventures/first-city.json"),
+        include_str!("../../adventures/first-city-free.json"),
+        include_str!("../../adventures/first-city-lean.json"),
+    ];
+    let read = |text| Adventure::read(text).expect("the game's own adventures are readable");
+    texts.map(read).into()
 }
 
 /// Desktop only: `--adventure FILE` plays another one.
@@ -97,10 +102,13 @@ pub enum Keep {
     Nothing,
 }
 
-/// The adventure this game was started with. The town in play may have been
+/// The adventures to choose from, and the one in play. The town may have been
 /// begun with an earlier version of it.
 #[derive(Resource)]
-struct Chosen(Adventure);
+pub struct Games {
+    pub all: Vec<Adventure>,
+    pub now: usize,
+}
 
 /// Runs at the start and whenever another town takes the place of this one:
 /// makes everything that depends on the adventure.
@@ -154,16 +162,20 @@ fn has(flag: &str) -> bool {
 
 #[bevy_main]
 pub fn main() {
-    let adventure = match after("--adventure") {
-        None => starter(),
-        Some(path) => or_exit(read_adventure(&path)),
+    let all = match after("--adventure") {
+        None => games(),
+        Some(path) => vec![or_exit(read_adventure(&path))],
     };
-    run(adventure, "#game", Keep::Town);
+    run(all, "#game", Keep::Town);
 }
 
-/// Plays one adventure. The Studio calls this too. In a browser the game is
+/// Plays one of these adventures. The Studio calls this too. In a browser the game is
 /// drawn on the canvas found by `canvas`.
-pub fn run(adventure: Adventure, canvas: &str, keep: Keep) {
+pub fn run(all: Vec<Adventure>, canvas: &str, keep: Keep) {
+    // Pictures and demonstrations must not touch the player's own town.
+    let own = keep == Keep::Town && !has("--shot");
+    let now = own.then(|| saves::last(&all)).flatten().unwrap_or(0);
+    let adventure = all[now].clone();
     let window = Window {
         title: format!("{} - Jank City Builder", adventure.name),
         canvas: Some(canvas.into()),
@@ -176,28 +188,25 @@ pub fn run(adventure: Adventure, canvas: &str, keep: Keep) {
         ..default()
     };
 
-    // Pictures and demonstrations must not touch the player's own town.
-    let own = keep == Keep::Town && !has("--shot");
     let mut keeper = None;
     let mut play = play::Play::default();
     let world = if has("--bench") || web_asks_for_bench() {
         World::Bench(City::generate(BENCH_MAP_SIZE, BENCH_WALKERS, SEED))
     } else if let Some(ticks) = after("--demo") {
-        let mut town = or_exit(new_town(starter()));
+        let mut town = or_exit(new_town(adventure.clone()));
         demo::run(&mut town, ticks.parse().unwrap_or(0));
         World::Game(town)
     } else if let Some(path) = after("--town") {
         play = play::Play::welcome_back();
         World::Game(or_exit(read_town(&path)))
     } else {
-        let kept = own.then(|| saves::Keeper::new(&adventure));
-        let town = kept.as_ref().and_then(saves::Keeper::town);
+        let (kept, town, old) = or_exit(settle(&adventure, own));
         keeper = kept;
         // Nothing should happen before the player has found their place again.
-        if town.is_some() {
+        if old {
             play = play::Play::welcome_back();
         }
-        World::Game(town.unwrap_or_else(|| or_exit(new_town(adventure.clone()))))
+        World::Game(town)
     };
     let turns = Turns(after("--turn").and_then(|t| t.parse().ok()).unwrap_or(0));
     let centre = first_view(&world, &turns);
@@ -213,7 +222,7 @@ pub fn run(adventure: Adventure, canvas: &str, keep: Keep) {
     .insert_resource(ClearColor(Color::srgb(0.20, 0.38, 0.48)))
     .insert_resource(Time::<Fixed>::from_hz(f64::from(TICKS_PER_SECOND)))
     .insert_resource(world)
-    .insert_resource(Chosen(adventure))
+    .insert_resource(Games { all, now })
     .insert_resource(play)
     .insert_resource(Art(art))
     .insert_resource(turns)
@@ -238,7 +247,7 @@ pub fn run(adventure: Adventure, canvas: &str, keep: Keep) {
             world.run_schedule(Begin);
         }),
     )
-    .add_systems(Update, start_again.run_if(play::starts_again).before(Look))
+    .add_systems(Update, change_town.run_if(play::leaves).before(Look))
     .add_systems(FixedUpdate, step_world.run_if(play::running))
     .add_systems(Update, (control, place_camera).chain().in_set(Look));
     if let Some(keeper) = keeper {
@@ -285,9 +294,9 @@ fn first_view(world: &World, turns: &Turns) -> Vec2 {
 }
 
 /// The pictures for the adventure in play.
-fn sheet(world: &World, chosen: &Adventure) -> Result<art::Sheet, String> {
+fn sheet(world: &World, adventure: &Adventure) -> Result<art::Sheet, String> {
     let art = art::Sheet::placeholders(match world {
-        World::Bench(_) => chosen,
+        World::Bench(_) => adventure,
         World::Game(town) => &town.rules().adventure,
     });
     match after("--art") {
@@ -296,26 +305,69 @@ fn sheet(world: &World, chosen: &Adventure) -> Result<art::Sheet, String> {
     }
 }
 
-/// The player gave up this town for a new one.
-fn start_again(world: &mut bevy::ecs::world::World) {
-    let adventure = world.resource::<Chosen>().0.clone();
-    let town = match new_town(adventure.clone()) {
-        Ok(town) => World::Game(town),
-        Err(problem) => return error!("{problem}"),
-    };
-    match sheet(&town, &adventure) {
-        Ok(art) => world.insert_resource(Art(art)),
-        Err(problem) => return error!("{problem}"),
+/// The town kept for this adventure or else a new one, and whether it was kept.
+fn settle(
+    adventure: &Adventure,
+    keep: bool,
+) -> Result<(Option<saves::Keeper>, Town, bool), String> {
+    let keeper = keep.then(|| saves::Keeper::new(adventure));
+    match keeper.as_ref().and_then(saves::Keeper::town) {
+        Some(town) => Ok((keeper, town, true)),
+        None => Ok((keeper, new_town(adventure.clone())?, false)),
     }
+}
+
+/// The player begins again, or goes to another game.
+fn change_town(world: &mut bevy::ecs::world::World) {
+    if let Err(problem) = try_change_town(world) {
+        error!("{problem}");
+        world.resource_mut::<play::Play>().leaving = play::Leaving::No;
+    }
+}
+
+fn try_change_town(world: &mut bevy::ecs::world::World) -> Result<(), String> {
+    let leaving = world.resource::<play::Play>().leaving;
+    let edits = world.resource::<draw::MapEdits>().0;
+    let games = world.resource::<Games>();
+    let now = match leaving {
+        play::Leaving::To(game) => game,
+        _ => games.now,
+    };
+    let adventure = games.all.get(now).ok_or("There is no such game.")?.clone();
+    let mut play = play::Play::default();
+    let town = if leaving == play::Leaving::Again {
+        new_town(adventure.clone())?
+    } else {
+        // Before reading, because the player may have chosen the same game.
+        if let Some(mut keeper) = world.remove_resource::<saves::Keeper>() {
+            if let World::Game(town) = world.resource::<World>() {
+                keeper.keep(town, edits);
+            }
+            world.insert_resource(keeper);
+        }
+        let keeps = world.contains_resource::<saves::Keeper>();
+        let (keeper, town, old) = settle(&adventure, keeps)?;
+        if let Some(keeper) = keeper {
+            world.insert_resource(keeper);
+        }
+        if old {
+            play = play::Play::welcome_back();
+        }
+        town
+    };
+    let town = World::Game(town);
+    let art = sheet(&town, &adventure)?;
     let centre = first_view(&town, world.resource::<Turns>());
-    world.resource_mut::<Camera>().centre = centre;
+    world.insert_resource(Art(art));
     world.insert_resource(town);
-    world.insert_resource(play::Play::default());
-    world
-        .resource_mut::<Time<Fixed>>()
-        .set_timestep_hz(f64::from(TICKS_PER_SECOND));
+    world.insert_resource(play);
+    world.resource_mut::<Games>().now = now;
+    world.resource_mut::<Camera>().centre = centre;
     world.resource_mut::<draw::MapEdits>().0 += 1;
+    let mut time = world.resource_mut::<Time<Fixed>>();
+    time.set_timestep_hz(f64::from(TICKS_PER_SECOND));
     world.run_schedule(Begin);
+    Ok(())
 }
 
 /// Desktop only: `--art PREFIX` uses the baker's PREFIX.json and PREFIX.png.

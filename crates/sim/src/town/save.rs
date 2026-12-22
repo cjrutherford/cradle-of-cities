@@ -5,7 +5,7 @@ use super::*;
 use crate::TILE;
 
 /// Raise this when older saved towns can no longer be read.
-const SAVE_FORMAT: u32 = 1;
+const SAVE_FORMAT: u32 = 2;
 
 /// Only what cannot be worked out again from the adventure.
 #[derive(Serialize, Deserialize)]
@@ -22,6 +22,8 @@ struct Saved {
     next_id: u32,
     rng: Rng,
     tick: u64,
+    outcome: Outcome,
+    hints_done: usize,
 }
 
 impl Town {
@@ -42,6 +44,8 @@ impl Town {
             next_id: self.next_id,
             rng: self.rng.clone(),
             tick: self.tick,
+            outcome: self.outcome,
+            hints_done: self.hints_done,
         };
         // Plain structs with number keys always convert.
         serde_json::to_string(&saved).expect("a town is always valid JSON")
@@ -66,6 +70,8 @@ impl Town {
         town.next_id = saved.next_id;
         town.rng = saved.rng;
         town.tick = saved.tick;
+        town.outcome = saved.outcome;
+        town.hints_done = saved.hints_done;
         town.walkers = saved.walkers;
         town.buildings = saved.buildings;
         town.lay_out(&saved.roads, &saved.roadblocks)

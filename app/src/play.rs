@@ -39,19 +39,24 @@ pub struct Play {
     past: Vec<Town>,
     /// The game went on with a town from before, and nothing was done yet.
     pub welcome: bool,
-    /// Asking whether to give up this town, then doing it.
+    /// Showing the other games there are.
+    pub choosing: bool,
     pub leaving: Leaving,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Leaving {
     No,
+    /// Waiting for the player to confirm giving up this town.
     Asked,
-    Sure,
+    /// Begin this game again.
+    Again,
+    /// Go to another game, by its position.
+    To(usize),
 }
 
-pub fn starts_again(play: Res<Play>) -> bool {
-    play.leaving == Leaving::Sure
+pub fn leaves(play: Res<Play>) -> bool {
+    matches!(play.leaving, Leaving::Again | Leaving::To(_))
 }
 
 impl Default for Play {
@@ -64,6 +69,7 @@ impl Default for Play {
             speed: 1,
             past: Vec::new(),
             welcome: false,
+            choosing: false,
             leaving: Leaving::No,
         }
     }
@@ -83,6 +89,10 @@ pub enum Action {
     Speed(u32),
     Undo,
     Turn,
+    /// Show or hide the games there are.
+    Games,
+    /// Go to one of them. The town here is kept.
+    Open(usize),
     /// Give up this town for a new one, once confirmed.
     Restart,
     Confirm,
@@ -223,10 +233,15 @@ impl Play {
         self.welcome = false;
         let asked = std::mem::replace(&mut self.leaving, Leaving::No) == Leaving::Asked;
         match action {
-            Action::Confirm if asked => self.leaving = Leaving::Sure,
+            Action::Confirm if asked => self.leaving = Leaving::Again,
+            Action::Open(game) => self.leaving = Leaving::To(game),
+            Action::Games => {
+                let open = !self.choosing;
+                self.act(Action::Tool(Tool::Look), town);
+                self.choosing = open;
+            }
             Action::Restart => {
                 self.act(Action::Tool(Tool::Look), town);
-                self.menu = None;
                 self.leaving = Leaving::Asked;
             }
             Action::Tool(tool) => {
@@ -236,6 +251,7 @@ impl Play {
                 }
                 self.plan = None;
                 self.selected = None;
+                self.choosing = false;
             }
             Action::Menu(category) => {
                 let open = self.menu != Some(category);
@@ -256,6 +272,7 @@ impl Play {
             Action::Cancel => {
                 self.plan = None;
                 self.selected = None;
+                self.choosing = false;
             }
             Action::Turn => {}
         }
@@ -563,7 +580,7 @@ mod tests {
     use super::*;
 
     fn kind(id: &str) -> KindId {
-        content::find(&crate::starter().buildings, id).unwrap()
+        content::find(&crate::games().remove(0).buildings, id).unwrap()
     }
 
     /// A finger that touches, moves through tiles and lifts.
@@ -576,7 +593,7 @@ mod tests {
     impl Finger {
         fn new(tool: Tool) -> Self {
             let play = Play { tool, ..default() };
-            let town = Town::new(crate::starter(), 1).unwrap();
+            let town = Town::new(crate::games().remove(0), 1).unwrap();
             let hold = Hold::Idle;
             Self { play, hold, town }
         }
@@ -702,6 +719,6 @@ mod tests {
         assert_eq!(f.play.leaving, Leaving::No);
         f.play.act(Action::Restart, &mut f.town);
         f.play.act(Action::Confirm, &mut f.town);
-        assert_eq!(f.play.leaving, Leaving::Sure);
+        assert_eq!(f.play.leaving, Leaving::Again);
     }
 }

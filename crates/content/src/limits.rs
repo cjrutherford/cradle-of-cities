@@ -29,3 +29,4 @@ pub const AMOUNT: Range = 1..=10_000;
 pub const BATCHES: Range = 1..=20;
 pub const ROUND_TILES: Range = 1..=200;
 pub const COUNT: Range = 1..=1_000_000;
+pub const MONTHS: Range = 1..=1_200;

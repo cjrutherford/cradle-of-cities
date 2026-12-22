@@ -5,12 +5,12 @@ use bevy::time::Real;
 use content::{Adventure, Goal};
 use sim::Status;
 use sim::rules::Need;
-use sim::town::{Building, Town};
+use sim::town::{Building, Outcome, Town};
 
 use crate::bench::Bench;
 use crate::edges::Edge;
 use crate::play::{Act, Action, Leaving, Play, Solid, Tool, explain};
-use crate::{BENCH_WALKERS, Begin, World};
+use crate::{BENCH_WALKERS, Begin, Games, World};
 
 const PANEL: Color = Color::srgba(0.09, 0.08, 0.07, 0.82);
 const BUTTON: Color = Color::srgb(0.27, 0.23, 0.19);
@@ -20,14 +20,18 @@ const IN_USE: Color = Color::srgb(0.72, 0.42, 0.18);
 enum Line {
     /// One of the numbers along the top.
     Total(usize),
+    /// What the adventure suggests doing next.
+    Hint,
     Message,
 }
 
 /// Shown only when it has something to say or do.
 #[derive(Component, Clone, Copy)]
 enum Needs {
+    Hint,
     Message,
     Plan,
+    Games,
     Undo,
     Menu(usize),
 }
@@ -75,7 +79,12 @@ fn row() -> Node {
     }
 }
 
-fn setup(mut commands: Commands, world: Res<World>, old: Query<Entity, With<Edge>>) {
+fn setup(
+    mut commands: Commands,
+    world: Res<World>,
+    games: Res<Games>,
+    old: Query<Entity, With<Edge>>,
+) {
     old.iter().for_each(|e| commands.entity(e).despawn());
     let World::Game(town) = &*world else {
         commands.spawn((
@@ -145,8 +154,9 @@ fn setup(mut commands: Commands, world: Res<World>, old: Query<Entity, With<Edge
                 r.spawn(button("Fast", Action::Speed(3)));
                 r.spawn(button("Turn", Action::Turn));
                 r.spawn((Needs::Undo, button("Undo", Action::Undo)));
-                r.spawn(button("New", Action::Restart));
+                r.spawn(button("Games", Action::Games));
             });
+            top.spawn((Needs::Hint, text(Line::Hint)));
         });
     commands
         .spawn((
@@ -161,6 +171,14 @@ fn setup(mut commands: Commands, world: Res<World>, old: Query<Entity, With<Edge
             bottom.spawn((Needs::Plan, row())).with_children(|r| {
                 r.spawn(button("Confirm", Action::Confirm));
                 r.spawn(button("Cancel", Action::Cancel));
+            });
+            bottom.spawn((Needs::Games, row())).with_children(|r| {
+                for (i, game) in games.all.iter().enumerate() {
+                    if i != games.now {
+                        r.spawn(button(&game.name, Action::Open(i)));
+                    }
+                }
+                r.spawn(button("Start again", Action::Restart));
             });
             for (i, category) in categories.iter().enumerate() {
                 bottom.spawn((Needs::Menu(i), row())).with_children(|r| {
@@ -200,6 +218,7 @@ fn write_lines(world: Res<World>, play: Res<Play>, mut lines: Query<(&Line, &mut
     for (line, mut text) in &mut lines {
         let new = match line {
             Line::Total(i) => totals[*i].clone(),
+            Line::Hint => hint(town),
             Line::Message => message(&play, town),
         };
         if text.0 != new {
@@ -218,6 +237,8 @@ fn show_state(
     for (needs, mut node) in &mut parts {
         let show = match needs {
             Needs::Message => !message(&play, town).is_empty(),
+            Needs::Hint => town.hint().is_some(),
+            Needs::Games => play.choosing,
             Needs::Plan => play.asks(),
             Needs::Undo => play.can_undo(),
             Needs::Menu(category) => play.menu == Some(*category),
@@ -231,6 +252,7 @@ fn show_state(
         let in_use = match act.0 {
             Action::Tool(tool) => tool == play.tool && (tool != Tool::Look || play.menu.is_none()),
             Action::Menu(category) => play.menu == Some(category),
+            Action::Games => play.choosing,
             Action::Speed(speed) => speed == play.speed,
             _ => false,
         };
@@ -271,6 +293,12 @@ fn message(play: &Play, town: &Town) -> String {
     if play.leaving == Leaving::Asked {
         return "Give up this town and begin a new one? It cannot be brought back.".into();
     }
+    if play.choosing {
+        return format!(
+            "{}. {}\nEvery game keeps its own town.",
+            adventure.name, adventure.description
+        );
+    }
     if play.welcome {
         return format!("Welcome back to {}. Tap Play to go on.", adventure.name);
     }
@@ -296,11 +324,11 @@ fn message(play: &Play, town: &Town) -> String {
         Tool::Look if town.buildings().next().is_none() => {
             format!("{}\n{}", adventure.description, goals(town))
         }
-        Tool::Look if town.won() && !adventure.goals.is_empty() => {
-            format!(
-                "You have met every goal! Play on as long as you like.\n{}",
-                goals(town)
-            )
+        Tool::Look if town.outcome() == Outcome::Won => {
+            "You have met every goal! Play on as long as you like.".into()
+        }
+        Tool::Look if town.outcome() == Outcome::Lost => {
+            "Time has run out. Play on as long as you like, or start again under Games.".into()
         }
         Tool::Look => goals(town),
         Tool::Road => "Drag to lay a road.".into(),
@@ -328,6 +356,14 @@ fn needs_ground(adventure: &Adventure, kind: usize) -> String {
     }
 }
 
+fn hint(town: &Town) -> String {
+    let hints = &town.rules().adventure.hints;
+    let shown = town.hint().map(|h| (h + 1, &hints[h].text));
+    shown.map_or_else(String::new, |(n, text)| {
+        format!("{n} of {}: {text}", hints.len())
+    })
+}
+
 fn goals(town: &Town) -> String {
     let adventure = &town.rules().adventure;
     let parts = adventure.goals.iter().zip(town.goals());
@@ -347,13 +383,21 @@ fn goals(town: &Town) -> String {
                 let good = content::find(&adventure.goods, good);
                 format!("{} stored", good.map_or("", |g| &adventure.goods[g].name))
             }
+            Goal::Buildings { building, .. } => {
+                let kind = content::find(&adventure.buildings, building);
+                kind.map_or(String::new(), |k| adventure.buildings[k].name.clone())
+            }
         };
         format!("{have} of {want} {what}")
     });
     let parts: Vec<String> = parts.collect();
     match parts.is_empty() {
         true => String::new(),
-        false => format!("Goals: {}", parts.join(", ")),
+        false => {
+            let left = town.months_left();
+            let left = left.map_or(String::new(), |m| format!(". Months left: {m}"));
+            format!("Goals: {}{left}", parts.join(", "))
+        }
     }
 }
 
@@ -476,7 +520,7 @@ mod tests {
 
     #[test]
     fn every_building_in_a_working_town_explains_itself() {
-        let mut town = crate::new_town(crate::starter()).unwrap();
+        let mut town = crate::new_town(crate::games().remove(0)).unwrap();
         crate::demo::run(&mut town, 10_000);
         let mut seen = std::collections::BTreeSet::new();
         for (id, _) in town.buildings() {

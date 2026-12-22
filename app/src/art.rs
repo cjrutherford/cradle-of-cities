@@ -491,7 +491,7 @@ mod tests {
 
     #[test]
     fn baked_art_replaces_only_the_looks_that_name_it() {
-        let mut adventure = crate::starter();
+        let mut adventure = crate::games().remove(0);
         let sprite = |a: &mut Adventure, id: &str, name: &str| {
             let kind = content::find(&a.buildings, id).unwrap();
             a.buildings[kind].look.sprite = name.into();

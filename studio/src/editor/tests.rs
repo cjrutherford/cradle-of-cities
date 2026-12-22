@@ -132,7 +132,13 @@ fn both_beginnings_can_be_played_and_looking_changes_nothing() {
     for adventure in [crate::starter(), crate::empty()] {
         assert_eq!(adventure.blocking_problems(), []);
         let mut screen = Screen::new(adventure.clone());
-        let mut places = vec![Place::About, Place::Rules, Place::Goals, Place::Map];
+        let mut places = vec![
+            Place::About,
+            Place::Rules,
+            Place::Goals,
+            Place::Hints,
+            Place::Map,
+        ];
         places.extend((0..adventure.terrain.len()).map(Place::Terrain));
         places.extend((0..adventure.goods.len()).map(Place::Good));
         places.extend((0..adventure.services.len()).map(Place::Service));

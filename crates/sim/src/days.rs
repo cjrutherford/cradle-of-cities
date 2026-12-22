@@ -56,6 +56,9 @@ impl Town {
             walker.y += dy * speed;
             self.walkers.push(walker);
         }
+        if self.tick.is_multiple_of(day) {
+            self.judge();
+        }
     }
 
     // ---- People ----

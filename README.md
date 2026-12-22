@@ -5,8 +5,8 @@ A cross-platform city builder in the spirit of *Zeus: Master of Olympus* and
 and a workshop for publishing them.
 
 **Status:** early M1. One town is playable from first hut to goals, by mouse or
-touch, with plain blocks for art. The Studio makes and playtests whole adventures:
-terrain, goods, services, walkers, buildings, housing levels, rules, goals and map.
+touch, as a guided game, a sandbox or a challenge, with plain blocks for art. The Studio makes and playtests whole adventures:
+terrain, goods, services, walkers, buildings, housing levels, rules, goals, hints and map.
 
 ```sh
 cargo run --release -p app          # the game; add `-- --bench` for the benchmark,

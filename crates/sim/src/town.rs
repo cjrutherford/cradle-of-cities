@@ -131,6 +131,16 @@ pub struct Totals {
     pub lost: i64,
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum Outcome {
+    #[default]
+    Open,
+    /// Every goal was met at once. The player may go on.
+    Won,
+    /// Time ran out first. The player may go on, but can no longer win.
+    Lost,
+}
+
 /// Never changes during a game, so it takes no part in the checksum.
 #[derive(Clone)]
 pub(crate) struct Shared(Arc<Rules>);
@@ -164,6 +174,9 @@ pub struct Town {
     next_id: u32,
     pub(crate) rng: Rng,
     pub(crate) tick: u64,
+    outcome: Outcome,
+    /// How many of the adventure's hints are behind the player.
+    hints_done: usize,
 }
 
 impl Town {
@@ -196,6 +209,8 @@ impl Town {
             next_id: 0,
             rng: Rng::new(seed),
             tick: 0,
+            outcome: Outcome::Open,
+            hints_done: 0,
             rules,
         };
         town.roads_changed();
@@ -262,8 +277,13 @@ impl Town {
 
     /// For each of the adventure's goals: how much there is, and how much it takes.
     pub fn goals(&self) -> Vec<(i32, i32)> {
+        let goals = &self.rules.adventure.goals;
+        goals.iter().map(|goal| self.progress(goal)).collect()
+    }
+
+    fn progress(&self, goal: &Goal) -> (i32, i32) {
         let adventure = &self.rules.adventure;
-        let progress = |goal: &Goal| match goal {
+        match goal {
             Goal::People { count } => (self.people(), *count),
             Goal::Money { amount } => (self.money, *amount),
             Goal::Homes {
@@ -279,13 +299,57 @@ impl Town {
                 let good = content::find(&adventure.goods, good);
                 (good.map_or(0, |g| self.stored(g)), *amount)
             }
-        };
-        adventure.goals.iter().map(progress).collect()
+            Goal::Buildings { building, count } => {
+                let kind = content::find(&adventure.buildings, building);
+                let good = |b: &&Building| Some(b.kind) == kind && self.connected(b);
+                (self.buildings.values().filter(good).count() as i32, *count)
+            }
+        }
     }
 
-    pub fn won(&self) -> bool {
+    pub fn outcome(&self) -> Outcome {
+        self.outcome
+    }
+
+    /// Counted from 0.
+    pub fn month(&self) -> u64 {
+        self.tick / self.rules.month as u64
+    }
+
+    /// Months left to meet the goals, this one included, if there is a limit.
+    pub fn months_left(&self) -> Option<u64> {
+        let months = self.rules.adventure.rules.months?;
+        Some((months as u64).saturating_sub(self.month()))
+    }
+
+    /// Position of the hint to show, in the adventure's hints.
+    pub fn hint(&self) -> Option<usize> {
+        Some(self.hints_done).filter(|&h| h < self.rules.adventure.hints.len())
+    }
+
+    /// Moves past every hint already followed.
+    fn follow_hints(&mut self) {
+        while let Some(hint) = self.rules.adventure.hints.get(self.hints_done) {
+            let (have, want) = self.progress(&hint.until);
+            if have < want {
+                return;
+            }
+            self.hints_done += 1;
+        }
+    }
+
+    /// Once a day: has the player won, or run out of time?
+    pub(crate) fn judge(&mut self) {
+        self.follow_hints();
         let goals = self.goals();
-        !goals.is_empty() && goals.iter().all(|(have, want)| have >= want)
+        if self.outcome != Outcome::Open || goals.is_empty() {
+            return;
+        }
+        if goals.iter().all(|(have, want)| have >= want) {
+            self.outcome = Outcome::Won;
+        } else if self.months_left() == Some(0) {
+            self.outcome = Outcome::Lost;
+        }
     }
 
     pub fn entrance(&self) -> Tile {
@@ -436,6 +500,7 @@ impl Town {
             }
         }
         self.roads_changed();
+        self.follow_hints();
         Ok(cost)
     }
 
@@ -715,7 +780,7 @@ pub fn reference_checksum() -> u64 {
 }
 
 /// Expected value of [`reference_checksum`]. Changes whenever the rules do.
-pub const REFERENCE_CHECKSUM: u64 = 0xac22_12b2_adac_62b4;
+pub const REFERENCE_CHECKSUM: u64 = 0xb1b9_29c9_f9df_94f6;
 
 #[cfg(test)]
 #[path = "town_tests.rs"]

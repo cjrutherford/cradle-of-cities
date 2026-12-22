@@ -40,7 +40,7 @@ fn empty() -> Adventure {
 
 pub fn main() {
     match files::to_play() {
-        Some(Ok(adventure)) => return app::run(adventure, CANVAS, app::Keep::Nothing),
+        Some(Ok(adventure)) => return app::run(vec![adventure], CANVAS, app::Keep::Nothing),
         Some(Err(problem)) => {
             error_and_exit(&problem);
             return;
@@ -67,6 +67,7 @@ pub fn main() {
         Some("map") => editor.go(Place::Map),
         Some("rules") => editor.go(Place::Rules),
         Some("goals") => editor.go(Place::Goals),
+        Some("hints") => editor.go(Place::Hints),
         Some(n) => editor.go(Place::Building(n.parse().unwrap_or(0))),
         None => {}
     }

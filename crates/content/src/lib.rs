@@ -39,7 +39,19 @@ pub struct Adventure {
     pub buildings: Vec<Building>,
     /// All must be met at once to win. None makes it a sandbox.
     pub goals: Vec<Goal>,
+    /// Shown one at a time, in order.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub hints: Vec<Hint>,
     pub map: Map,
+}
+
+/// What the player might do next.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Hint {
+    pub text: String,
+    /// Shown until this has been reached once.
+    pub until: Goal,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -63,6 +75,9 @@ pub struct Rules {
     /// Houses pay tax only while they have this service. Without one, they
     /// pay by themselves.
     pub tax_service: Option<String>,
+    /// The goals must be met by the end of this month. None is no limit.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub months: Option<i32>,
 }
 
 /// How a walker on its round chooses at a junction.
@@ -291,6 +306,11 @@ pub enum Goal {
     Stored {
         good: String,
         amount: i32,
+    },
+    /// Standing, and joined to the road that settlers arrive by.
+    Buildings {
+        building: String,
+        count: i32,
     },
 }
 

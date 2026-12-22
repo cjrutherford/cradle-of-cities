@@ -87,7 +87,7 @@ fn a_connected_town_feeds_itself_and_grows() {
         let goals = town.goals();
         assert_eq!(goals[3], (town.stored(FOOD), 10));
         assert!(goals[..3].iter().all(|(have, want)| have >= want));
-        assert_eq!(town.won(), goals[3].0 >= 10);
+        assert_eq!(town.outcome(), Outcome::Won);
     }
 }
 
@@ -346,4 +346,56 @@ fn survives_a_careless_player() {
         assert_eq!(play(5, roaming), play(5, roaming));
         assert_ne!(play(5, roaming), play(6, roaming));
     }
+}
+
+#[test]
+fn time_runs_out_only_if_the_goals_were_not_met() {
+    let play = |people: i32| {
+        let mut town = empty(|a| {
+            a.goals = vec![Goal::People { count: people }];
+            a.rules.months = Some(2);
+        });
+        let (x, y) = town.entrance();
+        order(&mut town, Command::Build(kind("house"), (x + 1, y + 1)));
+        let month = town.rules().month as u32;
+        run(&mut town, 2 * month - 1);
+        let before = town.outcome();
+        run(&mut town, 1);
+        (before, town.outcome())
+    };
+    assert_eq!(play(1), (Outcome::Won, Outcome::Won));
+    assert_eq!(play(5_000), (Outcome::Open, Outcome::Lost));
+}
+
+#[test]
+fn hints_follow_what_the_player_does_and_never_go_back() {
+    let hint = |until| content::Hint {
+        text: "Do it.".into(),
+        until,
+    };
+    let house = |count| Goal::Buildings {
+        building: "house".into(),
+        count,
+    };
+    let mut town = empty(|a| {
+        a.hints = vec![
+            hint(house(1)),
+            hint(house(2)),
+            hint(Goal::People { count: 1 }),
+        ];
+    });
+    assert_eq!(town.hint(), Some(0));
+    let (x, y) = town.entrance();
+    // Out of reach of the road, it does not count.
+    order(&mut town, Command::Build(kind("house"), (x + 1, y + 9)));
+    assert_eq!(town.hint(), Some(0));
+    order(&mut town, Command::Build(kind("house"), (x + 1, y + 1)));
+    assert_eq!(town.hint(), Some(1));
+    order(&mut town, Command::Remove(vec![(x + 1, y + 1)]));
+    assert_eq!(town.hint(), Some(1));
+    order(&mut town, Command::Build(kind("house"), (x + 1, y + 1)));
+    order(&mut town, Command::Build(kind("house"), (x + 3, y + 1)));
+    assert_eq!(town.hint(), Some(2));
+    run(&mut town, 2_000);
+    assert_eq!(town.hint(), None);
 }
