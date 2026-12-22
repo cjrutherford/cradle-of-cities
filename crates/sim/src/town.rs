@@ -8,7 +8,7 @@
 use crate::events::Happenings;
 use crate::rules::{GoodId, Kind, KindId, Rules};
 use crate::{Dir, Rng};
-use content::{Adventure, Goal, Problem, Roaming};
+use content::{Adventure, Goal, Hint, Problem, Roaming};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, VecDeque};
 use std::hash::{Hash, Hasher};
@@ -127,6 +127,8 @@ pub enum Refusal {
     NoMoney,
     /// Less of this good in stores than was asked for.
     NotEnough(GoodId),
+    /// Not before this chapter, counting from 0.
+    NotYet(usize),
     NothingThere,
     /// The road settlers arrive by.
     Entrance,
@@ -184,7 +186,10 @@ pub struct Town {
     pub(crate) rng: Rng,
     pub(crate) tick: u64,
     outcome: Outcome,
-    /// How many of the adventure's hints are behind the player.
+    /// Counted from 0, and when it began.
+    chapter: usize,
+    chapter_began: u64,
+    /// How many of the chapter's hints are behind the player.
     hints_done: usize,
     pub(crate) happenings: Happenings,
 }
@@ -220,6 +225,8 @@ impl Town {
             rng: Rng::new(seed),
             tick: 0,
             outcome: Outcome::Open,
+            chapter: 0,
+            chapter_began: 0,
             hints_done: 0,
             happenings: Happenings::new(rules.adventure.events.len()),
             rules,
@@ -286,10 +293,37 @@ impl Town {
         stores.map(|b| b.stock[good]).sum()
     }
 
-    /// For each of the adventure's goals: how much there is, and how much it takes.
-    pub fn goals(&self) -> Vec<(i32, i32)> {
-        let goals = &self.rules.adventure.goals;
-        goals.iter().map(|goal| self.progress(goal)).collect()
+    /// Counted from 0.
+    pub fn chapter(&self) -> usize {
+        self.chapter
+    }
+
+    /// `None` in the first, which is the adventure's own beginning.
+    pub fn later_chapter(&self) -> Option<&content::Chapter> {
+        let at = self.chapter.checked_sub(1)?;
+        self.rules.adventure.chapters.get(at)
+    }
+
+    /// What this chapter asks of the player.
+    pub fn goals(&self) -> &[Goal] {
+        let first = &self.rules.adventure.goals;
+        self.later_chapter().map_or(first, |c| &c.goals)
+    }
+
+    /// For each of these goals: how much there is, and how much it takes.
+    pub fn reached(&self) -> Vec<(i32, i32)> {
+        self.goals().iter().map(|g| self.progress(g)).collect()
+    }
+
+    /// The help this chapter has for the player.
+    pub fn hints(&self) -> &[Hint] {
+        let first = &self.rules.adventure.hints;
+        self.later_chapter().map_or(first, |c| &c.hints)
+    }
+
+    /// Whether the story has come far enough for this kind of building.
+    pub fn is_known(&self, kind: KindId) -> bool {
+        self.rules.kinds[kind].chapter <= self.chapter
     }
 
     pub(crate) fn progress(&self, goal: &Goal) -> (i32, i32) {
@@ -329,18 +363,24 @@ impl Town {
 
     /// Months left to meet the goals, this one included, if there is a limit.
     pub fn months_left(&self) -> Option<u64> {
-        let months = self.rules.adventure.rules.months?;
-        Some((months as u64).saturating_sub(self.month()))
+        let first = self.rules.adventure.rules.months;
+        let months = self.later_chapter().map_or(first, |c| c.months)?;
+        Some((months as u64).saturating_sub(self.chapter_month()))
     }
 
-    /// Position of the hint to show, in the adventure's hints.
+    /// Since the chapter began, counted from 0.
+    pub(crate) fn chapter_month(&self) -> u64 {
+        (self.tick - self.chapter_began) / self.rules.month as u64
+    }
+
+    /// Position of the hint to show, in the chapter's hints.
     pub fn hint(&self) -> Option<usize> {
-        Some(self.hints_done).filter(|&h| h < self.rules.adventure.hints.len())
+        Some(self.hints_done).filter(|&h| h < self.hints().len())
     }
 
     /// Moves past every hint already followed.
     fn follow_hints(&mut self) {
-        while let Some(hint) = self.rules.adventure.hints.get(self.hints_done) {
+        while let Some(hint) = self.hints().get(self.hints_done) {
             let (have, want) = self.progress(&hint.until);
             if have < want {
                 return;
@@ -349,15 +389,23 @@ impl Town {
         }
     }
 
-    /// Once a day: has the player won, or run out of time?
+    /// Once a day: has the player reached the next chapter, won, or run out of time?
     pub(crate) fn judge(&mut self) {
         self.follow_hints();
-        let goals = self.goals();
+        let goals = self.reached();
         if self.outcome != Outcome::Open || goals.is_empty() {
             return;
         }
         if goals.iter().all(|(have, want)| have >= want) {
-            self.outcome = Outcome::Won;
+            if self.chapter < self.rules.adventure.chapters.len() {
+                self.chapter += 1;
+                self.chapter_began = self.tick;
+                self.hints_done = 0;
+                self.begin_chapter();
+                self.follow_hints();
+            } else {
+                self.outcome = Outcome::Won;
+            }
         } else if self.months_left() == Some(0) {
             self.outcome = Outcome::Lost;
         }
@@ -440,6 +488,9 @@ impl Town {
             },
             &Command::Build(id, at) => {
                 let kind = self.rules.kinds.get(id).ok_or(Refusal::NothingThere)?;
+                if !self.is_known(id) {
+                    return Err(Refusal::NotYet(kind.chapter));
+                }
                 for tile in square(at, kind.size) {
                     match self.cover(tile).ok_or(Refusal::OffMap)? {
                         Cover::Empty => self.check_ground(tile)?,
@@ -833,7 +884,7 @@ pub fn reference_checksum() -> u64 {
 }
 
 /// Expected value of [`reference_checksum`]. Changes whenever the rules do.
-pub const REFERENCE_CHECKSUM: u64 = 0xd5e3_8e3c_37b6_ebc1;
+pub const REFERENCE_CHECKSUM: u64 = 0x5c81_f364_22b1_8d41;
 
 #[cfg(test)]
 #[path = "town_tests.rs"]

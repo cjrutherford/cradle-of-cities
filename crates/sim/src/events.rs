@@ -3,7 +3,7 @@
 
 use crate::rules::{GoodId, KindId};
 use crate::town::{Job, Refusal, Town};
-use content::{Effect, Event, TICKS_PER_DAY, When, find, limits};
+use content::{Adventure, Effect, TICKS_PER_DAY, When, find, limits};
 use serde::{Deserialize, Serialize};
 use std::collections::VecDeque;
 
@@ -12,10 +12,25 @@ const MOST_NEWS: usize = 20;
 
 /// Something the player has yet to read or answer.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
-pub struct News {
-    /// Position in the adventure's events.
-    pub event: usize,
-    pub what: Telling,
+#[serde(untagged)]
+pub enum News {
+    /// By position in the adventure's events.
+    Event { event: usize, what: Telling },
+    /// By position in the adventure's chapters: it has begun.
+    Chapter { chapter: usize },
+}
+
+impl News {
+    /// If it is a question, which event asks it and until when.
+    pub fn asks(self) -> Option<(usize, u64)> {
+        match self {
+            Self::Event {
+                event,
+                what: Telling::Asks { until },
+            } => Some((event, until)),
+            _ => None,
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -63,33 +78,33 @@ impl Happenings {
     }
 
     /// Whether everything in it exists.
-    pub(crate) fn is_sound(&self, events: &[Event], kinds: usize) -> bool {
+    pub(crate) fn is_sound(&self, adventure: &Adventure, kinds: usize) -> bool {
+        let events = &adventure.events;
         self.times.len() == events.len()
             && self
                 .changes
                 .iter()
                 .all(|c| c.kinds.iter().all(|&k| k < kinds) && limits::CHANGE.contains(&c.percent))
-            && self.news.iter().all(|n| {
-                let asks = matches!(n.what, Telling::Asks { .. });
-                events
-                    .get(n.event)
-                    .is_some_and(|e| !asks || e.ask.is_some())
+            && self.news.iter().all(|n| match *n {
+                News::Chapter { chapter } => chapter < adventure.chapters.len(),
+                News::Event { event, .. } => events
+                    .get(event)
+                    .is_some_and(|e| n.asks().is_none() || e.ask.is_some()),
             })
     }
 
-    fn tell(&mut self, event: usize, what: Telling) {
-        if self.news.len() >= MOST_NEWS {
-            let asks = |n: &News| matches!(n.what, Telling::Asks { .. });
-            if let Some(oldest) = self.news.iter().position(|n| !asks(n)) {
-                self.news.remove(oldest);
-            }
+    fn tell(&mut self, news: News) {
+        if self.news.len() >= MOST_NEWS
+            && let Some(oldest) = self.news.iter().position(|n| n.asks().is_none())
+        {
+            self.news.remove(oldest);
         }
-        self.news.push_back(News { event, what });
+        self.news.push_back(news);
     }
 
     fn asks(&self, event: usize) -> bool {
-        let asks = |n: &News| n.event == event && matches!(n.what, Telling::Asks { .. });
-        self.news.iter().any(asks)
+        let asked = |n: &News| n.asks().is_some_and(|(e, _)| e == event);
+        self.news.iter().any(asked)
     }
 }
 
@@ -134,21 +149,27 @@ impl Town {
         let tick = self.tick;
         self.happenings.changes.retain(|c| c.until > tick);
         for (i, event) in events.iter().enumerate() {
-            let late = |n: &News| {
-                n.event == i && matches!(n.what, Telling::Asks { until } if until <= tick)
-            };
+            let late = |n: &News| n.asks().is_some_and(|(e, until)| e == i && until <= tick);
             if let Some(at) = self.happenings.news.iter().position(late) {
                 self.happenings.news.remove(at);
-                self.happenings.tell(i, Telling::Late);
+                let what = Telling::Late;
+                self.happenings.tell(News::Event { event: i, what });
                 if let Some(ask) = &event.ask {
                     self.affect(&ask.refused);
                 }
             }
         }
-        let month = self.month() + 1;
+        let chapter = self.later_chapter().map(|c| c.id.clone());
         let day = TICKS_PER_DAY as u64;
         let new_month = (tick - day).is_multiple_of(rules.month as u64);
         for (i, event) in events.iter().enumerate() {
+            if event.chapter.is_some() && event.chapter != chapter {
+                continue;
+            }
+            let month = match event.chapter {
+                Some(_) => self.chapter_month() + 1,
+                None => self.month() + 1,
+            };
             let times = self.happenings.times[i];
             let now = match &event.when {
                 &When::Month {
@@ -176,22 +197,32 @@ impl Town {
             match &event.ask {
                 Some(ask) => {
                     let until = tick + ask.days as u64 * day;
-                    self.happenings.tell(i, Telling::Asks { until });
+                    let what = Telling::Asks { until };
+                    self.happenings.tell(News::Event { event: i, what });
                 }
                 None => {
-                    self.happenings.tell(i, Telling::Happened);
+                    let what = Telling::Happened;
+                    self.happenings.tell(News::Event { event: i, what });
                     self.affect(&event.effects);
                 }
             }
         }
     }
 
+    /// Tells of the chapter that has just begun, and does what it does.
+    pub(crate) fn begin_chapter(&mut self) {
+        let rules = self.rules.clone();
+        let Some(chapter) = self.chapter().checked_sub(1) else {
+            return;
+        };
+        self.happenings.tell(News::Chapter { chapter });
+        self.affect(&rules.adventure.chapters[chapter].effects);
+    }
+
     pub(crate) fn check_answer(&self, yes: bool) -> Result<(), Refusal> {
         let news = self.news().ok_or(Refusal::NothingThere)?;
-        match (yes, news.what) {
-            (true, Telling::Asks { .. }) => {
-                self.can_give(&self.rules.adventure.events[news.event].effects)
-            }
+        match news.asks() {
+            Some((event, _)) if yes => self.can_give(&self.rules.adventure.events[event].effects),
             _ => Ok(()),
         }
     }
@@ -202,9 +233,13 @@ impl Town {
             return;
         };
         let rules = self.rules.clone();
-        let event = &rules.adventure.events[news.event];
-        if let (Telling::Asks { .. }, Some(ask)) = (news.what, &event.ask) {
-            self.affect(if yes { &event.effects } else { &ask.refused });
+        if let Some((event, _)) = news.asks() {
+            let event = &rules.adventure.events[event];
+            if let (false, Some(ask)) = (yes, &event.ask) {
+                self.affect(&ask.refused);
+            } else if yes {
+                self.affect(&event.effects);
+            }
         }
     }
 
@@ -321,7 +356,7 @@ impl Town {
 mod tests {
     use super::*;
     use crate::town::{Command, reference_town};
-    use content::{Adventure, Ask, Goal, Roaming};
+    use content::{Ask, Event, Goal, Roaming};
 
     const MONTH: u32 = 40 * TICKS_PER_DAY as u32;
 
@@ -331,6 +366,7 @@ mod tests {
             name: "Test".into(),
             text: String::new(),
             when,
+            chapter: None,
             effects,
             ask: None,
         }
@@ -504,7 +540,8 @@ mod tests {
         assert_eq!(refused.news(), None);
         let mut forgotten = town.clone();
         run(&mut forgotten, 200 * TICKS_PER_DAY as u32);
-        assert_eq!(forgotten.news().map(|n| n.what), Some(Telling::Late));
+        let what = Telling::Late;
+        assert_eq!(forgotten.news(), Some(News::Event { event: 0, what }));
         while town.stored(food) < 20 {
             run(&mut town, 1);
         }

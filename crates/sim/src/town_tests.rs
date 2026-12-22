@@ -85,7 +85,7 @@ fn a_connected_town_feeds_itself_and_grows() {
         let grown = levels.iter().filter(|&&l| l == top).count();
         assert!(grown * 2 > homes.len(), "{roaming:?}: only {grown} thrive");
         // What is in the granary comes and goes, so only the others are sure.
-        let goals = town.goals();
+        let goals = town.reached();
         assert_eq!(goals[3], (town.stored(FOOD), 10));
         assert!(goals[..3].iter().all(|(have, want)| have >= want));
         assert_eq!(town.outcome(), Outcome::Won);
@@ -459,4 +459,131 @@ fn settlers_walk_up_and_nobody_serves_across_a_cliff() {
     for w in town.walkers() {
         assert!(town.is_road((w.x / TILE, w.y / TILE)));
     }
+}
+
+fn chapter(id: &str, goals: Vec<content::Goal>) -> content::Chapter {
+    content::Chapter {
+        id: id.into(),
+        name: id.into(),
+        text: String::new(),
+        goals,
+        hints: Vec::new(),
+        months: None,
+        effects: Vec::new(),
+        buildings: Vec::new(),
+    }
+}
+
+/// Met by building that many fountains, so that a test says when.
+fn fountains(count: i32) -> content::Goal {
+    content::Goal::Buildings {
+        building: "fountain".into(),
+        count,
+    }
+}
+
+/// Two chapters after the first. The second brings money and the market.
+fn chapters() -> Town {
+    let mut town = empty(|a| {
+        a.goals = vec![fountains(1)];
+        a.rules.months = Some(3);
+        a.hints.clear();
+        let mut second = chapter("second", vec![fountains(2)]);
+        second.hints.push(content::Hint {
+            text: "Another fountain".into(),
+            until: fountains(2),
+        });
+        second.effects = vec![content::Effect::Money { amount: 700 }];
+        second.buildings = vec!["market".into()];
+        second.months = Some(2);
+        a.chapters = vec![second, chapter("third", vec![fountains(3)])];
+        a.events = vec![content::Event {
+            id: "gift".into(),
+            name: "Gift".into(),
+            text: String::new(),
+            when: content::When::Month {
+                month: 2,
+                every: None,
+            },
+            chapter: Some("second".into()),
+            effects: vec![content::Effect::Money { amount: 50 }],
+            ask: None,
+        }];
+    });
+    let (x, y) = town.entrance();
+    order(
+        &mut town,
+        Command::Road((x..x + 20).map(|x| (x, y)).collect()),
+    );
+    town
+}
+
+fn fountain(town: &mut Town, n: i32) {
+    let (x, y) = town.entrance();
+    order(town, Command::Build(kind("fountain"), (x + n * 3, y + 1)));
+}
+
+#[test]
+fn chapters_follow_each_other_in_the_same_town() {
+    let mut town = chapters();
+    let month = town.rules().month as u32;
+    let (x, y) = town.entrance();
+    let market = Command::Build(kind("market"), (x + 12, y + 1));
+    run(&mut town, month + month / 2);
+    assert_eq!((town.chapter(), town.months_left()), (0, Some(2)));
+    assert_eq!(town.apply(&market), Err(Refusal::NotYet(1)));
+    assert!(!town.is_known(kind("market")) && town.is_known(kind("fountain")));
+
+    fountain(&mut town, 1);
+    let money = town.money();
+    run(&mut town, content::TICKS_PER_DAY as u32);
+    assert_eq!((town.chapter(), town.outcome()), (1, Outcome::Open));
+    assert_eq!(town.money(), money + 700);
+    assert_eq!(
+        town.news(),
+        Some(crate::events::News::Chapter { chapter: 0 })
+    );
+    order(&mut town, Command::Answer(true));
+    assert_eq!((town.hint(), town.hints().len()), (Some(0), 1));
+    assert_eq!(town.reached(), [(1, 2)]);
+    // Counted from the middle of a month, when the chapter began.
+    assert_eq!(town.months_left(), Some(2));
+    order(&mut town, market);
+
+    // A town saved in the middle of a chapter goes on in it.
+    let mut town = Town::load(&town.save()).unwrap();
+    assert_eq!(town.news(), None);
+    run(&mut town, month - 100);
+    assert_eq!((town.news(), town.months_left()), (None, Some(2)));
+    run(&mut town, 200);
+    let gift = crate::events::News::Event {
+        event: 0,
+        what: crate::events::Telling::Happened,
+    };
+    assert_eq!((town.news(), town.months_left()), (Some(gift), Some(1)));
+
+    let mut late = town.clone();
+    run(&mut late, month);
+    assert_eq!(late.outcome(), Outcome::Lost);
+
+    fountain(&mut town, 2);
+    run(&mut town, content::TICKS_PER_DAY as u32);
+    assert_eq!((town.chapter(), town.months_left()), (2, None));
+    assert_eq!(town.outcome(), Outcome::Open);
+    fountain(&mut town, 3);
+    run(&mut town, content::TICKS_PER_DAY as u32);
+    assert_eq!((town.chapter(), town.outcome()), (2, Outcome::Won));
+}
+
+#[test]
+fn towns_from_before_chapters_load_and_impossible_ones_do_not() {
+    let town = chapters();
+    let mut saved: serde_json::Value = serde_json::from_str(&town.save()).unwrap();
+    saved["chapter"] = 3.into();
+    assert!(Town::load(&saved.to_string()).is_err());
+    let saved = saved.as_object_mut().unwrap();
+    saved.remove("chapter");
+    saved.remove("chapter_began");
+    let text = serde_json::to_string(saved).unwrap();
+    assert_eq!(Town::load(&text).unwrap().chapter(), 0);
 }

@@ -57,6 +57,8 @@ pub struct Kind {
     pub cost: i32,
     pub jobs: i32,
     pub reach: i32,
+    /// The first in which it can be built, counting from 0.
+    pub chapter: usize,
     /// Empty unless people live here.
     pub levels: Vec<Level>,
     pub makes: Option<Makes>,
@@ -150,6 +152,11 @@ impl Rules {
                 cost: b.cost,
                 jobs: b.jobs,
                 reach: b.road_reach,
+                chapter: a
+                    .chapters
+                    .iter()
+                    .position(|c| c.buildings.contains(&b.id))
+                    .map_or(0, |c| c + 1),
                 levels,
                 makes: b.makes.as_ref().map(|m| Makes {
                     good: good(&m.good),

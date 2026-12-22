@@ -30,8 +30,22 @@ fn event(effects: Vec<Effect>) -> Event {
             month: 2,
             every: Some(3),
         },
+        chapter: None,
         effects,
         ask: None,
+    }
+}
+
+fn chapter() -> Chapter {
+    Chapter {
+        id: "test".into(),
+        name: "Test".into(),
+        text: String::new(),
+        goals: Vec::new(),
+        hints: Vec::new(),
+        months: None,
+        effects: Vec::new(),
+        buildings: Vec::new(),
     }
 }
 
@@ -67,7 +81,31 @@ fn unreadable_files_are_refused_with_a_reason() {
 #[test]
 fn mistakes_are_found_and_placed() {
     type Change = fn(&mut Adventure);
-    let blocking: [(Change, Place, &str); 21] = [
+    let blocking: [(Change, Place, &str); 24] = [
+        (
+            |a| {
+                a.chapters.push(chapter());
+                a.chapters[0].buildings.push("palace".into());
+            },
+            Place::Chapter(0),
+            "palace",
+        ),
+        (
+            |a| {
+                a.chapters.push(chapter());
+                a.chapters[0].months = Some(0);
+            },
+            Place::Chapter(0),
+            "number of months",
+        ),
+        (
+            |a| {
+                a.events.insert(0, event(Vec::new()));
+                a.events[0].chapter = Some("test".into());
+            },
+            Place::Event(0),
+            "test",
+        ),
         (
             |a| a.pictures.push(picture("shed", &["a.png"])),
             Place::Picture(0),
@@ -186,7 +224,26 @@ fn mistakes_are_found_and_placed() {
         let hit = |p: &Problem| p.blocking && p.place == place && p.text.contains(text);
         assert!(found.iter().any(hit), "{text:?} not in {found:#?}");
     }
-    let hints: [(Change, &str); 8] = [
+    let hints: [(Change, &str); 10] = [
+        (
+            |a| {
+                a.chapters = vec![
+                    chapter(),
+                    Chapter {
+                        id: "next".into(),
+                        ..chapter()
+                    },
+                ]
+            },
+            "never begins",
+        ),
+        (
+            |a| {
+                a.chapters.push(chapter());
+                a.chapters[0].buildings = vec!["market".into(), "market".into()];
+            },
+            "could be built already",
+        ),
         (
             |a| a.buildings[2].look.sprite = "own-shed".into(),
             "its picture is gone",

@@ -80,6 +80,7 @@ pub fn pictures() -> atlas::Atlas {
 fn games() -> Vec<Adventure> {
     let texts = [
         include_str!("../../adventures/first-city.json"),
+        include_str!("../../adventures/terraces.json"),
         include_str!("../../adventures/first-city-free.json"),
         include_str!("../../adventures/first-city-lean.json"),
     ];

@@ -57,7 +57,7 @@ collect taxes to fund the next expansion.
 | Elite housing | Wine, arms, horses; supplies the best troops | M3 |
 | Myth | Sanctuaries, gods, heroes, quests, monsters | M3 |
 | World map | Trade, requests, gifts, allies, rivals, colonies | M3 |
-| Adventures | Episodes and goals, moving between parent city and colonies | M3 |
+| Adventures | Chapters and goals in one city (done); colonies later | M2, M3 |
 | Combat | Three modes | M4 and M7 |
 | Poseidon additions | Atlantean culture buildings, pyramids | Later content pack |
 
@@ -338,9 +338,14 @@ which the Studio's map tools set, or raise as hills in random places. Buildings 
 one level, and the adventure's rules say how many levels a road can climb from one tile
 to the next. A road slopes by itself, and hills hide what is behind them. Terrain, roads
 and steep hillsides have painted pictures too, chosen in the Studio from the game's own or
-the creator's. Still missing:
+the creator's. An adventure can go on in chapters, which follow one city: when the goals
+are met, the next chapter tells its story, and brings its own goals, hints, effects,
+events and new buildings to the same town. *The Terraces* is the first such campaign, a
+hillside town in four chapters. `studio/src/editor/terraces.rs` makes it by drawing,
+clicking and typing in the Studio's own window, starting from a copy of First City, so
+nothing in it is out of a creator's reach. A test plays it to the end. Still missing:
 opening an adventure in the web game, steps for walkers with their own pictures, and the
-gate itself. First City is still flat.
+gate itself.
 
 **M3: Myth and world.** Elite housing, first gods, heroes and monsters, world map,
 trade, colonies, a short adventure.

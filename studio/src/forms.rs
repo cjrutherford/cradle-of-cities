@@ -4,9 +4,9 @@
 use bevy_egui::egui::{self, Color32, Pos2, RichText, Ui, vec2};
 use content::limits::{self, Range};
 use content::{
-    Adventure, Amount, Ask, Building, Colour, Effect, Event, Fetches, Goal, Good, Hint, Home,
-    Level, Look, Makes, Named, Need, OWN_PICTURE, Picture, Place, Roaming, Round, Service, Shape,
-    Speed, Stores, Terrain, Walker, When, find, new_id,
+    Adventure, Amount, Ask, Building, Chapter, Colour, Effect, Event, Fetches, Goal, Good, Hint,
+    Home, Level, Look, Makes, Named, Need, OWN_PICTURE, Picture, Place, Roaming, Round, Service,
+    Shape, Speed, Stores, Terrain, Walker, When, find, new_id,
 };
 
 use package::Files;
@@ -75,6 +75,14 @@ pub fn show(
                 let mut e = a.events[i].clone();
                 event(ui, &mut e, a);
                 a.events[i] = e;
+            });
+        }
+        Place::Chapter(i) => {
+            let at = manage(ui, &mut a.chapters, i, 0, |t, id| t.id = id);
+            return at.go(Place::Chapter, |i| {
+                let mut c = a.chapters[i].clone();
+                chapter(ui, &mut c, a);
+                a.chapters[i] = c;
             });
         }
         Place::Picture(i) => {
@@ -168,10 +176,24 @@ pub fn add(a: &mut Adventure, to: Place) -> Place {
                     month: 3,
                     every: None,
                 },
+                chapter: None,
                 effects: Vec::new(),
                 ask: None,
             });
             Place::Event(a.events.len() - 1)
+        }
+        Place::Chapter(_) => {
+            a.chapters.push(Chapter {
+                id: new_id(&a.chapters, "New chapter"),
+                name: "New chapter".into(),
+                text: String::new(),
+                goals: Vec::new(),
+                hints: Vec::new(),
+                months: None,
+                effects: Vec::new(),
+                buildings: Vec::new(),
+            });
+            Place::Chapter(a.chapters.len() - 1)
         }
         other => other,
     }
@@ -1076,39 +1098,51 @@ fn preview(ui: &mut Ui, look: &Look, size: i32) {
     }
 }
 
+/// What goals choose from.
+struct Known<'a> {
+    buildings: &'a [Building],
+    goods: &'a [Good],
+    currency: &'a str,
+}
+
 fn goals(ui: &mut Ui, a: &mut Adventure) {
     ui.heading("Goals");
-    ui.weak("The player wins when all of them are met at once. Leave it empty for a sandbox.");
+    ui.weak(match a.chapters.is_empty() {
+        true => "The player wins when all of them are met at once. Leave it empty for a sandbox.",
+        false => "These end the first chapter. The next one begins, in the same town, when all of them are met at once.",
+    });
+    let known = Known {
+        buildings: &a.buildings,
+        goods: &a.goods,
+        currency: &a.rules.currency,
+    };
+    goal_list(ui, &mut a.goals, &mut a.rules.months, &known);
+}
+
+fn goal_list(ui: &mut Ui, goals: &mut Vec<Goal>, months: &mut Option<i32>, known: &Known) {
     let mut gone = None;
-    for (i, g) in a.goals.iter_mut().enumerate() {
+    for (i, g) in goals.iter_mut().enumerate() {
         ui.horizontal(|ui| {
-            goal(
-                ui,
-                ("goal", i),
-                g,
-                &a.buildings,
-                &a.goods,
-                &a.rules.currency,
-            );
+            goal(ui, ("goal", i), g, known);
             if ui.button("Remove").clicked() {
                 gone = Some(i);
             }
         });
     }
     if let Some(i) = gone {
-        a.goals.remove(i);
+        goals.remove(i);
     }
     ui.add_space(8.0);
-    if can(ui, a.goals.len() < limits::LIST, "Add a goal") {
-        a.goals.push(Goal::People { count: 100 });
+    if can(ui, goals.len() < limits::LIST, "Add a goal") {
+        goals.push(Goal::People { count: 100 });
     }
     ui.add_space(8.0);
     ui.horizontal(|ui| {
-        let mut limited = a.rules.months.is_some();
+        let mut limited = months.is_some();
         if ui.checkbox(&mut limited, "Time limit").changed() {
-            a.rules.months = limited.then_some(24);
+            *months = limited.then_some(24);
         }
-        if let Some(months) = &mut a.rules.months {
+        if let Some(months) = months {
             drag(ui, months, limits::MONTHS);
             ui.label("months");
         }
@@ -1117,11 +1151,23 @@ fn goals(ui: &mut Ui, a: &mut Adventure) {
 
 fn hints(ui: &mut Ui, a: &mut Adventure) {
     ui.heading("Hints");
+    if !a.chapters.is_empty() {
+        ui.weak("These are for the first chapter.");
+    }
+    let known = Known {
+        buildings: &a.buildings,
+        goods: &a.goods,
+        currency: &a.rules.currency,
+    };
+    hint_list(ui, &mut a.hints, &known);
+}
+
+fn hint_list(ui: &mut Ui, hints: &mut Vec<Hint>, known: &Known) {
     ui.weak("Shown one at a time, in this order. Each goes away once what follows \"until\" has been reached. Leave it empty for no help.");
     // What was clicked: the hint, and where it goes. None removes it.
     let mut moved: Option<(usize, Option<usize>)> = None;
-    let count = a.hints.len();
-    for (i, hint) in a.hints.iter_mut().enumerate() {
+    let count = hints.len();
+    for (i, hint) in hints.iter_mut().enumerate() {
         ui.add_space(6.0);
         ui.horizontal(|ui| {
             ui.strong(format!("Hint {}", i + 1));
@@ -1140,32 +1186,48 @@ fn hints(ui: &mut Ui, a: &mut Adventure) {
         length(ui, &hint.text, limits::DESCRIPTION);
         ui.horizontal(|ui| {
             ui.label("until");
-            let salt = ("hint", i);
-            goal(
-                ui,
-                salt,
-                &mut hint.until,
-                &a.buildings,
-                &a.goods,
-                &a.rules.currency,
-            );
+            goal(ui, ("hint", i), &mut hint.until, known);
         });
     }
     match moved {
-        Some((i, Some(to))) => a.hints.swap(i, to),
-        Some((i, None)) => drop(a.hints.remove(i)),
+        Some((i, Some(to))) => hints.swap(i, to),
+        Some((i, None)) => drop(hints.remove(i)),
         None => {}
     }
     ui.add_space(8.0);
     if can(ui, count < limits::LIST, "Add a hint") {
-        a.hints.push(Hint {
+        hints.push(Hint {
             text: String::new(),
             until: Goal::Buildings {
-                building: first_id(&a.buildings),
+                building: first_id(known.buildings),
                 count: 1,
             },
         });
     }
+}
+
+fn chapter(ui: &mut Ui, c: &mut Chapter, a: &Adventure) {
+    ui.weak("Begins in the same town once the goals of the part before it are met.");
+    fields(ui, "chapter", |ui| {
+        text(ui, "Name", &mut c.name, limits::NAME);
+        long_text(ui, "What it says", &mut c.text);
+        pick_many(ui, "New to build", &mut c.buildings, &a.buildings);
+    });
+    ui.weak("Buildings ticked here cannot be built before this chapter.");
+    let known = Known {
+        buildings: &a.buildings,
+        goods: &a.goods,
+        currency: &a.rules.currency,
+    };
+    ui.add_space(12.0);
+    ui.strong("What it does as it begins");
+    ui.push_id("effects", |ui| effects(ui, &mut c.effects, a));
+    ui.add_space(12.0);
+    ui.strong("Goals");
+    goal_list(ui, &mut c.goals, &mut c.months, &known);
+    ui.add_space(12.0);
+    ui.strong("Hints");
+    hint_list(ui, &mut c.hints, &known);
 }
 
 fn event(ui: &mut Ui, e: &mut Event, a: &Adventure) {
@@ -1174,6 +1236,22 @@ fn event(ui: &mut Ui, e: &mut Event, a: &Adventure) {
         long_text(ui, "What it says", &mut e.text);
         ui.label("Happens");
         ui.horizontal(|ui| when(ui, &mut e.when, a));
+        ui.end_row();
+        ui.label("During");
+        let name = |id: &Option<String>| match id {
+            None => "the whole game",
+            Some(id) => find(&a.chapters, id).map_or("(missing)", |i| &a.chapters[i].name),
+        };
+        let shown = name(&e.chapter).to_string();
+        egui::ComboBox::from_id_salt("during")
+            .selected_text(shown)
+            .show_ui(ui, |ui| {
+                let chapters = a.chapters.iter().map(|c| Some(c.id.clone()));
+                for id in std::iter::once(None).chain(chapters) {
+                    let text = name(&id).to_string();
+                    ui.selectable_value(&mut e.chapter, id, text);
+                }
+            });
         ui.end_row();
     });
     ui.add_space(8.0);
@@ -1238,8 +1316,12 @@ fn when(ui: &mut Ui, when: &mut When, a: &Adventure) {
             }
         }
         When::Reached { goal: g } => {
-            let salt = ("event", 0);
-            goal(ui, salt, g, &a.buildings, &a.goods, &a.rules.currency);
+            let known = Known {
+                buildings: &a.buildings,
+                goods: &a.goods,
+                currency: &a.rules.currency,
+            };
+            goal(ui, ("event", 0), g, &known);
         }
         When::Chance { percent, from } => {
             drag(ui, percent, limits::PERCENT);
@@ -1365,14 +1447,12 @@ fn can(ui: &mut Ui, allowed: bool, text: &str) -> bool {
 }
 
 /// What kind of goal it is, and its numbers.
-fn goal(
-    ui: &mut Ui,
-    salt: (&str, usize),
-    goal: &mut Goal,
-    buildings: &[Building],
-    goods: &[Good],
-    currency: &str,
-) {
+fn goal(ui: &mut Ui, salt: (&str, usize), goal: &mut Goal, known: &Known) {
+    let &Known {
+        buildings,
+        goods,
+        currency,
+    } = known;
     let homes: Vec<Building> = buildings
         .iter()
         .filter(|b| b.home.is_some())

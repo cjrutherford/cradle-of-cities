@@ -48,10 +48,37 @@ pub struct Adventure {
     /// What happens to the town, besides what the player does.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub events: Vec<Event>,
+    /// What follows in the same town once the goals above are met, in order. Those
+    /// goals and hints are the first chapter; these are the second and on.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub chapters: Vec<Chapter>,
     /// Those that come with the adventure, besides the game's.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub pictures: Vec<Picture>,
     pub map: Map,
+}
+
+/// The player is told its name and text as it begins, and what it does then.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Chapter {
+    pub id: String,
+    pub name: String,
+    pub text: String,
+    /// All must be met at once for the next chapter to begin, or to win if this
+    /// is the last. A last chapter without any never ends.
+    pub goals: Vec<Goal>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub hints: Vec<Hint>,
+    /// The goals must be met within this many months of its beginning.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub months: Option<i32>,
+    /// What happens as it begins.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub effects: Vec<Effect>,
+    /// These cannot be built before it begins.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub buildings: Vec<String>,
 }
 
 /// A picture that a building, walker or terrain can name as its `sprite`. The image
@@ -78,6 +105,10 @@ pub struct Event {
     pub name: String,
     pub text: String,
     pub when: When,
+    /// Only while this chapter lasts, and with its months counted from the
+    /// chapter's beginning. None is the whole game.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub chapter: Option<String>,
     /// If the player is asked, these follow when they agree.
     pub effects: Vec<Effect>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -161,7 +192,8 @@ pub struct Rules {
     /// Houses pay tax only while they have this service. Without one, they
     /// pay by themselves.
     pub tax_service: Option<String>,
-    /// The goals must be met by the end of this month. None is no limit.
+    /// The adventure's own goals must be met by the end of this month. None is no
+    /// limit.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub months: Option<i32>,
     /// How many levels a road can climb from one tile to the next. Buildings
@@ -443,7 +475,7 @@ macro_rules! named {
         }
     )*};
 }
-named!(Terrain "terrain", Good "good", Service "service", Walker "walker", Building "building", Event "event", Picture "picture");
+named!(Terrain "terrain", Good "good", Service "service", Walker "walker", Building "building", Event "event", Chapter "chapter", Picture "picture");
 
 pub fn find<T: Named>(list: &[T], id: &str) -> Option<usize> {
     list.iter().position(|item| item.id() == id)

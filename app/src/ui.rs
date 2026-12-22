@@ -41,6 +41,9 @@ enum Needs {
     Games,
     Undo,
     Menu(usize),
+    /// Buildings the story has come to, by kind and by category.
+    Known(usize),
+    KnownIn(usize),
 }
 
 #[derive(Component)]
@@ -212,7 +215,8 @@ fn setup(
                 bottom.spawn((Needs::Menu(i), row())).with_children(|r| {
                     for (kind, b) in adventure.buildings.iter().enumerate() {
                         if b.category == *category {
-                            r.spawn(button(&b.name, Action::Tool(Tool::Build(kind))));
+                            let build = Action::Tool(Tool::Build(kind));
+                            r.spawn((Needs::Known(kind), button(&b.name, build)));
                         }
                     }
                 });
@@ -221,7 +225,7 @@ fn setup(
                 r.spawn(button("Look", Action::Tool(Tool::Look)));
                 r.spawn(button("Road", Action::Tool(Tool::Road)));
                 for (i, category) in categories.iter().enumerate() {
-                    r.spawn(button(category, Action::Menu(i)));
+                    r.spawn((Needs::KnownIn(i), button(category, Action::Menu(i))));
                 }
                 r.spawn(button("Block", Action::Tool(Tool::Roadblock)));
                 r.spawn(button("Clear", Action::Tool(Tool::Clear)));
@@ -264,7 +268,9 @@ fn show_state(
 ) {
     let World::Game(town) = &*world else { return };
     let news = town.news();
-    let asks = news.is_some_and(|n| matches!(n.what, Telling::Asks { .. }));
+    let asks = news.is_some_and(|n| n.asks().is_some());
+    let kinds = &town.rules().adventure.buildings;
+    let categories = categories(&town.rules().adventure);
     for (needs, mut node) in &mut parts {
         let show = match needs {
             Needs::Message => !message(&play, town).is_empty(),
@@ -276,6 +282,11 @@ fn show_state(
             Needs::Plan => play.asks(),
             Needs::Undo => play.can_undo(),
             Needs::Menu(category) => play.menu == Some(*category),
+            Needs::Known(kind) => town.is_known(*kind),
+            Needs::KnownIn(category) => kinds
+                .iter()
+                .enumerate()
+                .any(|(k, b)| b.category == categories[*category] && town.is_known(k)),
         };
         let display = if show { Display::Flex } else { Display::None };
         if node.display != display {
@@ -397,7 +408,7 @@ fn needs_ground(adventure: &Adventure, kind: usize) -> String {
 }
 
 fn hint(town: &Town) -> String {
-    let hints = &town.rules().adventure.hints;
+    let hints = town.hints();
     let shown = town.hint().map(|h| (h + 1, &hints[h].text));
     shown.map_or_else(String::new, |(n, text)| {
         format!("{n} of {}: {text}", hints.len())
@@ -406,7 +417,7 @@ fn hint(town: &Town) -> String {
 
 fn goals(town: &Town) -> String {
     let adventure = &town.rules().adventure;
-    let parts = adventure.goals.iter().zip(town.goals());
+    let parts = town.goals().iter().zip(town.reached());
     let parts = parts.map(|(goal, (have, want))| {
         let what = match goal {
             Goal::People { .. } => "people".into(),
@@ -431,12 +442,20 @@ fn goals(town: &Town) -> String {
         format!("{have} of {want} {what}")
     });
     let parts: Vec<String> = parts.collect();
-    match parts.is_empty() {
+    let goals = match parts.is_empty() {
         true => String::new(),
         false => {
             let left = town.months_left();
             let left = left.map_or(String::new(), |m| format!(". Months left: {m}"));
             format!("Goals: {}{left}", parts.join(", "))
+        }
+    };
+    match adventure.chapters.len() {
+        0 => goals,
+        later => {
+            let name = town.later_chapter().map(|c| format!(": {}", c.name));
+            let (now, name) = (town.chapter() + 1, name.unwrap_or_default());
+            format!("Chapter {now} of {}{name}\n{goals}", later + 1)
         }
     }
 }
@@ -444,7 +463,11 @@ fn goals(town: &Town) -> String {
 /// What happened or is asked, in the creator's words, and then what it does,
 /// so that nothing happens behind the player's back.
 fn news(town: &Town, news: News) -> String {
-    let event = &town.rules().adventure.events[news.event];
+    let adventure = &town.rules().adventure;
+    let (event, what) = match news {
+        News::Event { event, what } => (&adventure.events[event], what),
+        News::Chapter { chapter } => return begun(town, chapter),
+    };
     let mut lines = vec![format!("{}. {}", event.name, event.text)];
     let mut add = |before: &str, effects: &[Effect]| {
         let all: Vec<_> = effects.iter().map(|e| effect(town, e)).collect();
@@ -452,7 +475,7 @@ fn news(town: &Town, news: News) -> String {
             lines.push(format!("{before}{}", all.join(". ")));
         }
     };
-    match (news.what, &event.ask) {
+    match (what, &event.ask) {
         (Telling::Asks { until }, Some(ask)) => {
             add("If you agree: ", &event.effects);
             add("If you refuse: ", &ask.refused);
@@ -460,7 +483,7 @@ fn news(town: &Town, news: News) -> String {
             let days = ticks.div_ceil(content::TICKS_PER_DAY as u64);
             lines.push(format!("Days to answer: {days}"));
             if let Err(refusal) = town.check(&Command::Answer(true)) {
-                lines.push(explain(refusal, &town.rules().adventure));
+                lines.push(explain(refusal, adventure));
             }
         }
         (Telling::Late, Some(ask)) => {
@@ -470,6 +493,24 @@ fn news(town: &Town, news: News) -> String {
         }
         _ => add("", &event.effects),
     }
+    lines.join("\n")
+}
+
+/// The chapter's words, what it does, and what can be built from now on.
+fn begun(town: &Town, chapter: usize) -> String {
+    let adventure = &town.rules().adventure;
+    let begun = &adventure.chapters[chapter];
+    let mut lines = vec![format!("Chapter {}: {}", chapter + 2, begun.name)];
+    lines.push(begun.text.clone());
+    let done: Vec<_> = begun.effects.iter().map(|e| effect(town, e)).collect();
+    lines.push(done.join(". "));
+    let kinds = adventure.buildings.iter().zip(&town.rules().kinds);
+    let new = kinds.filter(|(_, k)| k.chapter == chapter + 1);
+    let new: Vec<_> = new.map(|(b, _)| b.name.as_str()).collect();
+    if !new.is_empty() {
+        lines.push(format!("New to build: {}", new.join(", ")));
+    }
+    lines.retain(|l| !l.is_empty());
     lines.join("\n")
 }
 

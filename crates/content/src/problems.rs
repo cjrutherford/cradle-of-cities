@@ -1,5 +1,5 @@
 use crate::{
-    Adventure, Building, Effect, Goal, Look, Named, Need, OWN_PICTURE, When, find, limits,
+    Adventure, Building, Effect, Goal, Hint, Look, Named, Need, OWN_PICTURE, When, find, limits,
 };
 
 /// Where in the adventure to look. Numbers are positions in its lists.
@@ -16,6 +16,7 @@ pub enum Place {
     Picture(usize),
     Goals,
     Hints,
+    Chapter(usize),
     Map,
 }
 
@@ -392,32 +393,71 @@ impl<'a> Report<'a> {
 
     fn goals(&mut self) {
         let adventure = self.adventure;
-        for goal in &adventure.goals {
-            self.goal(Entry(Place::Goals, ""), "A goal", goal);
+        let at = Entry(Place::Goals, "");
+        self.aims(at, &adventure.goals, adventure.rules.months);
+        self.hints(Place::Hints, "", &adventure.hints);
+        let mut ends = !adventure.goals.is_empty();
+        for (i, chapter) in adventure.chapters.iter().enumerate() {
+            let at = Entry(Place::Chapter(i), &chapter.name);
+            if !ends {
+                self.hint(
+                    at,
+                    "never begins, because the part before it has no goal to reach.",
+                );
+            }
+            ends = !chapter.goals.is_empty();
+            if chapter.text.chars().count() > limits::DESCRIPTION {
+                self.error(at, "its text is too long.");
+            }
+            self.aims(at, &chapter.goals, chapter.months);
+            self.hints(at.0, &chapter.name, &chapter.hints);
+            self.effects(at, &chapter.effects);
+            for (j, id) in chapter.buildings.iter().enumerate() {
+                if !self.known(at, &adventure.buildings, id) {
+                    continue;
+                }
+                let earlier = adventure.chapters[..i].iter();
+                let mut earlier = earlier.flat_map(|c| &c.buildings);
+                if earlier.any(|b| b == id) || chapter.buildings[..j].contains(id) {
+                    let name = called(&adventure.buildings, id);
+                    self.hint(at, format!("{name} could be built already."));
+                }
+            }
         }
-        if adventure.goals.len().max(adventure.hints.len()) > limits::LIST {
-            let most = limits::LIST;
-            self.error(
-                Entry(Place::Goals, ""),
-                format!("More than {most} goals or hints."),
-            );
+    }
+
+    fn aims(&mut self, at: Entry, goals: &[Goal], months: Option<i32>) {
+        if goals.len() > limits::LIST {
+            self.error(at, format!("More than {} goals.", limits::LIST));
         }
-        for (i, hint) in adventure.hints.iter().enumerate() {
-            let name = format!("Hint {}", i + 1);
-            let at = Entry(Place::Hints, &name);
+        for goal in goals {
+            self.goal(at, "A goal", goal);
+        }
+        if let Some(months) = months {
+            self.range(at, "The number of months", months, limits::MONTHS);
+            if goals.is_empty() {
+                self.hint(at, "There is a time limit, but no goal to reach.");
+            }
+        }
+    }
+
+    fn hints(&mut self, place: Place, of: &str, hints: &[Hint]) {
+        if hints.len() > limits::LIST {
+            let text = format!("More than {} hints.", limits::LIST);
+            self.error(Entry(place, of), text);
+        }
+        for (i, hint) in hints.iter().enumerate() {
+            let name = match of {
+                "" => format!("Hint {}", i + 1),
+                of => format!("{of}, hint {}", i + 1),
+            };
+            let at = Entry(place, &name);
             self.goal(at, "The number to reach", &hint.until);
             if hint.text.trim().is_empty() {
                 self.hint(at, "it says nothing.");
             }
             if hint.text.chars().count() > limits::DESCRIPTION {
                 self.error(at, "its text is too long.");
-            }
-        }
-        if let Some(months) = adventure.rules.months {
-            let at = Entry(Place::Goals, "");
-            self.range(at, "The number of months", months, limits::MONTHS);
-            if adventure.goals.is_empty() {
-                self.hint(at, "There is a time limit, but no goal to reach.");
             }
         }
     }
@@ -440,6 +480,9 @@ impl<'a> Report<'a> {
                     self.range(at, "The chance", *percent, limits::PERCENT);
                     self.range(at, "The first month", *from, limits::MONTHS);
                 }
+            }
+            if let Some(chapter) = &event.chapter {
+                self.known(at, &self.adventure.chapters, chapter);
             }
             self.effects(at, &event.effects);
             if let Some(ask) = &event.ask {
@@ -669,6 +712,7 @@ impl Adventure {
         }
         report.list(&self.events, Place::Event);
         report.events();
+        report.list(&self.chapters, Place::Chapter);
         report.list(&self.pictures, Place::Picture);
         report.pictures();
         report.goals();

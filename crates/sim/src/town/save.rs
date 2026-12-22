@@ -24,6 +24,11 @@ struct Saved {
     tick: u64,
     outcome: Outcome,
     hints_done: usize,
+    /// Towns saved before there were chapters are in the first.
+    #[serde(default)]
+    chapter: usize,
+    #[serde(default)]
+    chapter_began: u64,
     /// Towns saved before there were events have none.
     #[serde(default)]
     happenings: Happenings,
@@ -49,6 +54,8 @@ impl Town {
             tick: self.tick,
             outcome: self.outcome,
             hints_done: self.hints_done,
+            chapter: self.chapter,
+            chapter_began: self.chapter_began,
             happenings: self.happenings.clone(),
         };
         // Plain structs with number keys always convert.
@@ -76,6 +83,8 @@ impl Town {
         town.tick = saved.tick;
         town.outcome = saved.outcome;
         town.hints_done = saved.hints_done;
+        town.chapter = saved.chapter;
+        town.chapter_began = saved.chapter_began;
         town.happenings = saved.happenings;
         town.walkers = saved.walkers;
         town.buildings = saved.buildings;
@@ -140,9 +149,9 @@ impl Town {
                 && on_map(w.prev_x, w.prev_y)
         };
         self.totals.len() == goods
-            && self
-                .happenings
-                .is_sound(&adventure.events, self.rules.kinds.len())
+            && self.chapter <= adventure.chapters.len()
+            && self.chapter_began <= self.tick
+            && self.happenings.is_sound(adventure, self.rules.kinds.len())
             && self.buildings.iter().all(building)
             && self.walkers.iter().all(walker)
     }

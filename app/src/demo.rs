@@ -1,4 +1,4 @@
-//! A town for the starter map, built the way a player would: in order, each
+//! Towns for the maps that come with the game, built the way a player would: in order, each
 //! part once there is money for it. `--demo TICKS` shows it, and a test wins
 //! with it.
 
@@ -16,6 +16,9 @@ fn line(a: Tile, b: Tile) -> Command {
 }
 
 fn orders(town: &Town) -> Vec<Command> {
+    if town.rules().adventure.name == "The Terraces" {
+        return terraces(town);
+    }
     let kinds = &town.rules().adventure.buildings;
     let build = |id: &str, at: Tile| {
         Command::Build(content::find(kinds, id).expect("a starter building"), at)
@@ -48,6 +51,58 @@ fn orders(town: &Town) -> Vec<Command> {
     all
 }
 
+/// What a chapter brings waits until that chapter has begun.
+fn terraces(town: &Town) -> Vec<Command> {
+    let kinds = &town.rules().adventure.buildings;
+    let build = |id: &str, x: i32, y: i32| {
+        Command::Build(
+            content::find(kinds, id).expect("one of its buildings"),
+            (x, y),
+        )
+    };
+    let homes =
+        |y: i32, from: i32, count: i32| (0..count).map(move |i| build("house", from + i * 2, y));
+    // The river road, the way up, and the first terrace.
+    let mut all = vec![line((12, 45), (28, 45)), line((26, 44), (26, 38))];
+    all.push(line((12, 38), (38, 38)));
+    // Those who serve the homes stay among them.
+    all.push(Command::Roadblock((26, 42)));
+    all.extend(homes(39, 18, 4));
+    all.push(build("wheat-farm", 14, 46));
+    all.push(build("granary", 24, 46));
+    all.push(build("market", 24, 36));
+    all.push(build("fountain", 27, 37));
+    all.extend(homes(39, 27, 3));
+    all.push(build("wheat-farm", 17, 46));
+    all.push(build("tax-office", 28, 36));
+    all.extend(homes(36, 18, 3));
+    // Olives on the second.
+    all.push(line((26, 37), (26, 31)));
+    all.push(line((10, 31), (36, 31)));
+    all.push(build("olive-grove", 17, 28));
+    all.push(build("olive-press", 24, 29));
+    all.push(build("storehouse", 27, 32));
+    all.extend(homes(36, 30, 4));
+    all.push(build("wheat-farm", 20, 46));
+    all.push(build("olive-grove", 14, 28));
+    all.extend(homes(39, 33, 3));
+    // More bread, and sheep.
+    all.push(build("wheat-farm", 11, 46));
+    all.push(build("sheep-pasture", 30, 32));
+    all.push(line((26, 30), (26, 24)));
+    all.push(line((18, 24), (36, 24)));
+    all.extend(homes(22, 28, 4));
+    all.push(build("fountain", 25, 23));
+    all.push(build("market", 23, 22));
+    all.push(build("wheat-farm", 8, 46));
+    all.extend(homes(25, 28, 4));
+    // The theatre above them all.
+    all.push(line((26, 23), (26, 19)));
+    all.push(line((27, 19), (31, 19)));
+    all.push(build("theatre", 27, 15));
+    all
+}
+
 pub fn run(town: &mut Town, ticks: u64) {
     let mut orders = orders(town).into_iter().peekable();
     for tick in 0..ticks {
@@ -73,20 +128,27 @@ mod tests {
     #[test]
     fn a_sensible_town_wins_the_guided_game() {
         let town = played(0, 60);
-        assert!(town.outcome() == Outcome::Won, "{:?}", town.goals());
+        assert!(town.outcome() == Outcome::Won, "{:?}", town.reached());
         assert_eq!(town.hint(), None, "a hint is left that cannot be met");
     }
 
     #[test]
+    fn a_sensible_town_goes_through_every_chapter_of_the_terraces() {
+        let town = played(1, 30);
+        assert!(town.outcome() == Outcome::Won, "{:?}", town.reached());
+        assert_eq!((town.chapter(), town.hint()), (3, None));
+    }
+
+    #[test]
     fn the_free_game_has_nothing_to_win_or_lose() {
-        let town = played(1, 60);
+        let town = played(2, 60);
         assert!(town.outcome() == Outcome::Open);
         assert_eq!((town.hint(), town.months_left()), (None, None));
     }
 
     #[test]
     fn a_sensible_town_wins_the_lean_game_in_time() {
-        let town = played(2, 60);
-        assert!(town.outcome() == Outcome::Won, "{:?}", town.goals());
+        let town = played(3, 60);
+        assert!(town.outcome() == Outcome::Won, "{:?}", town.reached());
     }
 }

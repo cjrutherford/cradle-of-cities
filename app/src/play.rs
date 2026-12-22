@@ -619,6 +619,9 @@ pub fn explain(refusal: Refusal, adventure: &Adventure) -> String {
         Refusal::NotEnough(good) => {
             return format!("Not enough {} in stores.", adventure.goods[good].name);
         }
+        Refusal::NotYet(chapter) => {
+            return format!("This can be built from chapter {} on.", chapter + 1);
+        }
         Refusal::NothingThere => "Nothing to clear there.",
         Refusal::Entrance => "Settlers arrive by this road.",
     };

@@ -25,6 +25,10 @@ impl Screen {
             time: 0.0,
             shapes: Vec::new(),
         };
+        // As with the window below: no list needs scrolling.
+        screen
+            .ctx
+            .all_styles_mut(|s| s.spacing.combo_height = 2000.0);
         screen.settle();
         screen
     }
@@ -145,6 +149,7 @@ fn both_beginnings_can_be_played_and_looking_changes_nothing() {
         places.extend((0..adventure.walkers.len()).map(Place::Walker));
         places.extend((0..adventure.buildings.len()).map(Place::Building));
         places.extend((0..adventure.events.len()).map(Place::Event));
+        places.extend((0..adventure.chapters.len()).map(Place::Chapter));
         places.extend((0..adventure.pictures.len()).map(Place::Picture));
         for place in places {
             screen.editor.go(place);
@@ -319,7 +324,7 @@ fn image(red: u8) -> Vec<u8> {
 fn a_creators_own_picture_is_brought_in_used_and_saved() {
     let mut screen = Screen::new(crate::empty());
     let before = screen.a().clone();
-    screen.click_nth("Add", 6);
+    screen.click_nth("Add", 7);
     assert_eq!(screen.editor.want.take(), Some(Want::Import(Slot::New)));
     let bring = |name: &str, bytes: &[u8]| (name.to_string(), picture::prepare(bytes));
     let brought = vec![bring("Temple.png", &image(1)), bring("notes.txt", b"hello")];
@@ -375,3 +380,30 @@ fn a_creators_own_picture_is_brought_in_used_and_saved() {
     assert_eq!(*screen.a(), before);
     assert_eq!(screen.editor.package().files.len(), 0);
 }
+
+#[test]
+fn a_second_chapter_brings_a_building_and_an_event() {
+    let mut screen = Screen::new(crate::starter());
+    screen.click_nth("Add", 6);
+    assert_eq!(screen.editor.place, Place::Chapter(0));
+    screen.click_nth("Theatre", 1);
+    screen.click("Add an effect");
+    screen.click("Add a goal");
+    screen.click("Add a hint");
+    screen.click("Time limit");
+    let chapter = &screen.a().chapters[0];
+    assert_eq!(chapter.buildings, ["theatre"]);
+    assert_eq!(chapter.effects.len(), 1);
+    assert_eq!(chapter.goals, [content::Goal::People { count: 100 }]);
+    assert_eq!((chapter.hints.len(), chapter.months), (1, Some(24)));
+
+    screen.click_nth("Add", 5);
+    screen.click("the whole game");
+    screen.click_nth("New chapter", 1);
+    let event = screen.a().events.last().unwrap();
+    assert_eq!(event.chapter.as_deref(), Some("new-chapter"));
+    assert_eq!(screen.editor.blocking(), 0);
+}
+
+#[path = "terraces.rs"]
+mod terraces;
