@@ -42,7 +42,72 @@ pub struct Adventure {
     /// Shown one at a time, in order.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub hints: Vec<Hint>,
+    /// What happens to the town, besides what the player does.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub events: Vec<Event>,
     pub map: Map,
+}
+
+/// Something that happens to the town. The player is told its name and text,
+/// and what it does.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Event {
+    pub id: String,
+    pub name: String,
+    pub text: String,
+    pub when: When,
+    /// If the player is asked, these follow when they agree.
+    pub effects: Vec<Effect>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ask: Option<Ask>,
+}
+
+/// The player may agree or refuse. Saying nothing is refusing.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Ask {
+    /// Time to answer.
+    pub days: i32,
+    pub refused: Vec<Effect>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case", deny_unknown_fields)]
+pub enum When {
+    /// As this month begins, counting from 1, and then every so many months.
+    Month {
+        month: i32,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        every: Option<i32>,
+    },
+    /// The first time this has been reached.
+    Reached { goal: Goal },
+    /// Each month from this one on, this many times out of 100.
+    Chance { percent: i32, from: i32 },
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case", deny_unknown_fields)]
+pub enum Effect {
+    /// Below 0 it is taken.
+    Money { amount: i32 },
+    /// Into or, below 0, out of the buildings that store it.
+    Goods { good: String, amount: i32 },
+    /// These buildings make goods at this percentage of their usual speed.
+    Output {
+        buildings: Vec<String>,
+        percent: i32,
+        months: i32,
+    },
+    /// These buildings cost this percentage of their usual price.
+    Price {
+        buildings: Vec<String>,
+        percent: i32,
+        months: i32,
+    },
+    /// This many people come at once, as far as homes have room.
+    Settlers { people: i32 },
 }
 
 /// What the player might do next.
@@ -335,7 +400,7 @@ macro_rules! named {
         }
     )*};
 }
-named!(Terrain "terrain", Good "good", Service "service", Walker "walker", Building "building");
+named!(Terrain "terrain", Good "good", Service "service", Walker "walker", Building "building", Event "event");
 
 pub fn find<T: Named>(list: &[T], id: &str) -> Option<usize> {
     list.iter().position(|item| item.id() == id)

@@ -582,6 +582,114 @@
       }
     }
   ],
+  "events": [
+    {
+      "id": "drought",
+      "name": "Drought",
+      "text": "",
+      "when": {
+        "month": {
+          "month": 3
+        }
+      },
+      "effects": [
+        {
+          "output": {
+            "buildings": [
+              "farm",
+              "grove"
+            ],
+            "percent": 70,
+            "months": 1
+          }
+        },
+        {
+          "price": {
+            "buildings": [
+              "house"
+            ],
+            "percent": 130,
+            "months": 2
+          }
+        }
+      ]
+    },
+    {
+      "id": "arrivals",
+      "name": "Arrivals",
+      "text": "",
+      "when": {
+        "reached": {
+          "goal": {
+            "people": {
+              "count": 60
+            }
+          }
+        }
+      },
+      "effects": [
+        {
+          "settlers": {
+            "people": 30
+          }
+        },
+        {
+          "money": {
+            "amount": 150
+          }
+        }
+      ]
+    },
+    {
+      "id": "luck",
+      "name": "Luck",
+      "text": "",
+      "when": {
+        "chance": {
+          "percent": 50,
+          "from": 2
+        }
+      },
+      "effects": [
+        {
+          "goods": {
+            "good": "food",
+            "amount": 25
+          }
+        }
+      ]
+    },
+    {
+      "id": "request",
+      "name": "Request",
+      "text": "",
+      "when": {
+        "month": {
+          "month": 4,
+          "every": 2
+        }
+      },
+      "effects": [
+        {
+          "goods": {
+            "good": "oil",
+            "amount": -10
+          }
+        }
+      ],
+      "ask": {
+        "days": 20,
+        "refused": [
+          {
+            "goods": {
+              "good": "food",
+              "amount": -30
+            }
+          }
+        ]
+      }
+    }
+  ],
   "map": {
     "ground": [
       "........................................wwwwwwwwwwwwwwwwwwwwwwww",

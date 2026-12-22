@@ -24,6 +24,7 @@ fn adventure() -> Adventure {
 /// The reference adventure without any roads but the way in.
 fn empty(change: impl FnOnce(&mut Adventure)) -> Town {
     let mut adventure = adventure();
+    adventure.events.clear();
     change(&mut adventure);
     Town::new(adventure, 1).unwrap()
 }

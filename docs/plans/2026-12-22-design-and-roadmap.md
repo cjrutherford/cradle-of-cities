@@ -314,8 +314,11 @@ a phone.*
 
 M2 so far: started early, so that the game is made with its own tool. The Studio edits
 every list in an adventure, its rules, goals and map, explains what is wrong, opens and
-saves files, and starts a playtest in a second window or tab. Still missing: events,
-importing pictures (the game's own can be chosen), elevation, and the gate itself.
+saves files, and starts a playtest in a second window or tab. Events are
+adventure data with a form: a month, something reached or a chance leads to money, goods,
+settlers, or a change of speed or price, and may first ask the player. The game always
+shows what an event does. Still missing: importing pictures (the
+game's own can be chosen), elevation, and the gate itself.
 
 **M3: Myth and world.** Elite housing, first gods, heroes and monsters, world map,
 trade, colonies, a short adventure.

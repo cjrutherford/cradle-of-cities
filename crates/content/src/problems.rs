@@ -1,4 +1,4 @@
-use crate::{Adventure, Building, Goal, Look, Named, Need, find, limits};
+use crate::{Adventure, Building, Effect, Goal, Look, Named, Need, When, find, limits};
 
 /// Where in the adventure to look. Numbers are positions in its lists.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -10,6 +10,7 @@ pub enum Place {
     Service(usize),
     Walker(usize),
     Building(usize),
+    Event(usize),
     Goals,
     Hints,
     Map,
@@ -375,6 +376,92 @@ impl<'a> Report<'a> {
         }
     }
 
+    fn events(&mut self) {
+        for (i, event) in self.adventure.events.iter().enumerate() {
+            let at = Entry(Place::Event(i), &event.name);
+            if event.text.chars().count() > limits::DESCRIPTION {
+                self.error(at, "its text is too long.");
+            }
+            match &event.when {
+                When::Month { month, every } => {
+                    self.range(at, "The month", *month, limits::MONTHS);
+                    if let Some(every) = every {
+                        self.range(at, "Months in between", *every, limits::MONTHS);
+                    }
+                }
+                When::Reached { goal } => self.goal(at, "The number to reach", goal),
+                When::Chance { percent, from } => {
+                    self.range(at, "The chance", *percent, limits::PERCENT);
+                    self.range(at, "The first month", *from, limits::MONTHS);
+                }
+            }
+            self.effects(at, &event.effects);
+            if let Some(ask) = &event.ask {
+                self.range(at, "Days to answer", ask.days, limits::DAYS);
+                self.effects(at, &ask.refused);
+                if event.effects == ask.refused {
+                    self.hint(at, "agreeing and refusing do the same.");
+                }
+            } else if event.effects.is_empty() && event.text.trim().is_empty() {
+                self.hint(at, "it says nothing and does nothing.");
+            }
+        }
+    }
+
+    fn effects(&mut self, at: Entry, effects: &[Effect]) {
+        let adventure = self.adventure;
+        if effects.len() > limits::LIST {
+            self.error(at, format!("does more than {} things.", limits::LIST));
+        }
+        for effect in effects {
+            match effect {
+                Effect::Money { amount } => {
+                    self.range(at, "The money", *amount, limits::MONEY_CHANGE);
+                }
+                Effect::Goods { good, amount } => {
+                    self.range(at, "The amount of goods", *amount, limits::GOODS_CHANGE);
+                    let stored =
+                        |b: &Building| b.stores.as_ref().is_some_and(|s| s.goods.contains(good));
+                    if self.known(at, &adventure.goods, good)
+                        && !adventure.buildings.iter().any(stored)
+                    {
+                        let name = called(&adventure.goods, good);
+                        self.hint(at, format!("no building stores {name}."));
+                    }
+                }
+                Effect::Settlers { people } => {
+                    self.range(at, "The number of settlers", *people, limits::AMOUNT);
+                }
+                Effect::Output {
+                    buildings,
+                    percent,
+                    months,
+                }
+                | Effect::Price {
+                    buildings,
+                    percent,
+                    months,
+                } => {
+                    self.range(at, "The percentage", *percent, limits::CHANGE);
+                    self.range(at, "The number of months", *months, limits::MONTHS);
+                    if buildings.is_empty() {
+                        self.hint(at, "it changes something, but for no building.");
+                    }
+                    for id in buildings {
+                        let idle = |b: &Building| b.id == *id && b.makes.is_none();
+                        if self.known(at, &adventure.buildings, id)
+                            && matches!(effect, Effect::Output { .. })
+                            && adventure.buildings.iter().any(idle)
+                        {
+                            let name = called(&adventure.buildings, id);
+                            self.hint(at, format!("{name} makes nothing to begin with."));
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     fn goal(&mut self, at: Entry, what: &str, goal: &Goal) {
         let kinds = &self.adventure.buildings;
         let count = match goal {
@@ -530,6 +617,8 @@ impl Adventure {
             report.home(at, building);
             report.work(at, building);
         }
+        report.list(&self.events, Place::Event);
+        report.events();
         report.goals();
         report.map();
         report.found.sort_by_key(|p| !p.blocking);

@@ -144,6 +144,7 @@ fn both_beginnings_can_be_played_and_looking_changes_nothing() {
         places.extend((0..adventure.services.len()).map(Place::Service));
         places.extend((0..adventure.walkers.len()).map(Place::Walker));
         places.extend((0..adventure.buildings.len()).map(Place::Building));
+        places.extend((0..adventure.events.len()).map(Place::Event));
         for place in places {
             screen.editor.go(place);
             screen.settle();
@@ -185,6 +186,31 @@ fn a_new_good_gets_its_own_makers_and_buyers() {
     assert_eq!(screen.editor.place, Place::Building(1));
     screen.click("Playtest");
     assert_eq!(screen.editor.want, Some(Want::Play));
+}
+
+#[test]
+fn an_event_asks_the_player_for_goods() {
+    let mut screen = Screen::new(crate::starter());
+    let before = screen.a().events.len();
+    screen.click_nth("Add", 5);
+    assert_eq!(screen.editor.place, Place::Event(before));
+    screen.click("in a month");
+    screen.click("by chance");
+    screen.click("Add an effect");
+    screen.click("Money");
+    screen.click("Settlers");
+    screen.click("Ask the player first");
+    let event = &screen.a().events[before];
+    assert_eq!(
+        event.when,
+        content::When::Chance {
+            percent: 10,
+            from: 3
+        }
+    );
+    assert_eq!(event.effects, [content::Effect::Settlers { people: 20 }]);
+    assert!(event.ask.as_ref().is_some_and(|a| a.refused.is_empty()));
+    assert_eq!(screen.editor.blocking(), 0);
 }
 
 #[test]

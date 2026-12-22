@@ -11,6 +11,21 @@ fn after(change: impl FnOnce(&mut Adventure)) -> Vec<Problem> {
     adventure.problems()
 }
 
+/// Placed before any the starter has, so that its position is known.
+fn event(effects: Vec<Effect>) -> Event {
+    Event {
+        id: "test".into(),
+        name: "Test".into(),
+        text: "Something happens.".into(),
+        when: When::Month {
+            month: 2,
+            every: Some(3),
+        },
+        effects,
+        ask: None,
+    }
+}
+
 #[test]
 fn the_starter_adventure_has_no_problems() {
     assert_eq!(starter().problems(), []);
@@ -43,7 +58,40 @@ fn unreadable_files_are_refused_with_a_reason() {
 #[test]
 fn mistakes_are_found_and_placed() {
     type Change = fn(&mut Adventure);
-    let blocking: [(Change, Place, &str); 14] = [
+    let blocking: [(Change, Place, &str); 17] = [
+        (
+            |a| {
+                a.events
+                    .insert(0, event(vec![Effect::Settlers { people: 0 }]))
+            },
+            Place::Event(0),
+            "settlers is 0",
+        ),
+        (
+            |a| {
+                a.events.insert(
+                    0,
+                    event(vec![Effect::Price {
+                        buildings: vec!["temple".into()],
+                        percent: 50,
+                        months: 1,
+                    }]),
+                );
+            },
+            Place::Event(0),
+            "temple",
+        ),
+        (
+            |a| {
+                a.events.insert(0, event(Vec::new()));
+                a.events[0].when = When::Month {
+                    month: 0,
+                    every: None,
+                };
+            },
+            Place::Event(0),
+            "month is 0",
+        ),
         (
             |a| {
                 a.hints.push(Hint {
@@ -106,7 +154,30 @@ fn mistakes_are_found_and_placed() {
         let hit = |p: &Problem| p.blocking && p.place == place && p.text.contains(text);
         assert!(found.iter().any(hit), "{text:?} not in {found:#?}");
     }
-    let hints: [(Change, &str); 4] = [
+    let hints: [(Change, &str); 6] = [
+        (
+            |a| {
+                a.events.insert(
+                    0,
+                    event(vec![Effect::Output {
+                        buildings: vec!["market".into()],
+                        percent: 50,
+                        months: 1,
+                    }]),
+                );
+            },
+            "makes nothing",
+        ),
+        (
+            |a| {
+                a.events.insert(0, event(Vec::new()));
+                a.events[0].ask = Some(Ask {
+                    days: 10,
+                    refused: Vec::new(),
+                });
+            },
+            "do the same",
+        ),
         (|a| drop(a.buildings.remove(8)), "water, which nobody gives"),
         (
             |a| drop(a.buildings.remove(5)),
@@ -117,8 +188,9 @@ fn mistakes_are_found_and_placed() {
     ];
     for (change, text) in hints {
         let mut changed = starter();
-        // They name buildings that are taken away here.
+        // They name buildings and goods that are taken away here.
         changed.hints.clear();
+        changed.events.clear();
         change(&mut changed);
         let found = changed.problems();
         let hit = |p: &Problem| !p.blocking && p.text.contains(text);

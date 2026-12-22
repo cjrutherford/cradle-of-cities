@@ -5,6 +5,7 @@
 //! the same town on every platform, and undoing a command is the same as never
 //! having sent it.
 
+use crate::events::Happenings;
 use crate::rules::{GoodId, Kind, KindId, Rules};
 use crate::{Dir, Rng};
 use content::{Adventure, Goal, Problem, Roaming};
@@ -106,6 +107,8 @@ pub enum Command {
     Roadblock(Tile),
     Build(KindId, Tile),
     Remove(Vec<Tile>),
+    /// To what [`Town::news`] shows. Only a request cares which it is.
+    Answer(bool),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -118,6 +121,8 @@ pub enum Refusal {
     NeedsTerrain(usize),
     NeedsRoad,
     NoMoney,
+    /// Less of this good in stores than was asked for.
+    NotEnough(GoodId),
     NothingThere,
     /// The road settlers arrive by.
     Entrance,
@@ -177,6 +182,7 @@ pub struct Town {
     outcome: Outcome,
     /// How many of the adventure's hints are behind the player.
     hints_done: usize,
+    pub(crate) happenings: Happenings,
 }
 
 impl Town {
@@ -211,6 +217,7 @@ impl Town {
             tick: 0,
             outcome: Outcome::Open,
             hints_done: 0,
+            happenings: Happenings::new(rules.adventure.events.len()),
             rules,
         };
         town.roads_changed();
@@ -281,7 +288,7 @@ impl Town {
         goals.iter().map(|goal| self.progress(goal)).collect()
     }
 
-    fn progress(&self, goal: &Goal) -> (i32, i32) {
+    pub(crate) fn progress(&self, goal: &Goal) -> (i32, i32) {
         let adventure = &self.rules.adventure;
         match goal {
             Goal::People { count } => (self.people(), *count),
@@ -412,8 +419,8 @@ impl Town {
                 Cover::Roadblock => return Err(Refusal::Occupied),
                 _ => return Err(Refusal::NeedsRoad),
             },
-            &Command::Build(kind, at) => {
-                let kind = self.rules.kinds.get(kind).ok_or(Refusal::NothingThere)?;
+            &Command::Build(id, at) => {
+                let kind = self.rules.kinds.get(id).ok_or(Refusal::NothingThere)?;
                 for tile in square(at, kind.size) {
                     match self.cover(tile).ok_or(Refusal::OffMap)? {
                         Cover::Empty => self.check_ground(tile)?,
@@ -425,7 +432,11 @@ impl Town {
                 {
                     return Err(Refusal::NeedsTerrain(terrain.into()));
                 }
-                kind.cost
+                self.price(id)
+            }
+            &Command::Answer(yes) => {
+                self.check_answer(yes)?;
+                0
             }
             Command::Remove(tiles) => {
                 let removable = |&&t: &&Tile| {
@@ -492,6 +503,10 @@ impl Town {
                     trend: 0,
                 };
                 self.buildings.insert(id, building);
+            }
+            &Command::Answer(yes) => {
+                self.answer(yes);
+                return Ok(0);
             }
             Command::Remove(tiles) => {
                 for &tile in tiles {
@@ -732,10 +747,21 @@ fn ahead((x, y): Tile, dir: Dir) -> Tile {
 /// A small working town, played the same way on every platform to prove they
 /// agree. It has its own adventure, so that changing the game's does not
 /// change what is expected here.
-pub fn reference_town(roaming: Roaming) -> Town {
+fn eventful_town(roaming: Roaming) -> Town {
+    build_reference(roaming, |_| {})
+}
+
+/// The same without its events, to watch the economy by itself.
+#[cfg(test)]
+pub(crate) fn reference_town(roaming: Roaming) -> Town {
+    build_reference(roaming, |a| a.events.clear())
+}
+
+fn build_reference(roaming: Roaming, change: impl FnOnce(&mut Adventure)) -> Town {
     let text = include_str!("../reference.json");
     let mut adventure = Adventure::read(text).expect("the reference adventure is readable");
     adventure.rules.roaming = roaming;
+    change(&mut adventure);
     let kinds = adventure.buildings.clone();
     let kind = |id: &str| content::find(&kinds, id).expect("a kind in the reference adventure");
     let mut town = Town::new(adventure, 2026).expect("the reference adventure has no problems");
@@ -772,7 +798,7 @@ pub fn reference_town(roaming: Roaming) -> Town {
 
 pub fn reference_checksum() -> u64 {
     let sums = [Roaming::Patrol, Roaming::Classic].map(|roaming| {
-        let mut town = reference_town(roaming);
+        let mut town = eventful_town(roaming);
         (0..6_000).for_each(|_| town.step());
         town.checksum()
     });
@@ -780,7 +806,7 @@ pub fn reference_checksum() -> u64 {
 }
 
 /// Expected value of [`reference_checksum`]. Changes whenever the rules do.
-pub const REFERENCE_CHECKSUM: u64 = 0xb1b9_29c9_f9df_94f6;
+pub const REFERENCE_CHECKSUM: u64 = 0xd5e3_8e3c_37b6_ebc1;
 
 #[cfg(test)]
 #[path = "town_tests.rs"]

@@ -737,6 +737,134 @@
       }
     }
   ],
+  "events": [
+    {
+      "id": "good-rain",
+      "name": "Good rain",
+      "text": "It rained at just the right time. The wheat stands high.",
+      "when": {
+        "month": {
+          "month": 3,
+          "every": 12
+        }
+      },
+      "effects": [
+        {
+          "output": {
+            "buildings": [
+              "wheat-farm"
+            ],
+            "percent": 150,
+            "months": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "word-spreads",
+      "name": "Word spreads",
+      "text": "Travellers tell of a town with bread and water, and families set out to see it.",
+      "when": {
+        "reached": {
+          "goal": {
+            "people": {
+              "count": 100
+            }
+          }
+        }
+      },
+      "effects": [
+        {
+          "settlers": {
+            "people": 24
+          }
+        }
+      ]
+    },
+    {
+      "id": "dry-summer",
+      "name": "A dry summer",
+      "text": "The streams are low and the wheat is thin. A full granary would help now.",
+      "when": {
+        "month": {
+          "month": 6,
+          "every": 12
+        }
+      },
+      "effects": [
+        {
+          "output": {
+            "buildings": [
+              "wheat-farm",
+              "olive-grove"
+            ],
+            "percent": 50,
+            "months": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "oil-for-megara",
+      "name": "Megara asks for oil",
+      "text": "The harvest failed at Megara. They ask for oil from your storehouse, and pay well.",
+      "when": {
+        "reached": {
+          "goal": {
+            "stored": {
+              "good": "oil",
+              "amount": 20
+            }
+          }
+        }
+      },
+      "effects": [
+        {
+          "goods": {
+            "good": "oil",
+            "amount": -20
+          }
+        },
+        {
+          "money": {
+            "amount": 200
+          }
+        }
+      ],
+      "ask": {
+        "days": 40,
+        "refused": []
+      }
+    },
+    {
+      "id": "wool-buyer",
+      "name": "A wool buyer",
+      "text": "A merchant offers a good price for fleece.",
+      "when": {
+        "chance": {
+          "percent": 20,
+          "from": 5
+        }
+      },
+      "effects": [
+        {
+          "goods": {
+            "good": "fleece",
+            "amount": -40
+          }
+        },
+        {
+          "money": {
+            "amount": 80
+          }
+        }
+      ],
+      "ask": {
+        "days": 20,
+        "refused": []
+      }
+    }
+  ],
   "map": {
     "ground": [
       "...f...........f.f.f...............f.f..............wwwww.......",

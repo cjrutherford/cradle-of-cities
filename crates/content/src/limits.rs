@@ -30,3 +30,8 @@ pub const BATCHES: Range = 1..=20;
 pub const ROUND_TILES: Range = 1..=200;
 pub const COUNT: Range = 1..=1_000_000;
 pub const MONTHS: Range = 1..=1_200;
+/// What an event gives, or takes below 0.
+pub const MONEY_CHANGE: Range = -1_000_000..=1_000_000;
+pub const GOODS_CHANGE: Range = -10_000..=10_000;
+/// Of the usual speed or price.
+pub const CHANGE: Range = 0..=1_000;

@@ -97,6 +97,8 @@ pub enum Action {
     Restart,
     Confirm,
     Cancel,
+    /// To the news on show.
+    Answer(bool),
 }
 
 /// A button on screen.
@@ -178,7 +180,7 @@ impl Play {
 
     fn plan_covers(&self, tile: Tile, town: &Town) -> bool {
         match &self.plan {
-            None => false,
+            None | Some(Command::Answer(_)) => false,
             Some(Command::Road(tiles) | Command::Remove(tiles)) => tiles.contains(&tile),
             Some(Command::Roadblock(at)) => *at == tile,
             Some(Command::Build(kind, at)) => footprint(town, *kind, *at).any(|t| t == tile),
@@ -230,6 +232,12 @@ impl Play {
 
     /// Whether the town changed.
     pub fn act(&mut self, action: Action, town: &mut Town) -> bool {
+        if let Action::Answer(yes) = action {
+            // Whatever else the player was doing goes on. A request that
+            // cannot be met stays, and says what is missing.
+            let _ = town.apply(&Command::Answer(yes));
+            return false;
+        }
         self.welcome = false;
         let asked = std::mem::replace(&mut self.leaving, Leaving::No) == Leaving::Asked;
         match action {
@@ -274,7 +282,7 @@ impl Play {
                 self.selected = None;
                 self.choosing = false;
             }
-            Action::Turn => {}
+            Action::Turn | Action::Answer(_) => {}
         }
         false
     }
@@ -332,6 +340,7 @@ impl Play {
                     }
                 }
             }
+            Command::Answer(_) => {}
         }
         marks
     }
@@ -569,6 +578,9 @@ pub fn explain(refusal: Refusal, adventure: &Adventure) -> String {
         }
         Refusal::NeedsRoad => "Roadblocks go on roads.",
         Refusal::NoMoney => "Not enough money.",
+        Refusal::NotEnough(good) => {
+            return format!("Not enough {} in stores.", adventure.goods[good].name);
+        }
         Refusal::NothingThere => "Nothing to clear there.",
         Refusal::Entrance => "Settlers arrive by this road.",
     };
@@ -707,6 +719,24 @@ mod tests {
         assert_eq!(f.play.menu, Some(1));
         f.play.act(Action::Menu(1), &mut f.town);
         assert_eq!((f.play.tool, f.play.menu), (Tool::Look, None));
+    }
+
+    #[test]
+    fn answering_news_does_not_disturb_a_plan() {
+        let mut adventure = crate::games().remove(1);
+        adventure.events.truncate(1);
+        adventure.events[0].when = content::When::Month {
+            month: 1,
+            every: None,
+        };
+        let mut f = Finger::new(Tool::Build(kind("house")));
+        f.town = Town::new(adventure, 1).unwrap();
+        (0..20).for_each(|_| f.town.step());
+        f.tap((20, 20));
+        assert!(f.town.news().is_some());
+        f.play.act(Action::Answer(false), &mut f.town);
+        assert_eq!(f.town.news(), None);
+        assert!(f.play.plan.is_some());
     }
 
     #[test]

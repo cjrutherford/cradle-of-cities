@@ -69,6 +69,7 @@ pub fn main() {
         Some("rules") => editor.go(Place::Rules),
         Some("goals") => editor.go(Place::Goals),
         Some("hints") => editor.go(Place::Hints),
+        Some("event") => editor.go(Place::Event(3)),
         Some(n) => editor.go(Place::Building(n.parse().unwrap_or(0))),
         None => {}
     }

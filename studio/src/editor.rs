@@ -235,12 +235,13 @@ impl Editor {
             list.iter().map(|t| t.name().to_string()).collect()
         }
         type Make = fn(usize) -> Place;
-        let lists: [(&str, Vec<String>, Make); 5] = [
+        let lists: [(&str, Vec<String>, Make); 6] = [
             ("Terrain", names(&a.terrain), Place::Terrain),
             ("Goods", names(&a.goods), Place::Good),
             ("Services", names(&a.services), Place::Service),
             ("Walkers", names(&a.walkers), Place::Walker),
             ("Buildings", names(&a.buildings), Place::Building),
+            ("Events", names(&a.events), Place::Event),
         ];
         let mut add = None;
         for (title, names, place) in &lists {

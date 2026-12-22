@@ -57,6 +57,7 @@ impl Town {
             self.walkers.push(walker);
         }
         if self.tick.is_multiple_of(day) {
+            self.happen();
             self.judge();
         }
     }
@@ -142,19 +143,29 @@ impl Town {
         }
     }
 
+    /// Room for more people, less those on their way. None without a road.
+    pub(crate) fn beds(&self, id: u32) -> i32 {
+        let b = &self.buildings[&id];
+        let Some(level) = self.kind(b).levels.get(b.level) else {
+            return 0;
+        };
+        let coming = self.walkers.iter().map(|w| match w.job {
+            Job::Settle { house, people } if house == id => people,
+            _ => 0,
+        });
+        let free = level.room - b.people - coming.sum::<i32>();
+        if free > 0 && self.connected(b) {
+            free
+        } else {
+            0
+        }
+    }
+
     /// One group a day, to the oldest home with room.
     fn send_settlers(&mut self) {
-        let coming = |id: u32| -> i32 {
-            let settlers = self.walkers.iter().map(|w| match w.job {
-                Job::Settle { house, people } if house == id => people,
-                _ => 0,
-            });
-            settlers.sum()
-        };
-        let room = self.buildings.iter().find_map(|(&id, b)| {
-            let level = self.kind(b).levels.get(b.level)?;
-            let free = level.room - b.people - coming(id);
-            (free > 0 && self.connected(b)).then_some((id, free))
+        let room = self.buildings.keys().find_map(|&id| {
+            let free = self.beds(id);
+            (free > 0).then_some((id, free))
         });
         if let Some((house, free)) = room {
             let people = free.min(self.rules.adventure.rules.settlers_at_once);
@@ -231,10 +242,11 @@ impl Town {
         if self.lacks(b).is_some() || b.stock[makes.good] + makes.amount > kind.room[makes.good] {
             return;
         }
+        let worth = self.worth(b.kind);
         let Some(b) = self.buildings.get_mut(&id) else {
             return;
         };
-        b.made += b.pace(kind.jobs) * b.ground;
+        b.made += b.pace(kind.jobs) * b.ground * worth;
         let batch = kind.jobs.max(1) * kind.size * kind.size * makes.ticks;
         if b.made < batch {
             return;
@@ -438,7 +450,7 @@ impl Town {
 
     // ---- Walkers ----
 
-    fn send(&mut self, from: Tile, looks: usize, job: Job) {
+    pub(crate) fn send(&mut self, from: Tile, looks: usize, job: Job) {
         let (x, y) = (from.0 * TILE + TILE / 2, from.1 * TILE + TILE / 2);
         let id = self.new_id();
         self.walkers.push(Walker {

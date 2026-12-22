@@ -4,9 +4,9 @@
 use bevy_egui::egui::{self, Color32, Pos2, RichText, Ui, vec2};
 use content::limits::{self, Range};
 use content::{
-    Adventure, Amount, Building, Colour, Fetches, Goal, Good, Hint, Home, Level, Look, Makes,
-    Named, Need, Place, Roaming, Round, Service, Shape, Speed, Stores, Terrain, Walker, find,
-    new_id,
+    Adventure, Amount, Ask, Building, Colour, Effect, Event, Fetches, Goal, Good, Hint, Home,
+    Level, Look, Makes, Named, Need, Place, Roaming, Round, Service, Shape, Speed, Stores, Terrain,
+    Walker, When, find, new_id,
 };
 
 use crate::pictures;
@@ -53,6 +53,14 @@ pub fn show(ui: &mut Ui, a: &mut Adventure, place: Place) -> Option<Place> {
                 let mut b = a.buildings[i].clone();
                 building(ui, &mut b, a);
                 a.buildings[i] = b;
+            });
+        }
+        Place::Event(i) => {
+            let at = manage(ui, &mut a.events, i, 0, |t, id| t.id = id);
+            return at.go(Place::Event, |i| {
+                let mut e = a.events[i].clone();
+                event(ui, &mut e, a);
+                a.events[i] = e;
             });
         }
     }
@@ -119,6 +127,20 @@ pub fn add(a: &mut Adventure, to: Place) -> Place {
                 round: None,
             });
             Place::Building(a.buildings.len() - 1)
+        }
+        Place::Event(_) => {
+            a.events.push(Event {
+                id: new_id(&a.events, "New event"),
+                name: "New event".into(),
+                text: String::new(),
+                when: When::Month {
+                    month: 3,
+                    every: None,
+                },
+                effects: Vec::new(),
+                ask: None,
+            });
+            Place::Event(a.events.len() - 1)
         }
         other => other,
     }
@@ -1005,6 +1027,197 @@ fn hints(ui: &mut Ui, a: &mut Adventure) {
     }
 }
 
+fn event(ui: &mut Ui, e: &mut Event, a: &Adventure) {
+    fields(ui, "event", |ui| {
+        text(ui, "Name", &mut e.name, limits::NAME);
+        long_text(ui, "What it says", &mut e.text);
+        ui.label("Happens");
+        ui.horizontal(|ui| when(ui, &mut e.when, a));
+        ui.end_row();
+    });
+    ui.add_space(8.0);
+    ui.strong(match e.ask {
+        Some(_) => "What agreeing does",
+        None => "What it does",
+    });
+    ui.push_id("effects", |ui| effects(ui, &mut e.effects, a));
+    ui.add_space(8.0);
+    let new = || Ask {
+        days: 30,
+        refused: Vec::new(),
+    };
+    part(ui, "Ask the player first", &mut e.ask, new, |ui, ask| {
+        fields(ui, "ask", |ui| {
+            number(ui, "Time to answer", &mut ask.days, limits::DAYS, "days");
+        });
+        ui.strong("What refusing does");
+        effects(ui, &mut ask.refused, a);
+        ui.weak("Not answering in time is refusing. The player can only agree with enough money and goods in stores.");
+    });
+    ui.add_space(8.0);
+    ui.weak("The player always sees what it does, below your words. Amounts below 0 are taken away. If the player is not asked, no more is taken than there is.");
+}
+
+/// The three ways for an event to come about, and their numbers.
+fn when(ui: &mut Ui, when: &mut When, a: &Adventure) {
+    let kinds = [
+        (
+            "in a month",
+            When::Month {
+                month: 3,
+                every: None,
+            },
+        ),
+        (
+            "once this is reached",
+            When::Reached {
+                goal: Goal::People { count: 100 },
+            },
+        ),
+        (
+            "by chance",
+            When::Chance {
+                percent: 10,
+                from: 3,
+            },
+        ),
+    ];
+    choose(ui, "when", when, kinds);
+    match when {
+        When::Month { month, every } => {
+            drag(ui, month, limits::MONTHS);
+            ui.weak("(the first is 1)");
+            let mut again = every.is_some();
+            if ui.checkbox(&mut again, "and again every").changed() {
+                *every = again.then_some(12);
+            }
+            if let Some(every) = every {
+                drag(ui, every, limits::MONTHS);
+                ui.label("months");
+            }
+        }
+        When::Reached { goal: g } => {
+            let salt = ("event", 0);
+            goal(ui, salt, g, &a.buildings, &a.goods, &a.rules.currency);
+        }
+        When::Chance { percent, from } => {
+            drag(ui, percent, limits::PERCENT);
+            ui.label("times out of 100, each month from month");
+            drag(ui, from, limits::MONTHS);
+        }
+    }
+}
+
+fn effects(ui: &mut Ui, effects: &mut Vec<Effect>, a: &Adventure) {
+    let mut gone = None;
+    for (i, e) in effects.iter_mut().enumerate() {
+        ui.push_id(i, |ui| {
+            ui.horizontal(|ui| {
+                effect(ui, e, a);
+                if ui.button("Remove").clicked() {
+                    gone = Some(i);
+                }
+            });
+            // Too many to stand on the same line.
+            if let Effect::Output { buildings, .. } = e {
+                let makers: Vec<Building> = a
+                    .buildings
+                    .iter()
+                    .filter(|b| b.makes.is_some())
+                    .cloned()
+                    .collect();
+                fields(ui, "of", |ui| pick_many(ui, "Of", buildings, &makers));
+            } else if let Effect::Price { buildings, .. } = e {
+                fields(ui, "of", |ui| pick_many(ui, "Of", buildings, &a.buildings));
+            }
+        });
+    }
+    if let Some(i) = gone {
+        effects.remove(i);
+    }
+    if can(ui, effects.len() < limits::LIST, "Add an effect") {
+        effects.push(Effect::Money { amount: 100 });
+    }
+}
+
+fn effect(ui: &mut Ui, effect: &mut Effect, a: &Adventure) {
+    let kinds = [
+        ("Money", Effect::Money { amount: 100 }),
+        (
+            "Goods",
+            Effect::Goods {
+                good: first_id(&a.goods),
+                amount: 20,
+            },
+        ),
+        (
+            "Speed of making goods",
+            Effect::Output {
+                buildings: Vec::new(),
+                percent: 50,
+                months: 1,
+            },
+        ),
+        (
+            "Price of buildings",
+            Effect::Price {
+                buildings: Vec::new(),
+                percent: 50,
+                months: 1,
+            },
+        ),
+        ("Settlers", Effect::Settlers { people: 20 }),
+    ];
+    choose(ui, "effect", effect, kinds);
+    match effect {
+        Effect::Money { amount } => {
+            drag(ui, amount, limits::MONEY_CHANGE);
+            ui.label(&a.rules.currency);
+        }
+        Effect::Goods { good, amount } => {
+            drag(ui, amount, limits::GOODS_CHANGE);
+            pick(ui, "good", good, &a.goods);
+            ui.weak("in stores");
+        }
+        Effect::Output {
+            percent, months, ..
+        }
+        | Effect::Price {
+            percent, months, ..
+        } => {
+            drag(ui, percent, limits::CHANGE);
+            ui.label("% of the usual, for");
+            drag(ui, months, limits::MONTHS);
+            ui.label("months");
+        }
+        Effect::Settlers { people } => {
+            drag(ui, people, limits::AMOUNT);
+            ui.weak("people, as far as homes have room");
+        }
+    }
+}
+
+/// Picks what kind of thing it is. Another kind starts with its own numbers.
+fn choose<T, const N: usize>(
+    ui: &mut Ui,
+    salt: impl egui::AsIdSalt,
+    value: &mut T,
+    kinds: [(&str, T); N],
+) {
+    let same = |a: &T, b: &T| std::mem::discriminant(a) == std::mem::discriminant(b);
+    let name = kinds.iter().find(|(_, k)| same(k, value));
+    egui::ComboBox::from_id_salt(salt)
+        .selected_text(name.map_or("", |k| k.0))
+        .show_ui(ui, |ui| {
+            for (name, kind) in kinds {
+                let now = same(&kind, value);
+                if ui.selectable_label(now, name).clicked() && !now {
+                    *value = kind;
+                }
+            }
+        });
+}
+
 /// A button that can only be clicked when `allowed`.
 fn can(ui: &mut Ui, allowed: bool, text: &str) -> bool {
     ui.add_enabled(allowed, egui::Button::new(text)).clicked()
@@ -1051,21 +1264,7 @@ fn goal(
             },
         ),
     ];
-    let same = |a: &Goal, b: &Goal| std::mem::discriminant(a) == std::mem::discriminant(b);
-    let name = kinds
-        .iter()
-        .find(|(_, k)| same(k, goal))
-        .map_or("", |k| k.0);
-    egui::ComboBox::from_id_salt((salt, "kind"))
-        .selected_text(name)
-        .show_ui(ui, |ui| {
-            for (name, kind) in kinds {
-                let now = same(&kind, goal);
-                if ui.selectable_label(now, name).clicked() && !now {
-                    *goal = kind;
-                }
-            }
-        });
+    choose(ui, (salt, "kind"), goal, kinds);
     match goal {
         Goal::People { count } => {
             drag(ui, count, limits::COUNT);

@@ -2,10 +2,11 @@
 
 use bevy::prelude::*;
 use bevy::time::Real;
-use content::{Adventure, Goal};
+use content::{Adventure, Effect, Goal};
 use sim::Status;
+use sim::events::{News, Telling};
 use sim::rules::Need;
-use sim::town::{Building, Outcome, Town};
+use sim::town::{Building, Command, Outcome, Town};
 
 use crate::bench::Bench;
 use crate::edges::Edge;
@@ -14,6 +15,7 @@ use crate::{BENCH_WALKERS, Begin, Games, World};
 
 const PANEL: Color = Color::srgba(0.09, 0.08, 0.07, 0.82);
 const BUTTON: Color = Color::srgb(0.27, 0.23, 0.19);
+const NEWS: Color = Color::srgb(1.0, 0.86, 0.55);
 const IN_USE: Color = Color::srgb(0.72, 0.42, 0.18);
 
 #[derive(Component, Clone, Copy)]
@@ -22,6 +24,7 @@ enum Line {
     Total(usize),
     /// What the adventure suggests doing next.
     Hint,
+    News,
     Message,
 }
 
@@ -29,6 +32,10 @@ enum Line {
 #[derive(Component, Clone, Copy)]
 enum Needs {
     Hint,
+    News,
+    /// The buttons for news that asks nothing, and for news that does.
+    Read,
+    Answer,
     Message,
     Plan,
     Games,
@@ -157,6 +164,15 @@ fn setup(
                 r.spawn(button("Games", Action::Games));
             });
             top.spawn((Needs::Hint, text(Line::Hint)));
+            // Here, so that its coming never moves a button about to be tapped.
+            top.spawn((Needs::News, text(Line::News), TextColor(NEWS)));
+            top.spawn((Needs::Read, row())).with_children(|r| {
+                r.spawn(button("OK", Action::Answer(false)));
+            });
+            top.spawn((Needs::Answer, row())).with_children(|r| {
+                r.spawn(button("Agree", Action::Answer(true)));
+                r.spawn(button("Refuse", Action::Answer(false)));
+            });
         });
     commands
         .spawn((
@@ -219,6 +235,7 @@ fn write_lines(world: Res<World>, play: Res<Play>, mut lines: Query<(&Line, &mut
         let new = match line {
             Line::Total(i) => totals[*i].clone(),
             Line::Hint => hint(town),
+            Line::News => town.news().map_or_else(String::new, |n| news(town, n)),
             Line::Message => message(&play, town),
         };
         if text.0 != new {
@@ -234,10 +251,15 @@ fn show_state(
     mut buttons: Query<(&Act, &mut BackgroundColor)>,
 ) {
     let World::Game(town) = &*world else { return };
+    let news = town.news();
+    let asks = news.is_some_and(|n| matches!(n.what, Telling::Asks { .. }));
     for (needs, mut node) in &mut parts {
         let show = match needs {
             Needs::Message => !message(&play, town).is_empty(),
             Needs::Hint => town.hint().is_some(),
+            Needs::News => news.is_some(),
+            Needs::Read => news.is_some() && !asks,
+            Needs::Answer => asks,
             Needs::Games => play.choosing,
             Needs::Plan => play.asks(),
             Needs::Undo => play.can_undo(),
@@ -338,7 +360,7 @@ fn message(play: &Play, town: &Town) -> String {
             let b = &adventure.buildings[kind];
             format!(
                 "{} {currency}. {}\n{}",
-                b.cost,
+                town.price(kind),
                 b.description,
                 needs_ground(adventure, kind)
             )
@@ -401,6 +423,87 @@ fn goals(town: &Town) -> String {
     }
 }
 
+/// What happened or is asked, in the creator's words, and then what it does,
+/// so that nothing happens behind the player's back.
+fn news(town: &Town, news: News) -> String {
+    let event = &town.rules().adventure.events[news.event];
+    let mut lines = vec![format!("{}. {}", event.name, event.text)];
+    let mut add = |before: &str, effects: &[Effect]| {
+        let all: Vec<_> = effects.iter().map(|e| effect(town, e)).collect();
+        if !all.is_empty() {
+            lines.push(format!("{before}{}", all.join(". ")));
+        }
+    };
+    match (news.what, &event.ask) {
+        (Telling::Asks { until }, Some(ask)) => {
+            add("If you agree: ", &event.effects);
+            add("If you refuse: ", &ask.refused);
+            let ticks = until.saturating_sub(town.ticks());
+            let days = ticks.div_ceil(content::TICKS_PER_DAY as u64);
+            lines.push(format!("Days to answer: {days}"));
+            if let Err(refusal) = town.check(&Command::Answer(true)) {
+                lines.push(explain(refusal, &town.rules().adventure));
+            }
+        }
+        (Telling::Late, Some(ask)) => {
+            lines = vec![format!("{}. You did not answer in time.", event.name)];
+            let all: Vec<_> = ask.refused.iter().map(|e| effect(town, e)).collect();
+            lines.extend((!all.is_empty()).then(|| all.join(". ")));
+        }
+        _ => add("", &event.effects),
+    }
+    lines.join("\n")
+}
+
+fn effect(town: &Town, effect: &Effect) -> String {
+    let adventure = &town.rules().adventure;
+    let names = |ids: &[String]| {
+        let found = ids
+            .iter()
+            .filter_map(|b| content::find(&adventure.buildings, b));
+        let names: Vec<_> = found
+            .map(|b| adventure.buildings[b].name.as_str())
+            .collect();
+        names.join(", ")
+    };
+    let lasting = |months: &i32| match months {
+        1 => "for a month".into(),
+        n => format!("for {n} months"),
+    };
+    let signed = |amount: &i32, what: &str| match amount {
+        0.. => format!("+{amount} {what}"),
+        _ => format!("{amount} {what}"),
+    };
+    match effect {
+        Effect::Money { amount } => signed(amount, &adventure.rules.currency),
+        Effect::Goods { good, amount } => {
+            let good = content::find(&adventure.goods, good);
+            signed(amount, good.map_or("", |g| &adventure.goods[g].name))
+        }
+        Effect::Output {
+            buildings,
+            percent,
+            months,
+        } => format!(
+            "{} at {percent}% of the usual speed {}",
+            names(buildings),
+            lasting(months)
+        ),
+        Effect::Price {
+            buildings,
+            percent,
+            months,
+        } => format!(
+            "{} at {percent}% of the usual price {}",
+            names(buildings),
+            lasting(months)
+        ),
+        Effect::Settlers { people } => {
+            format!("Up to {people} settlers, if there are homes with room")
+        }
+    }
+}
+
 /// What it is, what it holds, and what it is waiting for.
 fn describe(town: &Town, id: u32) -> Option<String> {
     let b = town.building(id)?;
@@ -426,6 +529,10 @@ fn describe(town: &Town, id: u32) -> Option<String> {
         if b.stock[good] > 0 || wanted || !kind.is_home() && kind.room[good] > 0 {
             facts += &format!(", {} {}", g.name, b.stock[good]);
         }
+    }
+    let output = town.output(b.kind);
+    if kind.makes.is_some() && output != 100 {
+        facts += &format!(", at {output}% of the usual speed");
     }
     if kind.is_home() && !town.taxed(b) && kind.levels[b.level].tax > 0 {
         facts += ", pays no tax";
@@ -517,6 +624,25 @@ fn write_speed(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn news_says_what_it_does() {
+        for game in crate::games() {
+            let mut town = crate::new_town(game).unwrap();
+            let mut told = std::collections::BTreeSet::new();
+            for _ in 0..24 * 800 {
+                town.step();
+                while let Some(n) = town.news() {
+                    let text = news(&town, n);
+                    assert!(!text.contains("  ") && text.contains('\n'), "{text}");
+                    told.insert(text);
+                    assert!(town.apply(&Command::Answer(false)).is_ok());
+                }
+            }
+            println!("{told:#?}");
+            assert!(!told.is_empty());
+        }
+    }
 
     #[test]
     fn every_building_in_a_working_town_explains_itself() {

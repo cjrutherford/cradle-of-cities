@@ -7,6 +7,7 @@
 #![deny(clippy::float_arithmetic)]
 
 mod days;
+pub mod events;
 pub mod rules;
 mod status;
 pub mod town;

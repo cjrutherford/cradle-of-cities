@@ -24,6 +24,9 @@ struct Saved {
     tick: u64,
     outcome: Outcome,
     hints_done: usize,
+    /// Towns saved before there were events have none.
+    #[serde(default)]
+    happenings: Happenings,
 }
 
 impl Town {
@@ -46,6 +49,7 @@ impl Town {
             tick: self.tick,
             outcome: self.outcome,
             hints_done: self.hints_done,
+            happenings: self.happenings.clone(),
         };
         // Plain structs with number keys always convert.
         serde_json::to_string(&saved).expect("a town is always valid JSON")
@@ -72,6 +76,7 @@ impl Town {
         town.tick = saved.tick;
         town.outcome = saved.outcome;
         town.hints_done = saved.hints_done;
+        town.happenings = saved.happenings;
         town.walkers = saved.walkers;
         town.buildings = saved.buildings;
         town.lay_out(&saved.roads, &saved.roadblocks)
@@ -135,6 +140,9 @@ impl Town {
                 && on_map(w.prev_x, w.prev_y)
         };
         self.totals.len() == goods
+            && self
+                .happenings
+                .is_sound(&adventure.events, self.rules.kinds.len())
             && self.buildings.iter().all(building)
             && self.walkers.iter().all(walker)
     }
@@ -147,7 +155,7 @@ mod tests {
     #[test]
     fn a_loaded_town_goes_on_exactly_as_the_saved_one() {
         for roaming in [Roaming::Patrol, Roaming::Classic] {
-            let mut town = reference_town(roaming);
+            let mut town = eventful_town(roaming);
             let (x, y) = town.entrance();
             assert!(town.apply(&Command::Roadblock((x + 20, y))).is_ok());
             // At several moments, to catch walkers on every kind of errand.
@@ -163,8 +171,19 @@ mod tests {
     }
 
     #[test]
+    fn a_town_saved_before_there_were_events_still_loads() {
+        let town = eventful_town(Roaming::Patrol);
+        let mut old: serde_json::Value = serde_json::from_str(&town.save()).unwrap();
+        old.as_object_mut().unwrap().remove("happenings");
+        old["adventure"].as_object_mut().unwrap().remove("events");
+        let mut town = Town::load(&old.to_string()).unwrap();
+        (0..2_000).for_each(|_| town.step());
+        assert_eq!(town.news(), None);
+    }
+
+    #[test]
     fn damaged_towns_are_refused() {
-        let mut town = reference_town(Roaming::Patrol);
+        let mut town = eventful_town(Roaming::Patrol);
         (0..3_000).for_each(|_| town.step());
         let good: serde_json::Value = serde_json::from_str(&town.save()).unwrap();
         let load = |change: &dyn Fn(&mut serde_json::Value)| {
@@ -173,7 +192,7 @@ mod tests {
             Town::load(&bad.to_string()).map(|_| ())
         };
         assert_eq!(load(&|_| {}), Ok(()));
-        let changes: [&dyn Fn(&mut serde_json::Value); 9] = [
+        let changes: [&dyn Fn(&mut serde_json::Value); 11] = [
             &|v| v["save_format"] = 99.into(),
             &|v| v["buildings"]["1"]["kind"] = 99.into(),
             &|v| v["buildings"]["1"]["x"] = i32::MAX.into(),
@@ -182,6 +201,8 @@ mod tests {
             &|v| v["buildings"]["1"] = v["buildings"]["2"].clone(),
             &|v| v["walkers"][0]["x"] = (-5000).into(),
             &|v| v["totals"] = serde_json::json!([]),
+            &|v| v["happenings"]["times"] = serde_json::json!([]),
+            &|v| v["happenings"]["changes"][0]["kinds"] = serde_json::json!([99]),
             &|v| v["roads"] = serde_json::json!([]),
         ];
         for (i, change) in changes.iter().enumerate() {
