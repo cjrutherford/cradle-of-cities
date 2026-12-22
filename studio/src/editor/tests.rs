@@ -1,0 +1,272 @@
+//! Drives the whole window without a screen: finds words, clicks and types.
+
+use super::*;
+use bevy_egui::egui::{Event, PointerButton, Pos2, RawInput, Rect, Shape, vec2};
+use content::{Need, find};
+
+struct Screen {
+    ctx: egui::Context,
+    editor: Editor,
+    time: f64,
+    shapes: Vec<Shape>,
+}
+
+const CTRL: Modifiers = Modifiers {
+    ctrl: true,
+    command: true,
+    ..Modifiers::NONE
+};
+
+impl Screen {
+    fn new(adventure: Adventure) -> Self {
+        let mut screen = Self {
+            ctx: egui::Context::default(),
+            editor: Editor::new(adventure),
+            time: 0.0,
+            shapes: Vec::new(),
+        };
+        screen.settle();
+        screen
+    }
+
+    /// New panels and lists take a few frames to find their size.
+    fn settle(&mut self) {
+        for _ in 0..4 {
+            self.frame(vec![], Modifiers::NONE);
+        }
+    }
+
+    fn frame(&mut self, mut events: Vec<Event>, modifiers: Modifiers) {
+        events.insert(0, Event::ModifiersChanged(modifiers));
+        self.time += 0.05;
+        let input = RawInput {
+            // Tall, so that nothing under test needs scrolling to.
+            screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1400.0, 2400.0))),
+            time: Some(self.time),
+            events,
+            focused: true,
+            ..Default::default()
+        };
+        let editor = &mut self.editor;
+        let mut output = self.ctx.run_ui(input, |ui| editor.show(ui));
+        // Nothing is drawn, so the pictures are not needed.
+        output.textures_delta.clear();
+        self.shapes = output.shapes.into_iter().map(|s| s.shape).collect();
+    }
+
+    fn all(&self, text: &str) -> Vec<Pos2> {
+        fn look(shape: &Shape, text: &str, found: &mut Vec<Pos2>) {
+            match shape {
+                Shape::Text(t) if t.galley.text() == text => {
+                    found.push(t.visual_bounding_rect().center());
+                }
+                Shape::Vec(shapes) => shapes.iter().for_each(|s| look(s, text, found)),
+                _ => {}
+            }
+        }
+        let mut found = Vec::new();
+        self.shapes.iter().for_each(|s| look(s, text, &mut found));
+        found
+    }
+
+    fn sees(&self, text: &str) -> bool {
+        !self.all(text).is_empty()
+    }
+
+    fn press(&mut self, pos: Pos2, pressed: bool) {
+        let event = Event::PointerButton {
+            pos,
+            button: PointerButton::Primary,
+            pressed,
+            modifiers: Modifiers::NONE,
+        };
+        self.frame(vec![Event::PointerMoved(pos), event], Modifiers::NONE);
+    }
+
+    fn click_at(&mut self, pos: Pos2) {
+        self.frame(vec![Event::PointerMoved(pos)], Modifiers::NONE);
+        self.press(pos, true);
+        self.press(pos, false);
+        self.settle();
+    }
+
+    fn click_nth(&mut self, text: &str, n: usize) {
+        let all = self.all(text);
+        let pos = all.get(n).unwrap_or_else(|| panic!("no {text:?} {n}"));
+        self.click_at(*pos);
+    }
+
+    fn click(&mut self, text: &str) {
+        self.click_nth(text, 0);
+    }
+
+    fn key(&mut self, key: Key, modifiers: Modifiers) {
+        for pressed in [true, false] {
+            let event = Event::Key {
+                key,
+                physical_key: None,
+                pressed,
+                repeat: false,
+                modifiers,
+            };
+            self.frame(vec![event], modifiers);
+        }
+    }
+
+    /// Replaces what the clicked box holds.
+    fn write(&mut self, text: &str) {
+        self.key(Key::A, CTRL);
+        for letter in text.chars() {
+            self.frame(vec![Event::Text(letter.into())], Modifiers::NONE);
+        }
+        self.settle();
+    }
+
+    fn a(&self) -> &Adventure {
+        self.editor.adventure()
+    }
+}
+
+#[test]
+fn both_beginnings_can_be_played_and_looking_changes_nothing() {
+    for adventure in [crate::starter(), crate::empty()] {
+        assert_eq!(adventure.blocking_problems(), []);
+        let mut screen = Screen::new(adventure.clone());
+        let mut places = vec![Place::About, Place::Rules, Place::Goals, Place::Map];
+        places.extend((0..adventure.terrain.len()).map(Place::Terrain));
+        places.extend((0..adventure.goods.len()).map(Place::Good));
+        places.extend((0..adventure.services.len()).map(Place::Service));
+        places.extend((0..adventure.walkers.len()).map(Place::Walker));
+        places.extend((0..adventure.buildings.len()).map(Place::Building));
+        for place in places {
+            screen.editor.go(place);
+            screen.settle();
+        }
+        assert_eq!(*screen.a(), adventure);
+        assert!(!screen.editor.document.can_undo() && !screen.editor.unsaved());
+    }
+}
+
+#[test]
+fn a_new_good_gets_its_own_makers_and_buyers() {
+    let mut screen = Screen::new(crate::empty());
+    // One "Add" beside each list: terrain, goods, services, walkers, buildings.
+    screen.click_nth("Add", 1);
+    // In the list on the left, in the heading, and last in the text box.
+    assert_eq!(screen.all("new good").len(), 3);
+    screen.click_nth("new good", 2);
+    screen.write("figs");
+    assert_eq!(screen.a().goods[0].name, "figs");
+
+    screen.click_nth("Add", 4);
+    screen.click("It makes something");
+    let makes = screen.a().buildings[1].makes.as_ref().expect("makes");
+    assert_eq!(makes.good, screen.a().goods[0].id);
+    assert!(screen.sees("New building: no building takes in figs."));
+
+    screen.click("It stores what carts bring");
+    assert!(
+        screen.sees("New building: figs can only come in one way: made, used, stored or fetched.")
+    );
+    screen.click("Playtest");
+    assert_eq!(screen.editor.want, None);
+    screen.key(Key::Z, CTRL);
+    assert!(screen.a().buildings[1].stores.is_none());
+
+    // Clicking a problem goes to where it is.
+    screen.click("About");
+    screen.click("New building: no building takes in figs.");
+    assert_eq!(screen.editor.place, Place::Building(1));
+    screen.click("Playtest");
+    assert_eq!(screen.editor.want, Some(Want::Play));
+}
+
+#[test]
+fn a_home_gets_a_level_that_needs_a_service() {
+    let mut screen = Screen::new(crate::empty());
+    screen.click_nth("Add", 2);
+    screen.editor.go(Place::Building(0));
+    screen.settle();
+    screen.click("1. Hut");
+    screen.time += 1.0; // the level unfolds
+    screen.settle();
+    screen.click("Add a level after this");
+    screen.click("2. New level");
+    screen.time += 1.0;
+    screen.settle();
+    screen.click("Add need");
+    screen.click("(missing)");
+    screen.click_nth("new service", screen.all("new service").len() - 1);
+    let home = screen.a().buildings[0].home.as_ref().unwrap();
+    let service = screen.a().services[0].id.clone();
+    assert_eq!(home.levels[1].needs, [Need::Service { service }]);
+}
+
+#[test]
+fn deleting_leaves_an_explanation_and_undo_brings_it_back() {
+    let mut screen = Screen::new(crate::starter());
+    let before = screen.a().clone();
+    let i = find(&before.goods, "food").expect("food");
+    screen.editor.go(Place::Good(i));
+    screen.settle();
+    screen.click("Delete");
+    assert_eq!(screen.a().goods.len(), before.goods.len() - 1);
+    assert!(screen.editor.blocking() > 0);
+    screen.click("Undo");
+    assert_eq!(*screen.a(), before);
+}
+
+#[test]
+fn a_painted_road_is_one_piece_and_one_undo() {
+    let mut screen = Screen::new(crate::empty());
+    screen.click("Map");
+    screen.click("Road");
+    let before = screen.a().clone();
+    let roads =
+        |a: &Adventure| -> usize { a.map.roads.iter().map(|r| r.matches('#').count()).sum() };
+    // The middle of the map is the middle of the free space.
+    let from = Pos2::new(805.0, 1200.0);
+    screen.press(from, true);
+    screen.frame(
+        vec![Event::PointerMoved(from + vec2(0.0, 100.0))],
+        Modifiers::NONE,
+    );
+    screen.frame(
+        vec![Event::PointerMoved(from + vec2(150.0, 100.0))],
+        Modifiers::NONE,
+    );
+    screen.press(from + vec2(150.0, 100.0), false);
+    let painted = roads(screen.a()) - roads(&before);
+    assert!(painted > 10, "{painted}");
+    // Each new tile shares a side with another.
+    let map = &screen.a().map;
+    for y in 0..map.size() {
+        for x in 0..map.size() {
+            let beside = [(1, 0), (-1, 0), (0, 1), (0, -1)];
+            let joined = beside.iter().any(|(dx, dy)| map.is_road(x + dx, y + dy));
+            assert!(!map.is_road(x, y) || joined);
+        }
+    }
+    screen.key(Key::Z, CTRL);
+    assert_eq!(*screen.a(), before);
+}
+
+#[test]
+fn unsaved_work_is_not_lost_without_asking() {
+    let mut screen = Screen::new(crate::starter());
+    screen.click_nth("Add", 0);
+    let changed = screen.a().clone();
+    assert!(screen.editor.unsaved());
+    screen.editor.ask_to_quit();
+    screen.settle();
+    assert_eq!(screen.editor.want, None);
+    screen.click("Keep editing");
+    assert_eq!(*screen.a(), changed);
+
+    screen.key(Key::S, CTRL);
+    assert_eq!(screen.editor.want.take(), Some(Want::Save));
+    screen.editor.saved(changed);
+    screen.settle();
+    screen.editor.ask_to_quit();
+    assert_eq!(screen.editor.want, Some(Want::Quit));
+}

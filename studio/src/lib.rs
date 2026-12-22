@@ -1,26 +1,79 @@
-//! M0 test of the Studio's forms: one building, on desktop and in the browser.
+//! The Studio: makes everything an adventure consists of, on desktop and in the
+//! browser, and plays it.
 
-pub mod building;
-pub mod form;
-pub mod history;
+mod document;
+mod editor;
+mod files;
+mod forms;
+mod map_view;
 
 use bevy::prelude::*;
 use bevy::render::view::screenshot::{Screenshot, save_to_disk};
+use bevy::window::WindowCloseRequested;
 use bevy::winit::WinitSettings;
 use bevy_egui::{EguiContexts, EguiPlugin, EguiPrimaryContextPass, egui};
+use content::{Adventure, Place};
 
-#[derive(Resource, Default)]
-struct Open(form::Form);
+use editor::{Editor, Want};
+use files::{Answer, Files};
+
+const CANVAS: &str = "#studio";
+
+#[derive(Resource)]
+struct Open(Editor);
 
 /// Desktop only: `--shot FILE` saves a picture of the window and exits.
 #[derive(Resource)]
 struct Shot(String);
 
+/// The adventure that comes with the game.
+fn starter() -> Adventure {
+    let text = include_str!("../../adventures/first-city.json");
+    Adventure::read(text).expect("the starter adventure is readable")
+}
+
+/// The least that can be played: grass, a road, and huts to settle in.
+fn empty() -> Adventure {
+    let text = include_str!("../../adventures/empty.json");
+    Adventure::read(text).expect("the empty adventure is readable")
+}
+
 pub fn main() {
-    let mut args = std::env::args().skip_while(|a| a != "--shot").skip(1);
+    match files::to_play() {
+        Some(Ok(adventure)) => return app::run(adventure, CANVAS),
+        Some(Err(problem)) => {
+            error_and_exit(&problem);
+            return;
+        }
+        None => {}
+    }
+
+    let args: Vec<String> = std::env::args().collect();
+    let after = |flag: &str| {
+        let at = args.iter().position(|a| a == flag)?;
+        args.get(at + 1).cloned()
+    };
+    #[allow(unused_mut)]
+    let (mut editor, mut files) = (Editor::new(starter()), Files::default());
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Some(path) = after("--open") {
+        let text = std::fs::read_to_string(&path).map_err(|e| e.to_string());
+        match text.and_then(|t| Adventure::read(&t)) {
+            Ok(adventure) => (editor, files) = (Editor::new(adventure), Files::at(&path)),
+            Err(problem) => return error_and_exit(&format!("{path}: {problem}")),
+        }
+    }
+    match after("--at").as_deref() {
+        Some("map") => editor.go(Place::Map),
+        Some("rules") => editor.go(Place::Rules),
+        Some("goals") => editor.go(Place::Goals),
+        Some(n) => editor.go(Place::Building(n.parse().unwrap_or(0))),
+        None => {}
+    }
+
     let window = Window {
-        title: "Jank City Builder Studio (M0)".into(),
-        canvas: Some("#studio".into()),
+        title: "Jank City Builder Studio".into(),
+        canvas: Some(CANVAS.into()),
         fit_canvas_to_parent: true,
         // Blocking everything would also block paste. The web page blocks the rest.
         prevent_default_event_handling: false,
@@ -29,17 +82,20 @@ pub fn main() {
     let mut app = App::new();
     app.add_plugins(DefaultPlugins.set(WindowPlugin {
         primary_window: Some(window),
+        // Closing may first have to ask about unsaved changes.
+        close_when_requested: false,
         ..default()
     }))
     .add_plugins(EguiPlugin::default())
     // A form only needs drawing when something happens to it.
     .insert_resource(WinitSettings::desktop_app())
-    .init_resource::<Open>()
+    .insert_resource(Open(editor))
+    .insert_resource(files)
     .add_systems(Startup, |mut commands: Commands| {
         commands.spawn(Camera2d);
     })
-    .add_systems(EguiPrimaryContextPass, show_form);
-    if let Some(path) = args.next() {
+    .add_systems(EguiPrimaryContextPass, show);
+    if let Some(path) = after("--shot") {
         app.insert_resource(Shot(path))
             .insert_resource(WinitSettings::continuous())
             .add_systems(Update, take_shot);
@@ -47,13 +103,59 @@ pub fn main() {
     app.run();
 }
 
-#[cfg(target_arch = "wasm32")]
-#[wasm_bindgen::prelude::wasm_bindgen(start)]
-pub fn start() {
-    main();
+fn error_and_exit(problem: &str) {
+    #[cfg(target_arch = "wasm32")]
+    wasm_bindgen::throw_str(problem);
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        eprintln!("{problem}");
+        std::process::exit(1);
+    }
 }
 
-fn show_form(mut contexts: EguiContexts, mut open: ResMut<Open>) -> Result {
+#[cfg(target_arch = "wasm32")]
+mod web {
+    use std::sync::atomic::AtomicBool;
+    use wasm_bindgen::prelude::wasm_bindgen;
+
+    pub static UNSAVED: AtomicBool = AtomicBool::new(false);
+
+    /// The page asks this before it closes.
+    #[wasm_bindgen]
+    pub fn unsaved() -> bool {
+        UNSAVED.load(std::sync::atomic::Ordering::Relaxed)
+    }
+
+    #[wasm_bindgen(start)]
+    pub fn start() {
+        super::main();
+    }
+}
+
+fn show(
+    mut contexts: EguiContexts,
+    mut open: ResMut<Open>,
+    mut files: ResMut<Files>,
+    mut closing: MessageReader<WindowCloseRequested>,
+    mut exit: MessageWriter<AppExit>,
+) -> Result {
+    let editor = &mut open.0;
+    if closing.read().count() > 0 {
+        editor.ask_to_quit();
+    }
+    match files.answer() {
+        Some(Answer::Opened(adventure, name)) => {
+            *editor = Editor::new(*adventure);
+            editor.notice = format!("Opened {name}");
+        }
+        Some(Answer::Saved(adventure, name)) => {
+            editor.saved(*adventure);
+            editor.notice = format!("Saved {name}");
+        }
+        Some(Answer::Failed(problem)) => editor.notice = problem,
+        Some(Answer::Cancelled) | None => {}
+    }
+
     let ctx = contexts.ctx_mut()?;
     let mut ui = egui::Ui::new(
         ctx.clone(),
@@ -62,7 +164,30 @@ fn show_form(mut contexts: EguiContexts, mut open: ResMut<Open>) -> Result {
             .layer_id(egui::LayerId::background())
             .max_rect(ctx.viewport_rect()),
     );
-    open.0.show(&mut ui);
+    editor.show(&mut ui);
+    #[cfg(target_arch = "wasm32")]
+    web::UNSAVED.store(editor.unsaved(), std::sync::atomic::Ordering::Relaxed);
+
+    match editor.want.take() {
+        Some(Want::New) => files.forget(),
+        Some(Want::Open) => files.open(),
+        Some(Want::Save) => files.save(editor.adventure(), false),
+        Some(Want::SaveAs) => files.save(editor.adventure(), true),
+        Some(Want::Play) => {
+            editor.notice = match files::play(editor.adventure()) {
+                Ok(()) => "The game opens in its own window".into(),
+                Err(problem) => format!("Could not start the game: {problem}"),
+            }
+        }
+        Some(Want::Quit) => {
+            exit.write(AppExit::Success);
+        }
+        None => {}
+    }
+    if files.busy {
+        // The answer arrives without any event that would wake the window.
+        ctx.request_repaint();
+    }
     Ok(())
 }
 
@@ -78,7 +203,7 @@ fn take_shot(
             .spawn(Screenshot::primary_window())
             .observe(save_to_disk(shot.0.clone()));
     }
-    if *frame > 60 && std::fs::metadata(&shot.0).is_ok_and(|f| f.len() > 0) && *frame > 120 {
+    if *frame > 120 && std::fs::metadata(&shot.0).is_ok_and(|f| f.len() > 0) {
         exit.write(AppExit::Success);
     }
 }

@@ -10,6 +10,11 @@ publish.workspace = true
 [lib]
 crate-type = ["cdylib", "rlib"]
 
+[features]
+default = ["web-start"]
+# Start by itself when a web page loads it.
+web-start = []
+
 [dependencies]
 atlas = { path = "../crates/atlas" }
 serde_json = "1"

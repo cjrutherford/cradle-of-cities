@@ -1,0 +1,344 @@
+//! The Studio's one window: what the adventure is made of on the left, the
+//! chosen part in the middle, and what is wrong with it below.
+//!
+//! Drawing never changes the adventure directly: the forms edit a copy, and the
+//! difference becomes one change that can be undone. Files and windows are the
+//! caller's work; the editor only says what it `wants`.
+
+use bevy_egui::egui::{self, Key, KeyboardShortcut, Modifiers, RichText, Ui};
+use content::{Adventure, Named, Place, Problem};
+
+use crate::document::{Document, Step};
+use crate::forms;
+use crate::map_view::MapView;
+
+const fn command(key: Key) -> KeyboardShortcut {
+    KeyboardShortcut::new(Modifiers::COMMAND, key)
+}
+const fn command_shift(key: Key) -> KeyboardShortcut {
+    KeyboardShortcut::new(Modifiers::COMMAND.plus(Modifiers::SHIFT), key)
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Want {
+    /// A new adventure has begun, which is in no file yet.
+    New,
+    Open,
+    Save,
+    SaveAs,
+    Play,
+    Quit,
+}
+
+/// What would lose unsaved changes.
+#[derive(Clone)]
+enum Leaving {
+    New(Box<Adventure>),
+    Open,
+    Quit,
+}
+
+pub struct Editor {
+    document: Document,
+    place: Place,
+    map: MapView,
+    /// The version these were found in.
+    checked: Option<u64>,
+    problems: Vec<Problem>,
+    unsaved: bool,
+    saved: Adventure,
+    leaving: Option<Leaving>,
+    /// The last thing that went right or wrong with a file or a playtest.
+    pub notice: String,
+    pub want: Option<Want>,
+}
+
+impl Editor {
+    pub fn new(adventure: Adventure) -> Self {
+        Self {
+            document: Document::new(adventure.clone()),
+            place: Place::About,
+            map: MapView::default(),
+            checked: None,
+            problems: Vec::new(),
+            unsaved: false,
+            saved: adventure,
+            leaving: None,
+            notice: String::new(),
+            want: None,
+        }
+    }
+
+    pub fn adventure(&self) -> &Adventure {
+        self.document.adventure()
+    }
+
+    pub fn go(&mut self, place: Place) {
+        self.place = place;
+    }
+
+    /// A browser asks before it closes the tab. A window asks through `ask_to_quit`.
+    #[cfg(any(test, target_arch = "wasm32"))]
+    pub fn unsaved(&self) -> bool {
+        self.unsaved
+    }
+
+    /// This is what the file now holds.
+    pub fn saved(&mut self, adventure: Adventure) {
+        self.saved = adventure;
+        self.checked = None;
+    }
+
+    pub fn ask_to_quit(&mut self) {
+        self.leave(Leaving::Quit);
+    }
+
+    fn leave(&mut self, how: Leaving) {
+        match self.unsaved {
+            true => self.leaving = Some(how),
+            false => self.left(how),
+        }
+    }
+
+    fn left(&mut self, how: Leaving) {
+        match how {
+            Leaving::New(adventure) => {
+                *self = Self::new(*adventure);
+                self.want = Some(Want::New);
+            }
+            Leaving::Open => self.want = Some(Want::Open),
+            Leaving::Quit => self.want = Some(Want::Quit),
+        }
+    }
+
+    fn check(&mut self) {
+        if self.checked != Some(self.document.version) {
+            self.checked = Some(self.document.version);
+            self.problems = self.adventure().problems();
+            self.unsaved = *self.adventure() != self.saved;
+        }
+    }
+
+    pub fn show(&mut self, ui: &mut Ui) {
+        self.shortcuts(ui);
+        self.check();
+        egui::Panel::top("bar").show(ui, |ui| self.bar(ui));
+        egui::Panel::left("parts")
+            .default_size(210.0)
+            .show(ui, |ui| {
+                egui::ScrollArea::vertical().show(ui, |ui| self.parts(ui));
+            });
+        egui::Panel::bottom("problems")
+            .default_size(120.0)
+            .resizable(true)
+            .show(ui, |ui| self.list_problems(ui));
+        egui::CentralPanel::default().show(ui, |ui| self.part(ui));
+        self.question(ui);
+    }
+
+    /// Taken before the text boxes see them, so that Ctrl+Z always means the
+    /// document's undo and never a text box's own.
+    fn shortcuts(&mut self, ui: &mut Ui) {
+        if self.leaving.is_some() {
+            return;
+        }
+        let pressed = |keys: KeyboardShortcut| ui.input_mut(|i| i.consume_shortcut(&keys));
+        // With Shift first: the plain ones also match while Shift is held.
+        if pressed(command_shift(Key::Z)) || pressed(command(Key::Y)) {
+            self.document.redo();
+        } else if pressed(command(Key::Z)) {
+            self.document.undo();
+        } else if pressed(command_shift(Key::S)) {
+            self.want = Some(Want::SaveAs);
+        } else if pressed(command(Key::S)) {
+            self.want = Some(Want::Save);
+        } else if pressed(command(Key::O)) {
+            self.leave(Leaving::Open);
+        }
+    }
+
+    fn blocking(&self) -> usize {
+        self.problems.iter().filter(|p| p.blocking).count()
+    }
+
+    fn bar(&mut self, ui: &mut Ui) {
+        ui.horizontal(|ui| {
+            ui.menu_button("New", |ui| {
+                if ui.button("Empty adventure").clicked() {
+                    self.leave(Leaving::New(Box::new(crate::empty())));
+                }
+                if ui.button("Copy of First City").clicked() {
+                    self.leave(Leaving::New(Box::new(crate::starter())));
+                }
+            });
+            if ui.button("Open").clicked() {
+                self.leave(Leaving::Open);
+            }
+            if ui.button("Save").clicked() {
+                self.want = Some(Want::Save);
+            }
+            if ui.button("Save as").clicked() {
+                self.want = Some(Want::SaveAs);
+            }
+            ui.separator();
+            let can = |ui: &mut Ui, yes, text| ui.add_enabled(yes, egui::Button::new(text));
+            if can(ui, self.document.can_undo(), "Undo").clicked() {
+                self.document.undo();
+            }
+            if can(ui, self.document.can_redo(), "Redo").clicked() {
+                self.document.redo();
+            }
+            ui.separator();
+            let play = can(ui, self.blocking() == 0, "Playtest");
+            if play
+                .on_disabled_hover_text("Fix the errors below first")
+                .clicked()
+            {
+                self.want = Some(Want::Play);
+            }
+            ui.separator();
+            if self.unsaved {
+                ui.label("Unsaved changes");
+            }
+            ui.label(&self.notice);
+        });
+    }
+
+    fn parts(&mut self, ui: &mut Ui) {
+        let a = self.document.adventure();
+        let mut go = self.place;
+        let mut row = |ui: &mut Ui, place: Place, name: &str| {
+            let here = |blocking| {
+                let mut found = self.problems.iter();
+                found.any(|p| p.place == place && p.blocking == blocking)
+            };
+            let mut text = RichText::new(if name.trim().is_empty() {
+                "(no name)"
+            } else {
+                name
+            });
+            if here(true) {
+                text = text.color(ui.visuals().error_fg_color);
+            } else if here(false) {
+                text = text.color(ui.visuals().warn_fg_color);
+            }
+            if ui.selectable_label(go == place, text).clicked() {
+                go = place;
+            }
+        };
+        row(ui, Place::About, "About");
+        row(ui, Place::Rules, "Rules");
+        row(ui, Place::Goals, "Goals");
+        row(ui, Place::Map, "Map");
+        fn names<T: Named>(list: &[T]) -> Vec<String> {
+            list.iter().map(|t| t.name().to_string()).collect()
+        }
+        type Make = fn(usize) -> Place;
+        let lists: [(&str, Vec<String>, Make); 5] = [
+            ("Terrain", names(&a.terrain), Place::Terrain),
+            ("Goods", names(&a.goods), Place::Good),
+            ("Services", names(&a.services), Place::Service),
+            ("Walkers", names(&a.walkers), Place::Walker),
+            ("Buildings", names(&a.buildings), Place::Building),
+        ];
+        let mut add = None;
+        for (title, names, place) in &lists {
+            ui.add_space(8.0);
+            ui.horizontal(|ui| {
+                ui.strong(*title);
+                let room = names.len() < content::limits::LIST;
+                let button = egui::Button::new("Add").small();
+                let button = ui.push_id(title, |ui| ui.add_enabled(room, button)).inner;
+                if button.clicked() {
+                    add = Some(place(0));
+                }
+            });
+            for (i, name) in names.iter().enumerate() {
+                ui.indent((title, i), |ui| row(ui, place(i), name));
+            }
+        }
+        self.place = go;
+        if let Some(to) = add {
+            let mut draft = self.adventure().clone();
+            self.place = forms::add(&mut draft, to);
+            self.document
+                .change(draft, Step::Single, ui.input(|i| i.time));
+        }
+    }
+
+    fn part(&mut self, ui: &mut Ui) {
+        let mut draft = self.document.adventure().clone();
+        let version = self.document.version;
+        let mut step = None;
+        if self.place == Place::Map {
+            step = self.map.show(ui, &mut draft, version);
+        } else {
+            egui::ScrollArea::vertical()
+                .id_salt("part")
+                .auto_shrink(false)
+                .show(ui, |ui| {
+                    // Fields of different parts must not share their state.
+                    let id = format!("{:?}", self.place);
+                    let go = ui.push_id(id, |ui| forms::show(ui, &mut draft, self.place));
+                    self.place = go.inner.unwrap_or(self.place);
+                });
+        }
+        let field = ui.memory(|m| m.focused()).or(ui.ctx().dragged_id());
+        let step = step.or(field.map(Step::Field)).unwrap_or(Step::Single);
+        self.document.change(draft, step, ui.input(|i| i.time));
+    }
+
+    fn list_problems(&mut self, ui: &mut Ui) {
+        let errors = self.blocking();
+        let hints = self.problems.len() - errors;
+        let count = |n: usize, what: &str| match n {
+            1 => format!("1 {what}"),
+            n => format!("{n} {what}s"),
+        };
+        ui.horizontal(|ui| match (errors, hints) {
+            (0, 0) => ui.strong("Ready to play"),
+            (0, _) => ui.strong(format!("Ready to play, with {}", count(hints, "hint"))),
+            _ => ui.strong(format!(
+                "{} to fix before it can be played",
+                count(errors, "error")
+            )),
+        });
+        egui::ScrollArea::vertical()
+            .id_salt("problems")
+            .auto_shrink(false)
+            .show(ui, |ui| {
+                for problem in &self.problems {
+                    let colour = match problem.blocking {
+                        true => ui.visuals().error_fg_color,
+                        false => ui.visuals().warn_fg_color,
+                    };
+                    let text = RichText::new(&problem.text).color(colour);
+                    if ui.selectable_label(false, text).clicked() {
+                        self.place = problem.place;
+                    }
+                }
+            });
+    }
+
+    fn question(&mut self, ui: &mut Ui) {
+        let Some(how) = self.leaving.clone() else {
+            return;
+        };
+        egui::Modal::new("leaving".into()).show(ui.ctx(), |ui| {
+            ui.heading("There are unsaved changes");
+            ui.add_space(8.0);
+            ui.horizontal(|ui| {
+                if ui.button("Keep editing").clicked() {
+                    self.leaving = None;
+                }
+                if ui.button("Discard changes").clicked() {
+                    self.leaving = None;
+                    self.left(how);
+                }
+            });
+        });
+    }
+}
+
+#[cfg(test)]
+mod tests;

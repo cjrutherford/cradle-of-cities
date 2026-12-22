@@ -32,6 +32,11 @@ struct Report<'a> {
 #[derive(Clone, Copy)]
 struct Entry<'a>(Place, &'a str);
 
+/// What the creator calls it. They never see an id unless it leads nowhere.
+fn called<'a, T: Named>(list: &'a [T], id: &'a str) -> &'a str {
+    find(list, id).map_or(id, |i| list[i].name())
+}
+
 impl Report<'_> {
     fn add(&mut self, Entry(place, name): Entry, blocking: bool, text: String) {
         let text = match name {
@@ -182,8 +187,11 @@ impl Report<'_> {
                         if self.known(at, &self.adventure.goods, good)
                             && !self.adventure.buildings.iter().any(sold)
                         {
-                            let text =
-                                format!("{} needs {good}, which nobody hands out.", level.name);
+                            let text = format!(
+                                "{} needs {}, which nobody hands out.",
+                                level.name,
+                                called(&self.adventure.goods, good)
+                            );
                             self.hint(at, text);
                         }
                     }
@@ -191,8 +199,11 @@ impl Report<'_> {
                         if self.known(at, &self.adventure.services, service)
                             && !self.adventure.gives(service)
                         {
-                            let text =
-                                format!("{} needs {service}, which nobody gives.", level.name);
+                            let text = format!(
+                                "{} needs {}, which nobody gives.",
+                                level.name,
+                                called(&self.adventure.services, service)
+                            );
                             self.hint(at, text);
                         }
                     }
@@ -219,7 +230,13 @@ impl Report<'_> {
             if self.known(at, &adventure.goods, &makes.good)
                 && !all.iter().any(|b| b.takes().any(|g| g == makes.good))
             {
-                self.hint(at, format!("no building takes in {}.", makes.good));
+                self.hint(
+                    at,
+                    format!(
+                        "no building takes in {}.",
+                        called(&adventure.goods, &makes.good)
+                    ),
+                );
             }
             let uses: Vec<String> = makes.uses.iter().map(|u| u.good.clone()).collect();
             self.goods(at, "uses", &uses);
@@ -227,7 +244,10 @@ impl Report<'_> {
                 self.range(at, "The amount used", used.amount, limits::AMOUNT);
                 let made = |b: &Building| b.makes.as_ref().is_some_and(|m| m.good == used.good);
                 if !all.iter().any(made) {
-                    self.hint(at, format!("nobody makes {}.", used.good));
+                    self.hint(
+                        at,
+                        format!("nobody makes {}.", called(&adventure.goods, &used.good)),
+                    );
                 }
             }
             if let Some(terrain) = &makes.terrain
@@ -264,7 +284,13 @@ impl Report<'_> {
                 let stored =
                     |b: &Building| b.stores.as_ref().is_some_and(|s| s.goods.contains(good));
                 if !all.iter().any(stored) {
-                    self.hint(at, format!("no building stores {good} to fetch it from."));
+                    self.hint(
+                        at,
+                        format!(
+                            "no building stores {} to fetch it from.",
+                            called(&adventure.goods, good)
+                        ),
+                    );
                 }
             }
         }
@@ -273,7 +299,10 @@ impl Report<'_> {
             if held[..i].contains(good) {
                 self.error(
                     at,
-                    format!("{good} can only come in one way: made, used, stored or fetched."),
+                    format!(
+                        "{} can only come in one way: made, used, stored or fetched.",
+                        called(&adventure.goods, good)
+                    ),
                 );
             }
         }
@@ -295,7 +324,13 @@ impl Report<'_> {
             self.goods(at, "hands out", &round.goods);
             for good in &round.goods {
                 if !held.contains(&good.as_str()) {
-                    self.error(at, format!("hands out {good}, but never has any."));
+                    self.error(
+                        at,
+                        format!(
+                            "hands out {}, but never has any.",
+                            called(&adventure.goods, good)
+                        ),
+                    );
                 }
             }
             for service in &round.services {
@@ -327,7 +362,10 @@ impl Report<'_> {
                         let found = homes.iter().find(|b| b.id == *building);
                         let home = found.and_then(|b| b.home.as_ref());
                         if home.is_none_or(|h| *level >= h.levels.len()) {
-                            self.error(at, format!("{building} has no such level."));
+                            self.error(
+                                at,
+                                format!("{} has no such level.", called(homes, building)),
+                            );
                         }
                     }
                     *count

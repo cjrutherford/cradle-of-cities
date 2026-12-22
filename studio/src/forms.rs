@@ -1,0 +1,966 @@
+//! A form for each part of an adventure. They edit a copy; the caller turns the
+//! difference into one undoable change.
+
+use bevy_egui::egui::{self, Color32, Pos2, RichText, Ui, vec2};
+use content::limits::{self, Range};
+use content::{
+    Adventure, Amount, Building, Colour, Fetches, Goal, Good, Home, Level, Look, Makes, Named,
+    Need, Place, Roaming, Round, Service, Shape, Speed, Stores, Terrain, Walker, find, new_id,
+};
+
+/// The form for one part. Returns where to go next, if that changed.
+pub fn show(ui: &mut Ui, a: &mut Adventure, place: Place) -> Option<Place> {
+    match place {
+        Place::About => about(ui, a),
+        Place::Rules => rules(ui, a),
+        Place::Goals => goals(ui, a),
+        Place::Map => {}
+        Place::Terrain(i) => {
+            // Its tiles must become something else when it goes.
+            let gone = a.terrain.get(i).map(|t| t.symbol);
+            let at = manage(ui, &mut a.terrain, i, 1, |t, id| t.id = id);
+            if at.removed
+                && let (Some(gone), Some(first)) = (gone, a.terrain.first())
+            {
+                a.map = replaced(&a.map, gone, first.symbol);
+            }
+            if at.copied {
+                let symbol = free_symbol(&a.terrain);
+                a.terrain[at.index].symbol = symbol;
+            }
+            return at.go(Place::Terrain, |i| terrain(ui, &mut a.terrain[i], i == 0));
+        }
+        Place::Good(i) => {
+            let at = manage(ui, &mut a.goods, i, 0, |t, id| t.id = id);
+            return at.go(Place::Good, |i| good(ui, &mut a.goods[i]));
+        }
+        Place::Service(i) => {
+            let at = manage(ui, &mut a.services, i, 0, |t, id| t.id = id);
+            return at.go(Place::Service, |i| service(ui, &mut a.services[i]));
+        }
+        Place::Walker(i) => {
+            let at = manage(ui, &mut a.walkers, i, 0, |t, id| t.id = id);
+            return at.go(Place::Walker, |i| walker(ui, &mut a.walkers[i]));
+        }
+        Place::Building(i) => {
+            let at = manage(ui, &mut a.buildings, i, 0, |t, id| t.id = id);
+            return at.go(Place::Building, |i| {
+                // The lists it chooses from are read while it is written.
+                let mut b = a.buildings[i].clone();
+                building(ui, &mut b, a);
+                a.buildings[i] = b;
+            });
+        }
+    }
+    None
+}
+
+// ---- Lists ----
+
+pub fn add(a: &mut Adventure, to: Place) -> Place {
+    match to {
+        Place::Terrain(_) => {
+            let symbol = free_symbol(&a.terrain);
+            a.terrain.push(Terrain {
+                id: new_id(&a.terrain, "New terrain"),
+                name: "new terrain".into(),
+                symbol,
+                buildable: true,
+                colour: [160, 160, 120],
+            });
+            Place::Terrain(a.terrain.len() - 1)
+        }
+        Place::Good(_) => {
+            a.goods.push(Good {
+                id: new_id(&a.goods, "New good"),
+                name: "new good".into(),
+                monthly_use: 10,
+            });
+            Place::Good(a.goods.len() - 1)
+        }
+        Place::Service(_) => {
+            a.services.push(Service {
+                id: new_id(&a.services, "New service"),
+                name: "new service".into(),
+                days: 30,
+            });
+            Place::Service(a.services.len() - 1)
+        }
+        Place::Walker(_) => {
+            a.walkers.push(Walker {
+                id: new_id(&a.walkers, "New walker"),
+                name: "New walker".into(),
+                speed: Speed::Normal,
+                sprite: String::new(),
+                colour: [230, 220, 190],
+            });
+            Place::Walker(a.walkers.len() - 1)
+        }
+        Place::Building(_) => {
+            let category = a.buildings.last().map(|b| b.category.clone());
+            a.buildings.push(Building {
+                id: new_id(&a.buildings, "New building"),
+                name: "New building".into(),
+                description: String::new(),
+                category: category.unwrap_or_else(|| "Buildings".into()),
+                size: 2,
+                cost: 50,
+                jobs: 0,
+                road_reach: 1,
+                look: plain_look(),
+                home: None,
+                makes: None,
+                stores: None,
+                fetches: None,
+                round: None,
+            });
+            Place::Building(a.buildings.len() - 1)
+        }
+        other => other,
+    }
+}
+
+fn plain_look() -> Look {
+    Look {
+        sprite: String::new(),
+        shape: Shape::Block,
+        walls: [230, 215, 185],
+        roof: [185, 100, 65],
+        height: 9,
+    }
+}
+
+fn free_symbol(terrain: &[Terrain]) -> char {
+    let free = |c: &char| terrain.iter().all(|t| t.symbol != *c);
+    ('a'..='z')
+        .chain('A'..='Z')
+        .chain('!'..='@')
+        .find(free)
+        .unwrap_or('?')
+}
+
+fn replaced(map: &content::Map, from: char, to: char) -> content::Map {
+    let mut map = map.clone();
+    for row in &mut map.ground {
+        *row = row.replace(from, &to.to_string());
+    }
+    map
+}
+
+struct At {
+    index: usize,
+    exists: bool,
+    moved: bool,
+    removed: bool,
+    copied: bool,
+}
+
+impl At {
+    fn go(self, place: fn(usize) -> Place, form: impl FnOnce(usize)) -> Option<Place> {
+        match self.exists {
+            true if !self.removed => form(self.index),
+            true => {}
+            false => return Some(Place::About),
+        }
+        (self.moved || self.removed || self.copied).then(|| place(self.index))
+    }
+}
+
+/// Buttons that act on one entry of a list.
+fn manage<T: Named + Clone>(
+    ui: &mut Ui,
+    list: &mut Vec<T>,
+    index: usize,
+    fewest: usize,
+    set_id: impl Fn(&mut T, String),
+) -> At {
+    let mut at = At {
+        index,
+        exists: index < list.len(),
+        moved: false,
+        removed: false,
+        copied: false,
+    };
+    if !at.exists {
+        return at;
+    }
+    ui.horizontal(|ui| {
+        ui.heading(list[index].name());
+        let can = |ui: &mut Ui, yes: bool, text: &str| {
+            ui.add_enabled(yes, egui::Button::new(text)).clicked()
+        };
+        if can(ui, index > 0, "Move up") {
+            list.swap(index, index - 1);
+            at.index -= 1;
+            at.moved = true;
+        } else if can(ui, index + 1 < list.len(), "Move down") {
+            list.swap(index, index + 1);
+            at.index += 1;
+            at.moved = true;
+        } else if can(ui, list.len() < limits::LIST, "Duplicate") {
+            let mut copy = list[index].clone();
+            let id = new_id(list, copy.name());
+            set_id(&mut copy, id);
+            list.insert(index + 1, copy);
+            at.index += 1;
+            at.copied = true;
+        } else if can(ui, list.len() > fewest, "Delete") {
+            list.remove(index);
+            at.index = index.min(list.len().saturating_sub(1));
+            at.removed = true;
+        }
+    });
+    ui.add_space(8.0);
+    at
+}
+
+// ---- Fields ----
+
+/// Rows of a label and what it labels.
+fn fields(ui: &mut Ui, id: &str, rows: impl FnOnce(&mut Ui)) {
+    let grid = egui::Grid::new(id).num_columns(2).spacing([16.0, 8.0]);
+    grid.show(ui, rows);
+}
+
+fn text(ui: &mut Ui, name: &str, value: &mut String, most: usize) {
+    let label = ui.label(name);
+    ui.horizontal(|ui| {
+        ui.text_edit_singleline(value).labelled_by(label.id);
+        length(ui, value, most);
+    });
+    ui.end_row();
+}
+
+fn long_text(ui: &mut Ui, name: &str, value: &mut String) {
+    let label = ui.label(name);
+    ui.vertical(|ui| {
+        let edit = egui::TextEdit::multiline(value).desired_rows(3);
+        ui.add(edit).labelled_by(label.id);
+        length(ui, value, limits::DESCRIPTION);
+    });
+    ui.end_row();
+}
+
+/// Only worth saying near the end.
+fn length(ui: &mut Ui, value: &str, most: usize) {
+    let n = value.chars().count();
+    if n * 5 >= most * 4 {
+        ui.weak(format!("{n} / {most}"));
+    }
+}
+
+fn number(ui: &mut Ui, name: &str, value: &mut i32, range: Range, after: &str) {
+    let label = ui.label(name);
+    ui.horizontal(|ui| {
+        drag(ui, value, range).labelled_by(label.id);
+        ui.weak(after);
+    });
+    ui.end_row();
+}
+
+/// A number already outside the range stays until it is edited, so that opening
+/// a file never changes it.
+fn drag(ui: &mut Ui, value: &mut i32, range: Range) -> egui::Response {
+    let speed = f64::from(range.end() - range.start()).sqrt() / 40.0;
+    let edit = egui::DragValue::new(value)
+        .range(range)
+        .clamp_existing_to_range(false)
+        .speed(speed.clamp(0.05, 5.0));
+    ui.add(edit)
+}
+
+fn colour(ui: &mut Ui, name: &str, value: &mut Colour) {
+    ui.label(name);
+    ui.color_edit_button_srgb(value);
+    ui.end_row();
+}
+
+fn check(ui: &mut Ui, name: &str, value: &mut bool, explain: &str) {
+    ui.label(name);
+    ui.checkbox(value, explain);
+    ui.end_row();
+}
+
+/// Pick one entry of a list. A missing one shows as such.
+fn pick<T: Named>(ui: &mut Ui, salt: impl egui::AsIdSalt, id: &mut String, list: &[T]) {
+    let name = find(list, id).map_or("(missing)", |i| list[i].name());
+    egui::ComboBox::from_id_salt(salt)
+        .selected_text(name)
+        .show_ui(ui, |ui| {
+            for item in list {
+                ui.selectable_value(id, item.id().to_string(), item.name());
+            }
+        });
+}
+
+fn pick_row<T: Named>(ui: &mut Ui, name: &str, id: &mut String, list: &[T]) {
+    ui.label(name);
+    pick(ui, name, id, list);
+    ui.end_row();
+}
+
+fn pick_optional<T: Named>(
+    ui: &mut Ui,
+    name: &str,
+    id: &mut Option<String>,
+    list: &[T],
+    none: &str,
+) {
+    ui.label(name);
+    let chosen = id.as_deref().map(|id| match find(list, id) {
+        Some(i) => list[i].name(),
+        None => "(missing)",
+    });
+    egui::ComboBox::from_id_salt(name)
+        .selected_text(chosen.unwrap_or(none))
+        .show_ui(ui, |ui| {
+            ui.selectable_value(id, None, none);
+            for item in list {
+                ui.selectable_value(id, Some(item.id().to_string()), item.name());
+            }
+        });
+    ui.end_row();
+}
+
+/// Tick any number of entries.
+fn pick_many<T: Named>(ui: &mut Ui, name: &str, ids: &mut Vec<String>, list: &[T]) {
+    ui.label(name);
+    ui.horizontal_wrapped(|ui| {
+        for item in list {
+            let mut on = ids.iter().any(|id| id == item.id());
+            if ui.checkbox(&mut on, item.name()).changed() {
+                match on {
+                    true => ids.push(item.id().to_string()),
+                    false => ids.retain(|id| id != item.id()),
+                }
+            }
+        }
+        for gone in ids.clone().iter().filter(|id| find(list, id).is_none()) {
+            if ui.button(format!("Remove missing \"{gone}\"")).clicked() {
+                ids.retain(|id| id != gone);
+            }
+        }
+    });
+    ui.end_row();
+}
+
+fn first_id<T: Named>(list: &[T]) -> String {
+    list.first()
+        .map_or_else(String::new, |t| t.id().to_string())
+}
+
+// ---- The forms ----
+
+fn about(ui: &mut Ui, a: &mut Adventure) {
+    ui.heading("About");
+    fields(ui, "about", |ui| {
+        text(ui, "Name", &mut a.name, limits::NAME);
+        long_text(ui, "Description", &mut a.description);
+    });
+}
+
+fn rules(ui: &mut Ui, a: &mut Adventure) {
+    ui.heading("Rules");
+    let r = &mut a.rules;
+    let currency = r.currency.clone();
+    fields(ui, "rules", |ui| {
+        text(ui, "Money is called", &mut r.currency, limits::NAME);
+        number(ui, "Starting money", &mut r.money, limits::MONEY, &currency);
+        number(
+            ui,
+            "Road",
+            &mut r.road_cost,
+            limits::COST,
+            &format!("{currency} a tile"),
+        );
+        number(
+            ui,
+            "Roadblock",
+            &mut r.roadblock_cost,
+            limits::COST,
+            &currency,
+        );
+        number(
+            ui,
+            "Month",
+            &mut r.days_per_month,
+            limits::MONTH_DAYS,
+            "days, one second each",
+        );
+        number(
+            ui,
+            "Workers",
+            &mut r.workers_per_100,
+            limits::PERCENT,
+            "of every 100 people",
+        );
+        ui.label("Walkers on a round");
+        ui.vertical(|ui| {
+            let choice = &mut r.roaming;
+            ui.radio_value(choice, Roaming::Patrol, "take the same route every time");
+            ui.radio_value(
+                choice,
+                Roaming::Classic,
+                "choose at random, as in the old games",
+            );
+        });
+        ui.end_row();
+        pick_row(ui, "Settlers look like", &mut r.settler, &a.walkers);
+        number(
+            ui,
+            "Settlers",
+            &mut r.settlers_at_once,
+            limits::SETTLERS,
+            "come at once",
+        );
+        number(
+            ui,
+            "Homes grow after",
+            &mut r.days_to_grow,
+            limits::DAYS,
+            "days of having enough",
+        );
+        number(
+            ui,
+            "Homes shrink after",
+            &mut r.days_to_shrink,
+            limits::DAYS,
+            "days without",
+        );
+        pick_optional(
+            ui,
+            "Homes pay tax",
+            &mut r.tax_service,
+            &a.services,
+            "always",
+        );
+    });
+    if r.tax_service.is_some() {
+        ui.weak("Homes pay only while they have that service.");
+    }
+}
+
+fn terrain(ui: &mut Ui, t: &mut Terrain, first: bool) {
+    fields(ui, "terrain", |ui| {
+        text(ui, "Name", &mut t.name, limits::NAME);
+        colour(ui, "Colour", &mut t.colour);
+        check(
+            ui,
+            "Building",
+            &mut t.buildable,
+            "roads and buildings may stand here",
+        );
+    });
+    if first {
+        ui.weak("First in the list, so new maps are made of this.");
+    }
+}
+
+fn good(ui: &mut Ui, g: &mut Good) {
+    fields(ui, "good", |ui| {
+        text(ui, "Name", &mut g.name, limits::NAME);
+        number(
+            ui,
+            "Used up",
+            &mut g.monthly_use,
+            limits::AMOUNT,
+            "a month by 100 people, in homes that need it",
+        );
+    });
+}
+
+fn service(ui: &mut Ui, s: &mut Service) {
+    fields(ui, "service", |ui| {
+        text(ui, "Name", &mut s.name, limits::NAME);
+        number(ui, "One visit lasts", &mut s.days, limits::DAYS, "days");
+    });
+}
+
+fn walker(ui: &mut Ui, w: &mut Walker) {
+    fields(ui, "walker", |ui| {
+        text(ui, "Name", &mut w.name, limits::NAME);
+        ui.label("Speed");
+        ui.horizontal(|ui| {
+            ui.radio_value(&mut w.speed, Speed::Slow, "slow");
+            ui.radio_value(&mut w.speed, Speed::Normal, "normal");
+            ui.radio_value(&mut w.speed, Speed::Fast, "fast");
+        });
+        ui.end_row();
+        colour(ui, "Colour", &mut w.colour);
+        text(ui, "Picture", &mut w.sprite, limits::NAME);
+    });
+    ui.weak("The colour is used while there is no picture of that name.");
+}
+
+fn building(ui: &mut Ui, b: &mut Building, a: &Adventure) {
+    fields(ui, "building", |ui| {
+        text(ui, "Name", &mut b.name, limits::NAME);
+        long_text(ui, "Description", &mut b.description);
+        text(ui, "Category", &mut b.category, limits::NAME);
+        number(
+            ui,
+            "Size",
+            &mut b.size,
+            limits::SIZE,
+            "tiles along each side",
+        );
+        number(ui, "Cost", &mut b.cost, limits::COST, &a.rules.currency);
+        number(ui, "Jobs", &mut b.jobs, limits::JOBS, "workers when full");
+        number(
+            ui,
+            "Road",
+            &mut b.road_reach,
+            limits::ROAD_REACH,
+            "tiles away at most",
+        );
+    });
+    if b.home.is_none() {
+        look(ui, "look", &mut b.look, b.size);
+    }
+
+    ui.add_space(8.0);
+    ui.heading("What it does");
+    let whose = first_id(&a.walkers);
+    let what = first_id(&a.goods);
+    part(ui, "People live here", &mut b.home, new_home, |ui, h| {
+        home(ui, h, a, b.size)
+    });
+    let new = || Makes {
+        good: what.clone(),
+        amount: 20,
+        days: 20,
+        uses: Vec::new(),
+        terrain: None,
+        batches_kept: 2,
+        walker: whose.clone(),
+        load: 20,
+    };
+    part(ui, "It makes something", &mut b.makes, new, |ui, m| {
+        makes(ui, m, a)
+    });
+    let new = || Stores {
+        goods: vec![what.clone()],
+        room: 200,
+    };
+    part(
+        ui,
+        "It stores what carts bring",
+        &mut b.stores,
+        new,
+        |ui, s| {
+            fields(ui, "stores", |ui| {
+                pick_many(ui, "Goods", &mut s.goods, &a.goods);
+                number(ui, "Room", &mut s.room, limits::AMOUNT, "of each");
+            });
+        },
+    );
+    let new = || Fetches {
+        goods: vec![what.clone()],
+        room: 200,
+        walker: whose.clone(),
+        load: 100,
+    };
+    part(
+        ui,
+        "It fetches from stores",
+        &mut b.fetches,
+        new,
+        |ui, f| {
+            fields(ui, "fetches", |ui| {
+                pick_many(ui, "Goods", &mut f.goods, &a.goods);
+                number(ui, "Room", &mut f.room, limits::AMOUNT, "of each");
+                pick_row(ui, "Who goes", &mut f.walker, &a.walkers);
+                number(ui, "Carries", &mut f.load, limits::AMOUNT, "at once");
+            });
+        },
+    );
+    let new = || Round {
+        walker: whose.clone(),
+        tiles: 40,
+        rest_days: 3,
+        goods: Vec::new(),
+        load: 100,
+        services: Vec::new(),
+    };
+    part(
+        ui,
+        "It sends someone past homes",
+        &mut b.round,
+        new,
+        |ui, r| {
+            fields(ui, "round", |ui| {
+                pick_row(ui, "Who goes", &mut r.walker, &a.walkers);
+                number(
+                    ui,
+                    "Walks",
+                    &mut r.tiles,
+                    limits::ROUND_TILES,
+                    "tiles before going home",
+                );
+                number(
+                    ui,
+                    "Rests",
+                    &mut r.rest_days,
+                    limits::REST_DAYS,
+                    "days in between",
+                );
+                pick_many(ui, "Brings services", &mut r.services, &a.services);
+                pick_many(ui, "Hands out goods", &mut r.goods, &a.goods);
+                if !r.goods.is_empty() {
+                    number(ui, "Carries", &mut r.load, limits::AMOUNT, "of each good");
+                }
+            });
+        },
+    );
+}
+
+/// An optional ability: a tick box, and its own fields once ticked.
+fn part<T>(
+    ui: &mut Ui,
+    name: &str,
+    value: &mut Option<T>,
+    new: impl FnOnce() -> T,
+    form: impl FnOnce(&mut Ui, &mut T),
+) {
+    let mut on = value.is_some();
+    if ui.checkbox(&mut on, name).changed() {
+        *value = on.then(new);
+    }
+    if let Some(value) = value {
+        ui.indent(name, |ui| form(ui, value));
+    }
+}
+
+fn makes(ui: &mut Ui, m: &mut Makes, a: &Adventure) {
+    fields(ui, "makes", |ui| {
+        pick_row(ui, "Makes", &mut m.good, &a.goods);
+        number(ui, "Amount", &mut m.amount, limits::AMOUNT, "in a batch");
+        number(
+            ui,
+            "A batch takes",
+            &mut m.days,
+            limits::DAYS,
+            "days with every job filled",
+        );
+        pick_optional(ui, "Stands on", &mut m.terrain, &a.terrain, "any ground");
+        ui.label("Uses up");
+        ui.vertical(|ui| {
+            let mut gone = None;
+            for (i, used) in m.uses.iter_mut().enumerate() {
+                ui.horizontal(|ui| {
+                    drag(ui, &mut used.amount, limits::AMOUNT);
+                    pick(ui, ("uses", i), &mut used.good, &a.goods);
+                    if ui.button("Remove").clicked() {
+                        gone = Some(i);
+                    }
+                });
+            }
+            if let Some(i) = gone {
+                m.uses.remove(i);
+            }
+            if ui.button("Add ingredient").clicked() {
+                let unused = |g: &&Good| g.id != m.good && m.uses.iter().all(|u| u.good != g.id);
+                let good = a.goods.iter().find(unused).or(a.goods.first());
+                m.uses.push(Amount {
+                    good: good.map_or_else(String::new, |g| g.id.clone()),
+                    amount: m.amount,
+                });
+            }
+        });
+        ui.end_row();
+        number(
+            ui,
+            "Keeps",
+            &mut m.batches_kept,
+            limits::BATCHES,
+            "batches before it stops",
+        );
+        pick_row(ui, "Carried by", &mut m.walker, &a.walkers);
+        number(ui, "Carries", &mut m.load, limits::AMOUNT, "at once");
+    });
+    if m.terrain.is_some() {
+        ui.weak("The more of that ground it covers, the faster it works.");
+    }
+}
+
+fn new_home() -> Home {
+    Home {
+        levels: vec![Level {
+            name: "Hut".into(),
+            room: 8,
+            tax: 0,
+            needs: Vec::new(),
+            look: plain_look(),
+        }],
+    }
+}
+
+fn home(ui: &mut Ui, h: &mut Home, a: &Adventure, size: i32) {
+    ui.weak("Each level needs everything the levels above it in this list need, and more.");
+    let mut change = None;
+    let count = h.levels.len();
+    for (i, level) in h.levels.iter_mut().enumerate() {
+        let title = RichText::new(format!("{}. {}", i + 1, level.name)).strong();
+        egui::CollapsingHeader::new(title)
+            .id_salt(("level", i))
+            .show(ui, |ui| {
+                fields(ui, "level", |ui| {
+                    text(ui, "Name", &mut level.name, limits::NAME);
+                    number(ui, "Room", &mut level.room, limits::ROOM, "people");
+                    let after = format!("{} a month when full", a.rules.currency);
+                    number(ui, "Tax", &mut level.tax, limits::TAX, &after);
+                    if i > 0 {
+                        ui.label("Also needs");
+                        ui.vertical(|ui| needs(ui, &mut level.needs, a));
+                        ui.end_row();
+                    }
+                });
+                look(ui, "level-look", &mut level.look, size);
+                ui.horizontal(|ui| {
+                    if count > 1 && ui.button("Delete level").clicked() {
+                        change = Some((i, true));
+                    }
+                    if count < limits::LEVELS && ui.button("Add a level after this").clicked() {
+                        change = Some((i, false));
+                    }
+                });
+            });
+    }
+    match change {
+        Some((i, true)) => {
+            h.levels.remove(i);
+        }
+        Some((i, false)) => {
+            let mut new = h.levels[i].clone();
+            new.name = "New level".into();
+            new.needs.clear();
+            h.levels.insert(i + 1, new);
+        }
+        None => {}
+    }
+}
+
+fn needs(ui: &mut Ui, needs: &mut Vec<Need>, a: &Adventure) {
+    let mut gone = None;
+    for (i, need) in needs.iter_mut().enumerate() {
+        ui.horizontal(|ui| {
+            let name = match need {
+                Need::Good { good, .. } => find(&a.goods, good).map(|g| &a.goods[g].name),
+                Need::Service { service } => {
+                    find(&a.services, service).map(|s| &a.services[s].name)
+                }
+            };
+            egui::ComboBox::from_id_salt(("need", i))
+                .selected_text(name.map_or("(missing)", |n| n))
+                .show_ui(ui, |ui| {
+                    for g in &a.goods {
+                        let on = matches!(&*need, Need::Good { good, .. } if *good == g.id);
+                        if ui.selectable_label(on, &g.name).clicked() && !on {
+                            *need = Need::Good {
+                                good: g.id.clone(),
+                                percent: 20,
+                            };
+                        }
+                    }
+                    for s in &a.services {
+                        let on = matches!(&*need, Need::Service { service } if *service == s.id);
+                        if ui.selectable_label(on, &s.name).clicked() {
+                            *need = Need::Service {
+                                service: s.id.clone(),
+                            };
+                        }
+                    }
+                });
+            if let Need::Good { percent, .. } = need {
+                drag(ui, percent, limits::NEED);
+                ui.weak("% of a month's use, in the house");
+            }
+            if ui.button("Remove").clicked() {
+                gone = Some(i);
+            }
+        });
+    }
+    if let Some(i) = gone {
+        needs.remove(i);
+    }
+    if ui.button("Add need").clicked() {
+        needs.push(Need::Good {
+            good: first_id(&a.goods),
+            percent: 20,
+        });
+    }
+}
+
+fn look(ui: &mut Ui, id: &str, look: &mut Look, size: i32) {
+    ui.horizontal_top(|ui| {
+        fields(ui, id, |ui| {
+            ui.label("Shape");
+            ui.horizontal(|ui| {
+                ui.radio_value(&mut look.shape, Shape::Block, "block");
+                ui.radio_value(&mut look.shape, Shape::Courtyard, "courtyard");
+                ui.radio_value(&mut look.shape, Shape::Field, "field");
+            });
+            ui.end_row();
+            let (walls, roof) = match look.shape {
+                Shape::Field => ("Crops", "Soil"),
+                _ => ("Walls", "Roof"),
+            };
+            colour(ui, walls, &mut look.walls);
+            colour(ui, roof, &mut look.roof);
+            number(
+                ui,
+                "Height",
+                &mut look.height,
+                limits::HEIGHT,
+                "tenths of a tile",
+            );
+            text(ui, "Picture", &mut look.sprite, limits::NAME);
+        });
+        preview(ui, look, size);
+    });
+}
+
+/// The same plain block that the game draws while there is no picture.
+fn preview(ui: &mut Ui, look: &Look, size: i32) {
+    let (area, _) = ui.allocate_exact_size(vec2(180.0, 150.0), egui::Sense::hover());
+    let paint = ui.painter_at(area);
+    let w = 14.0 * size.clamp(1, 6) as f32;
+    let rise = look.height.clamp(0, 60) as f32 * 0.0613 * 28.0;
+    let base = Pos2::new(area.center().x, area.bottom() - 6.0 - w / 2.0);
+    let at = |u: f32, v: f32, up: f32| {
+        Pos2::new(base.x + (u - v) * w / 2.0, base.y + (u + v) * w / 4.0 - up)
+    };
+    let dark = |[r, g, b]: Colour, f: f32| {
+        let [r, g, b] = [r, g, b].map(|c| (f32::from(c) * f) as u8);
+        Color32::from_rgb(r, g, b)
+    };
+    let face = |points: Vec<Pos2>, fill: Color32| {
+        paint.add(egui::Shape::convex_polygon(
+            points,
+            fill,
+            egui::Stroke::NONE,
+        ));
+    };
+    let square = |s: f32, up: f32| vec![at(-s, -s, up), at(s, -s, up), at(s, s, up), at(-s, s, up)];
+    face(
+        vec![
+            at(-1., 1., 0.),
+            at(1., 1., 0.),
+            at(1., 1., rise),
+            at(-1., 1., rise),
+        ],
+        dark(look.walls, 0.95),
+    );
+    face(
+        vec![
+            at(1., 1., 0.),
+            at(1., -1., 0.),
+            at(1., -1., rise),
+            at(1., 1., rise),
+        ],
+        dark(look.walls, 0.72),
+    );
+    face(square(1.0, rise), dark(look.roof, 1.0));
+    match look.shape {
+        Shape::Block => {}
+        Shape::Courtyard => face(square(0.5, rise), dark(look.walls, 0.8)),
+        Shape::Field => {
+            for i in 0..8 {
+                let (from, to) = (i as f32 * 0.25 - 1.0, i as f32 * 0.25 - 0.85);
+                face(
+                    vec![
+                        at(from, -1., rise),
+                        at(to, -1., rise),
+                        at(to, 1., rise),
+                        at(from, 1., rise),
+                    ],
+                    dark(look.walls, 1.0),
+                );
+            }
+        }
+    }
+}
+
+fn goals(ui: &mut Ui, a: &mut Adventure) {
+    ui.heading("Goals");
+    ui.weak("The player wins when all of them are met at once. Leave it empty for a sandbox.");
+    let mut gone = None;
+    let homes: Vec<&Building> = a.buildings.iter().filter(|b| b.home.is_some()).collect();
+    for (i, goal) in a.goals.iter_mut().enumerate() {
+        ui.horizontal(|ui| {
+            match goal {
+                Goal::People { count } => {
+                    drag(ui, count, limits::COUNT);
+                    ui.label("people");
+                }
+                Goal::Money { amount } => {
+                    drag(ui, amount, limits::COUNT);
+                    ui.label(&a.rules.currency);
+                }
+                Goal::Homes {
+                    building,
+                    level,
+                    count,
+                } => {
+                    drag(ui, count, limits::COUNT);
+                    let home = homes.iter().find(|b| b.id == *building);
+                    egui::ComboBox::from_id_salt(("goal-home", i))
+                        .selected_text(home.map_or("(missing)", |b| &b.name))
+                        .show_ui(ui, |ui| {
+                            for b in &homes {
+                                ui.selectable_value(building, b.id.clone(), &b.name);
+                            }
+                        });
+                    let levels = home.and_then(|b| b.home.as_ref()).map(|h| &h.levels);
+                    let name = levels.and_then(|l| l.get(*level));
+                    ui.label("at");
+                    egui::ComboBox::from_id_salt(("goal-level", i))
+                        .selected_text(name.map_or("(missing)", |l| &l.name))
+                        .show_ui(ui, |ui| {
+                            for (n, l) in levels.into_iter().flatten().enumerate() {
+                                ui.selectable_value(level, n, &l.name);
+                            }
+                        });
+                    ui.label("or better");
+                }
+                Goal::Stored { good, amount } => {
+                    drag(ui, amount, limits::COUNT);
+                    pick(ui, ("goal-good", i), good, &a.goods);
+                    ui.label("in stores");
+                }
+            }
+            if ui.button("Remove").clicked() {
+                gone = Some(i);
+            }
+        });
+    }
+    if let Some(i) = gone {
+        a.goals.remove(i);
+    }
+    ui.add_space(8.0);
+    ui.horizontal(|ui| {
+        ui.label("Add a goal:");
+        if ui.button("People").clicked() {
+            a.goals.push(Goal::People { count: 100 });
+        }
+        if ui.button("Money").clicked() {
+            a.goals.push(Goal::Money { amount: 1000 });
+        }
+        let home = homes.first().map(|b| b.id.clone());
+        if let Some(building) = home
+            && ui.button("Homes").clicked()
+        {
+            a.goals.push(Goal::Homes {
+                building,
+                level: 0,
+                count: 5,
+            });
+        }
+        if ui.button("Goods in stores").clicked() {
+            a.goals.push(Goal::Stored {
+                good: first_id(&a.goods),
+                amount: 100,
+            });
+        }
+    });
+}

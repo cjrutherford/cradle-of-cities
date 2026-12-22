@@ -117,17 +117,30 @@ impl SimCost {
 #[derive(Resource)]
 struct Shot(String);
 
+/// What follows a flag on the command line.
+fn after(flag: &str) -> Option<String> {
+    std::env::args().skip_while(|a| a != flag).nth(1)
+}
+
+fn has(flag: &str) -> bool {
+    std::env::args().any(|a| a == flag)
+}
+
 #[bevy_main]
 pub fn main() {
-    let args: Vec<String> = std::env::args().collect();
-    let after = |flag: &str| {
-        let at = args.iter().position(|a| a == flag)?;
-        args.get(at + 1).cloned()
+    let adventure = match after("--adventure") {
+        None => starter(),
+        Some(path) => or_exit(read_adventure(&path)),
     };
-    let has = |flag: &str| args.iter().any(|a| a == flag);
+    run(adventure, "#game");
+}
+
+/// Plays one adventure. The Studio calls this too. In a browser the game is
+/// drawn on the canvas found by `canvas`.
+pub fn run(adventure: Adventure, canvas: &str) {
     let window = Window {
-        title: "Jank City Builder".into(),
-        canvas: Some("#game".into()),
+        title: format!("{} - Jank City Builder", adventure.name),
+        canvas: Some(canvas.into()),
         fit_canvas_to_parent: true,
         // Uncapped shows how much room is left; phones and browsers cap anyway.
         present_mode: match has("--uncapped") {
@@ -137,10 +150,6 @@ pub fn main() {
         ..default()
     };
 
-    let adventure = match after("--adventure") {
-        None => starter(),
-        Some(path) => or_exit(read_adventure(&path)),
-    };
     let mut art = art::Sheet::placeholders(&adventure);
     if let Some(prefix) = after("--art") {
         art = or_exit(baked_art(art, &prefix));
@@ -198,7 +207,8 @@ pub fn main() {
     app.run();
 }
 
-#[cfg(target_arch = "wasm32")]
+// Off when the Studio contains the game: a page can only start one program.
+#[cfg(all(target_arch = "wasm32", feature = "web-start"))]
 #[wasm_bindgen::prelude::wasm_bindgen(start)]
 pub fn start() {
     main();
