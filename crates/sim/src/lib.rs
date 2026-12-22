@@ -1,10 +1,12 @@
 //! City simulation. Integers only, so every platform computes the same city.
 //!
-//! M0 spike: a generated town whose walkers wander the roads and turn at random
-//! at junctions, the "Classic" policy. The economy arrives in M1.
+//! [`town`] is the game. [`City`] is a generated crowd scene, kept to measure
+//! drawing speed against the M0 results.
 
 #![forbid(unsafe_code)]
 #![deny(clippy::float_arithmetic)]
+
+pub mod town;
 
 /// Sub-tile units per tile.
 pub const TILE: i32 = 256;
@@ -14,7 +16,7 @@ pub const TICKS_PER_SECOND: u32 = 20;
 const WALK_SPEED: i32 = 16;
 
 /// SplitMix64. Owned here so a dependency upgrade can never change a saved city.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Hash)]
 pub struct Rng(u64);
 
 impl Rng {
@@ -36,7 +38,7 @@ impl Rng {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[repr(u8)]
 pub enum Dir {
     East,
