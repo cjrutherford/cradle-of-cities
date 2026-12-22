@@ -16,7 +16,7 @@
 | Studio | Desktop and web. Mobile Studio is deferred, with no milestone |
 | Art source | AI-generated 3D models, baked to sprites |
 | Name | Jank City Builder, as a throwaway working title |
-| Repository | Public. Licence still to be chosen |
+| Repository | Private for now. Licence to be chosen before it goes public |
 | Publishing | Hosted workshop and standalone export |
 | Standalone targets | Web, Windows, macOS, Linux, Android, iOS |
 | Workshop backend | Rust service in this repo. Optimistic Tanuki supplies login and profiles only |
@@ -257,9 +257,8 @@ shared battle contract.
 
 ## 10. Open questions
 
-1. **Licence:** the repo is public, so which licence covers the code, and which
-   covers the art and content? Until one is added, nobody else has permission to
-   reuse either.
+1. **Licence:** which licence covers the code, and which covers the art and
+   content? Needed before the repo goes public.
 2. **Model generator:** which tool, run locally or hosted? Decide in M0 after
    checking terms and comparing results on the same few buildings.
 3. **Final name:** needed before a store listing or workshop launch.
