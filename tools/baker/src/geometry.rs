@@ -27,6 +27,11 @@ pub fn turn(turns: u8) -> Quat {
     Quat::from_rotation_y(-FRAC_PI_2 * f32::from(turns))
 }
 
+/// The turn that makes a model facing +z face +x, +y, -x or -y on the map.
+pub fn heading_turn(heading: u8) -> u8 {
+    (heading + 3) % 4
+}
+
 /// The part of the world that one sprite shows.
 #[derive(Clone, Copy, Debug)]
 pub struct Frame {
@@ -51,6 +56,22 @@ pub fn frame(tiles: u32, height: f32, px_per_tile: u32) -> Frame {
     }
 }
 
+/// Room for a walker standing at the origin, and the pixels from the bottom of
+/// the sprite up to its feet. `reach` is how far it stretches to any side.
+pub fn walker_frame(reach: f32, height: f32, px_per_tile: u32) -> (Frame, u32) {
+    let unit = px_per_tile as f32 / SQRT_2;
+    let half = (reach * unit).ceil() as u32;
+    let below = (reach * SIN * unit).ceil() as u32;
+    let above = ((height * 1.1 * COS + reach * SIN) * unit).ceil() as u32;
+    let px = [half * 2, below + above];
+    let frame = Frame {
+        px,
+        world: Vec2::new(px[0] as f32, px[1] as f32) / unit,
+        centre: screen_up() * (above as f32 - below as f32) / 2.0 / unit,
+    };
+    (frame, below)
+}
+
 #[derive(Clone, Copy, Debug)]
 pub struct Fit {
     pub rotation: Quat,
@@ -58,21 +79,36 @@ pub struct Fit {
     pub translation: Vec3,
     /// Height of the fitted model.
     pub height: f32,
+    /// Half its width or depth, whichever is larger.
+    pub reach: f32,
 }
 
 /// Turn, scale and move a model so that it stands centred on its footprint.
 pub fn fit(points: &[Vec3], tiles: u32, fill: f32, degrees: f32, straighten: bool) -> Fit {
     let extra = if straighten { straight(points) } else { 0.0 };
     let rotation = Quat::from_rotation_y(extra + degrees.to_radians());
+    stand(points, rotation, |size| {
+        tiles as f32 * fill / size.x.max(size.z)
+    })
+}
+
+/// The same, but scaled to a height.
+pub fn fit_height(points: &[Vec3], height: f32, degrees: f32) -> Fit {
+    let rotation = Quat::from_rotation_y(degrees.to_radians());
+    stand(points, rotation, |size| height / size.y)
+}
+
+fn stand(points: &[Vec3], rotation: Quat, scale: impl Fn(Vec3) -> f32) -> Fit {
     let (min, max) = bounds(points, rotation);
     let size = max - min;
-    let scale = tiles as f32 * fill / size.x.max(size.z);
+    let scale = scale(size);
     let middle = (min + max) / 2.0;
     Fit {
         rotation,
         scale,
         translation: -Vec3::new(middle.x, min.y, middle.z) * scale,
         height: size.y * scale,
+        reach: size.x.max(size.z) * scale / 2.0,
     }
 }
 
@@ -130,6 +166,25 @@ mod tests {
                 let want = game(turns, x, y, 128.0) - game(0, 1.0, 1.0, 128.0);
                 assert!(at.distance(want) < 0.01, "{turns}: {at} is not {want}");
             }
+        }
+    }
+
+    #[test]
+    fn a_walker_is_framed_around_its_feet() {
+        let (f, below) = walker_frame(0.4, 0.6, 128);
+        let feet = -f.centre;
+        let unit = 128.0 / SQRT_2;
+        let up = feet.dot(screen_up()) * unit + f.px[1] as f32 / 2.0;
+        assert!((up - below as f32).abs() < 0.01);
+        assert!(feet.dot(screen_right()).abs() < 1e-5);
+    }
+
+    #[test]
+    fn a_view_turn_moves_each_heading_on_by_one() {
+        let ahead = [Vec3::X, Vec3::Z, -Vec3::X, -Vec3::Z];
+        for heading in 0..4 {
+            let faced = turn(heading_turn(heading)) * Vec3::Z;
+            assert!(faced.distance(ahead[usize::from(heading)]) < 1e-5);
         }
     }
 

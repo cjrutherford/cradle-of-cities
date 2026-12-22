@@ -25,7 +25,7 @@ The baker turns 3D models (`.glb`) into the sprite sheet that the game draws. A
 pack file lists the models and sets the light, colours and brushwork.
 
 ```sh
-cargo run --release -p baker -- --sample tools/baker/example/sample.glb
+cargo run --release -p baker -- --sample tools/baker/example
 cargo run --release -p baker -- tools/baker/example/pack.json dist/example
 cargo run --release -p app -- --art dist/example    # desktop only for now
 ```

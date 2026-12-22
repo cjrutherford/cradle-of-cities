@@ -100,6 +100,29 @@ impl Pixels {
         Self { w, h, data }
     }
 
+    /// Left, top, right and bottom of what is drawn; right and bottom are outside.
+    pub fn drawn(&self) -> Option<[usize; 4]> {
+        let mut seen: Option<[usize; 4]> = None;
+        for (i, p) in self.data.iter().enumerate() {
+            if p[3] < 1.0 / 255.0 {
+                continue;
+            }
+            let (x, y) = (i % self.w, i / self.w);
+            let [l, t, r, b] = seen.unwrap_or([x, y, x, y]);
+            seen = Some([l.min(x), t.min(y), r.max(x + 1), b.max(y + 1)]);
+        }
+        seen
+    }
+
+    pub fn crop(&self, [l, t, r, b]: [usize; 4]) -> Self {
+        let rows = (t..b).flat_map(|y| &self.data[y * self.w + l..y * self.w + r]);
+        Self {
+            w: r - l,
+            h: b - t,
+            data: rows.copied().collect(),
+        }
+    }
+
     /// Share of pixels that are mostly opaque.
     pub fn coverage(&self) -> f32 {
         self.data.iter().filter(|p| p[3] > 0.5).count() as f32 / self.data.len() as f32
@@ -118,6 +141,33 @@ impl Pixels {
             })
             .collect()
     }
+}
+
+/// Cut a walker's frames to one common size. `feet` counts from the left and
+/// bottom, before and after.
+pub fn trim(frames: &mut [Pixels], feet: [u32; 2]) -> Result<[u32; 2], String> {
+    let (w, h) = (frames[0].w, frames[0].h);
+    let [l, t, r, b] = frames
+        .iter()
+        .filter_map(Pixels::drawn)
+        .reduce(|a, b| {
+            [
+                a[0].min(b[0]),
+                a[1].min(b[1]),
+                a[2].max(b[2]),
+                a[3].max(b[3]),
+            ]
+        })
+        .ok_or("nothing was drawn")?;
+    if l == 0 || t == 0 || r == w || b == h {
+        return Err("it moves out of the picture; use a clip that walks on the spot".into());
+    }
+    // Keep the feet inside, even for something that floats.
+    let b = b.max(h - feet[1] as usize);
+    for f in frames {
+        *f = f.crop([l, t, r, b]);
+    }
+    Ok([feet[0] - l as u32, feet[1] - (h - b) as u32])
 }
 
 /// Clear pixels between neighbouring sprites.
@@ -213,6 +263,24 @@ mod tests {
             }
         }
         assert!(arrange(&[[5000, 10]]).is_err());
+    }
+
+    #[test]
+    fn trimming_keeps_the_feet_in_place() {
+        let dot = |x: usize, y: usize| {
+            let mut data = vec![[0.0; 4]; 100];
+            data[y * 10 + x] = [1.0; 4];
+            Pixels { w: 10, h: 10, data }
+        };
+        let mut frames = [dot(3, 2), dot(6, 7)];
+        // The feet are 5 from the left and 3 from the bottom: x 5, y 7.
+        assert_eq!(trim(&mut frames, [5, 3]).unwrap(), [2, 1]);
+        assert_eq!((frames[0].w, frames[0].h), (4, 6));
+        assert_eq!(frames[1].data[5 * 4 + 3], [1.0; 4]);
+        assert!(
+            trim(&mut [dot(0, 5)], [5, 3]).is_err(),
+            "cut off at the edge"
+        );
     }
 
     #[test]

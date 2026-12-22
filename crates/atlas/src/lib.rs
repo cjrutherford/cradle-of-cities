@@ -8,6 +8,7 @@ pub struct Atlas {
     pub px_per_tile: u32,
     pub size: [u32; 2],
     pub buildings: Vec<Building>,
+    pub walkers: Vec<Walker>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -18,6 +19,18 @@ pub struct Building {
     /// One sprite per quarter turn of the view. The bottom centre of each is the
     /// nearest corner of the footprint.
     pub turns: [Rect; 4],
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Walker {
+    pub name: String,
+    /// Tiles walked in one full cycle of frames, so that feet do not slide.
+    pub stride: f32,
+    /// Pixels from a sprite's left and bottom edges to the point between the feet.
+    /// Every sprite of one walker has the same size.
+    pub feet: [u32; 2],
+    /// Frames for a walker heading along +x, +y, -x and -y in the unturned view.
+    pub headings: [Vec<Rect>; 4],
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]

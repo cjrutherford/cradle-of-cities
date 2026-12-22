@@ -12,8 +12,8 @@ const ATLAS: UVec2 = UVec2::new(1024, 512);
 const BUILDING_SIZES: [i32; 3] = [1, 2, 4];
 const WALL_HEIGHTS: [u32; 3] = [40, 56, 80];
 const ROW_Y: [u32; 3] = [0, 72, 192];
-pub const WALKER_FRAMES: usize = 4;
-pub const WALKER: UVec2 = UVec2::new(12, 24);
+const WALKER_FRAMES: usize = 4;
+const WALKER: UVec2 = UVec2::new(12, 24);
 
 struct Canvas {
     size: UVec2,
@@ -71,10 +71,6 @@ fn building_px(kind: usize) -> UVec2 {
     UVec2::new(n * TILE_W as u32, n * TILE_H as u32 + WALL_HEIGHTS[kind])
 }
 
-pub fn walker_index(frame: usize) -> usize {
-    frame % WALKER_FRAMES
-}
-
 /// One look for a building of a given size, in four turns.
 pub struct BuildingArt {
     tiles: i32,
@@ -90,11 +86,35 @@ impl BuildingArt {
     }
 }
 
+/// One look for a walker.
+pub struct WalkerArt {
+    /// First frame for each heading on screen.
+    first: [usize; 4],
+    frames: usize,
+    /// Tiles walked in one pass of the frames.
+    stride: f32,
+    pub size: Vec2,
+    /// From the feet to the middle of the sprite, in world pixels.
+    pub lift: Vec2,
+    /// Placeholders are white, to be coloured. Baked walkers have their own.
+    pub tint: bool,
+}
+
+impl WalkerArt {
+    /// Steps follow the ground covered, so feet do not slide. `along` is the
+    /// position in tiles, counted in the walking direction.
+    pub fn frame(&self, heading: usize, along: f32) -> usize {
+        let step = (along / self.stride).rem_euclid(1.0) * self.frames as f32;
+        self.first[heading % 4] + (step as usize).min(self.frames - 1)
+    }
+}
+
 /// All sprites share one texture, which lets the renderer batch them.
 pub struct Sheet {
     pub image: Image,
     pub layout: TextureAtlasLayout,
     buildings: Vec<BuildingArt>,
+    walkers: Vec<WalkerArt>,
 }
 
 impl Sheet {
@@ -103,6 +123,10 @@ impl Sheet {
         let fits: Vec<_> = self.buildings.iter().filter(|b| b.tiles == tiles).collect();
         fits.get(id % fits.len().max(1))
             .unwrap_or(&&self.buildings[0])
+    }
+
+    pub fn walker(&self, id: usize) -> &WalkerArt {
+        &self.walkers[id % self.walkers.len()]
     }
 
     pub fn placeholders() -> Self {
@@ -114,6 +138,14 @@ impl Sheet {
             draw_walker(&mut canvas, at, frame);
             layout.add_texture(URect::from_corners(at, at + WALKER));
         }
+        let walkers = vec![WalkerArt {
+            first: [0; 4],
+            frames: WALKER_FRAMES,
+            stride: 0.75,
+            size: WALKER.as_vec2(),
+            lift: Vec2::new(0.0, WALKER.y as f32 / 2.0),
+            tint: true,
+        }];
         let mut buildings = Vec::new();
         for kind in 0..BUILDING_SIZES.len() {
             let size = building_px(kind);
@@ -132,6 +164,7 @@ impl Sheet {
             image: canvas.into_image(),
             layout,
             buildings,
+            walkers,
         }
     }
 
@@ -160,6 +193,10 @@ impl Sheet {
         layout.textures = self.layout.textures;
         let mut buildings = self.buildings;
         buildings.retain(|b| list.buildings.iter().all(|n| n.tiles as i32 != b.tiles));
+        let add = |layout: &mut TextureAtlasLayout, r: &atlas::Rect| {
+            let at = UVec2::new(r.x, r.y + ATLAS.y);
+            layout.add_texture(URect::from_corners(at, at + UVec2::new(r.w, r.h)));
+        };
         let scale = TILE_W / list.px_per_tile as f32;
         for b in &list.buildings {
             buildings.push(BuildingArt {
@@ -168,14 +205,45 @@ impl Sheet {
                 sizes: b.turns.map(|r| Vec2::new(r.w as f32, r.h as f32) * scale),
             });
             for r in b.turns {
-                let at = UVec2::new(r.x, r.y + ATLAS.y);
-                layout.add_texture(URect::from_corners(at, at + UVec2::new(r.w, r.h)));
+                add(&mut layout, &r);
             }
+        }
+        let mut walkers = Vec::new();
+        for w in &list.walkers {
+            let one = w.headings[0].first().copied().unwrap_or_default();
+            let frames = w.headings[0].len();
+            let same = |r: &atlas::Rect| (r.w, r.h) == (one.w, one.h);
+            if frames == 0
+                || !w
+                    .headings
+                    .iter()
+                    .all(|h| h.len() == frames && h.iter().all(same))
+                || w.stride <= 0.0
+            {
+                return Err(format!("{}: its frames do not match", w.name));
+            }
+            let size = Vec2::new(one.w as f32, one.h as f32);
+            let feet = Vec2::new(w.feet[0] as f32, w.feet[1] as f32);
+            walkers.push(WalkerArt {
+                first: [0, 1, 2, 3].map(|h| layout.len() + h * frames),
+                frames,
+                stride: w.stride,
+                size: size * scale,
+                lift: (size / 2.0 - feet) * scale,
+                tint: false,
+            });
+            for r in w.headings.iter().flatten() {
+                add(&mut layout, r);
+            }
+        }
+        if walkers.is_empty() {
+            walkers = self.walkers;
         }
         Ok(Self {
             image: canvas.into_image(),
             layout,
             buildings,
+            walkers,
         })
     }
 }
@@ -285,7 +353,9 @@ mod tests {
         let list = |side: u32| {
             format!(
                 r#"{{"px_per_tile":16,"size":[{side},64],"buildings":[
-                    {{"name":"a","tiles":2,"turns":[{rect},{rect},{rect},{rect}]}}]}}"#
+                    {{"name":"a","tiles":2,"turns":[{rect},{rect},{rect},{rect}]}}],
+                    "walkers":[{{"name":"w","stride":0.5,"feet":[10,8],
+                    "headings":[[{rect},{rect}],[{rect},{rect}],[{rect},{rect}],[{rect},{rect}]]}}]}}"#
             )
         };
         let sheet = Sheet::placeholders()
@@ -296,6 +366,13 @@ mod tests {
         assert_eq!(size, Vec2::new(128.0, 160.0));
         assert_eq!(sheet.layout.textures[index].min, UVec2::new(8, 4 + ATLAS.y));
         assert_eq!(sheet.building(4, 0).turn(0).1, building_px(2).as_vec2());
+        let walker = sheet.walker(3);
+        assert_eq!(walker.lift, Vec2::new(6.0, 12.0) * 4.0);
+        // Half a tile per pass of two frames; backwards positions work too.
+        let start = walker.frame(2, 0.0);
+        let steps = [0.2, 0.3, 0.5, -0.1].map(|at| walker.frame(2, at) - start);
+        assert_eq!(steps, [0, 1, 0, 1]);
+        assert_eq!(walker.frame(3, 0.0), start + 2);
         assert!(
             Sheet::placeholders()
                 .with_baked(&list(32), png.get_ref())

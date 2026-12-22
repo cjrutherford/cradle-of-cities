@@ -12,7 +12,7 @@ struct Paint {
     roof: vec4<f32>,
     wall: vec4<f32>,
     stone: vec4<f32>,
-    // Stroke strength, 1 to colour by rule, model height, strokes per tile.
+    // Stroke strength, 1 to colour by rule, height of the shade near the ground, strokes per tile.
     how: vec4<f32>,
 }
 
@@ -59,7 +59,7 @@ fn fragment(in: VertexOutput, @builtin(front_facing) is_front: bool) -> Fragment
     let fine = noise(s * vec3(3.1, 1.1, 3.1) + 40.0);
     let warm = noise(s * 0.4 + 90.0) - 0.5;
     let light = 1.0 + paint.how.x * ((broad - 0.5) * 0.7 + (fine - 0.5) * 0.4);
-    let grounded = mix(0.72, 1.0, smoothstep(0.0, 0.35, at.y + max(up, 0.0) * 0.35));
+    let grounded = mix(0.72, 1.0, smoothstep(0.0, paint.how.z, at.y + max(up, 0.0) * paint.how.z));
     let tint = vec3(1.0 + warm * 0.25 * paint.how.x, 1.0, 1.0 - warm * 0.25 * paint.how.x);
     pbr.material.base_color = vec4(pbr.material.base_color.rgb * light * grounded * tint, 1.0);
 

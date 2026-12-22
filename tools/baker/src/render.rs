@@ -3,12 +3,15 @@
 use std::f32::consts::PI;
 use std::path::Path;
 
+use bevy::animation::graph::AnimationNodeIndex;
 use bevy::app::PluginsState;
-use bevy::asset::{UnapprovedPathMode, embedded_asset};
+use bevy::asset::{LoadState, UnapprovedPathMode, embedded_asset};
 use bevy::camera::{Exposure, RenderTarget, ScalingMode};
 use bevy::core_pipeline::tonemapping::{DebandDither, Tonemapping};
+use bevy::gltf::Gltf;
 use bevy::light::{CascadeShadowConfigBuilder, DirectionalLightShadowMap, GlobalAmbientLight};
 use bevy::mesh::VertexAttributeValues;
+use bevy::mesh::skinning::{SkinnedMesh, SkinnedMeshInverseBindposes};
 use bevy::pbr::{ExtendedMaterial, MaterialExtension};
 use bevy::prelude::*;
 use bevy::render::RenderPlugin;
@@ -20,8 +23,8 @@ use bevy::window::ExitCondition;
 use bevy::world_serialization::WorldInstanceReady;
 
 use crate::finish::Pixels;
-use crate::geometry::{self, Frame};
-use crate::pack::{Look, Model};
+use crate::geometry::{self, Fit, Frame};
+use crate::pack::{Look, Model, Walker};
 
 /// Renders are this many times larger than the finished sprite, each way.
 pub const OVERSAMPLE: u32 = 4;
@@ -55,6 +58,18 @@ struct Ready(bool);
 
 #[derive(Resource, Default)]
 struct Shot(Option<Image>);
+
+#[derive(Clone, Copy)]
+enum Surface {
+    Building,
+    Walker,
+}
+
+struct Clip {
+    player: Entity,
+    node: AnimationNodeIndex,
+    seconds: f32,
+}
 
 pub struct Studio {
     app: App,
@@ -108,11 +123,8 @@ impl Studio {
         look: &Look,
         px_per_tile: u32,
     ) -> Result<[Pixels; 4], String> {
-        let root = self.load(&model.file)?;
-        let points = self.points(root);
-        if points.len() < 3 {
-            return Err("the model has no triangles".into());
-        }
+        let (root, _) = self.load(&model.file)?;
+        let points = self.points(root)?;
         let fit = geometry::fit(
             &points,
             model.tiles,
@@ -120,12 +132,8 @@ impl Studio {
             model.rotate,
             model.straighten,
         );
-        *self.app.world_mut().get_mut::<Transform>(root).unwrap() = Transform {
-            translation: fit.translation,
-            rotation: fit.rotation,
-            scale: Vec3::splat(fit.scale),
-        };
-        self.paint(root, look, fit.height);
+        self.place(root, &fit);
+        self.paint(root, look, Surface::Building);
         let frame = geometry::frame(model.tiles, fit.height, px_per_tile);
         let mut turns = Vec::new();
         for turn in 0..4 {
@@ -135,70 +143,208 @@ impl Studio {
         turns.try_into().map_err(|_| "expected four turns".into())
     }
 
-    fn load(&mut self, file: &str) -> Result<Entity, String> {
-        self.app.world_mut().resource_mut::<Ready>().0 = false;
-        let path = GltfAssetLabel::Scene(0).from_asset(file.to_owned());
-        let scene = self.app.world().resource::<AssetServer>().load(path);
-        let root = self
+    /// Frames for each heading in turn, and where the feet are in all of them,
+    /// in finished pixels from the left and bottom.
+    pub fn bake_walker(
+        &mut self,
+        walker: &Walker,
+        look: &Look,
+        px_per_tile: u32,
+    ) -> Result<(Vec<Pixels>, [u32; 2]), String> {
+        let (root, file) = self.load(&walker.file)?;
+        let points = self.points(root)?;
+        let fit = geometry::fit_height(&points, walker.height, walker.rotate);
+        self.place(root, &fit);
+        self.paint(root, look, Surface::Walker);
+        let clip = self.start_clip(root, &file, walker.clip.as_deref())?;
+        // Room for limbs to swing beyond the resting pose.
+        let reach = (fit.reach * 1.4).max(fit.height * 0.7);
+        let (frame, below) = geometry::walker_frame(reach, fit.height, px_per_tile);
+        let mut sprites = Vec::new();
+        for heading in 0..4 {
+            for i in 0..walker.frames {
+                self.pose(&clip, i as f32 / walker.frames as f32);
+                let turn = geometry::heading_turn(heading);
+                sprites.push(self.shoot(look, &frame, turn, fit.height + reach)?);
+            }
+        }
+        self.app.world_mut().despawn(root);
+        Ok((sprites, [frame.px[0] / 2, below]))
+    }
+
+    fn place(&mut self, root: Entity, fit: &Fit) {
+        self.app.world_mut().entity_mut(root).insert(Transform {
+            translation: fit.translation,
+            rotation: fit.rotation,
+            scale: Vec3::splat(fit.scale),
+        });
+    }
+
+    fn load(&mut self, file: &str) -> Result<(Entity, Handle<Gltf>), String> {
+        let gltf: Handle<Gltf> = self
             .app
-            .world_mut()
-            .spawn(WorldAssetRoot(scene.clone()))
-            .id();
+            .world()
+            .resource::<AssetServer>()
+            .load(file.to_owned());
+        self.app.world_mut().resource_mut::<Ready>().0 = false;
+        let mut root = None;
         for _ in 0..PATIENCE {
             self.app.update();
-            let world = self.app.world();
-            if let Some(error) = world.resource::<AssetServer>().get_load_state(&scene)
-                && error.is_failed()
-            {
-                return Err(format!("cannot load {file}: {error:?}"));
+            let world = self.app.world_mut();
+            let state = world.resource::<AssetServer>().load_state(&gltf);
+            if let LoadState::Failed(error) = state {
+                return Err(format!("cannot load {file}: {error}"));
             }
-            if world.resource::<Ready>().0 {
+            if root.is_none()
+                && let Some(loaded) = world.resource::<Assets<Gltf>>().get(&gltf)
+            {
+                let scene = loaded.default_scene.as_ref().or(loaded.scenes.first());
+                let scene = scene.cloned().ok_or(format!("{file} has no scene"))?;
+                root = Some(world.spawn(WorldAssetRoot(scene)).id());
+            }
+            if let Some(root) = root
+                && world.resource::<Ready>().0
+            {
                 // One more update settles the transforms.
                 self.app.update();
-                return Ok(root);
+                return Ok((root, gltf));
             }
             std::thread::sleep(std::time::Duration::from_millis(1));
         }
         Err(format!("gave up loading {file}"))
     }
 
-    fn parts(&self, root: Entity) -> Vec<Entity> {
-        let world = self.app.world();
-        let mut found = Vec::new();
-        let mut open = vec![root];
-        while let Some(e) = open.pop() {
-            if world.get::<Mesh3d>(e).is_some() {
-                found.push(e);
+    fn start_clip(
+        &mut self,
+        root: Entity,
+        file: &Handle<Gltf>,
+        name: Option<&str>,
+    ) -> Result<Clip, String> {
+        let world = self.app.world_mut();
+        let gltf = world.resource::<Assets<Gltf>>().get(file);
+        let gltf = gltf.ok_or("the file was unloaded")?;
+        let clip = match name {
+            Some(name) => gltf.named_animations.get(name).cloned(),
+            None if gltf.animations.len() == 1 => Some(gltf.animations[0].clone()),
+            None => None,
+        };
+        let clip = clip.ok_or_else(|| {
+            let mut names: Vec<_> = gltf.named_animations.keys().map(|n| &**n).collect();
+            names.sort_unstable();
+            format!("set \"clip\" to one of its animations: {names:?}")
+        })?;
+        let seconds = world
+            .resource::<Assets<AnimationClip>>()
+            .get(&clip)
+            .map_or(0.0, AnimationClip::duration);
+        let (graph, node) = AnimationGraph::from_clip(clip);
+        let graph = world.resource_mut::<Assets<AnimationGraph>>().add(graph);
+        let player = self
+            .family(root)
+            .into_iter()
+            .find(|&e| self.app.world().get::<AnimationPlayer>(e).is_some())
+            .ok_or("the model has nothing to animate")?;
+        let world = self.app.world_mut();
+        world.entity_mut(player).insert(AnimationGraphHandle(graph));
+        Ok(Clip {
+            player,
+            node,
+            seconds,
+        })
+    }
+
+    /// Hold the model at one moment of its clip.
+    fn pose(&mut self, clip: &Clip, share: f32) {
+        let world = self.app.world_mut();
+        if let Some(mut player) = world.get_mut::<AnimationPlayer>(clip.player) {
+            player
+                .play(clip.node)
+                .set_speed(0.0)
+                .set_seek_time(clip.seconds * share);
+        }
+    }
+
+    /// The entity and everything below it.
+    fn family(&self, root: Entity) -> Vec<Entity> {
+        let mut found = vec![root];
+        let mut next = 0;
+        while let Some(&e) = found.get(next) {
+            if let Some(children) = self.app.world().get::<Children>(e) {
+                found.extend(children.iter());
             }
-            if let Some(children) = world.get::<Children>(e) {
-                open.extend(children.iter());
-            }
+            next += 1;
         }
         found
     }
 
-    /// Every vertex, in the model's own space.
-    fn points(&self, root: Entity) -> Vec<Vec3> {
-        let world = self.app.world();
-        let meshes = world.resource::<Assets<Mesh>>();
-        let mut points = Vec::new();
-        for part in self.parts(root) {
-            let to_model = world
-                .get::<GlobalTransform>(part)
-                .copied()
-                .unwrap_or_default();
-            let mesh = world.get::<Mesh3d>(part).and_then(|m| meshes.get(&m.0));
-            if let Some(VertexAttributeValues::Float32x3(v)) =
-                mesh.and_then(|m| m.attribute(Mesh::ATTRIBUTE_POSITION))
-            {
-                points.extend(v.iter().map(|&p| to_model.transform_point(Vec3::from(p))));
-            }
-        }
-        points
+    fn parts(&self, root: Entity) -> Vec<Entity> {
+        let mut parts = self.family(root);
+        parts.retain(|&e| self.app.world().get::<Mesh3d>(e).is_some());
+        parts
     }
 
-    fn paint(&mut self, root: Entity, look: &Look, height: f32) {
+    /// Every vertex as it stands before animation.
+    fn points(&self, root: Entity) -> Result<Vec<Vec3>, String> {
+        let world = self.app.world();
+        let meshes = world.resource::<Assets<Mesh>>();
+        let place = |e| {
+            let at = world.get::<GlobalTransform>(e).copied();
+            at.unwrap_or_default().to_matrix()
+        };
+        let mut points = Vec::new();
+        for part in self.parts(root) {
+            let mesh = world.get::<Mesh3d>(part).and_then(|m| meshes.get(&m.0));
+            let Some(mesh) = mesh else { continue };
+            let Some(VertexAttributeValues::Float32x3(at)) =
+                mesh.attribute(Mesh::ATTRIBUTE_POSITION)
+            else {
+                continue;
+            };
+            let bones = world.get::<SkinnedMesh>(part).and_then(|skin| {
+                let binds = world.resource::<Assets<SkinnedMeshInverseBindposes>>();
+                let binds = binds.get(&skin.inverse_bindposes)?;
+                let bones = skin.joints.iter().zip(binds.iter());
+                Some(bones.map(|(&j, &b)| place(j) * b).collect::<Vec<Mat4>>())
+            });
+            let skin = (
+                bones,
+                mesh.attribute(Mesh::ATTRIBUTE_JOINT_INDEX),
+                mesh.attribute(Mesh::ATTRIBUTE_JOINT_WEIGHT),
+            );
+            if let (
+                Some(bones),
+                Some(VertexAttributeValues::Uint16x4(joints)),
+                Some(VertexAttributeValues::Float32x4(weights)),
+            ) = skin
+            {
+                for ((&p, joints), weights) in at.iter().zip(joints).zip(weights) {
+                    let pulls = joints.iter().zip(weights).filter(|(_, w)| **w > 0.0);
+                    points.push(
+                        pulls
+                            .filter_map(|(&j, &w)| {
+                                Some(bones.get(usize::from(j))?.transform_point3(p.into()) * w)
+                            })
+                            .sum(),
+                    );
+                }
+            } else {
+                let place = place(part);
+                points.extend(at.iter().map(|&p| place.transform_point3(p.into())));
+            }
+        }
+        if points.len() < 3 {
+            return Err("the model has no triangles".into());
+        }
+        Ok(points)
+    }
+
+    fn paint(&mut self, root: Entity, look: &Look, surface: Surface) {
         let linear = |c| colour(c).to_linear().to_vec4();
+        // Strokes are fixed in space, so they would crawl over a moving walker.
+        let (strokes, shade) = match surface {
+            Surface::Building => (look.strokes, 0.35),
+            Surface::Walker => (0.0, 0.08),
+        };
         for part in self.parts(root) {
             let world = self.app.world();
             let old = world.get::<MeshMaterial3d<StandardMaterial>>(part);
@@ -208,7 +354,8 @@ impl Studio {
                 .and_then(|m| world.resource::<Assets<Mesh>>().get(m))
                 .is_some_and(|m| m.contains_attribute(Mesh::ATTRIBUTE_COLOR));
             let base = base.cloned().unwrap_or_default();
-            let plain = !tinted
+            let plain = matches!(surface, Surface::Building)
+                && !tinted
                 && base.base_color_texture.is_none()
                 && base.base_color == StandardMaterial::default().base_color;
             let material = Painted {
@@ -225,7 +372,7 @@ impl Studio {
                         roof: linear(look.roof),
                         wall: linear(look.wall),
                         stone: linear(look.stone),
-                        how: Vec4::new(look.strokes, f32::from(u8::from(plain)), height, 9.0),
+                        how: Vec4::new(strokes, f32::from(u8::from(plain)), shade, 9.0),
                     },
                 },
             };
@@ -327,7 +474,7 @@ impl Studio {
             .and_then(|i| i.data)
             .ok_or("no picture came back from the renderer")?;
         let pixels = Pixels::from_srgb(w as usize, h as usize, &bytes);
-        if pixels.coverage() < 0.05 {
+        if pixels.coverage() < 0.02 {
             return Err(format!("turn {turn} came out almost empty"));
         }
         Ok(pixels)

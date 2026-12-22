@@ -13,8 +13,11 @@
     "stone": [0.76, 0.71, 0.62]
   },
   "models": [
-    { "name": "sample_small", "file": "sample.glb", "tiles": 1 },
-    { "name": "sample", "file": "sample.glb", "tiles": 2 },
-    { "name": "sample_large", "file": "sample.glb", "tiles": 4 }
+    { "name": "workshop_small", "file": "workshop.glb", "tiles": 1 },
+    { "name": "workshop", "file": "workshop.glb", "tiles": 2 },
+    { "name": "workshop_large", "file": "workshop.glb", "tiles": 4 }
+  ],
+  "walkers": [
+    { "name": "citizen", "file": "walker.glb", "height": 0.62, "stride": 0.55, "frames": 12 }
   ]
 }

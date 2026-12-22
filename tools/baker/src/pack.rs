@@ -7,7 +7,10 @@ use serde::Deserialize;
 pub struct Pack {
     pub px_per_tile: u32,
     pub look: Look,
+    #[serde(default)]
     pub models: Vec<Model>,
+    #[serde(default)]
+    pub walkers: Vec<Walker>,
 }
 
 /// Belongs to the content pack, not the engine. Colours are sRGB, 0 to 1.
@@ -48,6 +51,26 @@ pub struct Model {
     pub fill: f32,
 }
 
+/// An animated model that faces +z, as glTF characters do. The clip must walk on
+/// the spot.
+#[derive(Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Walker {
+    pub name: String,
+    pub file: String,
+    /// Height in tiles.
+    pub height: f32,
+    /// Tiles walked in one pass of the clip.
+    pub stride: f32,
+    /// Sprites per pass of the clip, for each of the four headings.
+    pub frames: u32,
+    /// Name of the animation. Not needed if the file has only one.
+    #[serde(default)]
+    pub clip: Option<String>,
+    #[serde(default)]
+    pub rotate: f32,
+}
+
 fn default_fill() -> f32 {
     0.94
 }
@@ -58,12 +81,21 @@ impl Pack {
         if !(16..=512).contains(&pack.px_per_tile) || !pack.px_per_tile.is_multiple_of(4) {
             return Err("px_per_tile must be a multiple of 4 from 16 to 512".into());
         }
-        if pack.models.is_empty() {
-            return Err("the pack lists no models".into());
+        if pack.models.is_empty() && pack.walkers.is_empty() {
+            return Err("the pack lists nothing to bake".into());
         }
         for m in &pack.models {
             if !(1..=8).contains(&m.tiles) || !(0.1..=1.0).contains(&m.fill) {
                 return Err(format!("{}: tiles must be 1-8 and fill 0.1-1", m.name));
+            }
+        }
+        for w in &pack.walkers {
+            let sizes = (0.1..=4.0).contains(&w.height) && (0.05..=8.0).contains(&w.stride);
+            if !sizes || !(1..=32).contains(&w.frames) {
+                return Err(format!(
+                    "{}: height must be 0.1-4, stride 0.05-8 and frames 1-32",
+                    w.name
+                ));
             }
         }
         Ok(pack)
@@ -81,6 +113,6 @@ mod tests {
         let typo = example.replace("\"brush\"", "\"brsh\"");
         assert!(Pack::read(&typo).err().unwrap().contains("brsh"));
         let huge = example.replace("\"tiles\": 4", "\"tiles\": 40");
-        assert!(Pack::read(&huge).err().unwrap().contains("sample_large"));
+        assert!(Pack::read(&huge).err().unwrap().contains("workshop_large"));
     }
 }

@@ -10,12 +10,12 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 const USAGE: &str = "usage: baker <pack.json> <output>   writes <output>.png and <output>.json
-       baker --sample <model.glb>    writes a stand-in model to try it with";
+       baker --sample <folder>       writes stand-in models to try it with";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let result = match args.iter().map(String::as_str).collect::<Vec<_>>()[..] {
-        ["--sample", out] => std::fs::write(out, sample::glb()).map_err(|e| format!("{out}: {e}")),
+        ["--sample", folder] => samples(Path::new(folder)),
         [pack, out] if !pack.starts_with('-') => bake(Path::new(pack), out),
         _ => Err(USAGE.into()),
     };
@@ -24,6 +24,17 @@ fn main() -> ExitCode {
         return ExitCode::FAILURE;
     }
     ExitCode::SUCCESS
+}
+
+fn samples(folder: &Path) -> Result<(), String> {
+    for (name, data) in [
+        ("workshop.glb", sample::workshop()),
+        ("walker.glb", sample::walker()),
+    ] {
+        let path = folder.join(name);
+        std::fs::write(&path, data).map_err(|e| format!("{}: {e}", path.display()))?;
+    }
+    Ok(())
 }
 
 fn bake(path: &Path, out: &str) -> Result<(), String> {
@@ -51,6 +62,27 @@ fn bake(path: &Path, out: &str) -> Result<(), String> {
         );
     }
 
+    let mut feet = Vec::new();
+    for walker in &pack.walkers {
+        let started = std::time::Instant::now();
+        let named = |e| format!("{}: {e}", walker.name);
+        let (frames, at) = studio
+            .bake_walker(walker, &pack.look, pack.px_per_tile)
+            .map_err(named)?;
+        // Walkers are too small for the brush, which would smear their faces.
+        let mut frames: Vec<_> = frames
+            .iter()
+            .map(|f| f.shrink(render::OVERSAMPLE as usize))
+            .collect();
+        feet.push(finish::trim(&mut frames, at).map_err(named)?);
+        sprites.extend(frames);
+        println!(
+            "{} baked in {:.1} s",
+            walker.name,
+            started.elapsed().as_secs_f32()
+        );
+    }
+
     let sizes: Vec<[u32; 2]> = sprites.iter().map(|s| [s.w as u32, s.h as u32]).collect();
     let (size, rects) = finish::arrange(&sizes)?;
     let (w, h) = (size[0] as usize, size[1] as usize);
@@ -63,19 +95,31 @@ fn bake(path: &Path, out: &str) -> Result<(), String> {
     }
     finish::bleed(w, h, &mut sheet);
 
+    let (for_buildings, mut rest) = rects.split_at(pack.models.len() * 4);
+    let buildings = pack.models.iter().zip(for_buildings.as_chunks::<4>().0);
+    let buildings = buildings.map(|(m, r)| atlas::Building {
+        name: m.name.clone(),
+        tiles: m.tiles,
+        turns: *r,
+    });
+    let walkers = pack.walkers.iter().zip(&feet).map(|(w, &feet)| {
+        let headings = std::array::from_fn(|_| {
+            let (frames, others) = rest.split_at(w.frames as usize);
+            rest = others;
+            frames.to_vec()
+        });
+        atlas::Walker {
+            name: w.name.clone(),
+            stride: w.stride,
+            feet,
+            headings,
+        }
+    });
     let list = atlas::Atlas {
         px_per_tile: pack.px_per_tile,
         size,
-        buildings: pack
-            .models
-            .iter()
-            .zip(rects.as_chunks::<4>().0)
-            .map(|(m, r)| atlas::Building {
-                name: m.name.clone(),
-                tiles: m.tiles,
-                turns: *r,
-            })
-            .collect(),
+        buildings: buildings.collect(),
+        walkers: walkers.collect(),
     };
     let png = format!("{out}.png");
     image::save_buffer(

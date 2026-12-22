@@ -195,8 +195,16 @@ fn setup(
         Color::srgb(0.95, 0.85, 0.45),
     ];
     for i in 0..town.0.walkers.len() {
-        let tunic = tunics[i % tunics.len()];
-        commands.spawn((WalkerSprite(i), sprite(art::walker_index(0), tunic)));
+        let look = art.0.walker(i);
+        let tint = match look.tint {
+            true => tunics[i % tunics.len()],
+            false => Color::WHITE,
+        };
+        let sprite = Sprite {
+            custom_size: Some(look.size),
+            ..sprite(0, tint)
+        };
+        commands.spawn((WalkerSprite(i), sprite));
     }
     info!(
         "TOWN {MAP_SIZE}x{MAP_SIZE} buildings={} walkers={}",
@@ -318,6 +326,7 @@ fn place_buildings(
 
 fn place_walkers(
     town: Res<Town>,
+    art: Res<Art>,
     turns: Res<Turns>,
     fixed: Res<Time<Fixed>>,
     mut sprites: Query<(&WalkerSprite, &mut Sprite, &mut Transform)>,
@@ -328,15 +337,18 @@ fn place_walkers(
     for (id, mut sprite, mut transform) in &mut sprites {
         let w = town.0.walkers[id.0];
         let (x, y) = (between(w.prev_x, w.x), between(w.prev_y, w.y));
-        let index = art::walker_index((w.x + w.y) as usize / 48);
+        let look = art.0.walker(id.0);
+        let (dx, dy) = w.dir.delta();
+        // A different starting step for each, so that crowds do not march.
+        let along = x * dx as f32 + y * dy as f32 + id.0 as f32 * 0.37;
+        let index = look.frame(w.dir as usize + usize::from(turns.0), along);
         if let Some(atlas) = &mut sprite.texture_atlas
             && atlas.index != index
         {
             atlas.index = index;
         }
         let feet = view.project(x, y);
-        let lift = art::WALKER.y as f32 / 2.0;
-        transform.translation = (feet + Vec2::Y * lift).extend(1.0 + view.depth(x, y));
+        transform.translation = (feet + look.lift).extend(1.0 + view.depth(x, y));
     }
 }
 

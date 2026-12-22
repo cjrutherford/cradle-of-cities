@@ -19,6 +19,6 @@ features = [
   "std", "reflect_auto_register", "png", "jpeg", "async_executor", "multi_threaded",
   "bevy_asset", "bevy_log", "bevy_color", "bevy_image", "bevy_mesh",
   "bevy_camera", "bevy_shader", "bevy_material", "bevy_light",
-  "bevy_render", "bevy_core_pipeline", "bevy_pbr", "bevy_gltf",
+  "bevy_render", "bevy_core_pipeline", "bevy_pbr", "bevy_gltf", "gltf_animation", "bevy_animation",
   "bevy_world_serialization", "bevy_window",
 ]
