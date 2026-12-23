@@ -593,7 +593,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_games_pictures_are_readable_and_every_building_has_one() {
+    fn the_games_pictures_are_readable_and_everything_has_one() {
         let list = crate::pictures();
         let known = |name: &str| list.buildings.iter().any(|b| b.name == name);
         let taken = |name: &String| name.starts_with(content::OWN_PICTURE);
@@ -608,6 +608,10 @@ mod tests {
                 for look in b.looks() {
                     assert!(known(&look.sprite), "{}: {:?}", b.name, look.sprite);
                 }
+            }
+            for w in &adventure.walkers {
+                let drawn = list.walkers.iter().any(|p| p.name == w.sprite);
+                assert!(drawn, "{}: {:?}", w.name, w.sprite);
             }
         }
     }

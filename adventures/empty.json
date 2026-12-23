@@ -36,6 +36,7 @@
       "id": "settler",
       "name": "Settler",
       "speed": "normal",
+      "sprite": "settler",
       "colour": [
         232,
         220,

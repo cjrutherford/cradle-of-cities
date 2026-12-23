@@ -124,6 +124,7 @@
       "id": "settler",
       "name": "Settler",
       "speed": "normal",
+      "sprite": "settler",
       "colour": [
         232,
         220,
@@ -134,6 +135,7 @@
       "id": "carter",
       "name": "Carter",
       "speed": "normal",
+      "sprite": "carter",
       "colour": [
         154,
         106,
@@ -144,6 +146,7 @@
       "id": "porter",
       "name": "Porter",
       "speed": "normal",
+      "sprite": "porter",
       "colour": [
         201,
         139,
@@ -154,6 +157,7 @@
       "id": "seller",
       "name": "Market seller",
       "speed": "normal",
+      "sprite": "seller",
       "colour": [
         197,
         80,
@@ -164,6 +168,7 @@
       "id": "water-carrier",
       "name": "Water carrier",
       "speed": "normal",
+      "sprite": "water-carrier",
       "colour": [
         63,
         127,
@@ -174,6 +179,7 @@
       "id": "tax-collector",
       "name": "Tax collector",
       "speed": "normal",
+      "sprite": "tax-collector",
       "colour": [
         109,
         74,
@@ -184,6 +190,7 @@
       "id": "actor",
       "name": "Actor",
       "speed": "normal",
+      "sprite": "actor",
       "colour": [
         217,
         164,

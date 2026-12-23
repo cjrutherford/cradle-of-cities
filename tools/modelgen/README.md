@@ -30,7 +30,19 @@ walkers, and `figures.json` where their legs and arms begin and how they swing.
 tools/picturegen/run.sh tools/picturegen/walkers.json dist/walkers
 tools/modelgen/run.sh dist/walkers/settler.png dist/walkers/settler.glb 40000
 python3 tools/modelgen/walk.py tools/modelgen/figures.json settler dist/walkers/settler.glb \
-  dist/walkers/settler.png dist/walkers/settler-back.png dist/models/walk-settler.glb
+  dist/walkers/settler.png dist/walkers/settler-back.png dist/models/settler-walk.glb
 ```
 
+A picture only colours what it shows. What it hides, such as the front of a bundle behind
+a head, takes the colour of the nearest part of the model that can be seen. The model and
+the pictures do not always agree: the settler's back picture has his hair in front of the
+bedroll, and the model has the bedroll in front. List such places under `skip front` or
+`skip back` in `figures.json`, or the one gets painted on the other. An arm that holds
+something should not swing (`left` or `right` 0), or it pulls that thing along.
+
+Look at every figure from all four sides, large and beside its pictures, before it goes
+into the game.
+
 The `walkers` in `tools/picturegen/greek-pack.json` then put them on the game's sheet.
+`turns.py join` copies them as they are baked, and each walker of an adventure names its
+own under "Picture" in the Studio.

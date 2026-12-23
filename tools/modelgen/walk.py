@@ -8,6 +8,7 @@ an entry for each name; what it leaves out comes from HOW. Heights and widths ar
 parts of the figure's height, angles are in degrees.
 """
 
+import heapq
 import json
 import struct
 import sys
@@ -18,11 +19,15 @@ from PIL import Image, ImageDraw, ImageFilter
 
 HOW = {
     "hip": 0.47, "knee": 0.27, "leg": 0.055,     # where the legs turn, and how far apart
-    "shoulder": 0.74, "arm": 0.12, "hand": 0.40,  # arms begin this far out, and end this low
+    "shoulder": 0.74, "arm": 0.12, "hand": 0.34,  # arms begin this far out, and end this low
+    "splay": 0.12,                               # how much they hang outwards
     "stride": 27, "bend": 38,                    # of the legs and the knees
     "left": 24, "right": 24,                     # how far each arm swings; 0 if it holds something
     "elbow": 12,
     "lean": 2, "bob": 0.012,
+    # Boxes of the pictures not to take colours from, as left, top, right, bottom in parts
+    # of the figure. For where a picture shows something else in front than the model has.
+    "skip front": [], "skip back": [],
 }
 KEYS = 25
 CLAMP_TO_EDGE, FLOAT, BYTE, SHORT, INT = 33071, 5126, 5121, 5123, 5125
@@ -55,7 +60,18 @@ def cut_out(path):
     ImageDraw.floodfill(mask, (0, 0), 128)
     figure = mask.point(lambda v: 0 if v == 128 else 255).filter(ImageFilter.MedianFilter(5))
     box = figure.getbbox()
-    return image.crop(box), figure.crop(box)
+    image, figure, white = image.crop(box), figure.crop(box), Image.fromarray((white * 255).astype("uint8")).crop(box)
+    # White that the figure encloses is clothing near the middle, but page beside the arms.
+    left = Image.fromarray(((np.asarray(white) > 0) & (np.asarray(figure) > 0)).astype("uint8") * 255)
+    gaps = np.zeros((figure.height, figure.width), bool)
+    while (spots := np.argwhere(np.asarray(left) == 255)).size:
+        ImageDraw.floodfill(left, (int(spots[0][1]), int(spots[0][0])), 1)
+        spot = np.asarray(left) == 1
+        if spot.sum() > 150 and abs(np.nonzero(spot)[1].mean() / figure.width - 0.5) > 0.24:
+            gaps |= spot
+        left.paste(0, mask=Image.fromarray(spot.astype("uint8") * 255))
+    figure.paste(0, mask=Image.fromarray(gaps.astype("uint8") * 255))
+    return image, figure
 
 
 def spread(image, mask):
@@ -93,14 +109,62 @@ def outline(points, faces, across, size=512):
     return np.asarray(shape)
 
 
-def colours(points, normals, faces, front, back):
-    """From the picture that each point faces. Rows are matched edge to edge, because
-    the back picture never has quite the same outline."""
+def in_view(points, faces, side, size=384):
+    """Which points nothing covers when the model is seen from the front (side 1) or
+    the back (-1). What is close behind an edge does not count as seen, because the
+    picture's edges are never quite where the model's are."""
+    n = 10
+    parts = np.array([(i, j, n - i - j) for i in range(n + 1) for j in range(n + 1 - i)]) / n
+    low = points.min(axis=0)
+    tall = np.ptp(points[:, 1])
+    place = lambda p: ((p[..., :2] - low[:2]) / tall * (size - 1)).round().astype(int)
+    filled = np.einsum("kc,fcd->fkd", parts, points[faces]).reshape(-1, 3)
+    at, own = place(filled), place(points)
+    near = np.full((size, at[:, 0].max() + 1), -1e9)
+    np.maximum.at(near, (at[:, 1], at[:, 0]), filled[:, 2] * side)
+    image = Image.fromarray(near.astype("f4"))
+    near = np.asarray(image.filter(ImageFilter.MaxFilter(7)))
+    return points[:, 2] * side > near[own[:, 1], own[:, 0]] - 0.04 * tall
+
+
+def fill_hidden(points, faces, colour, known):
+    """Gives each point that no picture shows the colour of the nearest one that is
+    shown, going along the surface."""
+    edges = np.unique(np.sort(np.concatenate([faces[:, [0, 1]], faces[:, [1, 2]], faces[:, [2, 0]]]), axis=1), axis=0)
+    length = np.linalg.norm(points[edges[:, 0]] - points[edges[:, 1]], axis=1)
+    beside = [[] for _ in points]
+    for (a, b), far in zip(edges.tolist(), length.tolist()):
+        beside[a].append((b, far))
+        beside[b].append((a, far))
+    best = np.where(known, 0.0, np.inf)
+    source = np.arange(len(points))
+    queue = [(0.0, i) for i in np.flatnonzero(known).tolist()]
+    while queue:
+        far, i = heapq.heappop(queue)
+        if far > best[i]:
+            continue
+        for j, more in beside[i]:
+            if far + more < best[j]:
+                best[j], source[j] = far + more, source[i]
+                heapq.heappush(queue, (far + more, j))
+    result = colour[source]
+    # Without this the filled parts are streaky.
+    a, b = np.concatenate([edges, edges[:, ::-1]]).T
+    count = np.maximum(np.bincount(a, minlength=len(points)), 1)
+    for _ in range(6):
+        mean = np.stack([np.bincount(a, result[b, c], len(points)) / count for c in range(3)], -1)
+        result = np.where(known[:, None], result, (result + mean) / 2)
+    return result
+
+
+def colours(points, normals, faces, front, back, how):
+    """From the picture that each point faces, if it can be seen there. Rows are matched
+    edge to edge, because the back picture never has quite the same outline."""
     low, high = points.min(axis=0), points.max(axis=0)
     share = (points - low) / (high - low)
     across = (high[0] - low[0]) / (high[1] - low[1])
     own = rows(outline(share, faces, across))
-    seen = []
+    seen, usable = [], []
     for path, mirrored in ((front, False), (back, True)):
         image, mask = cut_out(path)
         paint = spread(image, mask)
@@ -120,11 +184,25 @@ def colours(points, normals, faces, front, back):
         iy = y.astype(int)
         ix = np.clip(a[iy] + part * (b[iy] - a[iy]), 0, w - 1).astype(int)
         seen.append(paint[iy, ix])
+        # Where the widths differ much, the model has something there that the picture
+        # does not, and colours would be stretched over it.
+        use = np.abs((d - c)[row] / len(own[0]) - (b - a)[iy] / h) < 0.12
+        for left, top, right, bottom in how["skip back" if mirrored else "skip front"]:
+            u, v = ix / w, iy / h
+            u = 1 - u if mirrored else u
+            use &= ~((left < u) & (u < right) & (top < v) & (v < bottom))
+        usable.append(use)
     # Seams belong on the sides.
-    toward = np.clip(normals[:, 2] / 0.3 * 0.5 + 0.5, 0, 1)[:, None]
-    mixed = seen[0] * toward + seen[1] * (1 - toward)
+    toward = np.clip(normals[:, 2] / 0.3 * 0.5 + 0.5, 0, 1)
+    toward = np.stack([toward * in_view(points, faces, 1), (1 - toward) * in_view(points, faces, -1)])
+    toward *= usable
+    shown = toward.sum(axis=0)
+    mixed = sum(s * t[:, None] for s, t in zip(seen, toward)) / np.maximum(shown, 1e-9)[:, None]
+    mixed = fill_hidden(points, faces, mixed, shown > 0.2)
     mixed = np.clip(mixed / 255, 0, 1)
-    return np.where(mixed <= 0.04045, mixed / 12.92, ((mixed + 0.055) / 1.055) ** 2.4)
+    light = np.where(mixed <= 0.04045, mixed / 12.92, ((mixed + 0.055) / 1.055) ** 2.4)
+    # The pictures have shadows of their own, and the baker adds more.
+    return np.minimum(light * 1.4, 1)
 
 
 def outline_width(own, across):
@@ -141,7 +219,39 @@ BONES = ["body", "left leg", "left shin", "right leg", "right shin",
 PARENT = [None, 0, 1, 0, 3, 0, 5, 0, 7]
 
 
-def bones(p, how):
+def arm_lines(points, faces, how):
+    """Where each arm begins, as the distance from the middle at the ground and how
+    much that changes with height. Looks for the gap between arm and body."""
+    lines = {}
+    parts = np.array([(i, j, 8 - i - j) for i in range(9) for j in range(9 - i)]) / 8
+    filled = np.einsum("kc,fcd->fkd", parts, points[faces]).reshape(-1, 3)
+    for side in (1, -1):
+        slope = how["splay"]
+        guess = lambda y: how["arm"] + (how["shoulder"] - y) * slope
+        found = []
+        for y in np.arange(how["hand"], how["shoulder"] - 0.1, 0.01):
+            x = np.sort(filled[np.abs(filled[:, 1] - y) < 0.005, 0] * side)
+            x = x[np.abs(x - guess(y)) < 0.07]
+            if len(x) > 1 and np.diff(x).max() > 0.006:
+                i = np.diff(x).argmax()
+                found.append((y, (x[i] + x[i + 1]) / 2))
+        if len(found) >= 4:
+            y, x = np.array(found).T
+            slope = float(np.clip(-np.polyfit(y, x, 1)[0], 0, 0.3))
+            lines[side] = (float(np.median(x + slope * y)), slope)
+        else:
+            lines[side] = (guess(0), slope)
+    return lines
+
+
+def let_go(points, faces, weights, how):
+    """Without the triangles that hold a swinging hand to the clothes beside it."""
+    arms = weights[:, 5:].sum(axis=1)[faces]
+    held = (np.ptp(arms, axis=1) > 0.5) & (points[faces][:, :, 1].max(axis=1) < how["shoulder"] - 0.1)
+    return faces[~held]
+
+
+def bones(p, how, lines):
     """Where each bone turns, and how much of each point it moves. The figure is one
     unit tall and stands at the origin; its left is towards +x."""
     x, y = p[:, 0], p[:, 1]
@@ -162,10 +272,12 @@ def bones(p, how):
     for bone, side, swing in ((5, 1, how["left"]), (7, -1, how["right"])):
         if not swing:
             continue
-        # The arm hangs outwards, so the line it starts at does as well.
-        start = arm + (shoulder - y) * how.get("splay", 0.12)
-        out = step(start - 0.012, start + 0.012, side * x)
-        out *= step(hand - 0.05, hand - 0.03, y) * (1 - step(shoulder, shoulder + 0.05, y))
+        base, slope = lines[side]
+        start = base - slope * y
+        # Sharp from the sleeve down, where `let_go` cuts, and soft at the shoulder.
+        soft = 0.0001 + 0.012 * step(shoulder - 0.14, shoulder - 0.06, y)
+        out = step(start - soft, start + soft, side * x)
+        out *= (y > hand - 0.04) * (1 - step(shoulder, shoulder + 0.05, y))
         fore = 1 - step(elbow - 0.03, elbow + 0.03, y)
         w *= (1 - out)[:, None]
         w[:, bone] = out * (1 - fore)
@@ -236,7 +348,7 @@ def main(figures, name, model, front, back, out):
     for i in range(3):
         np.add.at(normals, faces[:, i], flat)
     normals /= np.maximum(np.linalg.norm(normals, axis=1, keepdims=True), 1e-9)
-    colour = colours(points, normals, faces, front, back)
+    colour = colours(points, normals, faces, front, back, how)
 
     # One unit tall, standing at the origin. The feet are what has to be in the middle.
     points = points - [0, points[:, 1].min(), 0]
@@ -244,7 +356,8 @@ def main(figures, name, model, front, back, out):
     feet = points[points[:, 1] < 0.08]
     middle = (feet.min(axis=0) + feet.max(axis=0)) / 2
     points -= [middle[0], 0, middle[2]]
-    at, weights = bones(points, how)
+    at, weights = bones(points, how, arm_lines(points, faces, how))
+    faces = let_go(points, faces, weights, how)
 
     file = Glb()
     order = np.argsort(-weights, axis=1)[:, :4]

@@ -351,7 +351,8 @@ hillside town in four chapters. `studio/src/editor/terraces.rs` makes it by draw
 clicking and typing in the Studio's own window, starting from a copy of First City, so
 nothing in it is out of a creator's reach. A test plays it to the end. Still missing:
 opening an adventure in the web game and the gate itself. Walkers with their own pictures
-can have steps, in one picture for each or all in a grid.
+can have steps, in one picture for each or all in a grid. The first game's seven walkers are
+painted, modelled and walk in four directions; adventures name them like any other picture.
 
 **M3: Myth and world.** Elite housing, first gods, heroes and monsters, world map,
 trade, colonies, a short adventure.

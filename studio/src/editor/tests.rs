@@ -352,7 +352,7 @@ fn a_creators_own_picture_is_brought_in_used_and_saved() {
 
     screen.editor.go(Place::Walker(0));
     screen.settle();
-    screen.click("none, a plain shape");
+    screen.click("settler");
     screen.click_nth("Temple", 1);
     assert_eq!(screen.a().walkers[0].sprite, "own-temple");
     assert_eq!(screen.editor.problems, []);

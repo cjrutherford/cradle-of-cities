@@ -18,5 +18,13 @@
     {"name": "tax-office", "file": "tax-office.glb", "tiles": 2, "straighten": true},
     {"name": "theatre", "file": "theatre.glb", "tiles": 4, "straighten": true}
   ],
-  "walkers": []
+  "walkers": [
+    {"name": "settler", "file": "settler-walk.glb", "height": 0.7, "stride": 0.6, "frames": 8},
+    {"name": "carter", "file": "carter-walk.glb", "height": 0.7, "stride": 0.6, "frames": 8},
+    {"name": "porter", "file": "porter-walk.glb", "height": 0.7, "stride": 0.6, "frames": 8},
+    {"name": "seller", "file": "seller-walk.glb", "height": 0.7, "stride": 0.6, "frames": 8},
+    {"name": "water-carrier", "file": "water-carrier-walk.glb", "height": 0.82, "stride": 0.6, "frames": 8},
+    {"name": "tax-collector", "file": "tax-collector-walk.glb", "height": 0.7, "stride": 0.6, "frames": 8},
+    {"name": "actor", "file": "actor-walk.glb", "height": 0.7, "stride": 0.6, "frames": 8}
+  ]
 }
