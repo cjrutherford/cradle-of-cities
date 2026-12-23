@@ -5,5 +5,9 @@
   "seller": {"left": 0, "right": 0, "stride": 18, "skip front": [[0.2, 0, 0.8, 0.105]], "skip back": [[0.22, 0.04, 0.4, 0.17], [0.62, 0.04, 0.78, 0.17]]},
   "water-carrier": {"left": 14, "right": 14, "stride": 20, "lean": 0},
   "tax-collector": {"left": 0, "right": 18, "stride": 20, "skip back": [[0.12, 0.73, 0.65, 0.8]]},
-  "actor": {"left": 32, "right": 32, "stride": 30, "bob": 0.018, "skip back": [[0, 0.19, 1, 0.28]]}
+  "actor": {"left": 32, "right": 32, "stride": 30, "bob": 0.018, "skip back": [[0, 0.19, 1, 0.28]]},
+  "priestess": {"stride": 16, "bend": 20, "left": 14, "right": 14, "lean": 0},
+  "trader": {"left": 0, "right": 20, "stride": 24},
+  "heracles": {"left": 26, "right": 0, "still right": 0.17, "light": 1.0},
+  "lion": {"beast": true, "skip back": [[0, 0.05, 0.17, 0.42]], "hip": 0.42, "knee": 0.2, "leg": 0.09, "stride": 20, "bend": 34, "lean": 0}
 }

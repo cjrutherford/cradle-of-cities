@@ -6,6 +6,9 @@ Usage: walk.py FIGURES.json NAME MODEL.glb FRONT.png BACK.png OUT.glb
 The model is upright, faces +z and was made from the front picture. FIGURES.json has
 an entry for each name; what it leaves out comes from HOW. Heights and widths are
 parts of the figure's height, angles are in degrees.
+
+An animal ("beast": true) is made from a picture of its side, with its head to the
+right. BACK.png is then the same picture mirrored, and the file faces +z like the rest.
 """
 
 import heapq
@@ -24,10 +27,17 @@ HOW = {
     "stride": 27, "bend": 38,                    # of the legs and the knees
     "left": 24, "right": 24,                     # how far each arm swings; 0 if it holds something
     "elbow": 12,
+    # Whatever is further out than this on the left or right, such as a staff, goes with the body.
+    "still left": 9, "still right": 9,
+    # The pictures have shadows of their own, and the baker adds more. This makes up for it.
+    "light": 1.4,
     "lean": 2, "bob": 0.012,
     # Boxes of the pictures not to take colours from, as left, top, right, bottom in parts
     # of the figure. For where a picture shows something else in front than the model has.
     "skip front": [], "skip back": [],
+    # An animal on four legs, with its fore legs before `middle` and its hind legs behind.
+    # What hangs further back than `tail` is no leg.
+    "beast": False, "fore": 0.4, "hind": -0.4, "middle": 0, "tail": -9,
 }
 KEYS = 25
 CLAMP_TO_EDGE, FLOAT, BYTE, SHORT, INT = 33071, 5126, 5121, 5123, 5125
@@ -201,8 +211,7 @@ def colours(points, normals, faces, front, back, how):
     mixed = fill_hidden(points, faces, mixed, shown > 0.2)
     mixed = np.clip(mixed / 255, 0, 1)
     light = np.where(mixed <= 0.04045, mixed / 12.92, ((mixed + 0.055) / 1.055) ** 2.4)
-    # The pictures have shadows of their own, and the baker adds more.
-    return np.minimum(light * 1.4, 1)
+    return np.minimum(light * how["light"], 1)
 
 
 def outline_width(own, across):
@@ -248,6 +257,10 @@ def let_go(points, faces, weights, how):
     """Without the triangles that hold a swinging hand to the clothes beside it."""
     arms = weights[:, 5:].sum(axis=1)[faces]
     held = (np.ptp(arms, axis=1) > 0.5) & (points[faces][:, :, 1].max(axis=1) < how["shoulder"] - 0.1)
+    x, y = points[:, 0], points[:, 1]
+    still = (x > how["still left"]) | (-x > how["still right"])
+    # Where something that keeps still touches a leg.
+    held |= (np.ptp(still[faces].astype(int), axis=1) > 0) & (y[faces].max(axis=1) < how["hand"])
     return faces[~held]
 
 
@@ -282,8 +295,29 @@ def bones(p, how, lines):
         w *= (1 - out)[:, None]
         w[:, bone] = out * (1 - fore)
         w[:, bone + 1] = out * fore
+    w[(x > how["still left"]) | (-x > how["still right"])] = 0
     w[:, 0] = np.maximum(1 - w[:, 1:].sum(axis=1), 0)
     return at, w / w.sum(axis=1, keepdims=True)
+
+
+def beast_bones(p, how):
+    """The same for an animal. Its hind legs take the places of the arms."""
+    x, y, z = p.T
+    hip, knee, leg = how["hip"], how["knee"], how["leg"]
+    at = [[0, hip, 0]]
+    w = np.zeros((len(p), 9))
+    legs = (1 - step(hip - 0.08, hip + 0.08, y)) * step(how["tail"] - 0.02, how["tail"] + 0.02, z)
+    left = step(-0.03, 0.03, x)
+    fore = step(how["middle"] - 0.05, how["middle"] + 0.05, z)
+    shin = 1 - step(knee - 0.04, knee + 0.04, y)
+    for bone, side, end, place in ((1, left, fore, how["fore"]), (3, 1 - left, fore, how["fore"]),
+                                   (5, left, 1 - fore, how["hind"]), (7, 1 - left, 1 - fore, how["hind"])):
+        across = leg if bone in (1, 5) else -leg
+        at += [[across, hip, place], [across, knee, place]]
+        w[:, bone] = legs * side * end * (1 - shin)
+        w[:, bone + 1] = legs * side * end * shin
+    w[:, 0] = 1 - w[:, 1:].sum(axis=1)
+    return np.array(at), w
 
 
 def turn(degrees):
@@ -298,11 +332,13 @@ def walk(how):
     t = np.linspace(0, 1, KEYS)
     wave = lambda shift: np.sin(2 * np.pi * (t + shift))
     turns = {0: turn(np.full(KEYS, float(how["lean"])))}
-    for leg, shift in ((1, 0), (3, 0.5)):
+    # An animal puts its feet down one after another: hind left, fore left, and the same right.
+    beast = how["beast"]
+    for leg, shift in ((1, 0), (3, 0.5), (5, 0.25), (7, 0.75)) if beast else ((1, 0), (3, 0.5)):
         turns[leg] = turn(how["stride"] * wave(shift) - 4)
         # A knee bends while its leg comes forward, and is straight on the ground.
         turns[leg + 1] = turn(6 + how["bend"] * np.maximum(wave(shift - 0.25), 0) ** 1.5)
-    for arm, shift, swing in ((5, 0.5, how["left"]), (7, 0, how["right"])):
+    for arm, shift, swing in () if beast else ((5, 0.5, how["left"]), (7, 0, how["right"])):
         turns[arm] = turn(swing * wave(shift))
         turns[arm + 1] = turn(-how["elbow"] * (1 + 0.5 * -wave(shift)) * (swing > 0))
     return t, turns, how["bob"] * np.cos(4 * np.pi * t)
@@ -353,11 +389,16 @@ def main(figures, name, model, front, back, out):
     # One unit tall, standing at the origin. The feet are what has to be in the middle.
     points = points - [0, points[:, 1].min(), 0]
     points /= points[:, 1].max()
+    if how["beast"]:
+        points, normals = (v[:, [2, 1, 0]] * [-1, 1, 1] for v in (points, normals))
     feet = points[points[:, 1] < 0.08]
     middle = (feet.min(axis=0) + feet.max(axis=0)) / 2
     points -= [middle[0], 0, middle[2]]
-    at, weights = bones(points, how, arm_lines(points, faces, how))
-    faces = let_go(points, faces, weights, how)
+    if how["beast"]:
+        at, weights = beast_bones(points, how)
+    else:
+        at, weights = bones(points, how, arm_lines(points, faces, how))
+        faces = let_go(points, faces, weights, how)
 
     file = Glb()
     order = np.argsort(-weights, axis=1)[:, :4]

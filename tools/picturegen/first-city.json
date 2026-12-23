@@ -164,9 +164,9 @@
     },
     {
       "name": "temple",
-      "seed": 7,
-      "prompt": "A grand temple of white marble on three wide steps, with a row of thick fluted columns on every side, a low gabled roof of terracotta tiles and a triangular pediment painted blue with golden sheaves of wheat.",
-      "paint": "It is a grand ancient Greek temple. White marble columns, walls and steps with soft warm shadows, a roof of terracotta tiles, and blue and gold paint only on the triangular pediments."
+      "seed": 42,
+      "prompt": "A grand temple of white marble on three wide steps, with a row of thick fluted columns on every side, a simple low gabled roof of terracotta tiles with two smooth flat slopes and one straight ridge, and a plain triangular pediment of white marble at the end.",
+      "paint": "It is a grand ancient Greek temple. White marble columns, walls and steps with soft warm shadows, a roof of terracotta tiles, and plain white marble in the triangular pediments."
     },
     {
       "name": "heros-hall",

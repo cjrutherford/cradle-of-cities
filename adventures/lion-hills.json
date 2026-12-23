@@ -196,7 +196,7 @@
       "id": "priestess",
       "name": "Priestess of Demeter",
       "speed": "normal",
-      "sprite": "",
+      "sprite": "priestess",
       "colour": [
         240,
         220,
@@ -207,7 +207,7 @@
       "id": "trader",
       "name": "Trader",
       "speed": "normal",
-      "sprite": "",
+      "sprite": "trader",
       "colour": [
         70,
         110,
@@ -218,7 +218,7 @@
       "id": "heracles",
       "name": "Heracles",
       "speed": "normal",
-      "sprite": "",
+      "sprite": "heracles",
       "colour": [
         214,
         150,
@@ -229,7 +229,7 @@
       "id": "lion",
       "name": "Lion of the hills",
       "speed": "normal",
-      "sprite": "",
+      "sprite": "lion",
       "colour": [
         196,
         142,
@@ -649,7 +649,7 @@
       "jobs": 8,
       "road_reach": 1,
       "look": {
-        "sprite": "",
+        "sprite": "trading-post",
         "shape": "courtyard",
         "walls": [
           226,
@@ -812,7 +812,7 @@
       "jobs": 8,
       "road_reach": 1,
       "look": {
-        "sprite": "",
+        "sprite": "temple",
         "shape": "block",
         "walls": [
           246,
@@ -865,7 +865,7 @@
       "jobs": 6,
       "road_reach": 1,
       "look": {
-        "sprite": "",
+        "sprite": "heros-hall",
         "shape": "courtyard",
         "walls": [
           222,

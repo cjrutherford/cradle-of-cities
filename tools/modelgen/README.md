@@ -40,6 +40,15 @@ bedroll, and the model has the bedroll in front. List such places under `skip fr
 `skip back` in `figures.json`, or the one gets painted on the other. An arm that holds
 something should not swing (`left` or `right` 0), or it pulls that thing along.
 
+Take shadows out of the picture before a model is made from it: a shadow becomes a slab
+under the feet, and closes off gaps that should be seen through. The back picture must be
+what is really seen from behind. The painter tends to leave a club or a purse on the wrong
+side, and then the whole picture has to be mirrored.
+
+An animal is made from one picture of its side, with its head to the right, and gets
+`"beast": true`. Its back picture is the same one mirrored; the lion's skips the face,
+which would otherwise be painted on his cheek as well.
+
 Look at every figure from all four sides, large and beside its pictures, before it goes
 into the game.
 

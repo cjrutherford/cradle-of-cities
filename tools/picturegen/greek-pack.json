@@ -24,7 +24,10 @@
     {"name": "vineyard", "file": "vineyard.glb", "tiles": 3, "straighten": true, "tilt": [-8.3, 12.0], "cut": 0.6},
     {"name": "winery", "file": "winery.glb", "tiles": 2, "straighten": true, "cut": 0.375},
     {"name": "garden", "file": "garden.glb", "tiles": 1, "straighten": true, "level": true},
-    {"name": "statue", "file": "statue.glb", "tiles": 1, "straighten": true}
+    {"name": "statue", "file": "statue.glb", "tiles": 1, "straighten": true},
+    {"name": "trading-post", "file": "trading-post.glb", "tiles": 3, "straighten": true},
+    {"name": "temple", "file": "temple.glb", "tiles": 4, "straighten": true},
+    {"name": "heros-hall", "file": "heros-hall.glb", "tiles": 3, "straighten": true}
   ],
   "walkers": [
     {"name": "settler", "file": "settler-walk.glb", "height": 0.7, "stride": 0.6, "frames": 8},
@@ -33,6 +36,10 @@
     {"name": "seller", "file": "seller-walk.glb", "height": 0.7, "stride": 0.6, "frames": 8},
     {"name": "water-carrier", "file": "water-carrier-walk.glb", "height": 0.82, "stride": 0.6, "frames": 8},
     {"name": "tax-collector", "file": "tax-collector-walk.glb", "height": 0.7, "stride": 0.6, "frames": 8},
-    {"name": "actor", "file": "actor-walk.glb", "height": 0.7, "stride": 0.6, "frames": 8}
+    {"name": "actor", "file": "actor-walk.glb", "height": 0.7, "stride": 0.6, "frames": 8},
+    {"name": "priestess", "file": "priestess-walk.glb", "height": 0.7, "stride": 0.6, "frames": 8},
+    {"name": "trader", "file": "trader-walk.glb", "height": 0.7, "stride": 0.6, "frames": 8},
+    {"name": "heracles", "file": "heracles-walk.glb", "height": 0.88, "stride": 0.7, "frames": 8},
+    {"name": "lion", "file": "lion-walk.glb", "height": 0.85, "stride": 0.9, "frames": 8}
   ]
 }

@@ -392,8 +392,9 @@ test plays it to the end, and another makes the whole of it in the Studio's wind
 
 *Kept simple on purpose:* a colony has no map of its own; monsters keep to the roads;
 other cities ask for things only through events, and there are no rivals until there are
-troops (M4). *Still to do:* pictures for its three buildings and four walkers, which are
-plain shapes until then.
+troops (M4). Its three buildings and four walkers are painted, the lion on four legs. The
+first game's sheet is now 4096 by 3584 pixels of at most 4096, so M4's pictures need a second
+sheet.
 
 **M4: Abstract and City combat.** Troops, walls, invasions, campaigns, and the
 shared battle contract.
