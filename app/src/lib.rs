@@ -82,6 +82,7 @@ fn games() -> Vec<Adventure> {
         include_str!("../../adventures/terraces.json"),
         include_str!("../../adventures/first-city-free.json"),
         include_str!("../../adventures/first-city-lean.json"),
+        include_str!("../../adventures/vine-road.json"),
     ];
     let read = |text| Adventure::read(text).expect("the game's own adventures are readable");
     texts.map(read).into()
@@ -349,9 +350,20 @@ fn first_view(world: &World, turns: &Turns) -> Vec2 {
     match world {
         World::Bench(_) => view.project(view.map_size / 2.0, view.map_size / 2.0),
         World::Game(town) => {
-            let (x, y) = town.entrance();
-            world.place(view, (x + town.size() / 4) as f32, y as f32)
+            let (x, y) = inland(town.entrance(), town.size());
+            world.place(view, x as f32, y as f32)
         }
+    }
+}
+
+/// A quarter of the map in from the edge that the entrance is on.
+fn inland((x, y): (i32, i32), size: i32) -> (i32, i32) {
+    let (far, step) = (size - 1, size / 4);
+    match (x, y) {
+        (0, _) => (step, y),
+        (_, 0) => (x, step),
+        _ if x == far => (far - step, y),
+        _ => (x, far - step),
     }
 }
 
@@ -626,4 +638,16 @@ fn save_and_check(image: &Image, path: &str) -> Result<usize, String> {
         ));
     }
     Ok(counts.len())
+}
+
+#[cfg(test)]
+mod view_tests {
+    #[test]
+    fn a_game_opens_on_land_whichever_edge_the_road_comes_from() {
+        let looks = |at| super::inland(at, 64);
+        assert_eq!(looks((0, 32)), (16, 32));
+        assert_eq!(looks((32, 0)), (32, 16));
+        assert_eq!(looks((63, 20)), (47, 20));
+        assert_eq!(looks((20, 63)), (20, 47));
+    }
 }

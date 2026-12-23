@@ -342,6 +342,25 @@ pub struct Building {
     pub fetches: Option<Fetches>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub round: Option<Round>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub appeal: Option<Appeal>,
+}
+
+/// Makes the places around it better to live in, or worse if below 0. All of
+/// it counts beside the building, and less with every tile up to `reach`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Appeal {
+    pub amount: i32,
+    pub reach: i32,
+}
+
+impl Appeal {
+    /// What is left of it this many tiles away. 1 is right beside it.
+    pub fn at(self, tiles: i32) -> i32 {
+        let near = (self.reach + 1 - tiles.max(1)).max(0);
+        self.amount * near / self.reach.max(1)
+    }
 }
 
 /// One of the game's or the adventure's pictures if `sprite` names one, drawn to fit the building,
@@ -374,6 +393,9 @@ pub enum Shape {
 #[serde(deny_unknown_fields)]
 pub struct Home {
     pub levels: Vec<Level>,
+    /// How many of 100 people here go to work, if not as many as elsewhere.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub workers_per_100: Option<i32>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -399,6 +421,10 @@ pub enum Need {
     },
     Service {
         service: String,
+    },
+    /// At least this much from the buildings around it, all added up.
+    Appeal {
+        amount: i32,
     },
 }
 

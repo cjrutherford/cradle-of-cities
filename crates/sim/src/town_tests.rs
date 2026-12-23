@@ -634,3 +634,86 @@ fn towns_from_before_chapters_load_and_impossible_ones_do_not() {
     let text = serde_json::to_string(saved).unwrap();
     assert_eq!(Town::load(&text).unwrap().chapter(), 0);
 }
+
+/// A house beside the road into town whose second level needs an appeal of 10.
+/// The people in it do not work. A fountain is a statue here, a farm repels.
+fn villa() -> (Town, u32) {
+    let mut town = empty(|a| {
+        let house = kind("house");
+        let home = a.buildings[house].home.as_mut().unwrap();
+        home.workers_per_100 = Some(0);
+        home.levels.truncate(2);
+        home.levels[1].needs = vec![content::Need::Appeal { amount: 10 }];
+        let appeal = |amount, reach| Some(content::Appeal { amount, reach });
+        let statue = &mut a.buildings[kind("fountain")];
+        (statue.jobs, statue.round) = (0, None);
+        statue.appeal = appeal(12, 4);
+        a.buildings[kind("farm")].appeal = appeal(-10, 3);
+        a.goals = vec![fountains(1)];
+        a.rules.months = None;
+    });
+    let (x, y) = town.entrance();
+    let road = (x..x + 20).map(|x| (x, y)).collect();
+    order(&mut town, Command::Road(road));
+    order(&mut town, Command::Build(kind("house"), (x + 8, y + 1)));
+    let house = find(&town, "house")[0];
+    (town, house)
+}
+
+#[test]
+fn a_statue_far_from_any_road_makes_a_home_grow_and_a_farm_undoes_it() {
+    let (mut town, house) = villa();
+    let (x, y) = {
+        let b = town.building(house).unwrap();
+        (b.x, b.y)
+    };
+    run(&mut town, 2_000);
+    let dull = |has| Some(Status::Dull { has, needs: 10 });
+    assert_eq!(town.status(house), dull(0));
+    // One tile of grass in between, so a quarter less. Then right beside it.
+    order(&mut town, Command::Build(kind("fountain"), (x + 3, y + 1)));
+    assert_eq!(town.status(house), dull(9));
+    order(&mut town, Command::Remove(vec![(x + 3, y + 1)]));
+    order(&mut town, Command::Build(kind("fountain"), (x + 2, y + 1)));
+    let statue = find(&town, "fountain")[0];
+    assert_eq!(town.status(statue), Some(Status::Working));
+    assert_eq!(town.reached(), [(1, 1)], "it counts without a road");
+    run(&mut town, 4_000);
+    assert_eq!(town.building(house).unwrap().level, 1);
+    assert_eq!(town.status(house), Some(Status::Thriving));
+
+    order(&mut town, Command::Build(kind("farm"), (x, y + 3)));
+    let b = town.building(house).unwrap();
+    assert_eq!(town.appeal(b), 12 - 6);
+    run(&mut town, 6_000);
+    assert_eq!(town.building(house).unwrap().level, 0);
+    assert_eq!(town.status(house), dull(6));
+}
+
+#[test]
+fn the_map_of_appeal_says_what_a_home_there_would_get() {
+    let (mut town, house) = villa();
+    let (x, y) = {
+        let b = town.building(house).unwrap();
+        (b.x, b.y)
+    };
+    order(&mut town, Command::Build(kind("fountain"), (x + 5, y + 3)));
+    order(&mut town, Command::Build(kind("farm"), (x + 1, y + 6)));
+    let map = town.appeal_map();
+    let size = town.size();
+    for tile in square((0, 0), size) {
+        if matches!(town.cover(tile), Some(Cover::Building(_))) {
+            continue;
+        }
+        assert_eq!(map[town.index(tile)], town.appeal_at(tile, 1), "{tile:?}");
+    }
+    assert!(map.iter().any(|&a| a > 0) && map.iter().any(|&a| a < 0));
+}
+
+#[test]
+fn people_of_leisure_live_here_and_do_not_work() {
+    let (mut town, _) = villa();
+    run(&mut town, 2_000);
+    assert!(town.people() > 0);
+    assert_eq!(town.labour().0, 0);
+}

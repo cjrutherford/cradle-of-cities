@@ -341,7 +341,12 @@ impl Play {
         let chosen = Color::srgb(1.0, 0.95, 0.45);
         let doomed = Color::srgb(1.0, 0.45, 0.4);
         let mut marks = Marks::default();
-        let mut reach = |town: &Town, id: u32| {
+        let lay_appeal = |town: &Town, kind: KindId, marks: &mut Marks| {
+            if town.rules().kinds[kind].minds_appeal() {
+                marks.tiles.extend(appeal(town));
+            }
+        };
+        let reach = |town: &Town, id: u32, marks: &mut Marks| {
             let mut route = town.reach(id);
             let houses = town.houses_along(&route).into_iter();
             marks.buildings.extend(houses.map(|id| (id, served)));
@@ -353,9 +358,12 @@ impl Play {
             if let Some(b) = self.selected.and_then(|id| town.building(id)) {
                 let id = self.selected.unwrap_or_default();
                 if town.kind(b).round.is_some() {
-                    reach(town, id);
+                    reach(town, id, &mut marks);
                 }
+                lay_appeal(town, b.kind, &mut marks);
                 marks.buildings.push((id, chosen));
+            } else if let Tool::Build(kind) = self.tool {
+                lay_appeal(town, kind, &mut marks);
             }
             return marks;
         };
@@ -363,10 +371,13 @@ impl Play {
         let mut after = town.clone();
         let allowed = after.apply(plan).is_ok();
         let newest = after.buildings().last().map(|(id, _)| id);
-        if let (true, &Command::Build(kind, _), Some(id)) = (allowed, plan, newest)
-            && town.rules().kinds[kind].round.is_some()
-        {
-            reach(&after, id);
+        if let &Command::Build(kind, _) = plan {
+            lay_appeal(&after, kind, &mut marks);
+            if let (true, Some(id)) = (allowed, newest)
+                && town.rules().kinds[kind].round.is_some()
+            {
+                reach(&after, id, &mut marks);
+            }
         }
         let colour = if allowed { GOOD } else { BAD };
         match plan {
@@ -456,6 +467,24 @@ struct Touching {
 fn footprint(town: &Town, kind: KindId, (x, y): Tile) -> impl Iterator<Item = Tile> + use<> {
     let n = town.rules().kinds[kind].size;
     (0..n * n).map(move |i| (x + i % n, y + i / n))
+}
+
+/// Green where living is good, red where it is not, and stronger the more so.
+fn appeal(town: &Town) -> Vec<(Tile, [f32; 4])> {
+    // What makes a colour as strong as it gets.
+    const MOST: f32 = 30.0;
+    let all = town.appeal_map();
+    let tiles = (0..town.size()).flat_map(|y| (0..town.size()).map(move |x| (x, y)));
+    let felt = tiles.zip(all).filter(|&(_, appeal)| appeal != 0);
+    felt.map(|(tile, appeal)| {
+        let strength = 0.15 + 0.45 * (appeal.abs() as f32 / MOST).min(1.0);
+        let [r, g, b] = match appeal > 0 {
+            true => [0.3, 0.85, 0.4],
+            false => [0.85, 0.3, 0.15],
+        };
+        (tile, [r, g, b, strength])
+    })
+    .collect()
 }
 
 /// Along the longer side first, then across.

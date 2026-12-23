@@ -1,11 +1,12 @@
-//! Makes the whole of First City from the empty adventure, in the Studio's own
-//! window, with nothing but the pointer and the keyboard. Were a part of the
-//! game out of a creator's reach, this could not end with the same adventure.
+//! Makes whole adventures that come with the game from the empty one, in the
+//! Studio's own window, with nothing but the pointer and the keyboard. Were a
+//! part of the game out of a creator's reach, this could not end with the same
+//! adventure.
 
 use super::*;
 use content::{Colour, Effect, Event as Happening, Goal, Level, Look, Map, Shape as Form, When};
 
-/// Finds what an entry of First City is called in the adventure being made:
+/// Finds what an entry of the original is called in the adventure being made:
 /// the Studio gives every new entry an id of its own.
 struct Same(Adventure);
 
@@ -212,6 +213,7 @@ fn general(screen: &mut Screen, same: &Same) {
 fn rules(screen: &mut Screen, same: &Same) {
     let wanted = &same.0.rules;
     screen.click("Rules");
+    screen.set("Starting money", screen.a().rules.money, wanted.money);
     screen.number("Wages", 0, wanted.wages);
     let service = wanted.tax_service.clone().unwrap();
     screen.pick("Homes pay tax", 0, &same.services(&[service])[0]);
@@ -272,7 +274,18 @@ fn building(screen: &mut Screen, same: &Same, i: usize) {
     screen.set("Cost", now.cost, b.cost);
     screen.set("Jobs", now.jobs, b.jobs);
     screen.set("Road", now.road_reach, b.road_reach);
+    if let Some(appeal) = b.appeal {
+        screen.appeal(appeal.amount, appeal.reach);
+    }
     if let Some(home) = &b.home {
+        if now.home.is_none() {
+            screen.click("People live here");
+        }
+        if let Some(share) = home.workers_per_100 {
+            let own = "Not as many work as in other homes";
+            screen.click(own);
+            screen.number(own, 0, share);
+        }
         for level in 0..home.levels.len() {
             home_level(screen, same, i, level);
         }
@@ -368,6 +381,10 @@ fn home_level(screen: &mut Screen, same: &Same, house: usize, i: usize) {
             Need::Service { service } => {
                 let name = &same.services(std::slice::from_ref(service))[0];
                 screen.choose(first, at, name);
+            }
+            Need::Appeal { amount } => {
+                screen.choose(first, at, "appeal");
+                screen.number_in(row, 0, *amount);
             }
         }
     }
@@ -493,15 +510,15 @@ fn symbol_of(terrain: usize) -> char {
     ['.', 'a', 'b', 'c', 'd'][terrain]
 }
 
-/// The same adventure with First City's own ids and symbols.
-fn renamed(made: &Adventure, first_city: &Adventure) -> Adventure {
+/// The same adventure with the original's own ids and symbols.
+fn renamed(made: &Adventure, original: &Adventure) -> Adventure {
     fn pairs<T: content::Named>(a: &[T], b: &[T]) -> Vec<(String, String)> {
         assert_eq!(a.len(), b.len());
         let both = a.iter().zip(b);
         both.map(|(a, b)| (a.id().to_string(), b.id().to_string()))
             .collect()
     }
-    let (a, b) = (made, first_city);
+    let (a, b) = (made, original);
     let names = [
         pairs(&a.terrain, &b.terrain),
         pairs(&a.goods, &b.goods),
@@ -523,13 +540,13 @@ fn renamed(made: &Adventure, first_city: &Adventure) -> Adventure {
         let kind = |c| symbols.iter().position(|s| *s == c).unwrap();
         *row = row
             .chars()
-            .map(|c| first_city.terrain[kind(c)].symbol)
+            .map(|c| original.terrain[kind(c)].symbol)
             .collect();
     }
-    for (made, wanted) in made.terrain.iter_mut().zip(&first_city.terrain) {
+    for (made, wanted) in made.terrain.iter_mut().zip(&original.terrain) {
         made.symbol = wanted.symbol;
     }
-    for (made, wanted) in made.buildings.iter_mut().zip(&first_city.buildings) {
+    for (made, wanted) in made.buildings.iter_mut().zip(&original.buildings) {
         // A home looks like its levels. What it would look like without any is
         // neither shown nor used.
         if made.home.is_some() {
@@ -541,7 +558,17 @@ fn renamed(made: &Adventure, first_city: &Adventure) -> Adventure {
 
 #[test]
 fn all_of_first_city_can_be_made_in_the_window() {
-    let same = Same(crate::starter());
+    remake(crate::starter());
+}
+
+#[test]
+fn all_of_the_vine_road_can_be_made_in_the_window() {
+    let file = include_str!("../../../adventures/vine-road.json");
+    remake(Adventure::read(file).unwrap());
+}
+
+fn remake(original: Adventure) {
+    let same = Same(original);
     let mut screen = Screen::new(crate::empty());
     general(&mut screen, &same);
     small_parts(&mut screen, &same);

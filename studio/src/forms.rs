@@ -4,9 +4,9 @@
 use bevy_egui::egui::{self, Color32, Pos2, RichText, Ui, vec2};
 use content::limits::{self, Range};
 use content::{
-    Adventure, Amount, Ask, Building, Chapter, Colour, Effect, Event, Fetches, Goal, Good, Hint,
-    Home, Level, Look, Makes, Named, Need, OWN_PICTURE, Picture, Place, Roaming, Round, Service,
-    Shape, Speed, Stores, Terrain, Walk, Walker, When, find, new_id,
+    Adventure, Amount, Appeal, Ask, Building, Chapter, Colour, Effect, Event, Fetches, Goal, Good,
+    Hint, Home, Level, Look, Makes, Named, Need, OWN_PICTURE, Picture, Place, Roaming, Round,
+    Service, Shape, Speed, Stores, Terrain, Walk, Walker, When, find, new_id,
 };
 
 use package::Files;
@@ -164,6 +164,7 @@ pub fn add(a: &mut Adventure, to: Place) -> Place {
                 stores: None,
                 fetches: None,
                 round: None,
+                appeal: None,
             });
             Place::Building(a.buildings.len() - 1)
         }
@@ -742,6 +743,26 @@ fn building(ui: &mut Ui, b: &mut Building, a: &Adventure) {
             });
         },
     );
+    let new = || Appeal {
+        amount: 10,
+        reach: 4,
+    };
+    let title = "It changes the appeal of what is near";
+    part(ui, title, &mut b.appeal, new, |ui, appeal| {
+        fields(ui, "appeal", |ui| {
+            let after = "beside it, or below 0 if it repels";
+            number(ui, "Appeal", &mut appeal.amount, limits::APPEAL, after);
+            let after = "tiles, less with each";
+            number(
+                ui,
+                "Reaches",
+                &mut appeal.reach,
+                limits::APPEAL_REACH,
+                after,
+            );
+        });
+        ui.weak("It works without a road or anyone at work.");
+    });
 }
 
 /// An optional ability: a tick box, and its own fields once ticked.
@@ -822,10 +843,22 @@ fn new_home() -> Home {
             needs: Vec::new(),
             look: plain_look(),
         }],
+        workers_per_100: None,
     }
 }
 
 fn home(ui: &mut Ui, h: &mut Home, a: &Adventure, size: i32) {
+    let mut own = h.workers_per_100.is_some();
+    ui.horizontal(|ui| {
+        let title = "Not as many work as in other homes";
+        if ui.checkbox(&mut own, title).changed() {
+            h.workers_per_100 = own.then_some(0);
+        }
+        if let Some(share) = &mut h.workers_per_100 {
+            drag(ui, share, limits::PERCENT);
+            ui.weak("of 100 people");
+        }
+    });
     ui.weak("Each level needs everything the levels above it in this list need, and more.");
     let mut change = None;
     let count = h.levels.len();
@@ -871,6 +904,7 @@ fn home(ui: &mut Ui, h: &mut Home, a: &Adventure, size: i32) {
 }
 
 fn needs(ui: &mut Ui, needs: &mut Vec<Need>, a: &Adventure) {
+    let appeal = "appeal".to_string();
     let mut gone = None;
     for (i, need) in needs.iter_mut().enumerate() {
         ui.horizontal(|ui| {
@@ -879,6 +913,7 @@ fn needs(ui: &mut Ui, needs: &mut Vec<Need>, a: &Adventure) {
                 Need::Service { service } => {
                     find(&a.services, service).map(|s| &a.services[s].name)
                 }
+                Need::Appeal { .. } => Some(&appeal),
             };
             egui::ComboBox::from_id_salt(("need", i))
                 .selected_text(name.map_or("(missing)", |n| n))
@@ -900,10 +935,18 @@ fn needs(ui: &mut Ui, needs: &mut Vec<Need>, a: &Adventure) {
                             };
                         }
                     }
+                    let on = matches!(&*need, Need::Appeal { .. });
+                    if ui.selectable_label(on, &appeal).clicked() && !on {
+                        *need = Need::Appeal { amount: 10 };
+                    }
                 });
             if let Need::Good { percent, .. } = need {
                 drag(ui, percent, limits::NEED);
                 ui.weak("% of a month's use, in the house");
+            }
+            if let Need::Appeal { amount } = need {
+                drag(ui, amount, limits::APPEAL_NEED);
+                ui.weak("from the buildings around it, all added up");
             }
             if ui.button("Remove").clicked() {
                 gone = Some(i);

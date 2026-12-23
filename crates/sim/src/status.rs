@@ -14,6 +14,11 @@ pub enum Status {
         need: Need,
         passes: bool,
     },
+    /// The next level needs more appeal than there is around it.
+    Dull {
+        has: i32,
+        needs: i32,
+    },
     /// Has some, but too little at a time to grow further.
     Low(GoodId),
     /// Has what it needs and is about to grow.
@@ -35,7 +40,10 @@ impl Town {
         let b = self.buildings.get(&id)?;
         let kind = self.kind(b);
         let Some(&door) = self.doors(b).first() else {
-            return Some(Status::NoRoad);
+            return Some(match kind.needs_road() {
+                true => Status::NoRoad,
+                false => Status::Working,
+            });
         };
         if kind.is_home() {
             return Some(self.home_status(b));
@@ -89,13 +97,18 @@ impl Town {
         let unmet = next.needs.iter().find(|&&n| !self.met(b, n));
         match unmet.copied() {
             Some(Need::Good(good, _)) if b.stock[good] > 0 => Status::Low(good),
-            Some(need) => {
-                let passes = match need {
-                    Need::Good(good, _) => lately(&b.offered[good]),
-                    Need::Service(service) => lately(&b.served[service]),
-                };
-                Status::Missing { need, passes }
-            }
+            Some(Need::Appeal(needs)) => Status::Dull {
+                has: self.appeal(b),
+                needs,
+            },
+            Some(need @ Need::Good(good, _)) => Status::Missing {
+                need,
+                passes: lately(&b.offered[good]),
+            },
+            Some(need @ Need::Service(service)) => Status::Missing {
+                need,
+                passes: lately(&b.served[service]),
+            },
             None => Status::Improving,
         }
     }

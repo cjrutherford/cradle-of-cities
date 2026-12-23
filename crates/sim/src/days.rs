@@ -86,6 +86,7 @@ impl Town {
     pub(crate) fn met(&self, b: &Building, need: Need) -> bool {
         match need {
             Need::Service(service) => self.has_service(b, service),
+            Need::Appeal(amount) => self.appeal(b) >= amount,
             Need::Good(good, percent) => {
                 let stock = i64::from(b.stock[good]);
                 let month = i64::from(self.rules.adventure.goods[good].monthly_use);

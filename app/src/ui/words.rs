@@ -103,7 +103,16 @@ pub fn message(play: &Play, town: &Town) -> Said {
         let built = play.planned_building().map(|(kind, _)| kind);
         let round = built.is_some_and(|kind| town.rules().kinds[kind].round.is_some());
         let title = built.map_or("", |kind| &adventure.buildings[kind].name);
+        let appeal = play.planned_building().and_then(|(kind, at)| {
+            let kind = &town.rules().kinds[kind];
+            let homes = kind.is_home() && kind.minds_appeal();
+            homes.then(|| town.appeal_at(at, kind.size))
+        });
         return match town.check(plan) {
+            Ok(cost) if let Some(appeal) = appeal => Said::new(
+                title,
+                format!("{cost} {currency}. The appeal here is {appeal}."),
+            ),
             Ok(0) => Said::new(title, "Tap Confirm to do it."),
             Ok(cost) if round => Said::new(
                 title,
@@ -128,23 +137,29 @@ pub fn message(play: &Play, town: &Town) -> Said {
         ),
         Tool::Build(kind) => {
             let b = &adventure.buildings[kind];
-            let (price, ground) = (town.price(kind), needs_ground(adventure, kind));
+            let (price, ground) = (town.price(kind), needs_ground(town, kind));
             let mut cost = format!("{price} {currency}");
             if wages(town, b.jobs) > 0 {
                 cost += &format!(", and wages of {} a month", wages(town, b.jobs));
             }
-            let about = format!("{cost}. {}\n{ground}", b.description);
+            let mut about = format!("{cost}. {}\n{ground}", b.description);
+            if town.rules().kinds[kind].minds_appeal() {
+                about += " Green ground has appeal, red ground repels.";
+            }
             Said::new(&b.name, about)
         }
     }
 }
 
-fn needs_ground(adventure: &Adventure, kind: usize) -> String {
+fn needs_ground(town: &Town, kind: usize) -> String {
+    let adventure = &town.rules().adventure;
+    let needs_road = town.rules().kinds[kind].needs_road();
     let makes = adventure.buildings[kind].makes.as_ref();
     let id = makes.and_then(|m| m.terrain.as_ref());
     let terrain = id.and_then(|id| content::find(&adventure.terrain, id));
     match terrain {
         Some(t) => format!("Tap some {} beside a road.", adventure.terrain[t].name),
+        None if !needs_road => "Tap any free place.".into(),
         None => "Tap a place beside a road.".into(),
     }
 }
@@ -365,6 +380,12 @@ fn describe(town: &Town, id: u32) -> Option<Said> {
     if kind.is_home() && !town.taxed(b) && kind.levels[b.level].tax > 0 {
         facts.push("pays no tax".into());
     }
+    if kind.is_home() && kind.minds_appeal() {
+        facts.push(format!("appeal {}", town.appeal(b)));
+    }
+    if let Some(appeal) = kind.appeal {
+        facts.push(format!("gives {:+} appeal", appeal.amount));
+    }
     let mut lines = vec![capital(&facts.join(", ")), why(town, b, town.status(id)?)];
     lines.retain(|l| !l.is_empty());
     Some(Said::new(title, lines.join("\n")))
@@ -380,6 +401,7 @@ fn why(town: &Town, b: &Building, status: Status) -> String {
             let what = match need {
                 Need::Good(id, _) => good(id),
                 Need::Service(service) => &adventure.services[service].name,
+                Need::Appeal(_) => "appeal",
             };
             let from = bringers(adventure, need).join(" or ");
             return match (passes, from.is_empty()) {
@@ -389,6 +411,12 @@ fn why(town: &Town, b: &Building, status: Status) -> String {
                 (false, false) => format!("Needs {what} to grow. No {from} serves this road."),
                 (false, true) => format!("Needs {what} to grow, and nothing here provides it."),
             };
+        }
+        Status::Dull { has, needs } => {
+            return format!(
+                "Needs an appeal of {needs} to grow. {}",
+                finer(adventure, has)
+            );
         }
         Status::Low(id) => return format!("Needs more {} to grow.", good(id)),
         Status::Improving => "Has what it needs, and is about to grow.",
@@ -414,12 +442,34 @@ fn why(town: &Town, b: &Building, status: Status) -> String {
     text.into()
 }
 
+/// What a player can do about a dull place.
+fn finer(adventure: &Adventure, has: i32) -> String {
+    let names = |better: bool| {
+        let gives = |b: &&content::Building| b.appeal.map_or(0, |a| a.amount);
+        let mut some: Vec<_> = adventure.buildings.iter().collect();
+        some.retain(|b| gives(b) != 0 && (gives(b) > 0) == better);
+        some.sort_by_key(|b| -gives(b).abs());
+        let names: Vec<_> = some.iter().take(3).map(|b| b.name.to_lowercase()).collect();
+        names.join(", ")
+    };
+    let (good, bad) = (names(true), names(false));
+    let mut text = Vec::new();
+    if !good.is_empty() {
+        text.push(format!("More of it comes from: {good}."));
+    }
+    if has < 0 && !bad.is_empty() {
+        text.push(format!("Better further away: {bad}."));
+    }
+    text.join(" ")
+}
+
 /// Buildings whose walkers bring this to homes.
 fn bringers(adventure: &Adventure, need: Need) -> Vec<String> {
     let brings = |b: &&content::Building| {
         b.round.as_ref().is_some_and(|r| match need {
             Need::Good(id, _) => r.goods.contains(&adventure.goods[id].id),
             Need::Service(id) => r.services.contains(&adventure.services[id].id),
+            Need::Appeal(_) => false,
         })
     };
     let all = adventure.buildings.iter().filter(brings);

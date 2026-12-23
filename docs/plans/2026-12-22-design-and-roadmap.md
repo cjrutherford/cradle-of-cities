@@ -359,7 +359,7 @@ clicking and typing in the Studio's own window, starting from a copy of First Ci
 nothing in it is out of a creator's reach. A test plays it to the end. The web
 game opens files from its Games list too, and keeps adventures and pictures in the
 browser's database. Browsers may clear that; some do so after days without a visit.
-`studio/src/editor/first_city.rs` rebuilds
+`studio/src/editor/remake.rs` rebuilds
 all of First City from the empty adventure, by clicking and typing in the Studio's
 window, and ends with the same adventure to the last tile. The game's file itself was not
 replaced. That shows the first half of the gate is possible. Still missing: a person doing
@@ -369,6 +369,15 @@ painted, modelled and walk in four directions; adventures name them like any oth
 
 **M3: Myth and world.** Elite housing, first gods, heroes and monsters, world map,
 trade, colonies, a short adventure.
+
+*Built so far:* elite housing. Any building can raise or lower the appeal of the ground
+around it, fading with distance, and a home's level can need appeal as it needs goods.
+A kind of home can have its own share of people who work, so an estate can have none.
+A building with nothing to do on the road, such as a garden, needs no road. The ground
+shows green and red while something that minds appeal is in hand or tapped. *The Vine
+Road* uses all of it: estates, wine, gardens and statues. A test plays it to the end, and
+another makes the whole of it in the Studio's window from the empty adventure. Its new
+buildings are plain shapes until they are painted. Arms and horses wait for troops (M4).
 
 **M4: Abstract and City combat.** Troops, walls, invasions, campaigns, and the
 shared battle contract.

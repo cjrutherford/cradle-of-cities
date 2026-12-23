@@ -82,7 +82,7 @@ fn unreadable_files_are_refused_with_a_reason() {
 #[test]
 fn mistakes_are_found_and_placed() {
     type Change = fn(&mut Adventure);
-    let blocking: [(Change, Place, &str); 24] = [
+    let blocking: [(Change, Place, &str); 27] = [
         (
             |a| {
                 a.chapters.push(chapter());
@@ -196,6 +196,29 @@ fn mistakes_are_found_and_placed() {
             "size is 99",
         ),
         (|a| a.buildings[0].jobs = 5, Place::Building(0), "workplace"),
+        (
+            |a| {
+                a.buildings[1].appeal = Some(Appeal {
+                    amount: 101,
+                    reach: 3,
+                })
+            },
+            Place::Building(1),
+            "appeal is 101",
+        ),
+        (
+            |a| {
+                let home = a.buildings[0].home.as_mut().unwrap();
+                home.levels[1].needs.push(Need::Appeal { amount: 0 });
+            },
+            Place::Building(0),
+            "appeal it needs is 0",
+        ),
+        (
+            |a| a.buildings[0].home.as_mut().unwrap().workers_per_100 = Some(101),
+            Place::Building(0),
+            "who work is 101",
+        ),
         (
             |a| a.buildings[2].makes = a.buildings[1].makes.clone(),
             Place::Building(2),
@@ -360,4 +383,19 @@ fn hills_are_kept_with_the_map_and_flat_maps_are_as_before() {
 
 fn square_of(size: i32) -> impl Iterator<Item = (i32, i32)> {
     (0..size * size).map(move |i| (i % size, i / size))
+}
+
+#[test]
+fn appeal_fades_with_every_tile_and_ends() {
+    let statue = Appeal {
+        amount: 12,
+        reach: 4,
+    };
+    let around: Vec<i32> = (0..6).map(|tiles| statue.at(tiles)).collect();
+    assert_eq!(around, [12, 12, 9, 6, 3, 0]);
+    let smithy = Appeal {
+        amount: -10,
+        reach: 3,
+    };
+    assert_eq!([1, 2, 3, 4].map(|t| smithy.at(t)), [-10, -6, -3, 0]);
 }

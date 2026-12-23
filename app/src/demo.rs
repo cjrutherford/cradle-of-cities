@@ -21,6 +21,9 @@ fn orders(town: &Town) -> Vec<Command> {
     if town.rules().adventure.name == "The Terraces" {
         return terraces(town);
     }
+    if town.rules().adventure.name == "The Vine Road" {
+        return vine_road(town);
+    }
     let kinds = &town.rules().adventure.buildings;
     let build = |id: &str, at: Tile| {
         Command::Build(content::find(kinds, id).expect("a starter building"), at)
@@ -107,6 +110,66 @@ fn terraces(town: &Town) -> Vec<Command> {
     all
 }
 
+/// Working people near the farms, and three estates at the quiet end of the road.
+fn vine_road(town: &Town) -> Vec<Command> {
+    let kinds = &town.rules().adventure.buildings;
+    let build = |id: &str, x: i32, y: i32| {
+        Command::Build(
+            content::find(kinds, id).expect("one of its buildings"),
+            (x, y),
+        )
+    };
+    let homes =
+        |x: i32, from: i32, count: i32| (0..count).map(move |i| build("house", x, from + i * 2));
+    let mut all = vec![line((32, 15), (32, 34)), line((31, 7), (21, 7))];
+    all.extend(homes(33, 18, 6));
+    all.push(build("wheat-farm", 25, 8));
+    all.push(build("wheat-farm", 25, 4));
+    all.push(build("granary", 28, 8));
+    all.push(build("market", 30, 16));
+    all.push(build("fountain", 31, 18));
+    all.push(build("tax-office", 30, 20));
+    all.push(build("wheat-farm", 22, 8));
+    all.extend(homes(33, 30, 2));
+    all.extend(homes(30, 22, 5));
+    // Sheep, olives and vines, and somewhere to keep what they give.
+    all.push(build("storehouse", 33, 9));
+    all.push(build("sheep-pasture", 33, 3));
+    all.push(line((33, 8), (48, 8)));
+    all.push(build("vineyard", 39, 9));
+    all.push(build("winery", 36, 9));
+    // The first estate.
+    all.push(line((32, 35), (32, 50)));
+    all.push(build("fountain", 31, 37));
+    all.push(build("market", 30, 34));
+    all.push(build("estate", 33, 38));
+    all.push(build("garden", 33, 41));
+    all.push(build("statue", 33, 37));
+    all.push(build("tax-office", 30, 32));
+    all.push(build("wheat-farm", 22, 4));
+    // One market cannot carry bread to everyone, and more hands are wanted.
+    all.push(build("market", 30, 14));
+    all.push(build("sheep-pasture", 36, 5));
+    all.push(build("statue", 34, 41));
+    all.push(build("estate", 33, 42));
+    all.push(build("statue", 33, 45));
+    all.push(build("garden", 34, 45));
+    all.push(build("olive-grove", 39, 5));
+    all.push(build("olive-press", 45, 6));
+    all.push(build("vineyard", 42, 9));
+    all.push(build("winery", 45, 9));
+    all.push(build("estate", 33, 46));
+    all.push(build("statue", 33, 49));
+    all.push(build("garden", 34, 49));
+    all.push(build("theatre", 28, 42));
+    all.push(line((32, 6), (32, 4)));
+    // More people wear more fleece and eat more bread.
+    all.push(line((20, 7), (18, 7)));
+    all.push(build("wheat-farm", 19, 8));
+    all.push(build("sheep-pasture", 29, 3));
+    all
+}
+
 pub fn run(town: &mut Town, ticks: u64) {
     let mut orders = orders(town).into_iter().peekable();
     for tick in 0..ticks {
@@ -141,7 +204,16 @@ pub fn show(part: &str, town: &mut Town, play: &mut Play) -> Result<(), String> 
             let middle = town.size() / 2;
             play.plan = Some(Command::Build(kind, (middle, middle)));
         }
-        _ => return Err(format!("there is no part called {part}")),
+        // The id of a kind of building taps the last one built.
+        _ => {
+            let kind = content::find(&town.rules().adventure.buildings, part)
+                .ok_or_else(|| format!("there is no part called {part}"))?;
+            play.selected = town
+                .buildings()
+                .filter(|(_, b)| b.kind == kind)
+                .last()
+                .map(|b| b.0);
+        }
     }
     Ok(())
 }
@@ -163,7 +235,12 @@ mod tests {
     #[test]
     #[ignore = "prints, and checks nothing"]
     fn the_books() {
-        for game in crate::games() {
+        // `GAME=4` for only that one.
+        let one = std::env::var("GAME").ok().and_then(|n| n.parse().ok());
+        for (i, game) in crate::games().into_iter().enumerate() {
+            if one.is_some_and(|n: usize| n != i) {
+                continue;
+            }
             let mut town = crate::new_town(game).unwrap();
             println!("\n{}", town.rules().adventure.name);
             println!("month  money  spent  people  jobs  levels  left to build");
@@ -179,15 +256,18 @@ mod tests {
                     }
                     town.step();
                 }
-                let mut levels = [0; 5];
+                let (mut levels, mut estates) = ([0; 5], Vec::new());
                 for (_, b) in town.buildings() {
                     if town.kind(b).is_home() {
                         levels[b.level] += 1;
                     }
+                    if town.kind(b).workers == 0 {
+                        estates.push((b.level, town.appeal(b)));
+                    }
                 }
                 let (left, (hands, jobs)) = (orders.clone().count(), town.labour());
                 println!(
-                    "{month:5} {:6} {spent:6} {:7} {hands:3}/{jobs:<3} {levels:?} {left:3} {:?}",
+                    "{month:5} {:6} {spent:6} {:7} {hands:3}/{jobs:<3} {levels:?} {left:3} {:?} {estates:?}",
                     town.money(),
                     town.people(),
                     town.outcome()
@@ -215,6 +295,13 @@ mod tests {
         let town = played(2, 60);
         assert!(town.outcome() == Outcome::Open);
         assert_eq!((town.hint(), town.months_left()), (None, None));
+    }
+
+    #[test]
+    fn a_sensible_town_brings_the_old_families_to_the_vine_road() {
+        let town = played(4, 40);
+        assert!(town.outcome() == Outcome::Won, "{:?}", town.reached());
+        assert_eq!(town.hint(), None, "a hint is left that cannot be met");
     }
 
     #[test]

@@ -262,8 +262,20 @@ impl<'a> Report<'a> {
                             self.hint(at, text);
                         }
                     }
+                    Need::Appeal { amount } => {
+                        self.range(at, "The appeal it needs", *amount, limits::APPEAL_NEED);
+                        let gives = |b: &Building| b.appeal.is_some_and(|a| a.amount > 0);
+                        if !self.adventure.buildings.iter().any(gives) {
+                            let text =
+                                format!("{} needs appeal, which no building gives.", level.name);
+                            self.hint(at, text);
+                        }
+                    }
                 }
             }
+        }
+        if let Some(share) = home.workers_per_100 {
+            self.range(at, "The share of people who work", share, limits::PERCENT);
         }
         if home.levels.first().is_some_and(|l| !l.needs.is_empty()) {
             self.hint(
@@ -707,6 +719,15 @@ impl Adventure {
             report.range(at, "The size", building.size, limits::SIZE);
             report.range(at, "The cost", building.cost, limits::COST);
             report.range(at, "The number of jobs", building.jobs, limits::JOBS);
+            if let Some(appeal) = building.appeal {
+                report.range(at, "The appeal", appeal.amount, limits::APPEAL);
+                report.range(
+                    at,
+                    "The reach of its appeal",
+                    appeal.reach,
+                    limits::APPEAL_REACH,
+                );
+            }
             report.range(
                 at,
                 "The distance to a road",

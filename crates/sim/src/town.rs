@@ -280,8 +280,45 @@ impl Town {
     pub fn labour(&self) -> (i32, i32) {
         let jobs = self.buildings.values().filter(|b| self.connected(b));
         let jobs = jobs.map(|b| self.kind(b).jobs).sum();
-        let share = i64::from(self.rules.adventure.rules.workers_per_100);
-        ((i64::from(self.people()) * share / 100) as i32, jobs)
+        let work = |b: &Building| i64::from(b.people) * i64::from(self.kind(b).workers);
+        let work: i64 = self.buildings.values().map(work).sum();
+        ((work / 100) as i32, jobs)
+    }
+
+    /// What the buildings around this one add to it, and take from it.
+    pub fn appeal(&self, b: &Building) -> i32 {
+        self.appeal_at((b.x, b.y), self.kind(b).size)
+    }
+
+    /// The same for one of this size that is, or would be, here.
+    pub fn appeal_at(&self, at: Tile, size: i32) -> i32 {
+        let others = self.buildings.values().filter(|o| (o.x, o.y) != at);
+        others.map(|o| self.appeal_to(o, at, size)).sum()
+    }
+
+    /// The same for every tile of the map, as [`Self::index`] orders them.
+    /// Inside a building it is what this one gives too.
+    pub fn appeal_map(&self) -> Vec<i32> {
+        let mut all = vec![0; (self.size * self.size) as usize];
+        for b in self.buildings.values() {
+            let kind = self.kind(b);
+            let Some(appeal) = kind.appeal else { continue };
+            let corner = (b.x - appeal.reach, b.y - appeal.reach);
+            for tile in square(corner, kind.size + 2 * appeal.reach) {
+                if self.inside(tile) {
+                    all[self.index(tile)] += self.appeal_to(b, tile, 1);
+                }
+            }
+        }
+        all
+    }
+
+    /// What `b` gives to a square with this corner.
+    fn appeal_to(&self, b: &Building, (x, y): Tile, size: i32) -> i32 {
+        let kind = self.kind(b);
+        let between = |from: i32, to: i32| (to - from - kind.size).max(from - to - size) + 1;
+        let tiles = between(b.x, x).max(between(b.y, y));
+        kind.appeal.map_or(0, |a| a.at(tiles))
     }
 
     /// In all buildings that store it.
@@ -346,7 +383,9 @@ impl Town {
             }
             Goal::Buildings { building, count } => {
                 let kind = content::find(&adventure.buildings, building);
-                let good = |b: &&Building| Some(b.kind) == kind && self.connected(b);
+                let good = |b: &&Building| {
+                    Some(b.kind) == kind && (self.connected(b) || !self.kind(b).needs_road())
+                };
                 (self.buildings.values().filter(good).count() as i32, *count)
             }
         }
@@ -419,7 +458,7 @@ impl Town {
         (0..self.size).contains(&x) && (0..self.size).contains(&y)
     }
 
-    pub(crate) fn index(&self, (x, y): Tile) -> usize {
+    pub fn index(&self, (x, y): Tile) -> usize {
         (y * self.size + x) as usize
     }
 

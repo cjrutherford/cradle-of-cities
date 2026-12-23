@@ -1,6 +1,6 @@
 //! An adventure made ready to run: names looked up once, days turned into ticks.
 
-use content::{Adventure, Amount, Named, Problem, Roaming, Speed, TICKS_PER_DAY};
+use content::{Adventure, Amount, Appeal, Named, Problem, Roaming, Speed, TICKS_PER_DAY};
 
 /// Positions in the adventure's lists.
 pub type GoodId = usize;
@@ -12,6 +12,8 @@ pub enum Need {
     /// At least this percentage of a month's use.
     Good(GoodId, i32),
     Service(ServiceId),
+    /// At least this much from the buildings around it.
+    Appeal(i32),
 }
 
 #[derive(Debug)]
@@ -61,6 +63,9 @@ pub struct Kind {
     pub chapter: usize,
     /// Empty unless people live here.
     pub levels: Vec<Level>,
+    /// Of 100 people who live here.
+    pub workers: i32,
+    pub appeal: Option<Appeal>,
     pub makes: Option<Makes>,
     pub fetches: Option<Fetches>,
     pub round: Option<Round>,
@@ -74,6 +79,23 @@ pub struct Kind {
 impl Kind {
     pub fn is_home(&self) -> bool {
         !self.levels.is_empty()
+    }
+
+    /// Whether there is anything to do here that takes a road. A statue only
+    /// has to stand there.
+    pub fn needs_road(&self) -> bool {
+        self.is_home()
+            || self.jobs > 0
+            || self.makes.is_some()
+            || self.fetches.is_some()
+            || self.round.is_some()
+            || self.takes.contains(&true)
+    }
+
+    /// Whether appeal is anything to this building.
+    pub fn minds_appeal(&self) -> bool {
+        let needs = self.levels.iter().flat_map(|l| &l.needs);
+        self.appeal.is_some() || needs.into_iter().any(|n| matches!(n, Need::Appeal(_)))
     }
 }
 
@@ -139,6 +161,10 @@ impl Rules {
                                 needs.push(need);
                             }
                         }
+                        content::Need::Appeal { amount } => {
+                            needs.retain(|n| !matches!(n, Need::Appeal(_)));
+                            needs.push(Need::Appeal(*amount));
+                        }
                     }
                 }
                 levels.push(Level {
@@ -158,6 +184,10 @@ impl Rules {
                     .position(|c| c.buildings.contains(&b.id))
                     .map_or(0, |c| c + 1),
                 levels,
+                workers: (b.home.as_ref())
+                    .and_then(|h| h.workers_per_100)
+                    .unwrap_or(a.rules.workers_per_100),
+                appeal: b.appeal,
                 makes: b.makes.as_ref().map(|m| Makes {
                     good: good(&m.good),
                     amount: m.amount,

@@ -22,6 +22,11 @@ pub const JOBS: Range = 0..=100;
 pub const ROAD_REACH: Range = 1..=4;
 pub const CLIMB: Range = 0..=crate::Map::HIGHEST;
 pub const HEIGHT: Range = 0..=60;
+/// Of one building.
+pub const APPEAL: Range = -100..=100;
+pub const APPEAL_REACH: Range = 1..=12;
+/// Of all the buildings around a home.
+pub const APPEAL_NEED: Range = 1..=1_000;
 pub const LEVELS: usize = 12;
 pub const ROOM: Range = 1..=200;
 /// For 10 people at work.

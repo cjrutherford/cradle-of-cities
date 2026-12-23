@@ -407,10 +407,10 @@ fn a_second_chapter_brings_a_building_and_an_event() {
     assert_eq!(screen.editor.blocking(), 0);
 }
 
-#[path = "first_city.rs"]
-mod first_city;
 #[path = "hands.rs"]
 mod hands;
+#[path = "remake.rs"]
+mod remake;
 #[path = "terraces.rs"]
 mod terraces;
 

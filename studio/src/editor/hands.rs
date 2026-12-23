@@ -68,6 +68,12 @@ impl Screen {
         self.write(value);
     }
 
+    pub(super) fn appeal(&mut self, amount: i32, reach: i32) {
+        self.click("It changes the appeal of what is near");
+        self.number("Appeal", 0, amount);
+        self.number("Reaches", 0, reach);
+    }
+
     pub(super) fn click_last(&mut self, word: &str) {
         self.click_nth(word, self.all(word).len() - 1);
     }
@@ -133,10 +139,18 @@ impl Screen {
             Goal::People { count } | Goal::Money { amount: count } => {
                 self.number(kind, self.in_row(row, kind), count);
             }
-            Goal::Homes { level, count, .. } => {
+            Goal::Homes {
+                building,
+                level,
+                count,
+            } => {
                 self.number(kind, self.in_row(row, kind), count);
-                let home = buildings.iter().find_map(|b| b.home.as_ref()).unwrap();
-                let names = &home.levels;
+                let first = buildings.iter().find(|b| b.home.is_some()).unwrap();
+                let home = &buildings[find(&buildings, &building).unwrap()];
+                if home.id != first.id {
+                    self.choose(&first.name, self.in_row(row, &first.name), &home.name);
+                }
+                let names = &home.home.as_ref().unwrap().levels;
                 self.choose(
                     &names[0].name,
                     self.in_row(row, &names[0].name),
