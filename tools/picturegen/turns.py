@@ -6,7 +6,8 @@ Usage: turns.py split SHEET LIST.json WORK_DIR   (SHEET without .json or .png)
 `split` cuts a bake in plain clay into one page per side, and writes
 WORK_DIR/turns.json for run.sh to paint. `join` puts the painted sides back in
 the places of the same buildings in SHEET, which may be a smaller bake. The bake
-decides the outline, so the painted sides fit the grid exactly.
+decides the outline, so the painted sides fit the grid exactly. Pinholes that
+the model maker left in roofs and walls are closed first.
 """
 
 import json
@@ -14,7 +15,7 @@ import shutil
 import sys
 from pathlib import Path
 
-from PIL import Image, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 SIZE = 1024
 MARGIN = 40
@@ -28,6 +29,25 @@ KEEP = (
 )
 
 
+def closed(sprite):
+    """Fills narrow holes with the colours around them. Notches in the outline stay."""
+    reach = max(sprite.width // 60, 1)
+    page = Image.new("RGBA", (sprite.width + 4 * reach, sprite.height + 4 * reach))
+    page.paste(sprite, (2 * reach, 2 * reach))
+    alpha = page.getchannel("A")
+    wide = 2 * reach + 1
+    whole = alpha.filter(ImageFilter.MaxFilter(wide)).filter(ImageFilter.MinFilter(wide))
+    outside = alpha.point(lambda a: 255 * (a >= 128))
+    ImageDraw.floodfill(outside, (0, 0), 128)
+    whole = Image.composite(alpha, whole, outside.point(lambda o: 255 * (o == 128)))
+    # Blurring the alpha along with the colours keeps the empty black out.
+    around = page.convert("RGBa").filter(ImageFilter.BoxBlur(reach)).convert("RGBA")
+    around.putalpha(255)
+    around.alpha_composite(page)
+    around.putalpha(ImageChops.lighter(alpha, whole))
+    return around.crop((2 * reach, 2 * reach, 2 * reach + sprite.width, 2 * reach + sprite.height))
+
+
 def turns(sheet):
     listing = json.loads(Path(f"{sheet}.json").read_text())
     image = Image.open(f"{sheet}.png").convert("RGBA")
@@ -37,7 +57,7 @@ def turns(sheet):
             scale = (SIZE - 2 * MARGIN) / max(r["w"], r["h"])
             size = (round(r["w"] * scale), round(r["h"] * scale))
             at = ((SIZE - size[0]) // 2, (SIZE - size[1]) // 2)
-            yield building["name"], turn, image.crop(box), box, size, at
+            yield building["name"], turn, closed(image.crop(box)), box, size, at
 
 
 def split(sheet, pictures, work):

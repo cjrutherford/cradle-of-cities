@@ -125,13 +125,7 @@ impl Studio {
     ) -> Result<[Pixels; 4], String> {
         let (root, _) = self.load(&model.file)?;
         let points = self.points(root)?;
-        let fit = geometry::fit(
-            &points,
-            model.tiles,
-            model.fill,
-            model.rotate,
-            model.straighten,
-        );
+        let fit = geometry::fit(&points, model);
         self.place(root, &fit);
         self.paint(root, look, Surface::Building);
         let frame = geometry::frame(model.tiles, fit.height, px_per_tile);

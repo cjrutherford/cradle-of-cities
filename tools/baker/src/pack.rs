@@ -46,6 +46,9 @@ pub struct Model {
     /// Line the walls up with the grid. Generated models arrive at any angle.
     #[serde(default)]
     pub straighten: bool,
+    /// Rest it on its widest flat underside. Some generated models lean.
+    #[serde(default)]
+    pub level: bool,
     /// Share of the footprint's width that the model fills.
     #[serde(default = "default_fill")]
     pub fill: f32,

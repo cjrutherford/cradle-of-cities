@@ -28,6 +28,10 @@ tools/picturegen/run.sh dist/sides/turns.json dist/sides
 python3 tools/picturegen/turns.py join dist/models/greek dist/sides pictures/greek
 ```
 
+A generated model that leans gets `"level": true` in both packs, and `join` closes holes
+in roofs and walls. If a model has a lump under it, another seed (the last argument of
+`tools/modelgen/run.sh`) often makes a clean one: the theatre and the pasture use 43.
+
 A side that came out badly can be painted again by naming it (`granary-turn-2`) after
 changing its `seed` in `dist/sides/turns.json`. Loading takes 5 to 7 minutes and a
 picture about 11 seconds, so paint many in one run.

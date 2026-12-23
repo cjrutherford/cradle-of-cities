@@ -9,7 +9,7 @@
     {"name": "house-5", "file": "house-5.glb", "tiles": 2, "straighten": true},
     {"name": "wheat-farm", "file": "wheat-farm.glb", "tiles": 2, "straighten": true},
     {"name": "granary", "file": "granary.glb", "tiles": 2, "straighten": true},
-    {"name": "pasture", "file": "pasture.glb", "tiles": 2, "straighten": true},
+    {"name": "pasture", "file": "pasture.glb", "tiles": 2, "straighten": true, "level": true},
     {"name": "olive-grove", "file": "olive-grove.glb", "tiles": 2, "straighten": true},
     {"name": "olive-press", "file": "olive-press.glb", "tiles": 2, "straighten": true},
     {"name": "storehouse", "file": "storehouse.glb", "tiles": 2, "straighten": true},

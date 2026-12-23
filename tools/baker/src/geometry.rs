@@ -2,6 +2,7 @@
 //!
 //! One unit is one tile. The game's x is X here, its y is Z, and up is Y.
 
+use crate::pack::Model;
 use std::f32::consts::{FRAC_PI_2, SQRT_2};
 
 use bevy::math::{Quat, Vec2, Vec3};
@@ -84,9 +85,20 @@ pub struct Fit {
 }
 
 /// Turn, scale and move a model so that it stands centred on its footprint.
-pub fn fit(points: &[Vec3], tiles: u32, fill: f32, degrees: f32, straighten: bool) -> Fit {
-    let extra = if straighten { straight(points) } else { 0.0 };
-    let rotation = Quat::from_rotation_y(extra + degrees.to_radians());
+pub fn fit(points: &[Vec3], model: &Model) -> Fit {
+    let upright = if model.level {
+        level(points)
+    } else {
+        Quat::IDENTITY
+    };
+    let levelled: Vec<Vec3> = points.iter().map(|&p| upright * p).collect();
+    let extra = if model.straighten {
+        straight(&levelled)
+    } else {
+        0.0
+    };
+    let rotation = Quat::from_rotation_y(extra + model.rotate.to_radians()) * upright;
+    let (tiles, fill) = (model.tiles, model.fill);
     stand(points, rotation, |size| {
         tiles as f32 * fill / size.x.max(size.z)
     })
@@ -121,6 +133,36 @@ fn bounds(points: &[Vec3], rotation: Quat) -> (Vec3, Vec3) {
         })
 }
 
+/// The tilt that lets a model rest on its widest flat underside.
+fn level(points: &[Vec3]) -> Quat {
+    let (min, max) = bounds(points, Quat::IDENTITY);
+    let near = (max - min).max_element() * 0.015;
+    let tilt = |x: f32, z: f32| {
+        Quat::from_rotation_x(x.to_radians()) * Quat::from_rotation_z(z.to_radians())
+    };
+    let rest = |rotation: Quat| {
+        let (min, _) = bounds(points, rotation);
+        let touching: Vec<Vec3> = points
+            .iter()
+            .map(|&p| rotation * p)
+            .filter(|p| p.y < min.y + near)
+            .collect();
+        let gap: f32 = touching.iter().map(|p| p.y - min.y).sum();
+        let (lo, hi) = bounds(&touching, Quat::IDENTITY);
+        (hi.x - lo.x) * (hi.z - lo.z) * (1.0 - 0.1 * gap / near / touching.len() as f32)
+    };
+    let best = |middle: (f32, f32), step: f32| {
+        (-30..=30)
+            .flat_map(|x| (-30..=30).map(move |z| (x as f32 * step, z as f32 * step)))
+            .map(|(x, z)| (middle.0 + x, middle.1 + z))
+            .map(|(x, z)| ((x, z), rest(tilt(x, z))))
+            .max_by(|a, b| a.1.total_cmp(&b.1))
+            .map_or(middle, |(at, _)| at)
+    };
+    let (x, z) = best(best((0.0, 0.0), 1.0), 0.05);
+    tilt(x, z)
+}
+
 /// The smallest turn that gives the tightest rectangle around the plan.
 fn straight(points: &[Vec3]) -> f32 {
     let area = |degrees: f32| {
@@ -137,6 +179,39 @@ fn straight(points: &[Vec3]) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn model(level: bool) -> Model {
+        Model {
+            name: String::new(),
+            file: String::new(),
+            tiles: 2,
+            rotate: 0.0,
+            straighten: true,
+            level,
+            fill: 1.0,
+        }
+    }
+
+    #[test]
+    fn a_tilted_model_is_set_level() {
+        // A slab with a hut in one corner, leaning two ways.
+        let slab = [(-2.0, 2.0), (0.0, 0.2), (-2.0, 2.0)];
+        let hut = [(1.0, 1.8), (0.2, 1.4), (1.0, 1.8)];
+        let lean = Quat::from_rotation_x(0.35) * Quat::from_rotation_z(-0.2);
+        let points: Vec<Vec3> = [slab, hut]
+            .iter()
+            .flat_map(|[x, y, z]| {
+                (0..8).map(|i| {
+                    let side =
+                        |(lo, hi): (f32, f32), bit: i32| if i >> bit & 1 == 0 { lo } else { hi };
+                    lean * Vec3::new(side(*x, 0), side(*y, 1), side(*z, 2))
+                })
+            })
+            .collect();
+        let f = fit(&points, &model(true));
+        let up = f.rotation * lean * Vec3::Y;
+        assert!(up.y > 0.9999, "still leaning: {up}");
+    }
 
     /// Position in finished pixels, from the sprite's bottom centre, y up.
     fn pixel(p: Vec3, tiles: u32, height: f32, ppt: u32) -> Vec2 {
@@ -206,7 +281,7 @@ mod tests {
             })
             .map(|p| turned * p + Vec3::new(9.0, 3.0, -5.0))
             .collect();
-        let f = fit(&points, 2, 1.0, 0.0, true);
+        let f = fit(&points, &model(false));
         let placed: Vec<Vec3> = points
             .iter()
             .map(|&p| f.rotation * p * f.scale + f.translation)
