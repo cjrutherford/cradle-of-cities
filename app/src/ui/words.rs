@@ -2,7 +2,7 @@
 
 use content::{Adventure, Effect, Goal};
 use sim::Status;
-use sim::events::{News, Telling};
+use sim::events::{News, Omen, Telling};
 use sim::rules::Need;
 use sim::town::{Building, Command, Outcome, Town};
 
@@ -16,7 +16,7 @@ pub struct Said {
 }
 
 impl Said {
-    fn new(title: impl Into<String>, text: impl Into<String>) -> Self {
+    pub fn new(title: impl Into<String>, text: impl Into<String>) -> Self {
         Self {
             title: title.into(),
             text: text.into(),
@@ -122,6 +122,12 @@ pub fn message(play: &Play, town: &Town) -> Said {
             Err(refusal) => Said::new(title, explain(refusal, adventure)),
         };
     }
+    if let Some(who) = play.who {
+        return super::far::about(town, who);
+    }
+    if play.page.is_some() {
+        return Said::default();
+    }
     if let Some(said) = play.selected.and_then(|id| describe(town, id)) {
         return said;
     }
@@ -141,6 +147,14 @@ pub fn message(play: &Play, town: &Town) -> Said {
             let mut cost = format!("{price} {currency}");
             if wages(town, b.jobs) > 0 {
                 cost += &format!(", and wages of {} a month", wages(town, b.jobs));
+            }
+            if let Some(site) = &b.site {
+                let goods: Vec<_> = site
+                    .goods
+                    .iter()
+                    .map(|g| format!("{} {}", g.amount, name_of(&adventure.goods, &g.good)))
+                    .collect();
+                cost += &format!(", and {} from the stores", goods.join(", "));
             }
             let mut about = format!("{cost}. {}\n{ground}", b.description);
             if town.rules().kinds[kind].minds_appeal() {
@@ -211,8 +225,21 @@ pub fn remark(town: &Town) -> String {
 
 /// Each goal in words, and how much of it is done, from 0 to 1.
 pub fn goals(town: &Town) -> Vec<(String, f32)> {
+    worded(town, town.goals(), town.reached())
+}
+
+/// The same for any others.
+pub fn goal_lines(town: &Town, goals: &[Goal]) -> Vec<(String, f32)> {
+    worded(town, goals, town.measure(goals))
+}
+
+fn name_of<'a, T: content::Named>(list: &'a [T], id: &str) -> &'a str {
+    content::find(list, id).map_or("", |i| list[i].name())
+}
+
+fn worded(town: &Town, goals: &[Goal], reached: Vec<(i32, i32)>) -> Vec<(String, f32)> {
     let adventure = &town.rules().adventure;
-    let parts = town.goals().iter().zip(town.reached());
+    let parts = goals.iter().zip(reached);
     let parts = parts.map(|(goal, (have, want))| {
         let what = match goal {
             Goal::People { .. } => "people".into(),
@@ -233,6 +260,24 @@ pub fn goals(town: &Town) -> Vec<(String, f32)> {
                 let kind = content::find(&adventure.buildings, building);
                 kind.map_or(String::new(), |k| adventure.buildings[k].name.clone())
             }
+            Goal::Favour { god, .. } => {
+                format!("favour with {}", name_of(&adventure.gods, god))
+            }
+            Goal::Hero { hero } => {
+                format!("{} in the town", name_of(&adventure.heroes, hero))
+            }
+            Goal::Beaten { monster, .. } => {
+                format!("{} beaten", name_of(&adventure.monsters, monster))
+            }
+            Goal::Joined { city } => {
+                let found = content::find(&adventure.cities, city);
+                let city = found.map(|c| &adventure.cities[c]);
+                let does = match city.is_some_and(|c| c.founding.is_some()) {
+                    true => "founded",
+                    false => "trading with the town",
+                };
+                format!("{} {does}", city.map_or("", |c| &c.name))
+            }
         };
         let done = (have as f32 / want.max(1) as f32).clamp(0.0, 1.0);
         (format!("{have} of {want} {what}"), done)
@@ -247,6 +292,20 @@ pub fn news(town: &Town, news: News) -> Said {
     let (event, what) = match news {
         News::Event { event, what } => (&adventure.events[event], what),
         News::Chapter { chapter } => return begun(town, chapter),
+        News::Monster { monster, does } => {
+            let about = &adventure.monsters[monster];
+            let text = match does {
+                Omen::Comes => [
+                    about.text.clone(),
+                    "It has come into the town, and wrecks buildings.".into(),
+                    beaten_by(adventure, monster),
+                ]
+                .join("\n"),
+                Omen::Leaves => "It has had enough, and has left the town.".into(),
+                Omen::Beaten => "It is beaten! The town is safe from it.".into(),
+            };
+            return Said::new(&about.name, text.trim());
+        }
     };
     let mut lines = vec![event.text.clone()];
     let mut add = |before: &str, effects: &[Effect]| {
@@ -295,6 +354,16 @@ fn begun(town: &Town, chapter: usize) -> Said {
     Said::new(title, lines.join("\n"))
 }
 
+/// Which heroes can, and whether anyone can.
+pub fn beaten_by(adventure: &Adventure, monster: usize) -> String {
+    let heroes = adventure.monsters[monster].heroes.iter();
+    let names: Vec<_> = heroes.map(|h| name_of(&adventure.heroes, h)).collect();
+    match names.is_empty() {
+        true => "No hero can beat it.".into(),
+        false => format!("Can be beaten by: {}", names.join(", ")),
+    }
+}
+
 fn effect(town: &Town, effect: &Effect) -> String {
     let adventure = &town.rules().adventure;
     let names = |ids: &[String]| {
@@ -341,6 +410,20 @@ fn effect(town: &Town, effect: &Effect) -> String {
         Effect::Settlers { people } => {
             format!("Up to {people} settlers, if there are homes with room")
         }
+        Effect::Favour { god, change } => {
+            let god = name_of(&adventure.gods, god);
+            signed(change, &format!("favour with {god}"))
+        }
+        Effect::Standing { city, change } => {
+            let city = name_of(&adventure.cities, city);
+            signed(change, &format!("standing with {city}"))
+        }
+        Effect::Monster { monster } => {
+            format!(
+                "{} comes to the town",
+                name_of(&adventure.monsters, monster)
+            )
+        }
     }
 }
 
@@ -352,6 +435,9 @@ fn describe(town: &Town, id: u32) -> Option<Said> {
     let about = &adventure.buildings[b.kind];
     let level = about.home.as_ref().map(|home| &home.levels[b.level]);
     let title = level.map_or(&about.name, |level| &level.name);
+    if !town.is_built(id) {
+        return Some(Said::new(title, why(town, b, town.status(id)?)));
+    }
     let mut facts = Vec::new();
     if level.is_some() {
         let room = kind.levels[b.level].room;
@@ -395,6 +481,17 @@ fn why(town: &Town, b: &Building, status: Status) -> String {
     let adventure = &town.rules().adventure;
     let good = |good: usize| &adventure.goods[good].name;
     let text = match status {
+        Status::Unbuilt {
+            good: id,
+            missing,
+            stored,
+        } => {
+            let wait = match stored {
+                false => "There is none in the stores.",
+                true => "It is brought from the stores.",
+            };
+            return format!("Being built. Needs {missing} more {}. {wait}", good(id));
+        }
         Status::NoRoad => "No road joins it to the way into town.",
         Status::AwaitingSettlers => "Waiting for settlers to arrive.",
         Status::Missing { need, passes } => {
@@ -496,7 +593,8 @@ mod tests {
                 }
             }
             println!("{told:#?}");
-            assert!(!told.is_empty());
+            // Nothing happens in this one until people have come.
+            assert!(told.is_empty() == (town.rules().adventure.name == "The Lion of the Hills"));
         }
     }
 

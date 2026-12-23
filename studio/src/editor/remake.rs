@@ -10,6 +10,15 @@ use content::{Colour, Effect, Event as Happening, Goal, Level, Look, Map, Shape 
 /// the Studio gives every new entry an id of its own.
 struct Same(Adventure);
 
+/// What the entry with this id is called in the other list.
+fn twin<T: content::Named>(from: &[T], to: &[T], id: &str) -> String {
+    to[find(from, id).unwrap()].id().to_string()
+}
+
+fn name<'a, T: content::Named>(list: &'a [T], id: &str) -> &'a str {
+    list[find(list, id).unwrap()].name()
+}
+
 impl Same {
     fn good(&self, id: &str) -> usize {
         find(&self.0.goods, id).unwrap()
@@ -29,6 +38,12 @@ impl Same {
             }
             Goal::Stored { good, .. } => *good = made.goods[self.good(good)].id.clone(),
             Goal::People { .. } | Goal::Money { .. } => {}
+            Goal::Favour { god, .. } => *god = twin(&self.0.gods, &made.gods, god),
+            Goal::Hero { hero } => *hero = twin(&self.0.heroes, &made.heroes, hero),
+            Goal::Beaten { monster, .. } => {
+                *monster = twin(&self.0.monsters, &made.monsters, monster);
+            }
+            Goal::Joined { city } => *city = twin(&self.0.cities, &made.cities, city),
         }
         goal
     }
@@ -70,6 +85,11 @@ enum List {
     Walkers,
     Buildings,
     Events,
+    Chapters,
+    Gods = 8,
+    Heroes,
+    Monsters,
+    Cities,
 }
 
 impl Screen {
@@ -252,7 +272,9 @@ fn small_parts(screen: &mut Screen, same: &Same) {
         screen.new_entry(List::Walkers);
         screen.fill("Name", &w.name);
         screen.colour("Colour", [230, 220, 190], w.colour);
-        screen.pick("Picture", 0, &w.sprite);
+        if !w.sprite.is_empty() {
+            screen.pick("Picture", 0, &w.sprite);
+        }
     }
 }
 
@@ -342,6 +364,148 @@ fn building(screen: &mut Screen, same: &Same, i: usize) {
             screen.number("Carries", screen.last("Carries"), r.load);
         }
     }
+    if let Some(s) = &b.site {
+        screen.click("Goods are needed to build it");
+        // The one that it begins with.
+        screen.click_last("Remove");
+        amounts(screen, same, "Add material", &s.goods);
+        screen.pick("Brought by", 0, same.walker(&s.walker));
+        screen.number("Carries", screen.last("Carries"), s.load);
+    }
+    if b.trades {
+        screen.click("Traders from other cities come here");
+    }
+}
+
+/// Changes the good in this row of the form, whatever it is now.
+fn good_in(screen: &mut Screen, same: &Same, row: f32, good: &str) {
+    let words = screen.row(row);
+    let goods = &same.0.goods;
+    let (now, at) = words
+        .iter()
+        .find(|(word, _)| goods.iter().any(|g| g.name == *word))
+        .expect("a good in the row");
+    let wanted = name(goods, good);
+    if now != wanted {
+        screen.click_at(*at);
+        screen.click_last(wanted);
+    }
+}
+
+fn amounts(screen: &mut Screen, same: &Same, button: &str, wanted: &[content::Amount]) {
+    for a in wanted {
+        let row = screen.label(button);
+        screen.click_last(button);
+        screen.number_in(row, 0, a.amount);
+        good_in(screen, same, row, &a.good);
+    }
+}
+
+fn needs(screen: &mut Screen, same: &Same, wanted: &[Goal]) {
+    for goal in wanted {
+        let row = screen.label("Add a need");
+        screen.click_last("Add a need");
+        screen.set_goal(row, "People", same.goal(screen.a(), goal));
+    }
+}
+
+fn offering(screen: &mut Screen, same: &Same, title: &str, wanted: Option<&content::Offering>) {
+    if let Some(o) = wanted {
+        screen.click(title);
+        screen.pick("Good", 0, name(&same.0.goods, &o.good));
+        screen.number("Takes", 0, o.amount);
+        screen.number("Earns", 0, o.favour);
+    }
+}
+
+fn legends(screen: &mut Screen, same: &Same) {
+    let (buildings, walkers) = (&same.0.buildings, &same.0.walkers);
+    for g in &same.0.gods {
+        screen.new_entry(List::Gods);
+        screen.fill("Name", &g.name);
+        screen.fill("Description", &g.text);
+        screen.number("Favour", 0, g.favour);
+        screen.number("Changes by", 0, g.monthly);
+        screen.pick("Sanctuary", 0, name(buildings, &g.sanctuary));
+        screen.number("Worship adds", 0, g.worship);
+        offering(screen, same, "It takes offerings", g.offering.as_ref());
+        for p in &g.prayers {
+            screen.click("Add a prayer");
+            for (label, text) in [("Asks for", &p.name), ("What it says", &p.text)] {
+                screen.click_at(screen.beside(label, screen.last(label), 150.0, 0.0));
+                screen.write(text);
+            }
+            screen.number("Takes", screen.last("Takes"), p.favour);
+            effects(screen, same, &p.effects);
+        }
+    }
+    for h in &same.0.heroes {
+        screen.new_entry(List::Heroes);
+        screen.fill("Name", &h.name);
+        screen.fill("Description", &h.text);
+        screen.pick("Looks like", 0, name(walkers, &h.walker));
+        screen.pick("Lives in", 0, name(buildings, &h.hall));
+        needs(screen, same, &h.needs);
+    }
+    for m in &same.0.monsters {
+        screen.new_entry(List::Monsters);
+        screen.fill("Name", &m.name);
+        screen.fill("Description", &m.text);
+        screen.pick("Looks like", 0, name(walkers, &m.walker));
+        let heroes = m.heroes.iter().map(|h| name(&same.0.heroes, h).to_string());
+        screen.tick("Beaten by", &[], &heroes.collect::<Vec<_>>());
+        screen.number("Takes", 0, m.days);
+        match m.wrecks {
+            Some(wrecks) => screen.number("Enough is", 0, wrecks),
+            None => screen.click("after it has wrecked enough buildings"),
+        }
+    }
+    for c in &same.0.cities {
+        city(screen, same, c);
+    }
+}
+
+fn city(screen: &mut Screen, same: &Same, c: &content::City) {
+    screen.new_entry(List::Cities);
+    screen.fill("Name", &c.name);
+    screen.fill("Description", &c.text);
+    screen.number("From the left", 0, c.x);
+    screen.number("From the top", 0, c.y);
+    screen.number("Likes the town", 0, c.standing);
+    screen.number("Trades from", 0, c.trades_from);
+    screen.number("Cost", 0, c.cost);
+    screen.pick("Trader", 0, name(&same.0.walkers, &c.walker));
+    screen.number("Comes every", 0, c.months);
+    for (nth, deals) in [&c.buys, &c.sells].into_iter().enumerate() {
+        for deal in deals {
+            let button = screen.beside("Add a deal", nth, 0.0, 0.0);
+            screen.click_at(button);
+            screen.number_in(button.y, 0, deal.amount);
+            screen.number_in(button.y, 1, deal.price);
+            good_in(screen, same, button.y, &deal.good);
+        }
+    }
+    offering(screen, same, "It takes gifts", c.gift.as_ref());
+    if let Some(f) = &c.founding {
+        screen.click("It is a colony, and the town must found it");
+        amounts(screen, same, "Add a good", &f.goods);
+        needs(screen, same, &f.needs);
+    }
+}
+
+fn chapter(screen: &mut Screen, same: &Same, c: &content::Chapter) {
+    screen.new_entry(List::Chapters);
+    screen.fill("Name", &c.name);
+    screen.fill("What it says", &c.text);
+    screen.tick("New to build", &[], &same.buildings(&c.buildings));
+    effects(screen, same, &c.effects);
+    for goal in &c.goals {
+        screen.add_goal(same.goal(screen.a(), goal));
+    }
+    for hint in &c.hints {
+        screen.hint(&hint.text, same.goal(screen.a(), &hint.until));
+    }
+    assert_eq!(c.months, None);
 }
 
 fn home_level(screen: &mut Screen, same: &Same, house: usize, i: usize) {
@@ -400,6 +564,7 @@ fn event(screen: &mut Screen, same: &Same, wanted: &Happening) {
         When::Reached { .. } => "once this is reached",
         When::Poor { .. } => "once there is less money than",
         When::Chance { .. } => "by chance",
+        When::Displeased { .. } => "while a god is displeased",
     };
     screen.pick("Happens", 0, kind);
     let row = screen.label("Happens");
@@ -420,10 +585,31 @@ fn event(screen: &mut Screen, same: &Same, wanted: &Happening) {
             screen.number_in(row, 0, *percent);
             screen.number_in(row, 1, *from);
         }
+        When::Displeased {
+            god,
+            below,
+            percent,
+        } => {
+            assert_eq!(find(&same.0.gods, god), Some(0), "the one it begins with");
+            screen.number_in(row, 0, *below);
+            screen.number_in(row, 1, *percent);
+        }
     }
-    for effect in &wanted.effects {
+    if let Some(chapter) = &wanted.chapter {
+        screen.pick("During", 0, name(&same.0.chapters, chapter));
+    }
+    effects(screen, same, &wanted.effects);
+    if let Some(ask) = &wanted.ask {
+        screen.click("Ask the player first");
+        screen.number("Time to answer", 0, ask.days);
+        effects(screen, same, &ask.refused);
+    }
+}
+
+fn effects(screen: &mut Screen, same: &Same, wanted: &[Effect]) {
+    for effect in wanted {
         let row = screen.label("Add an effect");
-        screen.click("Add an effect");
+        screen.click_last("Add an effect");
         let mut kind = |kind: &str| screen.choose("Money", screen.in_row(row, "Money"), kind);
         match effect {
             Effect::Money { amount } => screen.number_in(row, 0, *amount),
@@ -458,12 +644,24 @@ fn event(screen: &mut Screen, same: &Same, wanted: &Happening) {
                 kind("Settlers");
                 screen.number_in(row, 0, *people);
             }
+            Effect::Favour { god, change } => {
+                kind("Favour of a god");
+                screen.number_in(row, 0, *change);
+                assert_eq!(find(&same.0.gods, god), Some(0), "the one it begins with");
+            }
+            Effect::Standing { city, change } => {
+                kind("Standing with a city");
+                screen.number_in(row, 0, *change);
+                let (first, wanted) = (&same.0.cities[0].name, name(&same.0.cities, city));
+                if first != wanted {
+                    screen.choose(first, screen.in_row(row, first), wanted);
+                }
+            }
+            Effect::Monster { monster } => {
+                kind("Monster");
+                assert_eq!(find(&same.0.monsters, monster), Some(0));
+            }
         }
-    }
-    if let Some(ask) = &wanted.ask {
-        screen.click("Ask the player first");
-        screen.number("Time to answer", 0, ask.days);
-        assert_eq!(ask.refused, []);
     }
 }
 
@@ -526,6 +724,11 @@ fn renamed(made: &Adventure, original: &Adventure) -> Adventure {
         pairs(&a.walkers, &b.walkers),
         pairs(&a.buildings, &b.buildings),
         pairs(&a.events, &b.events),
+        pairs(&a.chapters, &b.chapters),
+        pairs(&a.gods, &b.gods),
+        pairs(&a.heroes, &b.heroes),
+        pairs(&a.monsters, &b.monsters),
+        pairs(&a.cities, &b.cities),
     ]
     .concat();
     let mut text = made.write();
@@ -567,6 +770,12 @@ fn all_of_the_vine_road_can_be_made_in_the_window() {
     remake(Adventure::read(file).unwrap());
 }
 
+#[test]
+fn all_of_the_lion_of_the_hills_can_be_made_in_the_window() {
+    let file = include_str!("../../../adventures/lion-hills.json");
+    remake(Adventure::read(file).unwrap());
+}
+
 fn remake(original: Adventure) {
     let same = Same(original);
     let mut screen = Screen::new(crate::empty());
@@ -576,6 +785,7 @@ fn remake(original: Adventure) {
     for i in 0..same.0.buildings.len() {
         building(&mut screen, &same, i);
     }
+    legends(&mut screen, &same);
     screen.click("Goals");
     for goal in &same.0.goals {
         screen.add_goal(same.goal(screen.a(), goal));
@@ -583,6 +793,9 @@ fn remake(original: Adventure) {
     screen.click("Hints");
     for hint in &same.0.hints {
         screen.hint(&hint.text, same.goal(screen.a(), &hint.until));
+    }
+    for wanted in &same.0.chapters {
+        chapter(&mut screen, &same, wanted);
     }
     for wanted in &same.0.events {
         event(&mut screen, &same, wanted);
@@ -601,6 +814,11 @@ fn remake(original: Adventure) {
     assert_eq!(made.goals, same.0.goals);
     assert_eq!(made.hints, same.0.hints);
     assert_eq!(made.events, same.0.events);
+    assert_eq!(made.chapters, same.0.chapters);
+    assert_eq!(made.gods, same.0.gods);
+    assert_eq!(made.heroes, same.0.heroes);
+    assert_eq!(made.monsters, same.0.monsters);
+    assert_eq!(made.cities, same.0.cities);
     assert_eq!(made.map, same.0.map);
     assert_eq!(made, same.0);
     assert_eq!(screen.a().problems().len(), same.0.problems().len());

@@ -32,6 +32,9 @@ struct Saved {
     /// Towns saved before there were events have none.
     #[serde(default)]
     happenings: Happenings,
+    /// Towns saved before there were other cities have none, nor gods.
+    #[serde(default)]
+    world: World,
 }
 
 impl Town {
@@ -57,6 +60,7 @@ impl Town {
             chapter: self.chapter,
             chapter_began: self.chapter_began,
             happenings: self.happenings.clone(),
+            world: self.world.clone(),
         };
         // Plain structs with number keys always convert.
         serde_json::to_string(&saved).expect("a town is always valid JSON")
@@ -86,6 +90,7 @@ impl Town {
         town.chapter = saved.chapter;
         town.chapter_began = saved.chapter_began;
         town.happenings = saved.happenings;
+        town.world = saved.world;
         town.walkers = saved.walkers;
         town.buildings = saved.buildings;
         town.lay_out(&saved.roads, &saved.roadblocks)
@@ -137,6 +142,9 @@ impl Town {
         let walker = |w: &Walker| {
             let job = match &w.job {
                 Job::Settle { .. } => true,
+                Job::Hero { hero, .. } => *hero < adventure.heroes.len(),
+                Job::Monster { monster, .. } => *monster < adventure.monsters.len(),
+                Job::Trader { city, .. } => *city < adventure.cities.len(),
                 Job::Cart { good, .. } | Job::Fetch { good, .. } => *good < goods,
                 Job::Round { loads, trail, .. } => {
                     loads.len() == goods && trail.iter().all(|&t| self.inside(t))
@@ -152,6 +160,9 @@ impl Town {
             && self.chapter <= adventure.chapters.len()
             && self.chapter_began <= self.tick
             && self.happenings.is_sound(adventure, self.rules.kinds.len())
+            && self
+                .world
+                .is_sound(adventure, |id| self.buildings.contains_key(&id))
             && self.buildings.iter().all(building)
             && self.walkers.iter().all(walker)
     }

@@ -49,3 +49,11 @@ pub const PICTURE_SIZE: Range = 10..=400;
 pub const STEPS: Range = 2..=16;
 /// Percent of a tile.
 pub const STRIDE: Range = 10..=400;
+/// Of what a god or a city thinks of the town, which goes from 0 to 100.
+pub const FAVOUR_CHANGE: Range = -100..=100;
+/// Goods on the building site of one building.
+pub const MATERIALS: usize = 6;
+/// Of 10 of a good.
+pub const PRICE: Range = 0..=10_000;
+/// Goods that a city deals in, each way. Also the prayers to one god.
+pub const DEALS: usize = 12;

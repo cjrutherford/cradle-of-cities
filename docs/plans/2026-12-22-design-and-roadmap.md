@@ -379,6 +379,22 @@ Road* uses all of it: estates, wine, gardens and statues. A test plays it to the
 another makes the whole of it in the Studio's window from the empty adventure. Its new
 buildings are painted like the rest. Arms and horses wait for troops (M4).
 
+The rest is built too. A **god** has favour, a sanctuary, an offering and prayers; its
+anger is an ordinary event, and what walks among the people is its sanctuary's ordinary
+round. A **building site** is any building that needs goods brought to it before it works.
+A **hero** comes to a hall once its needs are met, and then hunts by itself the monsters
+it can beat. A **monster** comes by the road when an effect brings it, and wrecks
+buildings. A **city** on the world map can be joined, given gifts and traded with through
+any building marked as a trading post; a **colony** is a city that the town founds with
+money and goods, and that then sends goods. All of these are entries in the adventure
+file with forms in the Studio. *The Lion of the Hills* uses all of it in four chapters. A
+test plays it to the end, and another makes the whole of it in the Studio's window.
+
+*Kept simple on purpose:* a colony has no map of its own; monsters keep to the roads;
+other cities ask for things only through events, and there are no rivals until there are
+troops (M4). *Still to do:* pictures for its three buildings and four walkers, which are
+plain shapes until then.
+
 **M4: Abstract and City combat.** Troops, walls, invasions, campaigns, and the
 shared battle contract.
 

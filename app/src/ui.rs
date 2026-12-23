@@ -1,5 +1,6 @@
 //! Buttons and text over the map. Sized for thumbs on a narrow phone.
 
+mod far;
 mod icons;
 mod words;
 
@@ -12,9 +13,10 @@ use content::Adventure;
 use crate::bench::Bench;
 use crate::draw::Drawn;
 use crate::edges::Edge;
-use crate::play::{Act, Action, Leaving, Play, Solid, Tool};
+use crate::play::{Act, Action, Leaving, Page, Play, Solid, Tool, Who};
 use crate::{Art, BENCH_WALKERS, Begin, Games, World};
 use icons::Icon;
+use sim::world::Errand;
 
 // Fired clay and black glaze, as on a Greek pot.
 const PANEL: Color = Color::srgba(0.10, 0.07, 0.055, 0.96);
@@ -65,6 +67,10 @@ enum Needs {
     MessageText,
     Plan,
     Games,
+    Page(Page),
+    /// What can be asked of whoever the message is about.
+    Asks,
+    Errand(Who, Errand),
     Undo,
     Menu(usize),
     /// Buildings the story has come to, by kind and by category.
@@ -112,7 +118,14 @@ pub fn plugin(app: &mut App) {
     .add_systems(
         Update,
         (
-            (write_lines, show_state, show_goals, show_portrait).run_if(crate::playing),
+            (
+                write_lines,
+                show_state,
+                show_goals,
+                show_portrait,
+                far::show_dots,
+            )
+                .run_if(crate::playing),
             write_speed,
         )
             .chain(),
@@ -330,6 +343,12 @@ fn setup(
                 r.spawn(kit.tool(Icon::Fast, "Fast", Action::Speed(3)));
                 r.spawn((Needs::Undo, kit.tool(Icon::Undo, "Undo", Action::Undo)));
                 r.spawn(kit.tool(Icon::Turn, "Turn", Action::Turn));
+                if Page::Gods.is_in(adventure) {
+                    r.spawn(kit.tool(Icon::Gods, "Gods", Action::Page(Page::Gods)));
+                }
+                if Page::World.is_in(adventure) {
+                    r.spawn(kit.tool(Icon::World, "World", Action::Page(Page::World)));
+                }
                 r.spawn(kit.tool(Icon::Games, "Games", Action::Games));
             });
             // Takes a line of its own, so that what follows is below the others.
@@ -428,7 +447,9 @@ fn setup(
                     r.spawn(kit.words("Confirm", Action::Confirm));
                     r.spawn(kit.words("Cancel", Action::Cancel));
                 });
+                far::asks(c, &kit, adventure);
             });
+            far::pages(bottom, &kit, adventure);
             bottom
                 .spawn((Needs::Games, card(tray())))
                 .with_children(|r| list_games(r, &kit, &games, desk.is_some()));
@@ -650,7 +671,9 @@ fn show_state(
     let message = !title.is_empty() || !text.is_empty();
     // On a phone, news and the goals do not fit together, nor on its side the
     // goals and what the player is doing.
-    let crowded = news.is_some() || window.height() < 500.0 && (message || play.menu.is_some());
+    let crowded = news.is_some()
+        || play.page.is_some()
+        || window.height() < 500.0 && (message || play.menu.is_some());
     let refused = play.plan.as_ref().is_some_and(|p| town.check(p).is_err());
     for (needs, mut node) in &mut parts {
         let show = match needs {
@@ -666,6 +689,12 @@ fn show_state(
             Needs::MessageTitle => !title.is_empty(),
             Needs::MessageText => !text.is_empty(),
             Needs::Games => play.choosing,
+            // On a phone on its side there is only room for one or the other.
+            Needs::Page(page) => {
+                play.page == Some(*page) && (play.who.is_none() || window.height() >= 500.0)
+            }
+            Needs::Asks => play.who.is_some(),
+            Needs::Errand(who, errand) => play.who == Some(*who) && far::is_offered(town, *errand),
             Needs::Plan => play.asks(),
             Needs::Undo => play.can_undo(),
             // Out of the way while the player finds the right place.
@@ -688,7 +717,14 @@ fn show_state(
             Action::Games => play.choosing,
             Action::Speed(speed) => speed == play.speed,
             Action::Confirm => !refused,
-            Action::Goals => continue,
+            Action::Page(page) => play.page == Some(page),
+            // On the map of the world it has no button to colour.
+            Action::Goals | Action::About(Who::City(_)) => continue,
+            Action::About(who) => play.who == Some(who),
+            Action::Errand(errand) => {
+                colour.set_if_neq(BackgroundColor(far::colour(town, errand)));
+                continue;
+            }
             _ => false,
         };
         colour.set_if_neq(BackgroundColor(if in_use { IN_USE } else { BUTTON }));
@@ -720,7 +756,13 @@ fn show_portrait(
     };
     let selected = play.selected.and_then(|id| town.building(id));
     let shown = match (play.tool, selected) {
-        _ if play.choosing || play.leaving != Leaving::No || play.notice.is_some() => None,
+        _ if play.choosing
+            || play.page.is_some()
+            || play.leaving != Leaving::No
+            || play.notice.is_some() =>
+        {
+            None
+        }
         (_, Some(b)) => Some((b.kind, b.level)),
         (Tool::Build(kind), None) => Some((kind, 0)),
         _ => None,

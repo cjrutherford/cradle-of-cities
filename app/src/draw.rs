@@ -348,6 +348,7 @@ fn draw_things(
         let tint = 0.88 + (i % 5) as f32 * 0.03;
         let mark = marks.buildings.iter().find(|m| m.0 == b.id);
         let colour = mark.map_or(Color::srgb(tint, tint, tint), |m| m.1);
+        let colour = colour.with_alpha(finished(&world, b.id));
         things.push(building(&world, b, i, colour, &art, &turns));
     }
     // Clock time runs on while the town is paused.
@@ -377,6 +378,20 @@ fn draw_things(
     if let Err(problem) = meshes.insert(shown.id(), mesh) {
         warn_once!("cannot draw the town: {problem}");
     }
+}
+
+/// How solid it looks. A building site becomes so as its goods arrive.
+fn finished(world: &World, id: u32) -> f32 {
+    let World::Game(town) = world else { return 1.0 };
+    let site = town.site(id).zip(town.building(id));
+    let Some((missing, b)) = site else { return 1.0 };
+    let all = town
+        .kind(b)
+        .site
+        .as_ref()
+        .map_or(0, |s| s.goods.iter().sum());
+    let missing: i32 = missing.iter().sum();
+    0.35 + 0.45 * (1.0 - missing as f32 / all.max(1) as f32)
 }
 
 fn building(

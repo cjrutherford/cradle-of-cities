@@ -594,6 +594,18 @@ mod tests {
 
     #[test]
     fn the_games_pictures_are_readable_and_everything_has_one() {
+        // These have no picture yet, and are drawn as plain shapes.
+        // ponytail: goes away once they are painted.
+        let unpainted = [
+            "Trading post",
+            "Temple of Demeter",
+            "Hero's hall",
+            "Priestess of Demeter",
+            "Trader",
+            "Heracles",
+            "Lion of the hills",
+        ];
+        let plain = |name: &str, sprite: &str| sprite.is_empty() && unpainted.contains(&name);
         let list = crate::pictures();
         let known = |name: &str| list.buildings.iter().any(|b| b.name == name);
         let taken = |name: &String| name.starts_with(content::OWN_PICTURE);
@@ -606,12 +618,18 @@ mod tests {
                 .unwrap();
             for b in &adventure.buildings {
                 for look in b.looks() {
-                    assert!(known(&look.sprite), "{}: {:?}", b.name, look.sprite);
+                    let fine = known(&look.sprite) || plain(&b.name, &look.sprite);
+                    assert!(fine, "{}: {:?}", b.name, look.sprite);
                 }
             }
             for w in &adventure.walkers {
                 let drawn = list.walkers.iter().any(|p| p.name == w.sprite);
-                assert!(drawn, "{}: {:?}", w.name, w.sprite);
+                assert!(
+                    drawn || plain(&w.name, &w.sprite),
+                    "{}: {:?}",
+                    w.name,
+                    w.sprite
+                );
             }
         }
     }

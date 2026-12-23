@@ -45,6 +45,7 @@ const BENCH_WALKERS: usize = 1_500;
 
 /// What is being simulated and drawn.
 #[derive(Resource)]
+#[expect(clippy::large_enum_variant, reason = "there is only ever one")]
 enum World {
     Bench(City),
     Game(Town),
@@ -83,6 +84,7 @@ fn games() -> Vec<Adventure> {
         include_str!("../../adventures/first-city-free.json"),
         include_str!("../../adventures/first-city-lean.json"),
         include_str!("../../adventures/vine-road.json"),
+        include_str!("../../adventures/lion-hills.json"),
     ];
     let read = |text| Adventure::read(text).expect("the game's own adventures are readable");
     texts.map(read).into()

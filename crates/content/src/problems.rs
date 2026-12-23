@@ -2,6 +2,8 @@ use crate::{
     Adventure, Building, Effect, Goal, Hint, Look, Named, Need, OWN_PICTURE, When, find, limits,
 };
 
+mod legends;
+
 /// Where in the adventure to look. Numbers are positions in its lists.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Place {
@@ -14,6 +16,10 @@ pub enum Place {
     Building(usize),
     Event(usize),
     Picture(usize),
+    God(usize),
+    Hero(usize),
+    Monster(usize),
+    City(usize),
     Goals,
     Hints,
     Chapter(usize),
@@ -499,6 +505,15 @@ impl<'a> Report<'a> {
                     self.range(at, "The chance", *percent, limits::PERCENT);
                     self.range(at, "The first month", *from, limits::MONTHS);
                 }
+                When::Displeased {
+                    god,
+                    below,
+                    percent,
+                } => {
+                    self.known(at, &self.adventure.gods, god);
+                    self.range(at, "The favour", *below, limits::PERCENT);
+                    self.range(at, "The chance", *percent, limits::PERCENT);
+                }
             }
             if let Some(chapter) = &event.chapter {
                 self.known(at, &self.adventure.chapters, chapter);
@@ -528,17 +543,21 @@ impl<'a> Report<'a> {
                 }
                 Effect::Goods { good, amount } => {
                     self.range(at, "The amount of goods", *amount, limits::GOODS_CHANGE);
-                    let stored =
-                        |b: &Building| b.stores.as_ref().is_some_and(|s| s.goods.contains(good));
-                    if self.known(at, &adventure.goods, good)
-                        && !adventure.buildings.iter().any(stored)
-                    {
-                        let name = called(&adventure.goods, good);
-                        self.hint(at, format!("no building stores {name}."));
-                    }
+                    self.stored(at, good);
                 }
                 Effect::Settlers { people } => {
                     self.range(at, "The number of settlers", *people, limits::AMOUNT);
+                }
+                Effect::Favour { god, change } => {
+                    self.known(at, &adventure.gods, god);
+                    self.range(at, "The change in favour", *change, limits::FAVOUR_CHANGE);
+                }
+                Effect::Standing { city, change } => {
+                    self.known(at, &adventure.cities, city);
+                    self.range(at, "The change in standing", *change, limits::FAVOUR_CHANGE);
+                }
+                Effect::Monster { monster } => {
+                    self.known(at, &adventure.monsters, monster);
                 }
                 Effect::Output {
                     buildings,
@@ -599,6 +618,23 @@ impl<'a> Report<'a> {
                     }
                 }
                 *count
+            }
+            Goal::Favour { god, amount } => {
+                self.known(at, &self.adventure.gods, god);
+                self.range(at, "The favour", *amount, limits::PERCENT);
+                1
+            }
+            Goal::Hero { hero } => {
+                self.known(at, &self.adventure.heroes, hero);
+                1
+            }
+            Goal::Beaten { monster, count } => {
+                self.known(at, &self.adventure.monsters, monster);
+                *count
+            }
+            Goal::Joined { city } => {
+                self.known(at, &self.adventure.cities, city);
+                1
             }
         };
         self.range(at, what, count, limits::COUNT);
@@ -737,10 +773,12 @@ impl Adventure {
             building.looks().for_each(|l| report.look(at, l));
             report.home(at, building);
             report.work(at, building);
+            report.site(at, building);
         }
         report.list(&self.events, Place::Event);
         report.events();
         report.list(&self.chapters, Place::Chapter);
+        report.legends();
         report.list(&self.pictures, Place::Picture);
         report.pictures();
         report.goals();

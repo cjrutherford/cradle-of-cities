@@ -154,6 +154,10 @@ fn both_beginnings_can_be_played_and_looking_changes_nothing() {
         places.extend((0..adventure.events.len()).map(Place::Event));
         places.extend((0..adventure.chapters.len()).map(Place::Chapter));
         places.extend((0..adventure.pictures.len()).map(Place::Picture));
+        places.extend((0..adventure.gods.len()).map(Place::God));
+        places.extend((0..adventure.heroes.len()).map(Place::Hero));
+        places.extend((0..adventure.monsters.len()).map(Place::Monster));
+        places.extend((0..adventure.cities.len()).map(Place::City));
         for place in places {
             screen.editor.go(place);
             screen.settle();

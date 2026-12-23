@@ -4,8 +4,9 @@
 
 use content::TICKS_PER_DAY;
 use sim::town::{Command, Tile, Town};
+use sim::world::Errand;
 
-use crate::play::{Action, Play, Tool};
+use crate::play::{Action, Page, Play, Tool, Who};
 
 fn line(a: Tile, b: Tile) -> Command {
     let steps = (b.0 - a.0).abs().max((b.1 - a.1).abs());
@@ -23,6 +24,9 @@ fn orders(town: &Town) -> Vec<Command> {
     }
     if town.rules().adventure.name == "The Vine Road" {
         return vine_road(town);
+    }
+    if town.rules().adventure.name == "The Lion of the Hills" {
+        return lion(town);
     }
     let kinds = &town.rules().adventure.buildings;
     let build = |id: &str, at: Tile| {
@@ -170,6 +174,76 @@ fn vine_road(town: &Town) -> Vec<Command> {
     all
 }
 
+/// A harbour town that buys marble, and deals with a goddess, a hero and a lion.
+fn lion(town: &Town) -> Vec<Command> {
+    let adventure = &town.rules().adventure;
+    let build = |id: &str, x: i32, y: i32| {
+        let kind = content::find(&adventure.buildings, id).expect("one of its buildings");
+        Command::Build(kind, (x, y))
+    };
+    let city = |id: &str| content::find(&adventure.cities, id).expect("one of its cities");
+    let deal = |id: &str, sells: bool, deal: usize| {
+        let (city, on) = (city(id), true);
+        Command::Errand(Errand::Deal {
+            city,
+            sells,
+            deal,
+            on,
+        })
+    };
+    let join = |id: &str| Command::Errand(Errand::Join { city: city(id) });
+    let offer = || Command::Errand(Errand::Offer { god: 0 });
+    let homes =
+        |y: i32, from: i32, count: i32| (0..count).map(move |i| build("house", from + i * 2, y));
+    let mut all = vec![line((33, 30), (18, 30)), line((36, 29), (36, 15))];
+    all.extend(homes(31, 40, 6));
+    all.push(build("wheat-farm", 37, 20));
+    all.push(build("wheat-farm", 33, 20));
+    all.push(build("granary", 37, 26));
+    all.push(build("market", 42, 28));
+    all.push(build("fountain", 44, 29));
+    all.push(build("tax-office", 46, 28));
+    all.push(build("wheat-farm", 37, 17));
+    all.extend(homes(28, 48, 3));
+    all.push(build("storehouse", 33, 27));
+    all.push(build("sheep-pasture", 30, 27));
+    all.extend(homes(31, 52, 3));
+    all.push(build("trading-post", 24, 31));
+    all.push(build("sheep-pasture", 27, 27));
+    all.push(join("paros"));
+    all.push(deal("paros", false, 0));
+    all.push(deal("paros", true, 0));
+    all.push(build("wheat-farm", 33, 17));
+    all.extend(homes(28, 54, 2));
+    // Olives, on the stony ground above the meadow.
+    all.push(line((36, 14), (36, 6)));
+    all.push(build("olive-grove", 37, 8));
+    all.push(build("olive-press", 37, 13));
+    all.push(build("temple", 30, 31));
+    all.push(offer());
+    all.push(offer());
+    all.push(offer());
+    all.push(build("heros-hall", 36, 31));
+    all.push(build("olive-grove", 33, 8));
+    all.extend(homes(31, 58, 2));
+    all.push(Command::Errand(Errand::Summon { hero: 0 }));
+    all.push(build("market", 58, 28));
+    all.push(build("wheat-farm", 37, 23));
+    // Corinth has to hear good things first.
+    let gift = || {
+        Command::Errand(Errand::Gift {
+            city: city("corinth"),
+        })
+    };
+    all.extend([gift(), gift()]);
+    all.push(join("corinth"));
+    all.push(deal("corinth", false, 0));
+    all.push(join("kyrene"));
+    all.push(offer());
+    all.push(offer());
+    all
+}
+
 pub fn run(town: &mut Town, ticks: u64) {
     let mut orders = orders(town).into_iter().peekable();
     for tick in 0..ticks {
@@ -192,6 +266,19 @@ pub fn show(part: &str, town: &mut Town, play: &mut Play) -> Result<(), String> 
         "news" | "goals" => {}
         "games" => {
             act(play, town, Action::Games);
+        }
+        "gods" | "world" => {
+            let page = match part {
+                "gods" => Page::Gods,
+                _ => Page::World,
+            };
+            act(play, town, Action::Page(page));
+        }
+        "god" => {
+            act(play, town, Action::About(Who::God(0)));
+        }
+        "city" => {
+            act(play, town, Action::About(Who::City(0)));
         }
         "menu" => {
             act(play, town, Action::Menu(1));
@@ -267,10 +354,12 @@ mod tests {
                 }
                 let (left, (hands, jobs)) = (orders.clone().count(), town.labour());
                 println!(
-                    "{month:5} {:6} {spent:6} {:7} {hands:3}/{jobs:<3} {levels:?} {left:3} {:?} {estates:?}",
+                    "{month:5} {:6} {spent:6} {:7} {hands:3}/{jobs:<3} {levels:?} {left:3} {:?} ch{} {:?} {estates:?}",
                     town.money(),
                     town.people(),
-                    town.outcome()
+                    town.outcome(),
+                    town.chapter(),
+                    town.reached()
                 );
             }
         }
@@ -302,6 +391,13 @@ mod tests {
         let town = played(4, 40);
         assert!(town.outcome() == Outcome::Won, "{:?}", town.reached());
         assert_eq!(town.hint(), None, "a hint is left that cannot be met");
+    }
+
+    #[test]
+    fn a_sensible_town_beats_the_lion_and_founds_a_colony() {
+        let town = played(5, 40);
+        assert!(town.outcome() == Outcome::Won, "{:?}", town.reached());
+        assert_eq!((town.chapter(), town.hint()), (3, None));
     }
 
     #[test]

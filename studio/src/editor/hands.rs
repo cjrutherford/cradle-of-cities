@@ -129,13 +129,49 @@ impl Screen {
             Goal::Homes { .. } => "Homes",
             Goal::Stored { .. } => "Goods in stores",
             Goal::Buildings { .. } => "Buildings",
+            Goal::Favour { .. } => "Favour of a god",
+            Goal::Hero { .. } => "A hero",
+            Goal::Beaten { .. } => "Monsters beaten",
+            Goal::Joined { .. } => "A city",
         };
         if kind != now {
             self.choose(now, self.in_row(row, now), kind);
         }
         let goods = self.a().goods.clone();
         let buildings = self.a().buildings.clone();
+        // From the first one, which a new goal begins with.
+        let named = |screen: &mut Self, names: Vec<String>, to: usize| {
+            if to > 0 {
+                let first = &names[0];
+                screen.choose(first, screen.in_row(row, first), &names[to]);
+            }
+        };
+        fn names<T: content::Named>(list: &[T]) -> Vec<String> {
+            list.iter().map(|t| t.name().to_string()).collect()
+        }
         match goal {
+            Goal::Favour { god, amount } => {
+                self.number(kind, self.in_row(row, kind), amount);
+                let gods = &self.a().gods;
+                let (all, to) = (names(gods), find(gods, &god).unwrap());
+                named(self, all, to);
+            }
+            Goal::Hero { hero } => {
+                let heroes = &self.a().heroes;
+                let (all, to) = (names(heroes), find(heroes, &hero).unwrap());
+                named(self, all, to);
+            }
+            Goal::Beaten { monster, count } => {
+                self.number(kind, self.in_row(row, kind), count);
+                let monsters = &self.a().monsters;
+                let (all, to) = (names(monsters), find(monsters, &monster).unwrap());
+                named(self, all, to);
+            }
+            Goal::Joined { city } => {
+                let cities = &self.a().cities;
+                let (all, to) = (names(cities), find(cities, &city).unwrap());
+                named(self, all, to);
+            }
             Goal::People { count } | Goal::Money { amount: count } => {
                 self.number(kind, self.in_row(row, kind), count);
             }

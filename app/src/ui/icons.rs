@@ -16,6 +16,8 @@ pub enum Icon {
     Road,
     Block,
     Clear,
+    Gods,
+    World,
 }
 
 /// Pixels along each side of an icon.
@@ -27,7 +29,7 @@ const SAMPLES: u32 = 4;
 pub fn sheet() -> (Image, TextureAtlasLayout) {
     use Icon::*;
     let all = [
-        Pause, Play, Fast, Turn, Undo, Games, Look, Road, Block, Clear,
+        Pause, Play, Fast, Turn, Undo, Games, Look, Road, Block, Clear, Gods, World,
     ];
     let (width, height) = (SIZE * all.len() as u32, SIZE);
     let mut pixels = Vec::with_capacity((width * height * 4) as usize);
@@ -114,6 +116,19 @@ fn covers(icon: Icon, p: Vec2) -> bool {
         Icon::Clear => {
             line(Vec2::new(6.0, 6.0), Vec2::new(18.0, 18.0), 3.2)
                 || line(Vec2::new(18.0, 6.0), Vec2::new(6.0, 18.0), 3.2)
+        }
+        // A temple.
+        Icon::Gods => {
+            let roof = (3.0..=9.0).contains(&p.y) && from_middle.x.abs() <= (p.y - 3.0) * 1.6;
+            let columns = [5.0, 10.7, 16.4].iter().any(|&x| boxed(x, 10.5, 2.6, 7.0));
+            roof || columns || boxed(3.0, 18.5, 18.0, 2.5)
+        }
+        // A globe.
+        Icon::World => {
+            let inside = from_middle.length() <= 9.0;
+            let bend = (from_middle.x * 2.2).hypot(from_middle.y);
+            let lines = (bend - 9.0).abs() <= 1.4 || from_middle.y.abs() <= 0.8;
+            ring(middle, 8.3, 1.8) || inside && lines
         }
     }
 }

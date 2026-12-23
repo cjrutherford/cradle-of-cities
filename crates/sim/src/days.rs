@@ -2,6 +2,7 @@
 
 use crate::rules::{GoodId, Need};
 use crate::town::{Building, FAR, Job, Tile, Town, Walker};
+use crate::venture::Next;
 use crate::{Dir, Rng, TILE};
 use content::TICKS_PER_DAY;
 use std::cmp::Ordering;
@@ -39,11 +40,20 @@ impl Town {
             self.share_workers();
             self.send_settlers();
             self.review_houses();
+            self.send_heroes();
+            self.send_traders();
         }
+        self.pass_month();
         let ids: Vec<u32> = self.buildings.keys().copied().collect();
         for id in ids {
             if self.kind(&self.buildings[&id]).is_home() {
                 self.live(id);
+                continue;
+            }
+            if !self.is_built(id) {
+                if (self.tick + u64::from(id)).is_multiple_of(day) {
+                    self.send_builder(id);
+                }
                 continue;
             }
             self.make(id);
@@ -55,13 +65,18 @@ impl Town {
                 self.send_round(id);
             }
         }
+        let hunt = self.hunt();
         for mut walker in std::mem::take(&mut self.walkers) {
             (walker.prev_x, walker.prev_y) = (walker.x, walker.y);
             let centred = walker.x % TILE == TILE / 2 && walker.y % TILE == TILE / 2;
             if centred {
-                match self.direct(&mut walker) {
-                    Some(dir) => walker.dir = dir,
-                    None => continue,
+                match self.next(&mut walker, &hunt) {
+                    Next::Go(dir) => walker.dir = dir,
+                    Next::Stay => {
+                        self.walkers.push(walker);
+                        continue;
+                    }
+                    Next::Gone => continue,
                 }
             }
             let (dx, dy) = walker.dir.delta();
@@ -147,11 +162,7 @@ impl Town {
         let filled = workers.min(jobs);
         let (mut before, mut open) = (0, Vec::new());
         for (&id, b) in &self.buildings {
-            let jobs_here = if self.connected(b) {
-                self.kind(b).jobs
-            } else {
-                0
-            };
+            let jobs_here = self.jobs(id, b);
             open.push((id, before, before + jobs_here));
             before += jobs_here;
         }
@@ -246,7 +257,7 @@ impl Town {
 
     pub(crate) fn staffed(&self, id: u32) -> bool {
         let staffed = |b: &Building| b.workers > 0 || self.kind(b).jobs == 0;
-        self.buildings.get(&id).is_some_and(staffed)
+        self.is_built(id) && self.buildings.get(&id).is_some_and(staffed)
     }
 
     /// The first ingredient there is too little of for another batch.
@@ -312,7 +323,11 @@ impl Town {
             Job::Round { home, loads, .. } if *home == id => loads[good],
             _ => 0,
         });
-        (self.room(b, good) - b.stock[good] - coming.sum::<i32>()).max(0)
+        let space = match self.site(id) {
+            Some(missing) => missing[good],
+            None => self.room(b, good) - b.stock[good],
+        };
+        (space - coming.sum::<i32>()).max(0)
     }
 
     /// Whether any home uses this good, or would to grow.
@@ -413,11 +428,7 @@ impl Town {
             if !self.wanted(good) || !self.worthwhile(id, good, fetches.load) {
                 continue;
             }
-            let has = |&(&from, b): &(&u32, &Building)| {
-                self.kind(b).stores[good] && b.stock[good] > 0 && self.staffed(from)
-            };
-            let stocked: Vec<u32> = self.buildings.iter().filter(has).map(|(&i, _)| i).collect();
-            if let Some(from) = self.nearest(door, &stocked) {
+            if let Some(from) = self.store_with(door, good) {
                 let job = Job::Fetch {
                     home: id,
                     from: Some(from),
@@ -427,6 +438,17 @@ impl Town {
                 return self.send(door, fetches.walker, job);
             }
         }
+    }
+
+    /// The nearest building that others can fetch this from now. A trading post
+    /// keeps what the town has agreed to sell.
+    pub(crate) fn store_with(&self, from: Tile, good: GoodId) -> Option<u32> {
+        let has = |&(&id, b): &(&u32, &Building)| {
+            let kept = self.kind(b).trades && self.is_sold(good);
+            self.kind(b).stores[good] && b.stock[good] > 0 && self.staffed(id) && !kept
+        };
+        let stocked: Vec<u32> = self.buildings.iter().filter(has).map(|(&i, _)| i).collect();
+        self.nearest(from, &stocked)
     }
 
     fn send_round(&mut self, id: u32) {
@@ -470,6 +492,9 @@ impl Town {
 
     /// The load is lost only if the building is gone.
     fn put(&mut self, id: u32, good: GoodId, load: i32) {
+        if self.site(id).is_some() {
+            return self.build_with(id, good, load);
+        }
         match self.buildings.get_mut(&id) {
             Some(b) => b.stock[good] += load,
             None => self.totals[good].lost += i64::from(load),
@@ -494,7 +519,7 @@ impl Town {
     }
 
     /// What a walker at the centre of a tile does next. `None` when it is done.
-    fn direct(&mut self, walker: &mut Walker) -> Option<Dir> {
+    pub(crate) fn direct(&mut self, walker: &mut Walker) -> Option<Dir> {
         let here = (walker.x / TILE, walker.y / TILE);
         match &mut walker.job {
             &mut Job::Settle { house, people } => {
@@ -590,12 +615,16 @@ impl Town {
                 }
                 way
             }
+            Job::Hero { .. } | Job::Monster { .. } | Job::Trader { .. } => None,
         }
     }
 
     fn fetch_load(&self, id: u32) -> i32 {
-        let fetches = |b: &Building| self.kind(b).fetches.as_ref().map(|f| f.load);
-        self.buildings.get(&id).and_then(fetches).unwrap_or(0)
+        let load = |b: &Building| match (&self.kind(b).site, &self.kind(b).fetches) {
+            (Some(site), _) if !self.is_built(id) => Some(site.load),
+            (_, fetches) => fetches.as_ref().map(|f| f.load),
+        };
+        self.buildings.get(&id).and_then(load).unwrap_or(0)
     }
 
     /// Gives every home near this tile what it has room for.
@@ -619,7 +648,7 @@ impl Town {
     }
 
     /// The next step home, or `None` on arrival or if there is no way.
-    fn homewards(&self, here: Tile, home: u32) -> Option<Dir> {
+    pub(crate) fn homewards(&self, here: Tile, home: u32) -> Option<Dir> {
         self.way(here, home).ok().flatten()
     }
 

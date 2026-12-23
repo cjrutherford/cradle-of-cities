@@ -8,6 +8,7 @@ use content::Adventure;
 use sim::TICKS_PER_SECOND;
 use sim::rules::KindId;
 use sim::town::{Command, Cover, Refusal, Tile, Town};
+use sim::world::Errand;
 
 use crate::draw::MapEdits;
 use crate::{Camera, Look, Turns, World, turn_view};
@@ -25,6 +26,33 @@ pub enum Tool {
     Clear,
 }
 
+/// Someone to deal with besides the people of the town, by position.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Who {
+    God(usize),
+    Hero(usize),
+    Monster(usize),
+    City(usize),
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Page {
+    /// Gods, heroes and monsters.
+    Gods,
+    /// The map of the world.
+    World,
+}
+
+impl Page {
+    /// Whether the adventure has anything for it.
+    pub fn is_in(self, a: &Adventure) -> bool {
+        match self {
+            Page::Gods => !(a.gods.is_empty() && a.heroes.is_empty() && a.monsters.is_empty()),
+            Page::World => !a.cities.is_empty(),
+        }
+    }
+}
+
 #[derive(Resource)]
 pub struct Play {
     pub tool: Tool,
@@ -35,6 +63,9 @@ pub struct Play {
     pub selected: Option<u32>,
     /// Times normal speed. 0 is paused.
     pub speed: u32,
+    pub page: Option<Page>,
+    /// Whom on that page.
+    pub who: Option<Who>,
     /// The town before each change since it was paused.
     past: Vec<Town>,
     /// Something to tell the player until they do something.
@@ -82,6 +113,8 @@ impl Default for Play {
             plan: None,
             selected: None,
             speed: 1,
+            page: None,
+            who: None,
             past: Vec::new(),
             notice: None,
             choosing: false,
@@ -118,6 +151,12 @@ pub enum Action {
     Restart,
     /// Remove a game that the player brought in, once confirmed.
     Remove,
+    /// Show or hide it.
+    Page(Page),
+    About(Who),
+    Back,
+    /// Asks it of a god, a hero or a city at once. A deal is turned on or off.
+    Errand(Errand),
     Confirm,
     Cancel,
     /// To the news on show.
@@ -215,7 +254,7 @@ impl Play {
 
     fn plan_covers(&self, tile: Tile, town: &Town) -> bool {
         match &self.plan {
-            None | Some(Command::Answer(_)) => false,
+            None | Some(Command::Answer(_) | Command::Errand(_)) => false,
             Some(Command::Road(tiles) | Command::Remove(tiles)) => tiles.contains(&tile),
             Some(Command::Roadblock(at)) => *at == tile,
             Some(Command::Build(kind, at)) => footprint(town, *kind, *at).any(|t| t == tile),
@@ -304,6 +343,30 @@ impl Play {
                 self.plan = None;
                 self.selected = None;
                 self.choosing = false;
+                (self.page, self.who) = (None, None);
+            }
+            Action::Page(page) => {
+                let open = self.page != Some(page);
+                self.act(Action::Tool(Tool::Look), town);
+                self.page = open.then_some(page);
+            }
+            Action::About(who) => self.who = Some(who),
+            Action::Back => self.who = None,
+            Action::Errand(mut errand) => {
+                if let Errand::Deal {
+                    city,
+                    sells,
+                    deal,
+                    on,
+                } = &mut errand
+                {
+                    *on = !town.deals_in(*city, *sells, *deal);
+                }
+                self.plan = Some(Command::Errand(errand));
+                let refused = town.check(&Command::Errand(errand)).err();
+                self.confirm(town);
+                self.plan = None;
+                self.notice = refused.map(|r| explain(r, &town.rules().adventure));
             }
             Action::Menu(category) => {
                 let open = self.menu != Some(category);
@@ -396,7 +459,7 @@ impl Play {
                     }
                 }
             }
-            Command::Answer(_) => {}
+            Command::Answer(_) | Command::Errand(_) => {}
         }
         marks
     }
@@ -662,6 +725,13 @@ pub fn explain(refusal: Refusal, adventure: &Adventure) -> String {
         }
         Refusal::NothingThere => "Nothing to clear there.",
         Refusal::Entrance => "Settlers arrive by this road.",
+        Refusal::NeedsWorking(kind) => {
+            let name = adventure.buildings[kind].name.to_lowercase();
+            return format!("This needs a working {name}.");
+        }
+        Refusal::OutOfFavour => "The town is not liked well enough for this.",
+        Refusal::NotReady => "The town does not have all that this needs yet.",
+        Refusal::Already => "This is done already.",
     };
     text.into()
 }
@@ -724,6 +794,42 @@ mod tests {
             assert!(f.town.is_road(tile), "{tile:?}");
         }
         assert_eq!(f.town.money(), money - 7 * 4);
+    }
+
+    #[test]
+    fn errands_are_done_from_the_pages() {
+        let mut town = Town::new(crate::games().remove(5), 1).unwrap();
+        let mut play = Play::default();
+        play.act(Action::Page(Page::World), &mut town);
+        play.act(Action::About(Who::City(0)), &mut town);
+        assert_eq!(
+            (play.page, play.who),
+            (Some(Page::World), Some(Who::City(0)))
+        );
+
+        let money = town.money();
+        play.act(Action::Errand(Errand::Join { city: 0 }), &mut town);
+        assert!(town.has_joined(0) && play.notice.is_none());
+        assert_eq!(town.money(), money - 200);
+        // The same button agrees to a deal and ends it.
+        for agreed in [true, false] {
+            let deal = Errand::Deal {
+                city: 0,
+                sells: true,
+                deal: 0,
+                on: true,
+            };
+            play.act(Action::Errand(deal), &mut town);
+            assert_eq!(town.deals_in(0, true, 0), agreed);
+        }
+        // What cannot be done says why, and changes nothing.
+        play.act(Action::Errand(Errand::Summon { hero: 0 }), &mut town);
+        assert!(play.notice.is_some() && !town.has_hero(0));
+
+        play.act(Action::Back, &mut town);
+        assert_eq!((play.page, play.who), (Some(Page::World), None));
+        play.act(Action::Page(Page::World), &mut town);
+        assert_eq!(play.page, None);
     }
 
     #[test]

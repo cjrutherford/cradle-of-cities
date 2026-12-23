@@ -4,12 +4,15 @@
 use bevy_egui::egui::{self, Color32, Pos2, RichText, Ui, vec2};
 use content::limits::{self, Range};
 use content::{
-    Adventure, Amount, Appeal, Ask, Building, Chapter, Colour, Effect, Event, Fetches, Goal, Good,
-    Hint, Home, Level, Look, Makes, Named, Need, OWN_PICTURE, Picture, Place, Roaming, Round,
-    Service, Shape, Speed, Stores, Terrain, Walk, Walker, When, find, new_id,
+    Adventure, Amount, Appeal, Ask, Building, Chapter, City, Colour, Effect, Event, Fetches, Goal,
+    God, Good, Hero, Hint, Home, Level, Look, Makes, Monster, Named, Need, OWN_PICTURE, Picture,
+    Place, Roaming, Round, Service, Shape, Speed, Stores, Terrain, Walk, Walker, When, find,
+    new_id,
 };
 
 use package::Files;
+
+mod legends;
 
 use crate::editor::Want;
 use crate::files::Slot;
@@ -101,6 +104,38 @@ pub fn show(
                 }
             });
         }
+        Place::God(i) => {
+            let at = manage(ui, &mut a.gods, i, 0, |t, id| t.id = id);
+            return at.go(Place::God, |i| {
+                let mut g = a.gods[i].clone();
+                legends::god(ui, &mut g, a);
+                a.gods[i] = g;
+            });
+        }
+        Place::Hero(i) => {
+            let at = manage(ui, &mut a.heroes, i, 0, |t, id| t.id = id);
+            return at.go(Place::Hero, |i| {
+                let mut h = a.heroes[i].clone();
+                legends::hero(ui, &mut h, a);
+                a.heroes[i] = h;
+            });
+        }
+        Place::Monster(i) => {
+            let at = manage(ui, &mut a.monsters, i, 0, |t, id| t.id = id);
+            return at.go(Place::Monster, |i| {
+                let mut m = a.monsters[i].clone();
+                legends::monster(ui, &mut m, a);
+                a.monsters[i] = m;
+            });
+        }
+        Place::City(i) => {
+            let at = manage(ui, &mut a.cities, i, 0, |t, id| t.id = id);
+            return at.go(Place::City, |i| {
+                let mut c = a.cities[i].clone();
+                legends::city(ui, &mut c, a);
+                a.cities[i] = c;
+            });
+        }
     }
     None
 }
@@ -165,6 +200,8 @@ pub fn add(a: &mut Adventure, to: Place) -> Place {
                 fetches: None,
                 round: None,
                 appeal: None,
+                site: None,
+                trades: false,
             });
             Place::Building(a.buildings.len() - 1)
         }
@@ -195,6 +232,26 @@ pub fn add(a: &mut Adventure, to: Place) -> Place {
                 buildings: Vec::new(),
             });
             Place::Chapter(a.chapters.len() - 1)
+        }
+        Place::God(_) => {
+            let id = new_id(&a.gods, "New god");
+            a.gods.push(legends::new_god(a, id));
+            Place::God(a.gods.len() - 1)
+        }
+        Place::Hero(_) => {
+            let id = new_id(&a.heroes, "New hero");
+            a.heroes.push(legends::new_hero(a, id));
+            Place::Hero(a.heroes.len() - 1)
+        }
+        Place::Monster(_) => {
+            let id = new_id(&a.monsters, "New monster");
+            a.monsters.push(legends::new_monster(a, id));
+            Place::Monster(a.monsters.len() - 1)
+        }
+        Place::City(_) => {
+            let id = new_id(&a.cities, "New city");
+            a.cities.push(legends::new_city(a, id));
+            Place::City(a.cities.len() - 1)
         }
         other => other,
     }
@@ -763,6 +820,7 @@ fn building(ui: &mut Ui, b: &mut Building, a: &Adventure) {
         });
         ui.weak("It works without a road or anyone at work.");
     });
+    legends::site(ui, b, a);
 }
 
 /// An optional ability: a tick box, and its own fields once ticked.
@@ -1214,7 +1272,25 @@ fn preview(ui: &mut Ui, look: &Look, size: i32) {
 struct Known<'a> {
     buildings: &'a [Building],
     goods: &'a [Good],
+    gods: &'a [God],
+    heroes: &'a [Hero],
+    monsters: &'a [Monster],
+    cities: &'a [City],
     currency: &'a str,
+}
+
+impl<'a> Known<'a> {
+    fn of(a: &'a Adventure) -> Self {
+        Known {
+            buildings: &a.buildings,
+            goods: &a.goods,
+            gods: &a.gods,
+            heroes: &a.heroes,
+            monsters: &a.monsters,
+            cities: &a.cities,
+            currency: &a.rules.currency,
+        }
+    }
 }
 
 fn goals(ui: &mut Ui, a: &mut Adventure) {
@@ -1223,15 +1299,14 @@ fn goals(ui: &mut Ui, a: &mut Adventure) {
         true => "The player wins when all of them are met at once. Leave it empty for a sandbox.",
         false => "These end the first chapter. The next one begins, in the same town, when all of them are met at once.",
     });
-    let known = Known {
-        buildings: &a.buildings,
-        goods: &a.goods,
-        currency: &a.rules.currency,
-    };
-    goal_list(ui, &mut a.goals, &mut a.rules.months, &known);
+    // The lists they choose from are read while they are written.
+    let (mut goals, mut months) = (std::mem::take(&mut a.goals), a.rules.months);
+    goal_list(ui, &mut goals, &mut months, &Known::of(a));
+    (a.goals, a.rules.months) = (goals, months);
 }
 
-fn goal_list(ui: &mut Ui, goals: &mut Vec<Goal>, months: &mut Option<i32>, known: &Known) {
+/// The goals themselves, and a button for one more.
+fn goal_rows(ui: &mut Ui, goals: &mut Vec<Goal>, known: &Known, add: &str) {
     let mut gone = None;
     for (i, g) in goals.iter_mut().enumerate() {
         ui.horizontal(|ui| {
@@ -1245,9 +1320,13 @@ fn goal_list(ui: &mut Ui, goals: &mut Vec<Goal>, months: &mut Option<i32>, known
         goals.remove(i);
     }
     ui.add_space(8.0);
-    if can(ui, goals.len() < limits::LIST, "Add a goal") {
+    if can(ui, goals.len() < limits::LIST, add) {
         goals.push(Goal::People { count: 100 });
     }
+}
+
+fn goal_list(ui: &mut Ui, goals: &mut Vec<Goal>, months: &mut Option<i32>, known: &Known) {
+    goal_rows(ui, goals, known, "Add a goal");
     ui.add_space(8.0);
     ui.horizontal(|ui| {
         let mut limited = months.is_some();
@@ -1266,12 +1345,9 @@ fn hints(ui: &mut Ui, a: &mut Adventure) {
     if !a.chapters.is_empty() {
         ui.weak("These are for the first chapter.");
     }
-    let known = Known {
-        buildings: &a.buildings,
-        goods: &a.goods,
-        currency: &a.rules.currency,
-    };
-    hint_list(ui, &mut a.hints, &known);
+    let mut hints = std::mem::take(&mut a.hints);
+    hint_list(ui, &mut hints, &Known::of(a));
+    a.hints = hints;
 }
 
 fn hint_list(ui: &mut Ui, hints: &mut Vec<Hint>, known: &Known) {
@@ -1326,20 +1402,15 @@ fn chapter(ui: &mut Ui, c: &mut Chapter, a: &Adventure) {
         pick_many(ui, "New to build", &mut c.buildings, &a.buildings);
     });
     ui.weak("Buildings ticked here cannot be built before this chapter.");
-    let known = Known {
-        buildings: &a.buildings,
-        goods: &a.goods,
-        currency: &a.rules.currency,
-    };
     ui.add_space(12.0);
     ui.strong("What it does as it begins");
     ui.push_id("effects", |ui| effects(ui, &mut c.effects, a));
     ui.add_space(12.0);
     ui.strong("Goals");
-    goal_list(ui, &mut c.goals, &mut c.months, &known);
+    goal_list(ui, &mut c.goals, &mut c.months, &Known::of(a));
     ui.add_space(12.0);
     ui.strong("Hints");
-    hint_list(ui, &mut c.hints, &known);
+    hint_list(ui, &mut c.hints, &Known::of(a));
 }
 
 fn event(ui: &mut Ui, e: &mut Event, a: &Adventure) {
@@ -1389,7 +1460,7 @@ fn event(ui: &mut Ui, e: &mut Event, a: &Adventure) {
     ui.weak("The player always sees what it does, below your words. Amounts below 0 are taken away. If the player is not asked, no more is taken than there is.");
 }
 
-/// The four ways for an event to come about, and their numbers.
+/// The ways for an event to come about, and their numbers.
 fn when(ui: &mut Ui, when: &mut When, a: &Adventure) {
     let kinds = [
         (
@@ -1413,6 +1484,14 @@ fn when(ui: &mut Ui, when: &mut When, a: &Adventure) {
                 from: 3,
             },
         ),
+        (
+            "while a god is displeased",
+            When::Displeased {
+                god: first_id(&a.gods),
+                below: 25,
+                percent: 20,
+            },
+        ),
     ];
     choose(ui, "when", when, kinds);
     match when {
@@ -1429,12 +1508,7 @@ fn when(ui: &mut Ui, when: &mut When, a: &Adventure) {
             }
         }
         When::Reached { goal: g } => {
-            let known = Known {
-                buildings: &a.buildings,
-                goods: &a.goods,
-                currency: &a.rules.currency,
-            };
-            goal(ui, ("event", 0), g, &known);
+            goal(ui, ("event", 0), g, &Known::of(a));
         }
         When::Poor { below } => {
             drag(ui, below, limits::MONEY);
@@ -1444,6 +1518,18 @@ fn when(ui: &mut Ui, when: &mut When, a: &Adventure) {
             drag(ui, percent, limits::PERCENT);
             ui.label("times out of 100, each month from month");
             drag(ui, from, limits::MONTHS);
+        }
+        When::Displeased {
+            god,
+            below,
+            percent,
+        } => {
+            pick(ui, "whose", god, &a.gods);
+            ui.label("below");
+            drag(ui, below, limits::PERCENT);
+            ui.label("favour,");
+            drag(ui, percent, limits::PERCENT);
+            ui.label("times out of 100 each month");
         }
     }
 }
@@ -1507,6 +1593,26 @@ fn effect(ui: &mut Ui, effect: &mut Effect, a: &Adventure) {
             },
         ),
         ("Settlers", Effect::Settlers { people: 20 }),
+        (
+            "Favour of a god",
+            Effect::Favour {
+                god: first_id(&a.gods),
+                change: 10,
+            },
+        ),
+        (
+            "Standing with a city",
+            Effect::Standing {
+                city: first_id(&a.cities),
+                change: 10,
+            },
+        ),
+        (
+            "Monster",
+            Effect::Monster {
+                monster: first_id(&a.monsters),
+            },
+        ),
     ];
     choose(ui, "effect", effect, kinds);
     match effect {
@@ -1533,6 +1639,20 @@ fn effect(ui: &mut Ui, effect: &mut Effect, a: &Adventure) {
         Effect::Settlers { people } => {
             drag(ui, people, limits::AMOUNT);
             ui.weak("people, as far as homes have room");
+        }
+        Effect::Favour { god, change } => {
+            drag(ui, change, limits::FAVOUR_CHANGE);
+            ui.label("with");
+            pick(ui, "god", god, &a.gods);
+        }
+        Effect::Standing { city, change } => {
+            drag(ui, change, limits::FAVOUR_CHANGE);
+            ui.label("with");
+            pick(ui, "city", city, &a.cities);
+        }
+        Effect::Monster { monster } => {
+            pick(ui, "monster", monster, &a.monsters);
+            ui.label("comes to the town");
         }
     }
 }
@@ -1568,6 +1688,10 @@ fn goal(ui: &mut Ui, salt: (&str, usize), goal: &mut Goal, known: &Known) {
     let &Known {
         buildings,
         goods,
+        gods,
+        heroes,
+        monsters,
+        cities,
         currency,
     } = known;
     let homes: Vec<Building> = buildings
@@ -1599,6 +1723,32 @@ fn goal(ui: &mut Ui, salt: (&str, usize), goal: &mut Goal, known: &Known) {
             Goal::Buildings {
                 building: first_id(buildings),
                 count: 1,
+            },
+        ),
+        (
+            "Favour of a god",
+            Goal::Favour {
+                god: first_id(gods),
+                amount: 60,
+            },
+        ),
+        (
+            "A hero",
+            Goal::Hero {
+                hero: first_id(heroes),
+            },
+        ),
+        (
+            "Monsters beaten",
+            Goal::Beaten {
+                monster: first_id(monsters),
+                count: 1,
+            },
+        ),
+        (
+            "A city",
+            Goal::Joined {
+                city: first_id(cities),
             },
         ),
     ];
@@ -1641,6 +1791,24 @@ fn goal(ui: &mut Ui, salt: (&str, usize), goal: &mut Goal, known: &Known) {
             drag(ui, count, limits::COUNT);
             pick(ui, (salt, "building"), building, buildings);
             ui.label("joined to the road");
+        }
+        Goal::Favour { god, amount } => {
+            drag(ui, amount, limits::PERCENT);
+            pick(ui, (salt, "god"), god, gods);
+            ui.label("favour");
+        }
+        Goal::Hero { hero } => {
+            pick(ui, (salt, "hero"), hero, heroes);
+            ui.label("in the town");
+        }
+        Goal::Beaten { monster, count } => {
+            drag(ui, count, limits::COUNT);
+            pick(ui, (salt, "monster"), monster, monsters);
+            ui.label("beaten");
+        }
+        Goal::Joined { city } => {
+            pick(ui, (salt, "city"), city, cities);
+            ui.label("traded with or founded");
         }
     }
 }

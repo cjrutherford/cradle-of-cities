@@ -7,6 +7,7 @@
 
 use crate::events::Happenings;
 use crate::rules::{GoodId, Kind, KindId, Rules};
+use crate::world::{Errand, World};
 use crate::{Dir, Rng};
 use content::{Adventure, Goal, Hint, Problem, Roaming};
 use serde::{Deserialize, Serialize};
@@ -76,6 +77,25 @@ pub enum Job {
         trail: Vec<Tile>,
         returning: bool,
     },
+    /// Goes to its hall, or after a monster: the id of that walker.
+    Hero {
+        hero: usize,
+        foe: Option<u32>,
+    },
+    Monster {
+        monster: usize,
+        /// The building it is after.
+        prey: Option<u32>,
+        /// Ticks spent on it, and spent fighting.
+        spent: i32,
+        wounds: i32,
+        wrecked: i32,
+    },
+    /// Comes from this city to a trading post, which is `None` on the way back.
+    Trader {
+        city: usize,
+        to: Option<u32>,
+    },
 }
 
 /// Position is in sub-tile units and measured to the walker's centre.
@@ -109,6 +129,8 @@ pub enum Command {
     Remove(Vec<Tile>),
     /// To what [`Town::news`] shows. Only a request cares which it is.
     Answer(bool),
+    /// To do with gods, heroes and other cities.
+    Errand(Errand),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -132,6 +154,14 @@ pub enum Refusal {
     NothingThere,
     /// The road settlers arrive by.
     Entrance,
+    /// None of these is working.
+    NeedsWorking(KindId),
+    /// The god or the city does not think well enough of the town.
+    OutOfFavour,
+    /// The town has not reached all that it takes.
+    NotReady,
+    /// It is done already.
+    Already,
 }
 
 /// All goods ever made are used, lost, or still somewhere in the town.
@@ -192,6 +222,7 @@ pub struct Town {
     /// How many of the chapter's hints are behind the player.
     hints_done: usize,
     pub(crate) happenings: Happenings,
+    pub(crate) world: World,
 }
 
 impl Town {
@@ -229,6 +260,7 @@ impl Town {
             chapter_began: 0,
             hints_done: 0,
             happenings: Happenings::new(rules.adventure.events.len()),
+            world: World::new(&rules.adventure),
             rules,
         };
         town.roads_changed();
@@ -278,11 +310,18 @@ impl Town {
 
     /// People able to work, and the jobs open to them.
     pub fn labour(&self) -> (i32, i32) {
-        let jobs = self.buildings.values().filter(|b| self.connected(b));
-        let jobs = jobs.map(|b| self.kind(b).jobs).sum();
+        let jobs = self.buildings.iter().map(|(&id, b)| self.jobs(id, b)).sum();
         let work = |b: &Building| i64::from(b.people) * i64::from(self.kind(b).workers);
         let work: i64 = self.buildings.values().map(work).sum();
         ((work / 100) as i32, jobs)
+    }
+
+    /// Open to people now. None on a building site, or without a road.
+    pub(crate) fn jobs(&self, id: u32, b: &Building) -> i32 {
+        match self.is_built(id) && self.connected(b) {
+            true => self.kind(b).jobs,
+            false => 0,
+        }
     }
 
     /// What the buildings around this one add to it, and take from it.
@@ -292,15 +331,19 @@ impl Town {
 
     /// The same for one of this size that is, or would be, here.
     pub fn appeal_at(&self, at: Tile, size: i32) -> i32 {
-        let others = self.buildings.values().filter(|o| (o.x, o.y) != at);
-        others.map(|o| self.appeal_to(o, at, size)).sum()
+        let others = self.buildings.iter().filter(|(_, o)| (o.x, o.y) != at);
+        let others = others.filter(|&(&id, _)| self.is_built(id));
+        others.map(|(_, o)| self.appeal_to(o, at, size)).sum()
     }
 
     /// The same for every tile of the map, as [`Self::index`] orders them.
     /// Inside a building it is what this one gives too.
     pub fn appeal_map(&self) -> Vec<i32> {
         let mut all = vec![0; (self.size * self.size) as usize];
-        for b in self.buildings.values() {
+        for (&id, b) in &self.buildings {
+            if !self.is_built(id) {
+                continue;
+            }
             let kind = self.kind(b);
             let Some(appeal) = kind.appeal else { continue };
             let corner = (b.x - appeal.reach, b.y - appeal.reach);
@@ -383,10 +426,28 @@ impl Town {
             }
             Goal::Buildings { building, count } => {
                 let kind = content::find(&adventure.buildings, building);
-                let good = |b: &&Building| {
-                    Some(b.kind) == kind && (self.connected(b) || !self.kind(b).needs_road())
+                let good = |&(&id, b): &(&u32, &Building)| {
+                    Some(b.kind) == kind
+                        && self.is_built(id)
+                        && (self.connected(b) || !self.kind(b).needs_road())
                 };
-                (self.buildings.values().filter(good).count() as i32, *count)
+                (self.buildings.iter().filter(good).count() as i32, *count)
+            }
+            Goal::Favour { god, amount } => {
+                let god = content::find(&adventure.gods, god);
+                (god.map_or(0, |g| self.favour(g)), *amount)
+            }
+            Goal::Hero { hero } => {
+                let hero = content::find(&adventure.heroes, hero);
+                (hero.is_some_and(|h| self.has_hero(h)).into(), 1)
+            }
+            Goal::Beaten { monster, count } => {
+                let monster = content::find(&adventure.monsters, monster);
+                (monster.map_or(0, |m| self.beaten(m)), *count)
+            }
+            Goal::Joined { city } => {
+                let city = content::find(&adventure.cities, city);
+                (city.is_some_and(|c| self.has_joined(c)).into(), 1)
             }
         }
     }
@@ -550,6 +611,7 @@ impl Town {
                 self.check_answer(yes)?;
                 0
             }
+            Command::Errand(errand) => self.check_errand(errand)?,
             Command::Remove(tiles) => {
                 let removable = |&&t: &&Tile| {
                     t != self.entrance() && !matches!(self.cover(t), None | Some(Cover::Empty))
@@ -615,10 +677,18 @@ impl Town {
                     trend: 0,
                 };
                 self.buildings.insert(id, building);
+                if let Some(site) = &rules.kinds[kind].site {
+                    self.world.sites.insert(id, site.goods.clone());
+                }
             }
             &Command::Answer(yes) => {
                 self.answer(yes);
                 return Ok(0);
+            }
+            Command::Errand(errand) => {
+                self.run_errand(errand);
+                self.follow_hints();
+                return Ok(cost);
             }
             Command::Remove(tiles) => {
                 for &tile in tiles {
@@ -632,7 +702,7 @@ impl Town {
     }
 
     /// Clears a roadblock back to a road, a road to bare ground, or a whole building.
-    fn remove(&mut self, tile: Tile) {
+    pub(crate) fn remove(&mut self, tile: Tile) {
         let at = match self.cover(tile) {
             Some(_) if tile != self.entrance() => self.index(tile),
             _ => return,
@@ -642,6 +712,7 @@ impl Town {
             Cover::Road => self.cover[at] = Cover::Empty,
             Cover::Roadblock => self.cover[at] = Cover::Road,
             Cover::Building(id) => {
+                self.world.sites.remove(&id);
                 if let Some(b) = self.buildings.remove(&id) {
                     for (total, stock) in self.totals.iter_mut().zip(&b.stock) {
                         total.lost += i64::from(*stock);
@@ -725,8 +796,12 @@ impl Town {
     /// First step from `from` to building `to`: `Ok(None)` on arrival, `Err` if
     /// there is no way or no building.
     pub(crate) fn way(&self, from: Tile, to: u32) -> Result<Option<Dir>, ()> {
-        let doors = self.doors(self.buildings.get(&to).ok_or(())?);
-        let steps = self.distances(&doors, true);
+        self.way_to(from, &self.doors(self.buildings.get(&to).ok_or(())?))
+    }
+
+    /// The same to the nearest of these tiles.
+    pub(crate) fn way_to(&self, from: Tile, to: &[Tile]) -> Result<Option<Dir>, ()> {
+        let steps = self.distances(to, true);
         match steps[self.index(from)] {
             FAR => Err(()),
             0 => Ok(None),
@@ -874,7 +949,7 @@ pub(crate) fn reference_town(roaming: Roaming) -> Town {
     build_reference(roaming, |a| a.events.clear())
 }
 
-fn build_reference(roaming: Roaming, change: impl FnOnce(&mut Adventure)) -> Town {
+pub(crate) fn build_reference(roaming: Roaming, change: impl FnOnce(&mut Adventure)) -> Town {
     let text = include_str!("../reference.json");
     let mut adventure = Adventure::read(text).expect("the reference adventure is readable");
     adventure.rules.roaming = roaming;

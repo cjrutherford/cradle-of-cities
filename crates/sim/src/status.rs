@@ -33,6 +33,13 @@ pub enum Status {
     StoresFull(GoodId),
     NothingToHandOut,
     Working,
+    /// A building site that still needs so much of this. `stored` says whether
+    /// there is any in the stores.
+    Unbuilt {
+        good: GoodId,
+        missing: i32,
+        stored: bool,
+    },
 }
 
 impl Town {
@@ -45,6 +52,16 @@ impl Town {
                 false => Status::Working,
             });
         };
+        if let Some(missing) = self.site(id) {
+            // What cannot be had yet is what the player has to see to.
+            let mut goods: Vec<GoodId> = (0..missing.len()).filter(|&g| missing[g] > 0).collect();
+            goods.sort_by_key(|&g| self.stored(g) > 0);
+            return goods.first().map(|&good| Status::Unbuilt {
+                good,
+                missing: missing[good],
+                stored: self.stored(good) > 0,
+            });
+        }
         if kind.is_home() {
             return Some(self.home_status(b));
         }

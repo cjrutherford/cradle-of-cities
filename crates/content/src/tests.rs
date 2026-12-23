@@ -399,3 +399,57 @@ fn appeal_fades_with_every_tile_and_ends() {
     };
     assert_eq!([1, 2, 3, 4].map(|t| smithy.at(t)), [-10, -6, -3, 0]);
 }
+
+/// Everything about gods, heroes, monsters and cities that leads nowhere is
+/// found, each once.
+#[test]
+fn legends_that_lead_nowhere_are_found() {
+    let text = r#"{
+        "gods": [{"id": "zeus", "name": "Zeus", "text": "", "favour": 101,
+            "monthly": 0, "sanctuary": "none", "worship": 0,
+            "offering": {"good": "none", "amount": 1, "favour": 1},
+            "prayers": [{"name": "", "text": "", "favour": 1, "effects": []}]}],
+        "heroes": [{"id": "jason", "name": "Jason", "text": "", "walker": "none",
+            "hall": "none", "needs": [{"beaten": {"monster": "none", "count": 1}}]}],
+        "monsters": [{"id": "hydra", "name": "Hydra", "text": "", "walker": "none",
+            "heroes": ["none"], "days": 0}],
+        "cities": [{"id": "argos", "name": "Argos", "text": "", "x": 200, "y": 0,
+            "standing": 0, "trades_from": 0, "cost": 0, "walker": "none", "months": 0,
+            "buys": [{"good": "none", "amount": 0, "price": -1}]}]
+    }"#;
+    let mut whole = serde_json::to_value(starter()).unwrap();
+    let parts: serde_json::Value = serde_json::from_str(text).unwrap();
+    whole.as_object_mut().unwrap().extend(
+        parts
+            .as_object()
+            .unwrap()
+            .iter()
+            .map(|(k, v)| (k.clone(), v.clone())),
+    );
+    let adventure = Adventure::read(&whole.to_string()).unwrap();
+    let blocking = adventure.blocking_problems();
+    let count = |place: Place| blocking.iter().filter(|p| p.place == place).count();
+    assert_eq!(count(Place::God(0)), 4, "{blocking:?}");
+    assert_eq!(count(Place::Hero(0)), 3, "{blocking:?}");
+    assert_eq!(count(Place::Monster(0)), 3, "{blocking:?}");
+    assert_eq!(count(Place::City(0)), 6, "{blocking:?}");
+    assert_eq!(blocking.len(), 16);
+}
+
+#[test]
+fn a_building_site_needs_goods_and_no_homes() {
+    let site = Site {
+        goods: Vec::new(),
+        walker: "none".into(),
+        load: 0,
+    };
+    let broken = |home: bool| {
+        let site = Some(site.clone());
+        let found = after(|a| {
+            let b = a.buildings.iter_mut().find(|b| b.home.is_some() == home);
+            b.unwrap().site = site;
+        });
+        found.iter().filter(|p| p.blocking).count()
+    };
+    assert_eq!((broken(false), broken(true)), (3, 4));
+}

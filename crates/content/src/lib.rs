@@ -7,12 +7,16 @@
 
 pub mod limits;
 mod map;
+mod myth;
 mod problems;
 mod rng;
+mod world;
 
 pub use map::Map;
+pub use myth::{God, Hero, Monster, Offering, Prayer};
 pub use problems::{Place, Problem};
 pub use rng::Rng;
+pub use world::{City, Deal, Founding};
 
 use serde::{Deserialize, Serialize};
 
@@ -52,6 +56,15 @@ pub struct Adventure {
     /// goals and hints are the first chapter; these are the second and on.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub chapters: Vec<Chapter>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub gods: Vec<God>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub heroes: Vec<Hero>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub monsters: Vec<Monster>,
+    /// The others in the world.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub cities: Vec<City>,
     /// Those that come with the adventure, besides the game's.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub pictures: Vec<Picture>,
@@ -165,6 +178,12 @@ pub enum When {
     Poor { below: i32 },
     /// Each month from this one on, this many times out of 100.
     Chance { percent: i32, from: i32 },
+    /// Each month that a god's favour is below this, with this chance.
+    Displeased {
+        god: String,
+        below: i32,
+        percent: i32,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -188,6 +207,12 @@ pub enum Effect {
     },
     /// This many people come at once, as far as homes have room.
     Settlers { people: i32 },
+    /// Of a god.
+    Favour { god: String, change: i32 },
+    /// Of the town with another city.
+    Standing { city: String, change: i32 },
+    /// It comes in by the road.
+    Monster { monster: String },
 }
 
 /// What the player might do next.
@@ -246,6 +271,10 @@ fn one() -> i32 {
 
 fn is_zero(n: &i32) -> bool {
     *n == 0
+}
+
+fn is_false(b: &bool) -> bool {
+    !*b
 }
 
 fn is_one(n: &i32) -> bool {
@@ -344,6 +373,11 @@ pub struct Building {
     pub round: Option<Round>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub appeal: Option<Appeal>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub site: Option<Site>,
+    /// Traders from other cities come here, and deal with what it stores.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub trades: bool,
 }
 
 /// Makes the places around it better to live in, or worse if below 0. All of
@@ -454,6 +488,17 @@ pub struct Amount {
 }
 
 /// Takes in goods that carts bring.
+/// It is a building site at first. It does nothing until its walker has brought
+/// all of this from the stores.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Site {
+    pub goods: Vec<Amount>,
+    pub walker: String,
+    /// The most it carries at once.
+    pub load: i32,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Stores {
@@ -514,6 +559,24 @@ pub enum Goal {
         building: String,
         count: i32,
     },
+    /// A god's.
+    Favour {
+        god: String,
+        amount: i32,
+    },
+    /// It is in the town.
+    Hero {
+        hero: String,
+    },
+    /// So many of them, since the start.
+    Beaten {
+        monster: String,
+        count: i32,
+    },
+    /// The trade route is open, or the colony founded.
+    Joined {
+        city: String,
+    },
 }
 
 /// Things other parts of an adventure refer to by `id`.
@@ -537,7 +600,7 @@ macro_rules! named {
         }
     )*};
 }
-named!(Terrain "terrain", Good "good", Service "service", Walker "walker", Building "building", Event "event", Chapter "chapter", Picture "picture");
+named!(Terrain "terrain", Good "good", Service "service", Walker "walker", Building "building", Event "event", Chapter "chapter", Picture "picture", God "god", Hero "hero", Monster "monster", City "city");
 
 pub fn find<T: Named>(list: &[T], id: &str) -> Option<usize> {
     list.iter().position(|item| item.id() == id)

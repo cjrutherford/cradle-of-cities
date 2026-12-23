@@ -52,6 +52,15 @@ pub struct Round {
     pub services: Vec<ServiceId>,
 }
 
+/// What it takes to build one, besides money.
+#[derive(Debug)]
+pub struct Site {
+    /// By good.
+    pub goods: Vec<i32>,
+    pub walker: usize,
+    pub load: i32,
+}
+
 /// What one kind of building does.
 #[derive(Debug)]
 pub struct Kind {
@@ -69,6 +78,9 @@ pub struct Kind {
     pub makes: Option<Makes>,
     pub fetches: Option<Fetches>,
     pub round: Option<Round>,
+    pub site: Option<Site>,
+    /// Whether traders from other cities come here.
+    pub trades: bool,
     /// By good: room for it, whether carts may bring it, and whether it is
     /// here to be fetched by others.
     pub room: Vec<i32>,
@@ -86,6 +98,7 @@ impl Kind {
     pub fn needs_road(&self) -> bool {
         self.is_home()
             || self.jobs > 0
+            || self.site.is_some()
             || self.makes.is_some()
             || self.fetches.is_some()
             || self.round.is_some()
@@ -210,6 +223,18 @@ impl Rules {
                     load: r.load,
                     services: r.services.iter().map(service).collect(),
                 }),
+                site: b.site.as_ref().map(|s| {
+                    let mut by_good = vec![0; a.goods.len()];
+                    for part in &s.goods {
+                        by_good[good(&part.good)] = part.amount;
+                    }
+                    Site {
+                        goods: by_good,
+                        walker: walker(&s.walker),
+                        load: s.load,
+                    }
+                }),
+                trades: b.trades,
                 room,
                 takes,
                 stores,

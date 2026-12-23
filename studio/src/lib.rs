@@ -76,6 +76,8 @@ pub fn main() {
         Some("hints") => editor.go(Place::Hints),
         Some("chapter") => editor.go(Place::Chapter(0)),
         Some("event") => editor.go(Place::Event(3)),
+        Some("god") => editor.go(Place::God(0)),
+        Some("city") => editor.go(Place::City(0)),
         Some("picture") => editor.go(Place::Picture(0)),
         Some(n) => editor.go(Place::Building(n.parse().unwrap_or(0))),
         None => {}

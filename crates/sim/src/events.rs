@@ -18,6 +18,16 @@ pub enum News {
     Event { event: usize, what: Telling },
     /// By position in the adventure's chapters: it has begun.
     Chapter { chapter: usize },
+    /// By position in the adventure's monsters.
+    Monster { monster: usize, does: Omen },
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum Omen {
+    Comes,
+    /// It has wrecked enough.
+    Leaves,
+    Beaten,
 }
 
 impl News {
@@ -87,13 +97,14 @@ impl Happenings {
                 .all(|c| c.kinds.iter().all(|&k| k < kinds) && limits::CHANGE.contains(&c.percent))
             && self.news.iter().all(|n| match *n {
                 News::Chapter { chapter } => chapter < adventure.chapters.len(),
+                News::Monster { monster, .. } => monster < adventure.monsters.len(),
                 News::Event { event, .. } => events
                     .get(event)
                     .is_some_and(|e| n.asks().is_none() || e.ask.is_some()),
             })
     }
 
-    fn tell(&mut self, news: News) {
+    pub(crate) fn tell(&mut self, news: News) {
         if self.news.len() >= MOST_NEWS
             && let Some(oldest) = self.news.iter().position(|n| n.asks().is_none())
         {
@@ -190,6 +201,16 @@ impl Town {
                 &When::Chance { percent, from } => {
                     new_month && month >= from as u64 && self.rng.below(100) < percent as u32
                 }
+                When::Displeased {
+                    god,
+                    below,
+                    percent,
+                } => {
+                    let god = find(&rules.adventure.gods, god);
+                    new_month
+                        && god.is_some_and(|g| self.favour(g) < *below)
+                        && self.rng.below(100) < *percent as u32
+                }
             };
             if !now || self.happenings.asks(i) {
                 continue;
@@ -245,7 +266,7 @@ impl Town {
     }
 
     /// Whether the town has all that these take.
-    fn can_give(&self, effects: &[Effect]) -> Result<(), Refusal> {
+    pub(crate) fn can_give(&self, effects: &[Effect]) -> Result<(), Refusal> {
         let goods = &self.rules.adventure.goods;
         let (mut money, mut taken) = (0, vec![0; goods.len()]);
         for effect in effects {
@@ -262,15 +283,21 @@ impl Town {
         if money + i64::from(self.money) < 0 && money < 0 {
             return Err(Refusal::NoMoney);
         }
+        self.can_spare(&taken)
+    }
+
+    /// Whether the stores have as much as this takes from them, by good. What
+    /// is taken is below 0.
+    pub(crate) fn can_spare(&self, taken: &[i64]) -> Result<(), Refusal> {
         let short = |&good: &GoodId| taken[good] + i64::from(self.stored(good)) < 0;
-        match (0..goods.len()).find(short) {
+        match (0..taken.len()).find(short) {
             Some(good) => Err(Refusal::NotEnough(good)),
             None => Ok(()),
         }
     }
 
     /// Takes what there is, if that is less.
-    fn affect(&mut self, effects: &[Effect]) {
+    pub(crate) fn affect(&mut self, effects: &[Effect]) {
         let rules = self.rules.clone();
         for effect in effects {
             match effect {
@@ -294,6 +321,21 @@ impl Town {
                     months,
                 } => self.change(Changed::Price, buildings, *percent, *months),
                 Effect::Settlers { people } => self.welcome(*people),
+                Effect::Favour { god, change } => {
+                    if let Some(god) = find(&rules.adventure.gods, god) {
+                        self.please(god, *change);
+                    }
+                }
+                Effect::Standing { city, change } => {
+                    if let Some(city) = find(&rules.adventure.cities, city) {
+                        self.befriend(city, *change);
+                    }
+                }
+                Effect::Monster { monster } => {
+                    if let Some(monster) = find(&rules.adventure.monsters, monster) {
+                        self.rouse(monster);
+                    }
+                }
             }
         }
     }
@@ -311,7 +353,7 @@ impl Town {
 
     /// Stores take what they have room for, and give what they have, the
     /// oldest first.
-    fn goods_change(&mut self, good: GoodId, amount: i32) {
+    pub(crate) fn goods_change(&mut self, good: GoodId, amount: i32) {
         let stores = self
             .buildings
             .iter()
