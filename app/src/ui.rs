@@ -247,6 +247,7 @@ fn setup(
     mut commands: Commands,
     world: Res<World>,
     games: Res<Games>,
+    desk: Option<Res<crate::opened::Desk>>,
     kit: Res<Kit>,
     art: Res<Art>,
     drawn: Res<Drawn>,
@@ -430,7 +431,7 @@ fn setup(
             });
             bottom
                 .spawn((Needs::Games, card(tray())))
-                .with_children(|r| list_games(r, &kit, &games));
+                .with_children(|r| list_games(r, &kit, &games, desk.is_some()));
             for (i, category) in categories.iter().enumerate() {
                 bottom
                     .spawn((Needs::Menu(i), card(tray())))
@@ -557,7 +558,7 @@ fn aims(below: &mut ChildSpawnerCommands, kit: &Kit, adventure: &Adventure) {
     });
 }
 
-fn list_games(r: &mut ChildSpawnerCommands, kit: &Kit, games: &Games) {
+fn list_games(r: &mut ChildSpawnerCommands, kit: &Kit, games: &Games, opens: bool) {
     for (i, game) in games.all.iter().enumerate() {
         if i != games.now {
             let name = &game.adventure.name;
@@ -569,7 +570,7 @@ fn list_games(r: &mut ChildSpawnerCommands, kit: &Kit, games: &Games) {
             r.spawn(kit.words(&name, Action::Open(i)));
         }
     }
-    if cfg!(target_os = "android") {
+    if opens && cfg!(any(target_os = "android", target_arch = "wasm32")) {
         r.spawn(kit.words("Open a file", Action::Pick));
     }
     r.spawn(kit.words("Start again", Action::Restart));

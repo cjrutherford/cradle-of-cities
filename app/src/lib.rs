@@ -13,7 +13,6 @@ mod draw;
 mod edges;
 pub mod ground;
 mod iso;
-#[cfg(not(target_arch = "wasm32"))]
 mod opened;
 mod play;
 mod relief;
@@ -198,9 +197,7 @@ pub fn run(all: Vec<Package>, canvas: &str, keep: Keep) {
     // Pictures and demonstrations must not touch the player's own town.
     let own = keep == Keep::Town && !has("--shot");
     let ours = all.len();
-    #[allow(unused_mut)]
     let mut games = Games { all, now: 0, ours };
-    #[cfg(not(target_arch = "wasm32"))]
     if own && !has("--adventure") {
         games.all.extend(saves::taken_in());
     }
@@ -300,7 +297,6 @@ pub fn run(all: Vec<Package>, canvas: &str, keep: Keep) {
     .add_systems(Update, change_town.run_if(play::leaves).before(Look))
     .add_systems(FixedUpdate, step_world.run_if(play::running))
     .add_systems(Update, (control, place_camera).chain().in_set(Look));
-    #[cfg(not(target_arch = "wasm32"))]
     if own {
         app.add_plugins(opened::plugin);
     }
@@ -321,7 +317,14 @@ pub fn run(all: Vec<Package>, canvas: &str, keep: Keep) {
 #[cfg(all(target_arch = "wasm32", feature = "web-start"))]
 #[wasm_bindgen::prelude::wasm_bindgen(start)]
 pub fn start() {
-    main();
+    wasm_bindgen_futures::spawn_local(async {
+        // The game's own adventures can still be played, and opening another
+        // one says that it cannot be kept.
+        if let Err(problem) = saves::store::begin().await {
+            web_sys::console::error_1(&format!("OPENED unreadable: {problem}").into());
+        }
+        main();
+    });
 }
 
 #[cfg(target_arch = "wasm32")]
@@ -363,9 +366,7 @@ fn sheet(world: &World, package: &Package) -> Result<Art, String> {
         Some(prefix) => baked_art(art, &prefix),
         None => art.with_baked(PICTURE_LIST, PICTURES),
     };
-    #[allow(unused_mut)]
     let mut files = package.files.clone();
-    #[cfg(not(target_arch = "wasm32"))]
     saves::add_pictures(&mut files, adventure);
     let art = art?.with_own(&adventure.pictures, &files)?;
     let ground = match world {
@@ -449,7 +450,6 @@ fn try_change_town(world: &mut bevy::ecs::world::World) -> Result<(), String> {
     world.insert_resource(play);
     let mut games = world.resource_mut::<Games>();
     // Only once the player is somewhere else, so that a failure loses nothing.
-    #[cfg(not(target_arch = "wasm32"))]
     if leaving == play::Leaving::Remove {
         let gone = games.now;
         games.remove(gone);

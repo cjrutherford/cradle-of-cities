@@ -254,10 +254,12 @@ dependencies = [
  "content",
  "image",
  "jni 0.21.1",
+ "js-sys",
  "package",
  "serde_json",
  "sim",
  "wasm-bindgen",
+ "wasm-bindgen-futures",
  "web-sys",
 ]
 

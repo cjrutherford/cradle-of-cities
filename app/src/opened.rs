@@ -29,6 +29,7 @@ impl Default for Desk {
 }
 
 impl Desk {
+    #[cfg(not(target_arch = "wasm32"))]
     pub fn open(&self, read: impl FnOnce() -> Result<Vec<u8>, String> + Send + 'static) {
         let send = self.send.clone();
         std::thread::spawn(move || {
@@ -36,21 +37,55 @@ impl Desk {
             let _ = send.send(read().and_then(|bytes| take_in(&bytes)));
         });
     }
+
+    /// Lets the player choose a file in the browser.
+    #[cfg(target_arch = "wasm32")]
+    pub fn choose(&self) {
+        let send = self.send.clone();
+        wasm_bindgen_futures::spawn_local(async move {
+            let answer = match saves::store::chosen().await {
+                Ok(None) => return,
+                Ok(Some(bytes)) => take_in(&bytes).await,
+                Err(problem) => Err(problem),
+            };
+            let _ = send.send(answer);
+        });
+    }
 }
 
-/// Checks the adventure and copies it.
-fn take_in(bytes: &[u8]) -> Answer {
+fn check(bytes: &[u8]) -> Answer {
     let package = Package::read(bytes)?;
     crate::new_town(package.adventure.clone())
         .map_err(|problem| format!("This adventure cannot be played yet. {problem}"))?;
-    saves::take_in(&package).map_err(|problem| format!("It cannot be kept: {problem}"))?;
+    Ok(package)
+}
+
+fn not_kept(problem: String) -> String {
+    format!("It cannot be kept: {problem}")
+}
+
+/// Checks the adventure and copies it.
+#[cfg(not(target_arch = "wasm32"))]
+fn take_in(bytes: &[u8]) -> Answer {
+    let package = check(bytes)?;
+    saves::take_in(&package).map_err(not_kept)?;
+    Ok(package)
+}
+
+#[cfg(target_arch = "wasm32")]
+async fn take_in(bytes: &[u8]) -> Answer {
+    let package = check(bytes)?;
+    saves::take_in(&package).await.map_err(not_kept)?;
     Ok(package)
 }
 
 pub fn plugin(app: &mut App) {
     app.init_resource::<Desk>()
-        .add_systems(Startup, asked_for)
         .add_systems(Update, answer.run_if(crate::playing));
+    #[cfg(not(target_arch = "wasm32"))]
+    app.add_systems(Startup, asked_for);
+    #[cfg(any(target_os = "android", target_arch = "wasm32"))]
+    app.add_systems(Update, pick.run_if(|play: Res<Play>| play.picks));
     #[cfg(target_os = "android")]
     app.add_systems(
         Update,
@@ -60,6 +95,7 @@ pub fn plugin(app: &mut App) {
     );
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 /// Desktop only: `--open FILE` does what picking a file does on a phone.
 fn asked_for(desk: Res<Desk>) {
     if let Some(path) = crate::after("--open") {
@@ -72,6 +108,17 @@ fn look_for_files(desk: Res<Desk>, mut play: ResMut<Play>) {
     if let Some(file) = crate::android::file() {
         play.notice = Some("Opening the file...".into());
         desk.open(move || crate::android::read(&file, package::LARGEST));
+    }
+}
+
+/// The player asked to choose a file.
+#[cfg(any(target_os = "android", target_arch = "wasm32"))]
+fn pick(#[cfg(target_arch = "wasm32")] desk: Res<Desk>, mut play: ResMut<Play>) {
+    if std::mem::take(&mut play.picks) {
+        #[cfg(target_os = "android")]
+        crate::android::pick();
+        #[cfg(target_arch = "wasm32")]
+        desk.choose();
     }
 }
 
@@ -89,6 +136,8 @@ fn answer(desk: Res<Desk>, mut games: ResMut<Games>, mut play: ResMut<Play>, wor
         }
         Some(Err(problem)) => {
             error!("NOT OPENED: {problem}");
+            // The list of games would hide the notice.
+            play.choosing = false;
             play.notice = Some(format!("The file was not opened. {problem}"));
         }
     }

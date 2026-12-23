@@ -356,8 +356,10 @@ are met, the next chapter tells its story, and brings its own goals, hints, effe
 events and new buildings to the same town. *The Terraces* is the first such campaign, a
 hillside town in four chapters. `studio/src/editor/terraces.rs` makes it by drawing,
 clicking and typing in the Studio's own window, starting from a copy of First City, so
-nothing in it is out of a creator's reach. A test plays it to the end. Still missing:
-opening an adventure in the web game and the gate itself. Walkers with their own pictures
+nothing in it is out of a creator's reach. A test plays it to the end. The web
+game opens files from its Games list too, and keeps adventures and pictures in the
+browser's database. Browsers may clear that; some do so after days without a visit.
+Still missing: the gate itself. Walkers with their own pictures
 can have steps, in one picture for each or all in a grid. The first game's seven walkers are
 painted, modelled and walk in four directions; adventures name them like any other picture.
 

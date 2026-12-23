@@ -10,7 +10,6 @@ use std::time::Duration;
 
 use crate::draw::MapEdits;
 use crate::{Games, World};
-#[cfg(not(target_arch = "wasm32"))]
 use {content::Adventure, package::Package, std::collections::BTreeSet};
 
 /// Holds the name of the game last played.
@@ -102,21 +101,36 @@ impl Games {
     }
 }
 
-/// Copies an adventure that the player brought in. Pictures are never replaced,
-/// as their names stand for what is in them; an older town may still need them.
+/// The files that keep an adventure which the player brought in, itself last.
+/// Pictures never differ from older ones of the same name, as their names stand
+/// for what is in them; an older town may still need them.
+fn copies(package: &Package) -> Vec<(String, Vec<u8>)> {
+    let picture = |(name, bytes): (&String, &std::sync::Arc<[u8]>)| {
+        (format!("pictures/{name}"), bytes.to_vec())
+    };
+    let name = brought(&package.adventure.name);
+    let adventure = package.adventure.write().into_bytes();
+    let pictures = package.files.iter().map(picture);
+    pictures
+        .chain([(format!("opened/{name}.json"), adventure)])
+        .collect()
+}
+
 #[cfg(not(target_arch = "wasm32"))]
 pub fn take_in(package: &Package) -> Result<(), String> {
-    for (name, bytes) in &package.files {
-        store::write_bytes(&format!("pictures/{name}"), bytes)?;
-    }
-    let name = brought(&package.adventure.name);
-    store::write(&format!("opened/{name}.json"), &package.adventure.write())
+    let write = |(name, bytes): (String, Vec<u8>)| store::write_bytes(&name, &bytes);
+    copies(package).into_iter().try_for_each(write)
+}
+
+/// Browsers say only later whether there was room.
+#[cfg(target_arch = "wasm32")]
+pub async fn take_in(package: &Package) -> Result<(), String> {
+    store::write_files(copies(package)).await
 }
 
 impl Games {
     /// Removes a game that the player brought in, with its town, and with the
     /// pictures that no other one needs.
-    #[cfg(not(target_arch = "wasm32"))]
     pub fn remove(&mut self, game: usize) {
         if game < self.ours || game >= self.all.len() {
             return;
@@ -145,7 +159,6 @@ impl Games {
 }
 
 /// The adventures brought in so far, without their pictures.
-#[cfg(not(target_arch = "wasm32"))]
 pub fn taken_in() -> Vec<Package> {
     let read = |text: String| Adventure::read(&text).map(Package::from);
     let adventures = store::texts("opened").into_iter().map(read);
@@ -155,7 +168,6 @@ pub fn taken_in() -> Vec<Package> {
 }
 
 /// Adds the pictures that the adventure needs and that were kept.
-#[cfg(not(target_arch = "wasm32"))]
 pub fn add_pictures(files: &mut package::Files, adventure: &Adventure) {
     for name in package::needed(adventure) {
         if !files.contains_key(name)
@@ -264,8 +276,104 @@ pub(crate) mod store {
     }
 }
 
+/// Towns are text in the browser's local storage, which takes them at once, even
+/// while the page closes. That has little room, so adventures brought in and
+/// their pictures go to its database. All of those are read before the game
+/// begins, as the database answers only later.
 #[cfg(target_arch = "wasm32")]
-mod store {
+pub(crate) mod store {
+    use bevy::log::error;
+    use js_sys::{Array, Uint8Array};
+    use std::collections::BTreeMap;
+    use std::sync::Mutex;
+    use wasm_bindgen::prelude::*;
+
+    #[wasm_bindgen(module = "/web/store.js")]
+    extern "C" {
+        #[wasm_bindgen(catch)]
+        async fn load() -> Result<JsValue, JsValue>;
+        #[wasm_bindgen(catch)]
+        async fn keep(files: Array) -> Result<(), JsValue>;
+        #[wasm_bindgen(catch, js_name = remove)]
+        async fn forget(name: String) -> Result<(), JsValue>;
+        #[wasm_bindgen(catch)]
+        async fn pick(largest: usize) -> Result<JsValue, JsValue>;
+    }
+
+    /// What the database holds.
+    static FILES: Mutex<BTreeMap<String, Vec<u8>>> = Mutex::new(BTreeMap::new());
+
+    fn files() -> std::sync::MutexGuard<'static, BTreeMap<String, Vec<u8>>> {
+        FILES.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    fn told(problem: JsValue) -> String {
+        match problem.dyn_ref::<js_sys::Error>() {
+            Some(error) => String::from(error.message()),
+            None => format!("{problem:?}"),
+        }
+    }
+
+    /// Must end before the game begins.
+    pub async fn begin() -> Result<(), String> {
+        let all = Array::from(&load().await.map_err(told)?).to_vec();
+        let kept = all.chunks_exact(2).filter_map(|file| {
+            let bytes = file[1].dyn_ref::<Uint8Array>()?.to_vec();
+            Some((file[0].as_string()?, bytes))
+        });
+        files().extend(kept);
+        Ok(())
+    }
+
+    /// The bytes of a file that the player chooses, unless they change their mind.
+    pub async fn chosen() -> Result<Option<Vec<u8>>, String> {
+        let file = pick(package::LARGEST).await.map_err(told)?;
+        Ok(file.dyn_ref::<Uint8Array>().map(Uint8Array::to_vec))
+    }
+
+    /// Keeps all of them or none.
+    pub async fn write_files(new: Vec<(String, Vec<u8>)>) -> Result<(), String> {
+        let list = Array::new();
+        for (name, bytes) in &new {
+            list.push(&name.as_str().into());
+            list.push(&Uint8Array::from(bytes.as_slice()));
+        }
+        keep(list).await.map_err(told)?;
+        files().extend(new);
+        Ok(())
+    }
+
+    pub fn read_bytes(name: &str) -> Option<Vec<u8>> {
+        files().get(name).cloned()
+    }
+
+    /// Every `.json` file in this folder, always in the same order.
+    pub fn texts(within: &str) -> Vec<String> {
+        let folder = format!("{within}/");
+        let files = files();
+        let inside = |name: &str| name.starts_with(&folder) && name.ends_with(".json");
+        let texts = files.iter().filter(|(name, _)| inside(name));
+        texts
+            .filter_map(|(_, bytes)| String::from_utf8(bytes.clone()).ok())
+            .collect()
+    }
+
+    pub fn remove(name: &str) {
+        if files().remove(name).is_none() {
+            // Then it is a town.
+            if let Some(Err(problem)) = storage().map(|s| s.remove_item(name)) {
+                error!("cannot remove {name}: {}", told(problem));
+            }
+            return;
+        }
+        let name = name.to_string();
+        wasm_bindgen_futures::spawn_local(async move {
+            if let Err(problem) = forget(name.clone()).await {
+                error!("cannot remove {name}: {}", told(problem));
+            }
+        });
+    }
+
     fn storage() -> Option<web_sys::Storage> {
         web_sys::window()?.local_storage().ok()?
     }

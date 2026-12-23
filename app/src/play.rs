@@ -41,6 +41,8 @@ pub struct Play {
     pub notice: Option<String>,
     /// Showing the other games there are.
     pub choosing: bool,
+    /// Asked to choose a file with an adventure.
+    pub picks: bool,
     pub leaving: Leaving,
     /// The goals are out of the way, all but their heading.
     pub goals_folded: bool,
@@ -83,6 +85,7 @@ impl Default for Play {
             past: Vec::new(),
             notice: None,
             choosing: false,
+            picks: false,
             leaving: Leaving::No,
             goals_folded: false,
         }
@@ -323,7 +326,8 @@ impl Play {
                 self.selected = None;
                 self.choosing = false;
             }
-            Action::Turn | Action::Pick | Action::Goals | Action::Answer(_) => {}
+            Action::Pick => self.picks = true,
+            Action::Turn | Action::Goals | Action::Answer(_) => {}
         }
         false
     }
@@ -597,10 +601,6 @@ fn perform(
 ) {
     if action == Action::Turn {
         turn_view(world, turns, camera);
-    }
-    #[cfg(target_os = "android")]
-    if action == Action::Pick {
-        crate::android::pick();
     }
     if let Action::Speed(speed @ 1..) = action {
         // More ticks a second, not more per tick, so that walkers stay smooth.
