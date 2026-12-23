@@ -107,6 +107,37 @@ pub fn building(ui: &Ui, name: &str) -> Option<TextureHandle> {
     Some(texture)
 }
 
+/// Which of its steps a figure on this page is at, one round a second.
+pub fn step(ui: &Ui, steps: usize) -> usize {
+    if steps < 2 {
+        return 0;
+    }
+    let pause = std::time::Duration::from_secs_f64(1.0 / steps as f64);
+    ui.ctx().request_repaint_after(pause);
+    (ui.input(|i| i.time).rem_euclid(1.0) * steps as f64) as usize % steps
+}
+
+/// A walker from one side, taking its steps.
+pub fn walker(ui: &Ui, own: &[Picture], name: &str, side: usize) -> Option<TextureHandle> {
+    if let Some(i) = find(own, name) {
+        let p = &own[i];
+        let at = side * p.steps() + step(ui, p.steps());
+        return file(ui, p.files.get(at % p.files.len().max(1))?);
+    }
+    let steps = &list().walkers.iter().find(|w| w.name == name)?.headings[side];
+    let now = step(ui, steps.len());
+    let id = egui::Id::new(("walker", name, side, now));
+    if let Some(ready) = ui.data(|d| d.get_temp(id)) {
+        return Some(ready);
+    }
+    let image = cut(*steps.get(now)?)?;
+    let texture = ui
+        .ctx()
+        .load_texture(name, image, egui::TextureOptions::LINEAR);
+    ui.data_mut(|d| d.insert_temp(id, texture.clone()));
+    Some(texture)
+}
+
 fn cut(r: Rect) -> Option<ColorImage> {
     let (sheet, width) = (sheet().data.as_ref()?, list().size[0] as usize);
     let [x, y, w, h] = [r.x, r.y, r.w, r.h].map(|n| n as usize);

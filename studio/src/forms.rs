@@ -6,7 +6,7 @@ use content::limits::{self, Range};
 use content::{
     Adventure, Amount, Ask, Building, Chapter, Colour, Effect, Event, Fetches, Goal, Good, Hint,
     Home, Level, Look, Makes, Named, Need, OWN_PICTURE, Picture, Place, Roaming, Round, Service,
-    Shape, Speed, Stores, Terrain, Walker, When, find, new_id,
+    Shape, Speed, Stores, Terrain, Walk, Walker, When, find, new_id,
 };
 
 use package::Files;
@@ -605,9 +605,13 @@ fn walker(ui: &mut Ui, w: &mut Walker, own: &[Picture]) {
         colour(ui, "Colour", &mut w.colour);
         picture(ui, "Picture", &mut w.sprite, own, pictures::of_walkers());
     });
-    if let Some(texture) = pictures::own(ui, own, &w.sprite) {
-        ui.add(egui::Image::new(&texture).fit_to_exact_size(vec2(180.0, 150.0)));
-    }
+    ui.horizontal(|ui| {
+        for side in 0..4 {
+            if let Some(texture) = pictures::walker(ui, own, &w.sprite, side) {
+                ui.add(egui::Image::new(&texture).fit_to_exact_size(vec2(110.0, 150.0)));
+            }
+        }
+    });
     ui.weak("The colour is used while no picture is chosen.");
 }
 
@@ -988,18 +992,43 @@ fn picture(
     ui.end_row();
 }
 
+/// Gives a picture as many images as its sides and steps need, from those it has.
+fn arrange(p: &mut Picture, sides: bool, walk: Option<Walk>) {
+    if (sides, walk) == (p.has_sides(), p.walk) || p.files.is_empty() {
+        return;
+    }
+    let (old, before) = (p.files.clone(), p.steps());
+    p.walk = walk;
+    let steps = p.steps();
+    let wanted = (0..if sides { 4 } else { 1 }).flat_map(|side| (0..steps).map(move |s| (side, s)));
+    let from =
+        |(side, step): (usize, usize)| old[(side * before + step % before) % old.len()].clone();
+    p.files = wanted.map(from).collect();
+}
+
 fn own_picture(ui: &mut Ui, p: &mut Picture, want: &mut Option<Want>) {
     fields(ui, "own", |ui| {
         text(ui, "Name", &mut p.name, limits::NAME);
         let after = "% of the width of the building, or of the height of a plain walker. Ground has no size";
         number(ui, "Size", &mut p.size, limits::PICTURE_SIZE, after);
-        let mut sides = p.files.len() == 4;
+        let (mut sides, mut walks) = (p.has_sides(), p.walk.is_some());
         check(ui, "Sides", &mut sides, "A different image for each side");
-        match (sides, p.files.first().cloned()) {
-            (true, Some(first)) if p.files.len() != 4 => p.files = vec![first; 4],
-            (false, _) => p.files.truncate(1),
-            _ => {}
+        check(
+            ui,
+            "Walks",
+            &mut walks,
+            "Several steps, for a figure that walks",
+        );
+        let mut walk = p.walk.unwrap_or(Walk {
+            steps: 8,
+            stride: 60,
+        });
+        if walks {
+            number(ui, "Steps", &mut walk.steps, limits::STEPS, "for each side");
+            let after = "% of a tile covered by one round of all steps";
+            number(ui, "Round", &mut walk.stride, limits::STRIDE, after);
         }
+        arrange(p, sides, walks.then_some(walk));
     });
     ui.add_space(8.0);
     const SIDES: [&str; 4] = [
@@ -1008,26 +1037,56 @@ fn own_picture(ui: &mut Ui, p: &mut Picture, want: &mut Option<Want>) {
         "Turned twice, or walking up and left",
         "Turned three times, or walking up and right",
     ];
+    let steps = p.steps();
+    let sides = p.files.len() / steps;
+    if p.walk.is_some() && sides == 4 {
+        if ui.button("Choose one image with all steps").clicked() {
+            *want = Some(Want::Import(Slot::Steps {
+                id: p.id.clone(),
+                side: 0,
+                sides,
+                steps,
+            }));
+        }
+        ui.weak(format!(
+            "It has 4 rows, for the sides in the order below, and {steps} columns, for the steps."
+        ));
+        ui.add_space(8.0);
+    }
     egui::Grid::new("sides").num_columns(2).show(ui, |ui| {
-        for (i, file) in p.files.iter().enumerate() {
+        for side in 0..sides {
             ui.vertical(|ui| {
-                if p.files.len() > 1 {
-                    ui.label(SIDES[i % 4]);
+                if sides > 1 {
+                    ui.label(SIDES[side % 4]);
                 }
                 let area = vec2(260.0, 220.0);
-                match pictures::file(ui, file) {
+                let now = side * steps + pictures::step(ui, steps);
+                match pictures::file(ui, &p.files[now]) {
                     Some(texture) => ui.add(egui::Image::new(&texture).fit_to_exact_size(area)),
                     None => ui.label("(missing)"),
                 };
-                if ui.button("Choose image").clicked() {
-                    *want = Some(Want::Import(Slot::Side(p.id.clone(), i)));
+                if p.walk.is_none() {
+                    if ui.button("Choose image").clicked() {
+                        *want = Some(Want::Import(Slot::Side(p.id.clone(), side)));
+                    }
+                } else if ui.button("Choose steps").clicked() {
+                    *want = Some(Want::Import(Slot::Steps {
+                        id: p.id.clone(),
+                        side,
+                        sides: 1,
+                        steps,
+                    }));
                 }
             });
-            if i % 2 == 1 {
+            if side % 2 == 1 {
                 ui.end_row();
             }
         }
     });
+    if p.walk.is_some() {
+        ui.weak("For one side, choose an image for each step, or one image with all of them side by side.");
+        ui.weak("The figure stands in the middle of each step, so leave the same room on both sides of it.");
+    }
     ui.add_space(8.0);
     ui.label("Use a PNG with a see-through background. Empty edges are cut off.");
     ui.label(

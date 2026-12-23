@@ -113,7 +113,7 @@ impl Editor {
         let mut files = self.files.clone();
         let mut place = None;
         let mut notes = Vec::new();
-        for (name, ready) in brought {
+        for (n, (name, ready)) in brought.into_iter().enumerate() {
             let ready = match ready {
                 Ok(ready) => ready,
                 Err(problem) => {
@@ -138,6 +138,7 @@ impl Editor {
                         },
                         files: vec![ready.file.clone()],
                         size: 100,
+                        walk: None,
                     });
                     place = Some(Place::Picture(list.len() - 1));
                 }
@@ -149,11 +150,23 @@ impl Editor {
                     };
                     file.clone_from(&ready.file);
                 }
+                Slot::Steps {
+                    id, side, steps, ..
+                } => {
+                    let picture = find(list, id).map(|i| &mut list[i]);
+                    // It may have been given other steps while the files were chosen.
+                    let picture = picture.filter(|p| p.steps() == *steps);
+                    let file = picture.and_then(|p| p.files.get_mut(side * steps + n));
+                    let Some(file) = file else {
+                        notes = vec![format!("{name}: the steps it was for are gone.")];
+                        break;
+                    };
+                    file.clone_from(&ready.file);
+                }
             }
-            if !ready.cut_out {
-                notes.push(format!(
-                    "{name} has no see-through parts, so it shows as a full rectangle."
-                ));
+            let full = format!("{name} has no see-through parts, so it shows as a full rectangle.");
+            if !ready.cut_out && !notes.contains(&full) {
+                notes.push(full);
             }
             files.insert(ready.file, ready.png);
         }

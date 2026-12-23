@@ -4,6 +4,8 @@ use super::*;
 use bevy_egui::egui::{Event, PointerButton, Pos2, RawInput, Rect, Shape, vec2};
 use content::{Need, find};
 
+use crate::files::bring;
+
 struct Screen {
     ctx: egui::Context,
     editor: Editor,
@@ -407,3 +409,72 @@ fn a_second_chapter_brings_a_building_and_an_event() {
 
 #[path = "terraces.rs"]
 mod terraces;
+
+#[test]
+fn a_creators_own_walker_is_brought_in_with_its_steps() {
+    let mut screen = Screen::new(crate::empty());
+    let one = |red| vec![("a.png".to_string(), image(red))];
+    screen.editor.import(Slot::New, bring(&Slot::New, one(1)));
+    screen.settle();
+    let still = screen.a().pictures[0].files[0].clone();
+    screen.click("Several steps, for a figure that walks");
+    screen.click("A different image for each side");
+    assert_eq!(screen.a().pictures[0].files, vec![still.clone(); 32]);
+
+    // One image for everything: the test image cannot be cut into 8 by 4.
+    screen.click("Choose one image with all steps");
+    let slot = Slot::Steps {
+        id: "own-a".into(),
+        side: 0,
+        sides: 4,
+        steps: 8,
+    };
+    assert_eq!(screen.editor.want.take(), Some(Want::Import(slot.clone())));
+    screen.editor.import(slot.clone(), bring(&slot, one(1)));
+    assert!(screen.editor.notice.contains("4 sides"));
+    let sheet = image::RgbaImage::from_fn(80, 80, |x, y| {
+        let seen = (2..8).contains(&(x % 10)) && y % 20 > 3 && (x + y) % 9 > 0;
+        image::Rgba([
+            (x / 10 + y / 20 * 8) as u8,
+            0,
+            0,
+            if seen { 255 } else { 0 },
+        ])
+    });
+    let mut png = std::io::Cursor::new(Vec::new());
+    sheet.write_to(&mut png, image::ImageFormat::Png).unwrap();
+    let whole = vec![("walk.png".to_string(), png.into_inner())];
+    screen.editor.import(slot.clone(), bring(&slot, whole));
+    screen.settle();
+    assert_eq!(screen.editor.notice, "");
+    let mut files = screen.a().pictures[0].files.clone();
+    let third = files[16..24].to_vec();
+    files.sort();
+    files.dedup();
+    assert_eq!((files.len(), files.contains(&still)), (32, false));
+
+    // One side from an image for each step, the tenth after the ninth.
+    screen.click_nth("Choose steps", 2);
+    let slot = screen.editor.want.take();
+    let Some(Want::Import(slot @ Slot::Steps { side: 2, .. })) = slot else {
+        panic!("{slot:?}");
+    };
+    let names = ["3", "4", "5", "6", "7", "8", "10", "9"];
+    let images = names.map(|n| (format!("{n}.png"), image(n.parse().unwrap())));
+    screen
+        .editor
+        .import(slot.clone(), bring(&slot, images.into()));
+    screen.settle();
+    let files = screen.a().pictures[0].files.clone();
+    assert!(files[16..24].iter().all(|f| !third.contains(f)));
+    let tenth = picture::prepare_steps(&vec![image(10); 8], 8, 1).unwrap();
+    assert_eq!(files[23], tenth[0].file);
+
+    // Steps chosen for a picture that has fewer by now go nowhere.
+    screen.click("Several steps, for a figure that walks");
+    assert_eq!(screen.a().pictures[0].files.len(), 4);
+    let late = vec![("late.png".to_string(), image(9)); 8];
+    screen.editor.import(slot.clone(), bring(&slot, late));
+    assert!(screen.editor.notice.contains("gone"));
+    assert_eq!(screen.a().pictures[0].files.len(), 4);
+}

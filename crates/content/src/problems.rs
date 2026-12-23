@@ -144,8 +144,13 @@ impl<'a> Report<'a> {
                     format!("the id of a picture begins with “{OWN_PICTURE}”."),
                 );
             }
-            if !matches!(picture.files.len(), 1 | 4) {
-                self.error(at, "has one file for all sides, or four.");
+            if let Some(walk) = picture.walk {
+                self.range(at, "The number of steps", walk.steps, limits::STEPS);
+                self.range(at, "The length of a round", walk.stride, limits::STRIDE);
+            }
+            let sides = [1, 4].map(|n| n * picture.steps());
+            if !sides.contains(&picture.files.len()) {
+                self.error(at, "has every step for one side, or for four.");
             }
             let plain = |c: char| c.is_ascii_alphanumeric() || c == '-';
             for file in &picture.files {

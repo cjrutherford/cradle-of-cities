@@ -38,3 +38,7 @@ pub const GOODS_CHANGE: Range = -10_000..=10_000;
 pub const CHANGE: Range = 0..=1_000;
 /// How large a picture is drawn, in percent of its usual size.
 pub const PICTURE_SIZE: Range = 10..=400;
+/// Images for each side of a picture that walks.
+pub const STEPS: Range = 2..=16;
+/// Percent of a tile.
+pub const STRIDE: Range = 10..=400;

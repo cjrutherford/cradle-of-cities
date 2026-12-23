@@ -29,6 +29,7 @@ fn with_a_picture() -> Package {
         name: "block".into(),
         files: vec![ready.file.clone()],
         size: 100,
+        walk: None,
     });
     package.adventure.buildings[0].look.sprite = "own-block".into();
     package.files.insert(ready.file, ready.png);
@@ -166,4 +167,38 @@ fn packed_pictures_never_touch() {
         }
     }
     assert_eq!(picture::pack(&[]), (vec![], 0));
+}
+
+#[test]
+fn the_steps_of_a_walk_are_cut_alike() {
+    // Two sides of three steps, 20 by 40 each, with the figure a little to the right.
+    let sheet = |shift: u32| {
+        let image = RgbaImage::from_fn(60, 80, |x, y| {
+            let (step, x, y) = (x / 20, x % 20, y % 40);
+            let seen = (6 + step * shift..14).contains(&x) && (10..35).contains(&y);
+            image::Rgba([10 * step as u8, 0, 0, if seen { 255 } else { 0 }])
+        });
+        let mut png = Cursor::new(Vec::new());
+        image.write_to(&mut png, image::ImageFormat::Png).unwrap();
+        png.into_inner()
+    };
+    let steps = picture::prepare_steps(&[sheet(1)], 3, 2).unwrap();
+    assert_eq!(steps.len(), 6);
+    for step in &steps {
+        assert_eq!(picture::size(&step.png), Ok((8, 25)));
+    }
+    assert_eq!(steps[0], steps[3]);
+    assert_ne!(steps[0], steps[1]);
+
+    // A side can also come as one image for each step.
+    let each = [sheet(0), sheet(0), sheet(0)];
+    assert_eq!(picture::prepare_steps(&each, 3, 1).unwrap().len(), 3);
+    for (images, steps, sides, problem) in [
+        (&each[..2], 3, 1, "2 images"),
+        (&each[..], 3, 4, "row for each side"),
+        (&each[..1], 7, 1, "60 by 80"),
+    ] {
+        let error = picture::prepare_steps(images, steps, sides).unwrap_err();
+        assert!(error.contains(problem), "{error}");
+    }
 }

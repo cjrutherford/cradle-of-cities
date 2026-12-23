@@ -88,12 +88,38 @@ pub struct Chapter {
 pub struct Picture {
     pub id: String,
     pub name: String,
-    /// One for all sides, or one for each quarter turn of the view.
+    /// One for all sides, or one for each quarter turn of the view. If it walks,
+    /// all steps of the first side, then all of the next.
     pub files: Vec<String>,
     /// In percent. At 100 it is as wide as the building, or as tall as the
     /// plain walkers are. Ground has no size: its picture always covers the
     /// same number of tiles.
     pub size: i32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub walk: Option<Walk>,
+}
+
+/// How a picture of a walker moves.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Walk {
+    /// Images for each side.
+    pub steps: i32,
+    /// How far one round of them carries it, in percent of a tile.
+    pub stride: i32,
+}
+
+impl Picture {
+    /// Images for each side.
+    pub fn steps(&self) -> usize {
+        self.walk
+            .map_or(1, |w| usize::try_from(w.steps).unwrap_or(0).max(1))
+    }
+
+    /// Whether it looks different from each side.
+    pub fn has_sides(&self) -> bool {
+        self.files.len() == 4 * self.steps()
+    }
 }
 
 /// Something that happens to the town. The player is told its name and text,

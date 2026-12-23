@@ -481,10 +481,9 @@ impl Sheet {
         self.image = canvas.into_image();
 
         for p in pictures {
-            let index = [0, 1, 2, 3].map(|side| {
-                let file = &p.files[side % p.files.len()];
-                first + names.binary_search(&file).expect("listed above")
-            });
+            let place = |file| first + names.binary_search(&file).expect("listed above");
+            let steps = p.steps();
+            let index = [0, 1, 2, 3].map(|side| place(&p.files[side * steps % p.files.len()]));
             let part = p.size as f32 / 100.0;
             let sized = |by: fn(Vec2) -> f32| {
                 index.map(|i| {
@@ -497,11 +496,18 @@ impl Sheet {
                 index,
                 sizes: sized(|s| TILE_W / s.x),
             };
+            let shapes = sized(|s| WALKER.y as f32 / s.y).map(standing);
+            // Its steps in a row, though images that repeat are on the sheet once.
+            let start = self.layout.textures.len();
+            for i in 0..4 * steps {
+                let step = self.layout.textures[place(&p.files[i % p.files.len()])];
+                self.layout.add_texture(step);
+            }
             let walker = WalkerArt {
-                first: index,
-                frames: 1,
-                stride: 1.0,
-                shapes: sized(|s| WALKER.y as f32 / s.y).map(standing),
+                first: [0, 1, 2, 3].map(|side| start + side * steps),
+                frames: steps,
+                stride: p.walk.map_or(1.0, |w| w.stride.max(1) as f32 / 100.0),
+                shapes,
                 tint: None,
             };
             self.use_for_buildings(&p.id, &building);
@@ -648,6 +654,7 @@ mod tests {
             name: id.into(),
             files,
             size,
+            walk: None,
         };
         adventure.pictures = vec![
             picture(
@@ -688,8 +695,38 @@ mod tests {
             walker.shape(3),
             (Vec2::new(tall / 2.0, tall), Vec2::new(0.0, tall / 2.0))
         );
-        assert_eq!((walker.frame(2, 0.7), walker.tint), (second, None));
+        let step = walker.frame(2, 0.7);
+        assert_eq!((red(step), walker.tint), (7, None));
         assert_eq!(sheet.building(press + 1, 0).turn(0), plain);
+    }
+
+    #[test]
+    fn an_own_walker_takes_the_steps_of_the_side_it_shows() {
+        let mut adventure = crate::games().remove(0);
+        let steps: Vec<_> = (0..8).map(|n| own(20, 40, 10 + n)).collect();
+        adventure.pictures = vec![Picture {
+            id: "own-a".into(),
+            name: "a".into(),
+            files: steps.iter().map(|s| s.file.clone()).collect(),
+            size: 100,
+            walk: Some(content::Walk {
+                steps: 2,
+                stride: 50,
+            }),
+        }];
+        adventure.walkers[1].sprite = "own-a".into();
+        let files = steps.into_iter().map(|s| (s.file, s.png)).collect();
+        let sheet = Sheet::placeholders(&adventure);
+        let sheet = sheet.with_own(&adventure.pictures, &files).unwrap();
+        let walker = sheet.walker(1);
+        let red = |heading, along| {
+            let at = sheet.layout.textures[walker.frame(heading, along)].min;
+            let data = sheet.image.data.as_ref().unwrap();
+            data[((at.y * sheet.image.width() + at.x) * 4) as usize]
+        };
+        // Half a tile for a round, so each step lasts a quarter.
+        assert_eq!([0.0, 0.3, 0.5].map(|along| red(0, along)), [10, 11, 10]);
+        assert_eq!([1, 2, 3].map(|side| red(side, 0.3)), [13, 15, 17]);
     }
 
     #[test]

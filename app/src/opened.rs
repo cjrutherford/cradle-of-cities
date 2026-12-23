@@ -165,6 +165,7 @@ mod tests {
                 name: name.into(),
                 files: vec![image],
                 size: 100,
+                walk: None,
             }
         };
         for (name, own) in [("One", ["shared", "one"]), ("Two", ["shared", "two"])] {

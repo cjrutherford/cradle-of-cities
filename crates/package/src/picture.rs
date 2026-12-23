@@ -16,6 +16,8 @@ const SIDE: u32 = 1024;
 /// four tiles.
 const WIDE: u32 = 512;
 const TALL: u32 = 768;
+/// One step of a walker, which is sharp at the largest size there is.
+const STEP: (u32, u32) = (256, 192);
 /// Creators may bring in much larger images; those are made smaller.
 const BROUGHT_SIDE: u32 = 8192;
 const BROUGHT_LARGEST: usize = 64 * 1024 * 1024;
@@ -70,7 +72,64 @@ pub fn prepare(bytes: &[u8]) -> Result<Ready, String> {
         return Err("the file is too large.".into());
     }
     let image = trim(&read(bytes, BROUGHT_SIDE)?).ok_or("there is nothing to see in it.")?;
-    let image = shrink(image);
+    ready(&shrink(image, (WIDE, TALL)))
+}
+
+/// The steps of a walk, side after side. They come as one image with a row for
+/// each side and a column for each step, or, for one side, as an image for each
+/// step. All are cut alike, so that the figure stays in place between them.
+pub fn prepare_steps(images: &[Vec<u8>], steps: usize, sides: usize) -> Result<Vec<Ready>, String> {
+    let (columns, rows) = match images.len() {
+        1 => (steps as u32, sides as u32),
+        n if n == steps && sides == 1 => (1, 1),
+        n if sides == 1 => {
+            return Err(format!(
+                "{n} images were chosen for {steps} steps. Choose one for each step, or one image with all of them side by side."
+            ));
+        }
+        _ => return Err("choose one image that has a row for each side.".into()),
+    };
+    let mut cells = Vec::new();
+    for bytes in images {
+        if !bytes.starts_with(b"\x89PNG") {
+            return Err("this is not a PNG image.".into());
+        }
+        if bytes.len() > BROUGHT_LARGEST {
+            return Err("the file is too large.".into());
+        }
+        let image = read(bytes, BROUGHT_SIDE)?;
+        let (w, h) = image.dimensions();
+        if !w.is_multiple_of(columns) || !h.is_multiple_of(rows) {
+            return Err(format!(
+                "it is {w} by {h} pixels, which cannot be shared out evenly over {columns} steps and {rows} sides."
+            ));
+        }
+        let (w, h) = (w / columns, h / rows);
+        for (row, column) in (0..rows).flat_map(|r| (0..columns).map(move |c| (r, c))) {
+            cells.push(imageops::crop_imm(&image, column * w, row * h, w, h).to_image());
+        }
+    }
+    let (w, h) = cells[0].dimensions();
+    if cells.iter().any(|c| c.dimensions() != (w, h)) {
+        return Err("the images of one walk must all have the same size.".into());
+    }
+    let mut all: Option<(u32, u32, u32, u32)> = None;
+    for cell in &cells {
+        let (l, t, r, b) = edges(cell).ok_or("one of the steps is empty.")?;
+        let (l0, t0, r0, b0) = all.unwrap_or((l, t, r, b));
+        all = Some((l.min(l0), t.min(t0), r.max(r0), b.max(b0)));
+    }
+    let (l, t, r, b) = all.ok_or("there is nothing to see in it.")?;
+    // The same off both sides, because the figure stands in the middle.
+    let side = l.min(w - 1 - r);
+    let cut = |cell: &RgbaImage| {
+        let cell = imageops::crop_imm(cell, side, t, w - 2 * side, b - t + 1).to_image();
+        ready(&shrink(cell, STEP))
+    };
+    cells.iter().map(cut).collect()
+}
+
+fn ready(image: &RgbaImage) -> Result<Ready, String> {
     let cut_out = image.pixels().any(|p| p.0[3] < 255);
     let mut png = Cursor::new(Vec::new());
     image
@@ -84,20 +143,24 @@ pub fn prepare(bytes: &[u8]) -> Result<Ready, String> {
     })
 }
 
-fn trim(image: &RgbaImage) -> Option<RgbaImage> {
+/// Left, top, right and bottom of what can be seen.
+fn edges(image: &RgbaImage) -> Option<(u32, u32, u32, u32)> {
     // Fainter than this is a leftover of cutting out, not part of the picture.
     let seen = image.enumerate_pixels().filter(|(_, _, p)| p.0[3] > 8);
-    let edges = seen.fold(None, |edges, (x, y, _)| {
+    seen.fold(None, |edges, (x, y, _)| {
         let (l, t, r, b) = edges.unwrap_or((x, y, x, y));
         Some((l.min(x), t.min(y), r.max(x), b.max(y)))
-    });
-    let (l, t, r, b) = edges?;
+    })
+}
+
+fn trim(image: &RgbaImage) -> Option<RgbaImage> {
+    let (l, t, r, b) = edges(image)?;
     Some(imageops::crop_imm(image, l, t, r - l + 1, b - t + 1).to_image())
 }
 
-fn shrink(mut image: RgbaImage) -> RgbaImage {
+fn shrink(mut image: RgbaImage, (wide, tall): (u32, u32)) -> RgbaImage {
     let (w, h) = image.dimensions();
-    let by = (f64::from(WIDE) / f64::from(w)).min(f64::from(TALL) / f64::from(h));
+    let by = (f64::from(wide) / f64::from(w)).min(f64::from(tall) / f64::from(h));
     if by >= 1.0 {
         return image;
     }

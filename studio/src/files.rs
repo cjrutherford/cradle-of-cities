@@ -26,6 +26,34 @@ pub enum Slot {
     New,
     /// One side of the picture with this id.
     Side(String, usize),
+    /// The steps of the picture with this id, from this side on.
+    Steps {
+        id: String,
+        side: usize,
+        sides: usize,
+        steps: usize,
+    },
+}
+
+/// Makes chosen files ready for where they go.
+pub fn bring(slot: &Slot, mut images: Vec<(String, Vec<u8>)>) -> Vec<Brought> {
+    let &Slot::Steps { sides, steps, .. } = slot else {
+        let ready = |(name, bytes): (String, Vec<u8>)| (name, picture::prepare(&bytes));
+        return images.into_iter().map(ready).collect();
+    };
+    if images.is_empty() {
+        return Vec::new();
+    }
+    // Shorter names first, so that step 10 comes after step 9.
+    images.sort_by_key(|(name, _)| (name.len(), name.clone()));
+    let (names, images): (Vec<_>, Vec<_>) = images.into_iter().unzip();
+    match picture::prepare_steps(&images, steps, sides) {
+        Ok(all) => {
+            let named = |ready| (names[0].clone(), Ok(ready));
+            all.into_iter().map(named).collect()
+        }
+        Err(problem) => vec![(names[0].clone(), Err(problem))],
+    }
 }
 
 /// An image's file name, and the image or what is wrong with it.
@@ -130,14 +158,14 @@ impl Files {
         let work = async move {
             let dialog = AsyncFileDialog::new().add_filter("PNG image", &["png"]);
             let picked = match slot {
-                Slot::New => dialog.pick_files().await,
+                Slot::New | Slot::Steps { .. } => dialog.pick_files().await,
                 Slot::Side(..) => dialog.pick_file().await.map(|f| vec![f]),
             };
-            let mut brought = Vec::new();
+            let mut images = Vec::new();
             for file in picked.unwrap_or_default() {
-                let ready = picture::prepare(&file.read().await);
-                brought.push((file.file_name(), ready));
+                images.push((file.file_name(), file.read().await));
             }
+            let brought = bring(&slot, images);
             let answer = match brought.is_empty() {
                 true => Answer::Cancelled,
                 false => Answer::Pictures(slot, brought),
@@ -367,6 +395,7 @@ mod tests {
             name: "a".into(),
             files: vec!["a.png".into()],
             size: 100,
+            walk: None,
         });
         let path = folder.join("a.json");
         let before = std::fs::read(&path).unwrap();

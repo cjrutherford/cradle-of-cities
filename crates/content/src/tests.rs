@@ -17,6 +17,7 @@ fn picture(id: &str, files: &[&str]) -> Picture {
         name: "Shed".into(),
         files: files.iter().map(|f| f.to_string()).collect(),
         size: 100,
+        walk: None,
     }
 }
 
