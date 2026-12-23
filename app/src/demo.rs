@@ -50,6 +50,8 @@ fn orders(town: &Town) -> Vec<Command> {
     all.push(build("theatre", (12, 33)));
     all.push(build("olive-grove", (9, 39)));
     all.push(build("market", (35, 30)));
+    // One pasture clothes only some of the homes.
+    all.push(build("sheep-pasture", (5, 36)));
     all
 }
 
@@ -154,6 +156,44 @@ mod tests {
         let mut town = crate::new_town(crate::games().remove(game)).unwrap();
         run(&mut town, months * 40 * TICKS_PER_DAY as u64);
         town
+    }
+
+    /// Month by month, for whoever sets the prices. Run it with
+    /// `cargo test -p app --lib -- --ignored --nocapture the_books`.
+    #[test]
+    #[ignore = "prints, and checks nothing"]
+    fn the_books() {
+        for game in crate::games() {
+            let mut town = crate::new_town(game).unwrap();
+            println!("\n{}", town.rules().adventure.name);
+            println!("month  money  spent  people  jobs  levels  left to build");
+            let mut orders = orders(&town).into_iter().peekable();
+            for month in 1..=30 {
+                let mut spent = 0;
+                for tick in 0..40 * TICKS_PER_DAY {
+                    if tick % TICKS_PER_DAY == 0 {
+                        while let Some(cost) = orders.peek().and_then(|o| town.apply(o).ok()) {
+                            spent += cost;
+                            orders.next();
+                        }
+                    }
+                    town.step();
+                }
+                let mut levels = [0; 5];
+                for (_, b) in town.buildings() {
+                    if town.kind(b).is_home() {
+                        levels[b.level] += 1;
+                    }
+                }
+                let (left, (hands, jobs)) = (orders.clone().count(), town.labour());
+                println!(
+                    "{month:5} {:6} {spent:6} {:7} {hands:3}/{jobs:<3} {levels:?} {left:3} {:?}",
+                    town.money(),
+                    town.people(),
+                    town.outcome()
+                );
+            }
+        }
     }
 
     #[test]

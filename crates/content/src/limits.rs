@@ -24,6 +24,8 @@ pub const CLIMB: Range = 0..=crate::Map::HIGHEST;
 pub const HEIGHT: Range = 0..=60;
 pub const LEVELS: usize = 12;
 pub const ROOM: Range = 1..=200;
+/// For 10 people at work.
+pub const WAGES: Range = 0..=1_000;
 pub const TAX: Range = 0..=10_000;
 /// Goods in a batch, a load or a store.
 pub const AMOUNT: Range = 1..=10_000;

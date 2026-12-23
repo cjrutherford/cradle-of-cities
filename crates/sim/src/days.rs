@@ -6,6 +6,19 @@ use crate::{Dir, Rng, TILE};
 use content::TICKS_PER_DAY;
 use std::cmp::Ordering;
 
+/// A month's money.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Books {
+    pub tax: i32,
+    pub wages: i32,
+}
+
+impl Books {
+    pub fn left(self) -> i32 {
+        self.tax.saturating_sub(self.wages)
+    }
+}
+
 impl Building {
     /// Parts done per tick, out of [`Town::effort`]. A building without jobs
     /// runs by itself.
@@ -18,7 +31,8 @@ impl Town {
     pub fn step(&mut self) {
         self.tick += 1;
         if self.tick.is_multiple_of(self.rules.month as u64) {
-            self.collect_tax();
+            let Books { tax, wages } = self.books();
+            self.money = self.money.saturating_add(tax).saturating_sub(wages);
         }
         let day = TICKS_PER_DAY as u64;
         if self.tick.is_multiple_of(day) {
@@ -106,9 +120,12 @@ impl Town {
         (level.room * month * 2 + 99) / 100
     }
 
-    fn collect_tax(&mut self) {
+    /// What would come in and go out if the month ended now.
+    pub fn books(&self) -> Books {
         let mut tax = 0;
+        let mut workers = 0;
         for b in self.buildings.values() {
+            workers += i64::from(b.workers);
             let paid = |service| self.has_service(b, service);
             if let Some(level) = self.kind(b).levels.get(b.level)
                 && self.rules.tax_service.is_none_or(paid)
@@ -116,7 +133,11 @@ impl Town {
                 tax += level.tax * b.people / level.room;
             }
         }
-        self.money = self.money.saturating_add(tax);
+        let wages = workers * i64::from(self.rules.adventure.rules.wages) / 10;
+        Books {
+            tax,
+            wages: wages.try_into().unwrap_or(i32::MAX),
+        }
     }
 
     /// When workers are short, every workplace gets the same share.
@@ -293,6 +314,12 @@ impl Town {
         (self.room(b, good) - b.stock[good] - coming.sum::<i32>()).max(0)
     }
 
+    /// Whether any home uses this good, or would to grow.
+    pub(crate) fn wanted(&self, good: GoodId) -> bool {
+        let mut buildings = self.buildings.values();
+        buildings.any(|b| self.kind(b).is_home() && self.room(b, good) > 0)
+    }
+
     /// Whether a trip is worth it: room for a full load, or for half of all
     /// that fits.
     fn worthwhile(&self, id: u32, good: GoodId, load: i32) -> bool {
@@ -382,7 +409,7 @@ impl Town {
         let mut goods = fetches.goods.clone();
         goods.sort_by_key(|&g| b.stock[g]);
         for good in goods {
-            if !self.worthwhile(id, good, fetches.load) {
+            if !self.wanted(good) || !self.worthwhile(id, good, fetches.load) {
                 continue;
             }
             let has = |&(&from, b): &(&u32, &Building)| {

@@ -309,9 +309,9 @@ fn setup(
         ))
         .with_children(|top| {
             top.spawn(card(Node {
-                column_gap: px(9),
+                column_gap: px(6),
                 row_gap: px(2),
-                padding: UiRect::axes(px(9), px(5)),
+                padding: UiRect::axes(px(8), px(5)),
                 justify_content: JustifyContent::FlexStart,
                 ..row()
             }))

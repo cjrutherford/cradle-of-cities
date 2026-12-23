@@ -480,6 +480,13 @@ fn rules(ui: &mut Ui, a: &mut Adventure) {
             limits::PERCENT,
             "of every 100 people",
         );
+        number(
+            ui,
+            "Wages",
+            &mut r.wages,
+            limits::WAGES,
+            &format!("{currency} a month for every 10 at work"),
+        );
         ui.label("Walkers on a round");
         ui.vertical(|ui| {
             let choice = &mut r.roaming;
@@ -1337,7 +1344,7 @@ fn event(ui: &mut Ui, e: &mut Event, a: &Adventure) {
     ui.weak("The player always sees what it does, below your words. Amounts below 0 are taken away. If the player is not asked, no more is taken than there is.");
 }
 
-/// The three ways for an event to come about, and their numbers.
+/// The four ways for an event to come about, and their numbers.
 fn when(ui: &mut Ui, when: &mut When, a: &Adventure) {
     let kinds = [
         (
@@ -1353,6 +1360,7 @@ fn when(ui: &mut Ui, when: &mut When, a: &Adventure) {
                 goal: Goal::People { count: 100 },
             },
         ),
+        ("once there is less money than", When::Poor { below: 100 }),
         (
             "by chance",
             When::Chance {
@@ -1382,6 +1390,10 @@ fn when(ui: &mut Ui, when: &mut When, a: &Adventure) {
                 currency: &a.rules.currency,
             };
             goal(ui, ("event", 0), g, &known);
+        }
+        When::Poor { below } => {
+            drag(ui, below, limits::MONEY);
+            ui.label(&a.rules.currency);
         }
         When::Chance { percent, from } => {
             drag(ui, percent, limits::PERCENT);

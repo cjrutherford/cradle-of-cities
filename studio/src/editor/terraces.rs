@@ -309,6 +309,11 @@ fn write_the_first_chapter(screen: &mut Screen) {
     screen.fill("Name", "The Terraces");
     screen.fill("Description", "One town, from the first huts by the river to a theatre on the hill, in four chapters. Level ground is scarce here. Roads climb from terrace to terrace, but a building stands on one level.");
 
+    // Roads and terraces take more than a plain does.
+    screen.editor.go(Place::Rules);
+    screen.settle();
+    screen.number("Starting money", 0, 2200);
+
     screen.editor.go(Place::Goals);
     screen.settle();
     for _ in 0..screen.a().goals.len() {
@@ -337,7 +342,7 @@ fn write_the_first_chapter(screen: &mut Screen) {
         building("fountain", 1),
     );
     screen.hint(
-        "A tax office pays for what comes next. Build one near the homes.",
+        "Everyone at work is paid each month. A tax office brings money in. Build one near the homes.",
         building("tax-office", 1),
     );
     screen.hint("Water carriers and sellers waste their time among the farms. Place a roadblock where the road leaves the homes, and they turn back there. Food and water make four homesteads.", homes(2, 4));
@@ -419,7 +424,7 @@ fn write_the_other_chapters(screen: &mut Screen) {
     screen.click_last("Theatre");
     screen.add_goal(building("theatre", 1));
     screen.add_goal(homes(4, 5));
-    screen.add_goal(Goal::Money { amount: 1000 });
+    screen.add_goal(Goal::Money { amount: 600 });
     screen.hint(
         "Find four tiles by four on one level, high on the hill, and lead a road there.",
         building("theatre", 1),

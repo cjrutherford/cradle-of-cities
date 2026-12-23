@@ -42,9 +42,10 @@ pub fn totals(town: &Town) -> Vec<Total> {
         amount,
         short,
     };
-    let money = town.money();
+    let (money, left) = (town.money(), town.books().left());
     let mut all = vec![
         total(&adventure.rules.currency, money.to_string(), money < 0),
+        total("A month", format!("{left:+}"), left < 0),
         total("People", town.people().to_string(), false),
         total("Workers", workers.to_string(), workers < jobs),
         total("Jobs", jobs.to_string(), false),
@@ -61,6 +62,11 @@ pub fn totals(town: &Town) -> Vec<Total> {
     let month = town.ticks() / rules.month as u64 + 1;
     all.push(total("Month", month.to_string(), false));
     all
+}
+
+/// What this many workers are paid each month, to the nearest whole.
+fn wages(town: &Town, workers: i32) -> i32 {
+    (workers * town.rules().adventure.rules.wages + 5) / 10
 }
 
 fn capital(text: &str) -> String {
@@ -123,7 +129,11 @@ pub fn message(play: &Play, town: &Town) -> Said {
         Tool::Build(kind) => {
             let b = &adventure.buildings[kind];
             let (price, ground) = (town.price(kind), needs_ground(adventure, kind));
-            let about = format!("{price} {currency}. {}\n{ground}", b.description);
+            let mut cost = format!("{price} {currency}");
+            if wages(town, b.jobs) > 0 {
+                cost += &format!(", and wages of {} a month", wages(town, b.jobs));
+            }
+            let about = format!("{cost}. {}\n{ground}", b.description);
             Said::new(&b.name, about)
         }
     }
@@ -179,7 +189,8 @@ pub fn remark(town: &Town) -> String {
     }
     let name = town.later_chapter().map(|c| c.name.clone());
     let left = town.months_left().map(|m| format!("Months left: {m}"));
-    let parts: Vec<_> = name.into_iter().chain(left).collect();
+    let debt = (town.money() < 0).then(|| "In debt: nothing can be bought".to_string());
+    let parts: Vec<_> = name.into_iter().chain(left).chain(debt).collect();
     parts.join(". ")
 }
 
@@ -332,6 +343,10 @@ fn describe(town: &Town, id: u32) -> Option<Said> {
         facts.push(format!("{} of {room} people", b.people));
     } else if kind.jobs > 0 {
         facts.push(format!("{} of {} workers", b.workers, kind.jobs));
+        if wages(town, b.workers) > 0 {
+            let currency = &adventure.rules.currency;
+            facts.push(format!("wages {} {currency}", wages(town, b.workers)));
+        }
     }
     for (good, g) in adventure.goods.iter().enumerate() {
         let wanted = kind.levels[..kind.levels.len().min(b.level + 2)].iter();

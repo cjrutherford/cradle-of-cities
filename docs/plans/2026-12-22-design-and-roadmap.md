@@ -300,17 +300,17 @@ guided for 30 minutes on a phone without help, and wants to continue.*
 M1 so far: the whole economy above, with tax collectors, a market, a
 theatre, stores and an oil industry; five kinds of goal; and "why won't this
 evolve?" on every building. All of it is read from the adventure file. A town built
-sensibly wins the starter between months 6 and 10. An earlier build was played by touch
+in a known good order wins the starter in month 13. An earlier build was played by touch
 on the tablet. The town is kept by itself every ten seconds and whenever the game loses
 the screen, and play goes on from there; a saved town carries its adventure with it, so
 later changes to the adventure cannot break it.
 
 The three versions are three files in `adventures/`, chosen in the game under Games;
 each keeps its own town. Hints (a text and the goal that ends it) and a time limit are
-adventure data with forms in the Studio. The test town wins the challenge in 13 of its
+adventure data with forms in the Studio. The test town wins the challenge in 18 of its
 24 months by building in a known good order; whether 24 is fair to a person is a guess
 until people play it. Its buildings are
-painted; walkers are still plain figures. GitHub checks the rules, the game and the
+painted, and so are its walkers. GitHub checks the rules, the game and the
 Studio on every push.
 
 The interface stands around the edges of the map in cards no larger than what they hold.
@@ -319,9 +319,16 @@ folded away, buildings are chosen by picture and price, and news has its own car
 it is read from the adventure. It was checked in screenshots at phone and tablet sizes.
 `--size 390x800` and, with `--demo`, `--at menu` make such pictures.
 
-Open in M1: the first person to play it found that the game works at a general level
-but that the economy needs tightening (2026-12-22). Which prices, wages or yields are
-off is not known yet. They are all in the adventure files.
+The first person to play it found that the game works at a general level but that the
+economy needs tightening (2026-12-22). Measured, a whole winning town cost less than the
+money it began with, and income then grew for ever because nothing cost anything to run.
+Now everyone at work is paid each month, prices are higher, and the top of the screen
+shows what a month brings in. Wages may put the town in debt, and then nothing can be
+bought; First City's event *Help from home* gets it out once. Markets no longer fetch
+goods that no home wants. `cargo test -p app --lib -- --ignored --nocapture the_books`
+prints each game month by month. Wages, prices and the event are adventure data.
+
+Open in M1: whether the new prices feel right to a person, and the gate itself.
 
 **M2: Studio core.** Map, events and playtest on desktop and web, with undo and
 package files. *Gate: M1's map can be rebuilt entirely in the Studio, then played on

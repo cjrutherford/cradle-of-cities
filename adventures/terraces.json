@@ -3,12 +3,13 @@
   "name": "The Terraces",
   "description": "One town, from the first huts by the river to a theatre on the hill, in four chapters. Level ground is scarce here. Roads climb from terrace to terrace, but a building stands on one level.",
   "rules": {
-    "money": 1500,
+    "money": 2200,
     "currency": "dr",
     "road_cost": 4,
     "roadblock_cost": 4,
     "days_per_month": 40,
     "workers_per_100": 40,
+    "wages": 6,
     "roaming": "patrol",
     "settler": "settler",
     "settlers_at_once": 4,
@@ -443,7 +444,7 @@
       "description": "Raises sheep for fleece, on any open ground.",
       "category": "Industry",
       "size": 3,
-      "cost": 60,
+      "cost": 90,
       "jobs": 6,
       "road_reach": 1,
       "look": {
@@ -478,7 +479,7 @@
       "description": "Grows olives on stony ground, for a press.",
       "category": "Industry",
       "size": 3,
-      "cost": 60,
+      "cost": 100,
       "jobs": 6,
       "road_reach": 1,
       "look": {
@@ -513,7 +514,7 @@
       "description": "Presses olives into oil.",
       "category": "Industry",
       "size": 2,
-      "cost": 80,
+      "cost": 140,
       "jobs": 6,
       "road_reach": 1,
       "look": {
@@ -553,7 +554,7 @@
       "description": "Keeps fleece and oil until a market fetches them.",
       "category": "Industry",
       "size": 3,
-      "cost": 80,
+      "cost": 100,
       "jobs": 6,
       "road_reach": 1,
       "look": {
@@ -585,7 +586,7 @@
       "description": "Fetches food, fleece and oil, and sends a seller past the houses.",
       "category": "Services",
       "size": 2,
-      "cost": 50,
+      "cost": 60,
       "jobs": 5,
       "road_reach": 1,
       "look": {
@@ -632,7 +633,7 @@
       "description": "Sends a water carrier past the houses.",
       "category": "Services",
       "size": 1,
-      "cost": 30,
+      "cost": 40,
       "jobs": 3,
       "road_reach": 1,
       "look": {
@@ -702,7 +703,7 @@
       "description": "Sends actors out to bring people a play.",
       "category": "Services",
       "size": 4,
-      "cost": 150,
+      "cost": 250,
       "jobs": 8,
       "road_reach": 1,
       "look": {
@@ -793,7 +794,7 @@
       }
     },
     {
-      "text": "A tax office pays for what comes next. Build one near the homes.",
+      "text": "Everyone at work is paid each month. A tax office brings money in. Build one near the homes.",
       "until": {
         "buildings": {
           "building": "tax-office",
@@ -915,6 +916,23 @@
         "days": 20,
         "refused": []
       }
+    },
+    {
+      "id": "help-from-home",
+      "name": "Help from home",
+      "text": "The chest is empty, and wages are due. The city you came from sends what it can, this once. Homes pay more tax as they improve.",
+      "when": {
+        "poor": {
+          "below": 0
+        }
+      },
+      "effects": [
+        {
+          "money": {
+            "amount": 250
+          }
+        }
+      ]
     },
     {
       "id": "new-event",
@@ -1097,7 +1115,7 @@
         },
         {
           "money": {
-            "amount": 1000
+            "amount": 600
           }
         }
       ],

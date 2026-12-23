@@ -186,6 +186,7 @@ impl Town {
                     let (have, want) = self.progress(goal);
                     times == 0 && have >= want
                 }
+                &When::Poor { below } => times == 0 && self.money < below,
                 &When::Chance { percent, from } => {
                     new_month && month >= from as u64 && self.rng.below(100) < percent as u32
                 }
@@ -445,6 +446,20 @@ mod tests {
         assert_eq!(town.happenings.times[..4], [1, 20, 1, 39]);
         assert!((8..=32).contains(&town.happenings.times[4]));
         assert_eq!(town.happenings.news.len(), MOST_NEWS);
+    }
+
+    #[test]
+    fn help_comes_once_when_money_is_short() {
+        let help = Effect::Money { amount: 100 };
+        let mut town = town(vec![event(When::Poor { below: 50 }, vec![help])]);
+        town.money = 50;
+        run(&mut town, TICKS_PER_DAY as u32);
+        assert_eq!(town.happenings.times, [0]);
+        for _ in 0..2 {
+            town.money = -20;
+            run(&mut town, TICKS_PER_DAY as u32);
+        }
+        assert_eq!((town.happenings.times[0], town.money()), (1, -20));
     }
 
     #[test]

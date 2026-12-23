@@ -195,6 +195,7 @@ impl<'a> Report<'a> {
                 rules.workers_per_100,
                 limits::PERCENT,
             ),
+            ("The wages", rules.wages, limits::WAGES),
             (
                 "Settlers arriving at once",
                 rules.settlers_at_once,
@@ -481,6 +482,7 @@ impl<'a> Report<'a> {
                     }
                 }
                 When::Reached { goal } => self.goal(at, "The number to reach", goal),
+                When::Poor { below } => self.range(at, "The money", *below, limits::MONEY),
                 When::Chance { percent, from } => {
                     self.range(at, "The chance", *percent, limits::PERCENT);
                     self.range(at, "The first month", *from, limits::MONTHS);

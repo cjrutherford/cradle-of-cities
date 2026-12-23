@@ -156,6 +156,53 @@ fn houses_pay_only_where_tax_is_collected() {
 }
 
 #[test]
+fn everyone_at_work_is_paid_even_out_of_an_empty_chest() {
+    let mut town = reference_town(Roaming::Patrol);
+    let mut adventure = town.rules().adventure.clone();
+    adventure.rules.wages = 30;
+    adventure.rules.tax_service = Some("tax".into());
+    town.rules = Shared(Arc::new(Rules::new(adventure).unwrap()));
+    town.money = 0;
+    let month = town.rules().month as u32;
+    run(&mut town, month - 1);
+    let working: i32 = town.buildings().map(|(_, b)| b.workers).sum();
+    let books = town.books();
+    assert_eq!(books.wages, working * 3);
+    assert!(working > 0 && books.left() < 0);
+    run(&mut town, 1);
+    assert_eq!(town.money(), books.left());
+    let road = Command::Road(vec![(0, 0), (1, 0), (2, 0)]);
+    assert!(town.check(&road).is_err());
+    let farm = town.building(find(&town, "farm")[0]).unwrap();
+    let at = (farm.x, farm.y);
+    order(&mut town, Command::Remove(vec![at]));
+    let saved = Town::load(&town.save()).unwrap();
+    assert_eq!(saved.money(), town.money());
+}
+
+#[test]
+fn a_market_leaves_what_no_home_wants() {
+    let fetched = |clear: bool| {
+        let mut town = build_reference(Roaming::Patrol, |a| {
+            let homes = a.buildings.iter_mut().filter_map(|b| b.home.as_mut());
+            for level in homes.flat_map(|h| &mut h.levels).filter(|_| clear) {
+                level.needs.clear();
+            }
+        });
+        let market = find(&town, "market")[0];
+        let mut most = 0;
+        for _ in 0..8_000 {
+            town.step();
+            most = most.max(town.buildings[&market].stock[FOOD]);
+        }
+        assert!(town.totals(FOOD).made > 0 && town.people() > 0);
+        most
+    };
+    assert_eq!(fetched(true), 0);
+    assert!(fetched(false) > 0);
+}
+
+#[test]
 fn an_adventure_with_a_blocking_problem_does_not_start() {
     let mut broken = adventure();
     broken.buildings[1].makes.as_mut().unwrap().good = "gold".into();

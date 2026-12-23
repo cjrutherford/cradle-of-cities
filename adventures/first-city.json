@@ -9,6 +9,7 @@
     "roadblock_cost": 4,
     "days_per_month": 40,
     "workers_per_100": 40,
+    "wages": 6,
     "roaming": "patrol",
     "settler": "settler",
     "settlers_at_once": 4,
@@ -443,7 +444,7 @@
       "description": "Raises sheep for fleece, on any open ground.",
       "category": "Industry",
       "size": 3,
-      "cost": 60,
+      "cost": 90,
       "jobs": 6,
       "road_reach": 1,
       "look": {
@@ -478,7 +479,7 @@
       "description": "Grows olives on stony ground, for a press.",
       "category": "Industry",
       "size": 3,
-      "cost": 60,
+      "cost": 100,
       "jobs": 6,
       "road_reach": 1,
       "look": {
@@ -513,7 +514,7 @@
       "description": "Presses olives into oil.",
       "category": "Industry",
       "size": 2,
-      "cost": 80,
+      "cost": 140,
       "jobs": 6,
       "road_reach": 1,
       "look": {
@@ -553,7 +554,7 @@
       "description": "Keeps fleece and oil until a market fetches them.",
       "category": "Industry",
       "size": 3,
-      "cost": 80,
+      "cost": 100,
       "jobs": 6,
       "road_reach": 1,
       "look": {
@@ -585,7 +586,7 @@
       "description": "Fetches food, fleece and oil, and sends a seller past the houses.",
       "category": "Services",
       "size": 2,
-      "cost": 50,
+      "cost": 60,
       "jobs": 5,
       "road_reach": 1,
       "look": {
@@ -632,7 +633,7 @@
       "description": "Sends a water carrier past the houses.",
       "category": "Services",
       "size": 1,
-      "cost": 30,
+      "cost": 40,
       "jobs": 3,
       "road_reach": 1,
       "look": {
@@ -702,7 +703,7 @@
       "description": "Sends actors out to bring people a play.",
       "category": "Services",
       "size": 4,
-      "cost": 150,
+      "cost": 250,
       "jobs": 8,
       "road_reach": 1,
       "look": {
@@ -877,6 +878,23 @@
         "days": 20,
         "refused": []
       }
+    },
+    {
+      "id": "help-from-home",
+      "name": "Help from home",
+      "text": "The chest is empty, and wages are due. The city you came from sends what it can, this once. Homes pay more tax as they improve.",
+      "when": {
+        "poor": {
+          "below": 0
+        }
+      },
+      "effects": [
+        {
+          "money": {
+            "amount": 250
+          }
+        }
+      ]
     }
   ],
   "map": {
@@ -1082,7 +1100,7 @@
       }
     },
     {
-      "text": "Money is running down. A tax office sends a collector past your homes. Build one near them.",
+      "text": "Everyone at work is paid each month, so money runs down. A month, at the top, shows what is left after wages. A tax office sends a collector past your homes. Build one near them.",
       "until": {
         "buildings": {
           "building": "tax-office",
@@ -1108,7 +1126,7 @@
       }
     },
     {
-      "text": "Fleece is kept in a storehouse. Build one by the road, and the market will fetch from it.",
+      "text": "Fleece is kept in a storehouse. Build one by the road, and the market will fetch from it. One pasture clothes about eight homes.",
       "until": {
         "buildings": {
           "building": "storehouse",
@@ -1145,7 +1163,7 @@
       }
     },
     {
-      "text": "They want plays as well. Build a theatre near the homes.",
+      "text": "They want plays as well. A theatre costs more than anything else, so save for it, then build it near the homes.",
       "until": {
         "buildings": {
           "building": "theatre",

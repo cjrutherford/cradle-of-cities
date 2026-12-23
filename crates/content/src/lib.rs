@@ -161,6 +161,8 @@ pub enum When {
     },
     /// The first time this has been reached.
     Reached { goal: Goal },
+    /// The first time the town has less money than this.
+    Poor { below: i32 },
     /// Each month from this one on, this many times out of 100.
     Chance { percent: i32, from: i32 },
 }
@@ -208,6 +210,10 @@ pub struct Rules {
     pub days_per_month: i32,
     /// Of every 100 people, this many work.
     pub workers_per_100: i32,
+    /// What every 10 people at work are paid each month. The money may run out
+    /// and go below 0, and then nothing can be bought until it is back.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub wages: i32,
     pub roaming: Roaming,
     /// The walker that settlers look like, and how many come at once.
     pub settler: String,
@@ -236,6 +242,10 @@ pub struct Rules {
 
 fn one() -> i32 {
     1
+}
+
+fn is_zero(n: &i32) -> bool {
+    *n == 0
 }
 
 fn is_one(n: &i32) -> bool {
