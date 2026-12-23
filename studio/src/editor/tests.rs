@@ -28,9 +28,10 @@ impl Screen {
             shapes: Vec::new(),
         };
         // As with the window below: no list needs scrolling.
-        screen
-            .ctx
-            .all_styles_mut(|s| s.spacing.combo_height = 2000.0);
+        screen.ctx.all_styles_mut(|s| {
+            s.spacing.combo_height = 2000.0;
+            s.spacing.default_area_size.y = 2000.0;
+        });
         screen.settle();
         screen
     }

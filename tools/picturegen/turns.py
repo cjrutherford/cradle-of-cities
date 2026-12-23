@@ -63,7 +63,8 @@ def turns(sheet):
 def split(sheet, pictures, work):
     work = Path(work)
     work.mkdir(parents=True, exist_ok=True)
-    paint = {p["name"]: p["paint"] for p in json.loads(Path(pictures).read_text())["pictures"]}
+    listed = json.loads(Path(pictures).read_text())["pictures"]
+    paint = {p["name"]: p["paint"] for p in listed if "paint" in p}
     jobs = []
     for name, turn, sprite, _, size, at in turns(sheet):
         page = Image.new("RGB", (SIZE, SIZE), "white")

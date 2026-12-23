@@ -377,7 +377,7 @@ A building with nothing to do on the road, such as a garden, needs no road. The 
 shows green and red while something that minds appeal is in hand or tapped. *The Vine
 Road* uses all of it: estates, wine, gardens and statues. A test plays it to the end, and
 another makes the whole of it in the Studio's window from the empty adventure. Its new
-buildings are plain shapes until they are painted. Arms and horses wait for troops (M4).
+buildings are painted like the rest. Arms and horses wait for troops (M4).
 
 **M4: Abstract and City combat.** Troops, walls, invasions, campaigns, and the
 shared battle contract.

@@ -95,6 +95,66 @@
       "prompt": "A small open-air Greek theatre on a flat square stone platform: low stepped stone seats in a half circle around a round sandy stage, with a low columned stage building with a tiled roof along the back edge. Everything stays inside the square platform.",
       "seed": 21,
       "paint": "It is a small open-air ancient Greek theatre. Steps of pale limestone seats around a round stage of beige sand, white columns, roofs of terracotta tiles and a base of pale paving stones."
+    },
+    {
+      "name": "estate-1",
+      "prompt": "A country house for a wealthy family: a broad single-storey house of ochre plaster with a low tiled gabled roof, a wooden porch along the front, and a low garden wall around a small green yard.",
+      "seed": 21,
+      "paint": "It is an ancient Greek country house. Walls of warm ochre plaster, a roof of terracotta tiles, brown wooden porch posts, doors and shutters, a small yard of green grass and a base of pale paving stones."
+    },
+    {
+      "name": "estate-2",
+      "prompt": "A manor: a wide two-storey house of cream plaster in an L shape around a paved front yard, with tiled roofs, a wooden balcony and two small round green trees.",
+      "seed": 11,
+      "paint": "It is an ancient Greek manor. Walls of cream plaster, roofs of terracotta tiles, a brown wooden balcony, brown doors and shutters, small round green trees and a base of pale paving stones."
+    },
+    {
+      "name": "estate-3",
+      "prompt": "A villa: four low white plaster wings with tiled roofs around a square open courtyard garden with a colonnade of white columns, and a columned entrance porch.",
+      "seed": 11,
+      "paint": "It is an ancient Greek villa around a courtyard. Walls of white plaster with a red painted band at the foot, white marble columns, roofs of terracotta tiles, brown wooden doors, a green courtyard garden and a base of pale paving stones."
+    },
+    {
+      "name": "estate-4",
+      "prompt": "A great house, the grandest in the city: two-storey white marble wings with tiled roofs around a square open courtyard with a blue pool, a tall entrance with a triangular pediment and four marble columns, and a blue painted frieze.",
+      "seed": 21,
+      "paint": "It is the grandest ancient Greek mansion, around a courtyard. Walls of white marble, white marble columns, a blue painted band with gold trim under the roofs, roofs of deep red tiles, bronze doors, a pool of blue water and a base of white marble."
+    },
+    {
+      "name": "vineyard",
+      "prompt": "A vineyard instead of a building: a flat square plot of dry ochre earth with five straight parallel rows of thick leafy green grapevines, each row a dense low hedge tied to wooden stakes, with bunches of purple grapes, and a low dry-stone wall around the edge. There is no house and no hut.",
+      "seed": 51,
+      "paint": "It is a vineyard in summer, full of green. Every small grey ball is a clump of bright green vine leaves with a bunch of purple grapes, standing on a thin brown trunk, in rows. All the balls are leaves: there are no rocks, no boulders and no ruins. The ground is dry ochre earth, with a low neat dry-stone kerb around the edge. The small block in one corner is a little stone shed."
+    },
+    {
+      "name": "winery",
+      "prompt": "A winery: a plaster building with a tiled roof, open at the front, with a round stone treading vat full of purple grapes and a row of tall clay amphorae outside.",
+      "seed": 11,
+      "paint": "It is an ancient Greek winery. Walls of cream plaster, a roof of terracotta tiles, a round stone vat of dark purple grapes, orange clay jars, dark red wooden doors and a base of pale paving stones."
+    },
+    {
+      "name": "garden-first",
+      "prompt": "A tiny formal garden instead of a building: a square lawn with a low clipped hedge around it, beds of red and white flowers, one round green tree in the middle and a small stone bench.",
+      "seed": 21
+    },
+    {
+      "name": "garden",
+      "prompt": "Remove the stone walls and ruins at the back completely. The garden has the same low clipped green hedge along all four sides, a green lawn, beds of red and white flowers, one round green tree in the middle and a small stone bench.",
+      "seed": 2,
+      "from": "garden-first",
+      "paint": "It is a tiny formal garden seen inside its hedge. A clipped dark green hedge, green grass, beds of red and white flowers and a pale stone bench. The small grey ball on a stem in the middle becomes a small clipped green bush, the same size and in the same place. The small thin cone by the hedge becomes a little dark green cypress. There are no other trees."
+    },
+    {
+      "name": "statue-first",
+      "prompt": "A monument instead of a building: one white marble statue of a standing robed Greek goddess holding a spear, on a tall square stone pedestal with two steps.",
+      "seed": 11
+    },
+    {
+      "name": "statue",
+      "prompt": "Remove the building behind the statue completely. Only the white marble statue of the robed goddess with her spear on her stone pedestal is left, standing alone in the centre of a small square base of pale stone steps.",
+      "seed": 2,
+      "from": "statue-first",
+      "paint": "It is a white marble statue of a robed ancient Greek goddess on a tall pedestal. White marble with soft warm shadows, a pedestal of pale honey-coloured stone and steps of pale stone."
     }
   ]
 }

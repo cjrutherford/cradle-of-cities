@@ -359,6 +359,7 @@
       "jobs": 0,
       "road_reach": 2,
       "look": {
+        "sprite": "estate-3",
         "shape": "courtyard",
         "walls": [
           238,
@@ -380,6 +381,7 @@
             "tax": 0,
             "needs": [],
             "look": {
+              "sprite": "estate-1",
               "shape": "block",
               "walls": [
                 226,
@@ -417,6 +419,7 @@
               }
             ],
             "look": {
+              "sprite": "estate-2",
               "shape": "courtyard",
               "walls": [
                 232,
@@ -455,6 +458,7 @@
               }
             ],
             "look": {
+              "sprite": "estate-3",
               "shape": "courtyard",
               "walls": [
                 238,
@@ -492,6 +496,7 @@
               }
             ],
             "look": {
+              "sprite": "estate-4",
               "shape": "courtyard",
               "walls": [
                 246,
@@ -716,6 +721,7 @@
       "jobs": 6,
       "road_reach": 1,
       "look": {
+        "sprite": "vineyard",
         "shape": "field",
         "walls": [
           104,
@@ -750,6 +756,7 @@
       "jobs": 6,
       "road_reach": 1,
       "look": {
+        "sprite": "winery",
         "shape": "block",
         "walls": [
           222,
@@ -996,6 +1003,7 @@
       "jobs": 0,
       "road_reach": 1,
       "look": {
+        "sprite": "garden",
         "shape": "field",
         "walls": [
           98,
@@ -1024,6 +1032,7 @@
       "jobs": 0,
       "road_reach": 1,
       "look": {
+        "sprite": "statue",
         "shape": "block",
         "walls": [
           240,

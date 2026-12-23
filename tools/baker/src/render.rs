@@ -10,8 +10,8 @@ use bevy::camera::{Exposure, RenderTarget, ScalingMode};
 use bevy::core_pipeline::tonemapping::{DebandDither, Tonemapping};
 use bevy::gltf::Gltf;
 use bevy::light::{CascadeShadowConfigBuilder, DirectionalLightShadowMap, GlobalAmbientLight};
-use bevy::mesh::VertexAttributeValues;
 use bevy::mesh::skinning::{SkinnedMesh, SkinnedMeshInverseBindposes};
+use bevy::mesh::{Indices, VertexAttributeValues};
 use bevy::pbr::{ExtendedMaterial, MaterialExtension};
 use bevy::prelude::*;
 use bevy::render::RenderPlugin;
@@ -124,6 +124,9 @@ impl Studio {
         px_per_tile: u32,
     ) -> Result<[Pixels; 4], String> {
         let (root, _) = self.load(&model.file)?;
+        if model.cut > 0.0 {
+            self.cut(root, model)?;
+        }
         let points = self.points(root)?;
         let fit = geometry::fit(&points, model);
         self.place(root, &fit);
@@ -275,6 +278,34 @@ impl Studio {
         let mut parts = self.family(root);
         parts.retain(|&e| self.app.world().get::<Mesh3d>(e).is_some());
         parts
+    }
+
+    fn cut(&mut self, root: Entity, model: &Model) -> Result<(), String> {
+        let mut points = self.points(root)?;
+        let [part] = self.parts(root)[..] else {
+            return Err("only a model in one piece can be cut".into());
+        };
+        let world = self.app.world_mut();
+        let place = world.get::<GlobalTransform>(part).copied();
+        let back = place.unwrap_or_default().to_matrix().inverse();
+        let Some(id) = world.get::<Mesh3d>(part).map(|m| m.0.id()) else {
+            return Ok(());
+        };
+        let mut meshes = world.resource_mut::<Assets<Mesh>>();
+        let mut mesh = meshes.get_mut(id).ok_or("the model has no mesh")?;
+        let corners: Vec<u32> = match mesh.indices() {
+            Some(indices) => indices.iter().map(|i| i as u32).collect(),
+            None => (0..points.len() as u32).collect(),
+        };
+        let triangles = corners.as_chunks::<3>().0;
+        let kept = geometry::cut(&mut points, triangles, model);
+        let points: Vec<[f32; 3]> = points
+            .iter()
+            .map(|&p| back.transform_point3(p).to_array())
+            .collect();
+        mesh.insert_attribute(Mesh::ATTRIBUTE_POSITION, points);
+        mesh.insert_indices(Indices::U32(kept.into_flattened()));
+        Ok(())
     }
 
     /// Every vertex as it stands before animation.

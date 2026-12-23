@@ -16,7 +16,15 @@
     {"name": "market", "file": "market.glb", "tiles": 2, "straighten": true},
     {"name": "fountain", "file": "fountain.glb", "tiles": 2, "straighten": true},
     {"name": "tax-office", "file": "tax-office.glb", "tiles": 2, "straighten": true},
-    {"name": "theatre", "file": "theatre.glb", "tiles": 2, "straighten": true}
+    {"name": "theatre", "file": "theatre.glb", "tiles": 2, "straighten": true},
+    {"name": "estate-1", "file": "estate-1.glb", "tiles": 2, "straighten": true, "cut": 0.415},
+    {"name": "estate-2", "file": "estate-2.glb", "tiles": 2, "straighten": true, "cut": 0.39},
+    {"name": "estate-3", "file": "estate-3.glb", "tiles": 2, "straighten": true, "cut": 0.37},
+    {"name": "estate-4", "file": "estate-4.glb", "tiles": 2, "straighten": true, "cut": 0.395},
+    {"name": "vineyard", "file": "vineyard.glb", "tiles": 2, "straighten": true, "tilt": [-8.3, 12.0], "cut": 0.6},
+    {"name": "winery", "file": "winery.glb", "tiles": 2, "straighten": true, "cut": 0.375},
+    {"name": "garden", "file": "garden.glb", "tiles": 2, "straighten": true, "level": true},
+    {"name": "statue", "file": "statue.glb", "tiles": 2, "straighten": true}
   ],
   "walkers": []
 }

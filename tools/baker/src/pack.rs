@@ -49,6 +49,13 @@ pub struct Model {
     /// Rest it on its widest flat underside. Some generated models lean.
     #[serde(default)]
     pub level: bool,
+    /// Degrees to tip it about x and z instead, for one with no flat underside.
+    #[serde(default)]
+    pub tilt: [f32; 2],
+    /// Share of the height to cut away from below. Some generated models have
+    /// scraps of the picture's shadow hanging under the ground.
+    #[serde(default)]
+    pub cut: f32,
     /// Share of the footprint's width that the model fills.
     #[serde(default = "default_fill")]
     pub fill: f32,

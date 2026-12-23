@@ -29,7 +29,9 @@ python3 tools/picturegen/turns.py join dist/models/greek dist/sides pictures/gre
 ```
 
 A generated model that leans gets `"level": true` in both packs, and `join` closes holes
-in roofs and walls. If a model has a lump under it, another seed (the last argument of
+in roofs and walls. `"cut": 0.4` throws away the lowest 40% of a model's height, for one
+that has scraps of the picture's shadow hanging under the ground. `"tilt": [x, z]` in degrees sets one upright that has no flat
+underside to rest on. If a model has a lump under it, another seed (the last argument of
 `tools/modelgen/run.sh`) often makes a clean one: the theatre and the pasture use 43.
 
 A side that came out badly can be painted again by naming it (`granary-turn-2`) after

@@ -84,13 +84,45 @@ pub struct Fit {
     pub reach: f32,
 }
 
-/// Turn, scale and move a model so that it stands centred on its footprint.
-pub fn fit(points: &[Vec3], model: &Model) -> Fit {
-    let upright = if model.level {
+fn upright(points: &[Vec3], model: &Model) -> Quat {
+    if model.level {
         level(points)
     } else {
-        Quat::IDENTITY
-    };
+        tilt(model.tilt[0], model.tilt[1])
+    }
+}
+
+/// Cut away what is below the model's `cut`, and give the triangles that are
+/// left. Those that cross the cut are flattened onto it.
+pub fn cut(points: &mut [Vec3], triangles: &[[u32; 3]], model: &Model) -> Vec<[u32; 3]> {
+    let upright = upright(points, model);
+    let (min, max) = bounds(points, upright);
+    let floor = min.y + (max.y - min.y) * model.cut;
+    let below: Vec<bool> = points.iter().map(|&p| (upright * p).y < floor).collect();
+    let mut kept = triangles.to_vec();
+    kept.retain(|t| !t.iter().all(|&i| below[i as usize]));
+    let mut used = vec![false; points.len()];
+    for &i in kept.iter().flatten() {
+        used[i as usize] = true;
+    }
+    let spare = kept.first().map_or(0, |t| t[0] as usize);
+    for i in 0..points.len() {
+        if below[i] {
+            let mut p = upright * points[i];
+            p.y = floor;
+            points[i] = upright.inverse() * p;
+        }
+    }
+    let rest = points.get(spare).copied().unwrap_or_default();
+    for (p, _) in points.iter_mut().zip(used).filter(|(_, used)| !used) {
+        *p = rest;
+    }
+    kept
+}
+
+/// Turn, scale and move a model so that it stands centred on its footprint.
+pub fn fit(points: &[Vec3], model: &Model) -> Fit {
+    let upright = upright(points, model);
     let levelled: Vec<Vec3> = points.iter().map(|&p| upright * p).collect();
     let extra = if model.straighten {
         straight(&levelled)
@@ -133,13 +165,14 @@ fn bounds(points: &[Vec3], rotation: Quat) -> (Vec3, Vec3) {
         })
 }
 
+fn tilt(x: f32, z: f32) -> Quat {
+    Quat::from_rotation_x(x.to_radians()) * Quat::from_rotation_z(z.to_radians())
+}
+
 /// The tilt that lets a model rest on its widest flat underside.
 fn level(points: &[Vec3]) -> Quat {
     let (min, max) = bounds(points, Quat::IDENTITY);
     let near = (max - min).max_element() * 0.015;
-    let tilt = |x: f32, z: f32| {
-        Quat::from_rotation_x(x.to_radians()) * Quat::from_rotation_z(z.to_radians())
-    };
     let rest = |rotation: Quat| {
         let (min, _) = bounds(points, rotation);
         let touching: Vec<Vec3> = points
@@ -188,6 +221,8 @@ mod tests {
             rotate: 0.0,
             straighten: true,
             level,
+            tilt: [0.0; 2],
+            cut: 0.0,
             fill: 1.0,
         }
     }
@@ -266,6 +301,29 @@ mod tests {
     #[test]
     fn camera_axes_are_square_to_each_other() {
         assert!((screen_right().cross(screen_up()) - to_camera()).length() < 1e-5);
+    }
+
+    #[test]
+    fn scraps_under_the_ground_are_cut_away() {
+        // A wall from the ground up, a tab that crosses the cut, and a scrap
+        // hanging below and far to the side.
+        let mut points = [
+            [0.0, 4.0, 0.0],
+            [2.0, 4.0, 0.0],
+            [0.0, 10.0, 0.0],
+            [1.0, 3.0, 0.0],
+            [9.0, 0.0, 0.0],
+            [9.0, 1.0, 0.0],
+            [8.0, 0.0, 0.0],
+        ]
+        .map(Vec3::from);
+        let triangles = [[0, 1, 2], [0, 1, 3], [4, 5, 6]];
+        let mut model = model(false);
+        model.cut = 0.35;
+        let kept = cut(&mut points, &triangles, &model);
+        assert_eq!(kept, triangles[..2]);
+        let (min, max) = bounds(&points, Quat::IDENTITY);
+        assert!((min.y - 3.5).abs() < 1e-5 && max.x == 2.0);
     }
 
     #[test]

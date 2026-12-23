@@ -181,7 +181,8 @@ pub fn arrange(sizes: &[[u32; 2]]) -> Result<([u32; 2], Vec<Rect>), String> {
     while width <= MAX_SIDE {
         if let Some(rects) = shelves(sizes, width) {
             let used = rects.iter().map(|r| r.y + r.h).max().unwrap_or(0);
-            let height = used.next_power_of_two();
+            // A power of two would nearly double some sheets for nothing.
+            let height = used.next_multiple_of(256);
             if height <= width {
                 return Ok(([width, height], rects));
             }
