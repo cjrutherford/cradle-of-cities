@@ -5,6 +5,8 @@
 use content::TICKS_PER_DAY;
 use sim::town::{Command, Tile, Town};
 
+use crate::play::{Action, Play, Tool};
+
 fn line(a: Tile, b: Tile) -> Command {
     let steps = (b.0 - a.0).abs().max((b.1 - a.1).abs());
     let step = ((b.0 - a.0).signum(), (b.1 - a.1).signum());
@@ -111,6 +113,35 @@ pub fn run(town: &mut Town, ticks: u64) {
         }
         town.step();
     }
+}
+
+/// Opens a part of the interface, so that a picture can be taken of it.
+pub fn show(part: &str, town: &mut Town, play: &mut Play) -> Result<(), String> {
+    // An answer that is asked for would cover the rest.
+    while part != "news" && town.news().is_some() {
+        town.apply(&Command::Answer(false))
+            .map_err(|_| "Some news stays.")?;
+    }
+    let act = |play: &mut Play, town: &mut Town, action| play.act(action, town);
+    match part {
+        "news" | "goals" => {}
+        "games" => {
+            act(play, town, Action::Games);
+        }
+        "menu" => {
+            act(play, town, Action::Menu(1));
+        }
+        "home" => play.selected = town.buildings().find(|(_, b)| b.people > 0).map(|b| b.0),
+        "place" => {
+            act(play, town, Action::Menu(3));
+            let kind = town.rules().kinds.len() - 1;
+            act(play, town, Action::Tool(Tool::Build(kind)));
+            let middle = town.size() / 2;
+            play.plan = Some(Command::Build(kind, (middle, middle)));
+        }
+        _ => return Err(format!("there is no part called {part}")),
+    }
+    Ok(())
 }
 
 #[cfg(test)]

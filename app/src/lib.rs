@@ -216,10 +216,16 @@ pub fn run(all: Vec<Package>, canvas: &str, keep: Keep) {
     }
     let package = games.all[games.now].clone();
     let adventure = &package.adventure;
+    // `--size 390x844` shows how it looks on a phone.
+    let size = after("--size").and_then(|size| {
+        let (wide, high) = size.split_once('x')?;
+        Some((wide.parse::<u32>().ok()?, high.parse::<u32>().ok()?).into())
+    });
     let window = Window {
         title: format!("{} - Jank City Builder", adventure.name),
         canvas: Some(canvas.into()),
         fit_canvas_to_parent: true,
+        resolution: size.unwrap_or_default(),
         // Uncapped shows how much room is left; phones and browsers cap anyway.
         present_mode: match has("--uncapped") {
             true => PresentMode::AutoNoVsync,
@@ -235,6 +241,9 @@ pub fn run(all: Vec<Package>, canvas: &str, keep: Keep) {
     } else if let Some(ticks) = after("--demo") {
         let mut town = or_exit(new_town(adventure.clone()));
         demo::run(&mut town, ticks.parse().unwrap_or(0));
+        if let Some(part) = after("--at") {
+            or_exit(demo::show(&part, &mut town, &mut play));
+        }
         World::Game(town)
     } else if let Some(path) = after("--town") {
         let town = or_exit(read_town(&path));

@@ -42,6 +42,8 @@ pub struct Play {
     /// Showing the other games there are.
     pub choosing: bool,
     pub leaving: Leaving,
+    /// The goals are out of the way, all but their heading.
+    pub goals_folded: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -82,6 +84,7 @@ impl Default for Play {
             notice: None,
             choosing: false,
             leaving: Leaving::No,
+            goals_folded: false,
         }
     }
 }
@@ -100,6 +103,8 @@ pub enum Action {
     Speed(u32),
     Undo,
     Turn,
+    /// Fold the goals away, or show them again.
+    Goals,
     /// Show or hide the games there are.
     Games,
     /// Bring in another one from a file.
@@ -265,6 +270,10 @@ impl Play {
             let _ = town.apply(&Command::Answer(yes));
             return false;
         }
+        if action == Action::Goals {
+            self.goals_folded = !self.goals_folded;
+            return false;
+        }
         self.notice = None;
         let asked = std::mem::replace(&mut self.leaving, Leaving::No);
         match action {
@@ -314,7 +323,7 @@ impl Play {
                 self.selected = None;
                 self.choosing = false;
             }
-            Action::Turn | Action::Pick | Action::Answer(_) => {}
+            Action::Turn | Action::Pick | Action::Goals | Action::Answer(_) => {}
         }
         false
     }

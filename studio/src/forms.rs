@@ -1056,6 +1056,7 @@ fn own_picture(ui: &mut Ui, p: &mut Picture, want: &mut Option<Want>) {
     egui::Grid::new("sides").num_columns(2).show(ui, |ui| {
         for side in 0..sides {
             ui.vertical(|ui| {
+                ui.set_min_width(290.0);
                 if sides > 1 {
                     ui.label(SIDES[side % 4]);
                 }

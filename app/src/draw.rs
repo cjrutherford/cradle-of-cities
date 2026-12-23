@@ -25,7 +25,7 @@ struct GroundMesh;
 /// Every building and walker, as one mesh. A sprite each takes several times
 /// longer, too long for a phone to show a whole city smoothly.
 #[derive(Component)]
-struct ThingsMesh;
+pub struct ThingsMesh;
 #[derive(Component)]
 struct MarkMesh;
 
@@ -42,6 +42,10 @@ struct Thing {
     index: usize,
     colour: Color,
 }
+
+/// The pictures of buildings and walkers, as the graphics card has them.
+#[derive(Resource)]
+pub struct Drawn(pub Handle<Image>);
 
 pub fn plugin(app: &mut App) {
     let turned = resource_changed::<Turns>;
@@ -61,7 +65,7 @@ pub fn plugin(app: &mut App) {
         );
 }
 
-fn setup(
+pub fn setup(
     mut commands: Commands,
     mut images: ResMut<Assets<Image>>,
     mut meshes: ResMut<Assets<Mesh>>,
@@ -70,8 +74,10 @@ fn setup(
     old: Query<Entity, With<ThingsMesh>>,
 ) {
     old.iter().for_each(|e| commands.entity(e).despawn());
+    let image = images.add(art.0.image.clone());
+    commands.insert_resource(Drawn(image.clone()));
     let material = ColorMaterial {
-        texture: Some(images.add(art.0.image.clone())),
+        texture: Some(image),
         alpha_mode: AlphaMode2d::Blend,
         ..default()
     };

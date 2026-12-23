@@ -313,6 +313,12 @@ until people play it. Its buildings are
 painted; walkers are still plain figures. GitHub checks the rules, the game and the
 Studio on every push.
 
+The interface stands around the edges of the map in cards no larger than what they hold.
+Money, people and stores are at the top, tools at the bottom. Goals have bars and can be
+folded away, buildings are chosen by picture and price, and news has its own card. All of
+it is read from the adventure. It was checked in screenshots at phone and tablet sizes.
+`--size 390x800` and, with `--demo`, `--at menu` make such pictures.
+
 Open in M1: the first person to play it found that the game works at a general level
 but that the economy needs tightening (2026-12-22). Which prices, wages or yields are
 off is not known yet. They are all in the adventure files.
@@ -344,8 +350,8 @@ events and new buildings to the same town. *The Terraces* is the first such camp
 hillside town in four chapters. `studio/src/editor/terraces.rs` makes it by drawing,
 clicking and typing in the Studio's own window, starting from a copy of First City, so
 nothing in it is out of a creator's reach. A test plays it to the end. Still missing:
-opening an adventure in the web game, steps for walkers with their own pictures, and the
-gate itself.
+opening an adventure in the web game and the gate itself. Walkers with their own pictures
+can have steps, in one picture for each or all in a grid.
 
 **M3: Myth and world.** Elite housing, first gods, heroes and monsters, world map,
 trade, colonies, a short adventure.
