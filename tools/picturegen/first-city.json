@@ -155,6 +155,24 @@
       "seed": 2,
       "from": "statue-first",
       "paint": "It is a white marble statue of a robed ancient Greek goddess on a tall pedestal. White marble with soft warm shadows, a pedestal of pale honey-coloured stone and steps of pale stone."
+    },
+    {
+      "name": "trading-post",
+      "seed": 7,
+      "prompt": "A trading post for merchants: a long open warehouse with a terracotta tiled roof on thick wooden posts, a small whitewashed office with a door at one end, and stacks of clay amphorae, sacks and wooden crates under the roof.",
+      "paint": "It is an ancient Greek trading post. Walls of whitewashed plaster, a roof of terracotta tiles, posts and crates of brown wood, orange clay amphorae, pale sacks and a base of pale paving stones."
+    },
+    {
+      "name": "temple",
+      "seed": 7,
+      "prompt": "A grand temple of white marble on three wide steps, with a row of thick fluted columns on every side, a low gabled roof of terracotta tiles and a triangular pediment painted blue with golden sheaves of wheat.",
+      "paint": "It is a grand ancient Greek temple. White marble columns, walls and steps with soft warm shadows, a roof of terracotta tiles, and blue and gold paint only on the triangular pediments."
+    },
+    {
+      "name": "heros-hall",
+      "seed": 7,
+      "prompt": "A hall for heroes: a strong rectangular hall of large honey-coloured stone blocks with a gabled terracotta roof, a porch with two thick dark red columns, big bronze double doors and round bronze shields hung along the side wall.",
+      "paint": "It is an ancient Greek hall for heroes. Walls of honey-coloured stone blocks, a roof of terracotta tiles, dark red columns, bronze doors, round bronze shields and a base of pale paving stones."
     }
   ]
 }

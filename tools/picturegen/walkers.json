@@ -156,6 +156,82 @@
    "seed": 23,
    "from": "actor-b",
    "prompt": "The same person seen exactly from behind, in the same pose and at the same size: the mask is hidden, his curly dark wig shows. The face is not visible."
+  },
+  {
+   "name": "priestess",
+   "seed": 11,
+   "prompt": "An ancient Greek priestess of the harvest: dark hair tied up under a wreath of golden wheat ears, a long white robe to the ankles with a green border and a green sash, sandals, both arms hanging down at her sides."
+  },
+  {
+   "name": "priestess-back",
+   "seed": 11,
+   "from": "priestess",
+   "prompt": "The same person seen exactly from behind, in the same pose and at the same size: her tied-up hair and the wreath show. The face is not visible."
+  },
+  {
+   "name": "priestess-b",
+   "seed": 23,
+   "prompt": "An ancient Greek priestess of the harvest: dark hair tied up under a wreath of golden wheat ears, a long white robe to the ankles with a green border and a green sash, sandals, both arms hanging down at her sides."
+  },
+  {
+   "name": "priestess-b-back",
+   "seed": 23,
+   "from": "priestess-b",
+   "prompt": "The same person seen exactly from behind, in the same pose and at the same size: her tied-up hair and the wreath show. The face is not visible."
+  },
+  {
+   "name": "trader",
+   "seed": 11,
+   "prompt": "An ancient Greek travelling merchant: grey beard, a wide-brimmed brown felt hat, a deep blue tunic to the knees with a yellow border, a brown leather belt with a fat purse, tall boots, both arms hanging down at his sides."
+  },
+  {
+   "name": "trader-back",
+   "seed": 11,
+   "from": "trader",
+   "prompt": "The same person seen exactly from behind, in the same pose and at the same size: the back of his hat shows. The face is not visible."
+  },
+  {
+   "name": "trader-b",
+   "seed": 23,
+   "prompt": "An ancient Greek travelling merchant: grey beard, a wide-brimmed brown felt hat, a deep blue tunic to the knees with a yellow border, a brown leather belt with a fat purse, tall boots, both arms hanging down at his sides."
+  },
+  {
+   "name": "trader-b-back",
+   "seed": 23,
+   "from": "trader-b",
+   "prompt": "The same person seen exactly from behind, in the same pose and at the same size: the back of his hat shows. The face is not visible."
+  },
+  {
+   "name": "heracles",
+   "seed": 11,
+   "prompt": "The ancient Greek hero Heracles: very broad shoulders and strong bare arms, short curly dark hair and a full dark beard, a short dark red tunic with a wide studded leather belt, bronze bracers, high sandals, and a heavy wooden club held upright close to his right side."
+  },
+  {
+   "name": "heracles-back",
+   "seed": 11,
+   "from": "heracles",
+   "prompt": "The same person seen exactly from behind, in the same pose and at the same size: the club stays in the same hand. The face is not visible."
+  },
+  {
+   "name": "heracles-b",
+   "seed": 23,
+   "prompt": "The ancient Greek hero Heracles: very broad shoulders and strong bare arms, short curly dark hair and a full dark beard, a short dark red tunic with a wide studded leather belt, bronze bracers, high sandals, and a heavy wooden club held upright close to his right side."
+  },
+  {
+   "name": "heracles-b-back",
+   "seed": 23,
+   "from": "heracles-b",
+   "prompt": "The same person seen exactly from behind, in the same pose and at the same size: the club stays in the same hand. The face is not visible."
+  },
+  {
+   "name": "lion",
+   "seed": 11,
+   "prompt": "Not a person: one huge wild lion, a four-legged animal, seen exactly from the side with its head to the right. It stands level on four straight legs that are clearly apart from one another, with golden fur, a thick dark brown mane, its mouth closed and its tail hanging down behind."
+  },
+  {
+   "name": "lion-b",
+   "seed": 23,
+   "prompt": "Not a person: one huge wild lion, a four-legged animal, seen exactly from the side with its head to the right. It stands level on four straight legs that are clearly apart from one another, with golden fur, a thick dark brown mane, its mouth closed and its tail hanging down behind."
   }
  ]
 }
