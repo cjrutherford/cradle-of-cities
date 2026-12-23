@@ -15,8 +15,9 @@ done
 mkdir -p "$out"
 
 free="$(ssh "$host" nvidia-smi --query-gpu=memory.free --format=csv,noheader,nounits)"
-if [ "$free" -lt 4500 ]; then
-  echo "Only $free MiB of the graphics card is free; 4500 are needed." >&2
+need="${PICTUREGEN_NEEDS:-4500}" # MiB. 3100 is enough for pictures of 768 pixels.
+if [ "$free" -lt "$need" ]; then
+  echo "Only $free MiB of the graphics card is free; $need are needed." >&2
   exit 1
 fi
 
@@ -30,5 +31,7 @@ ssh "$host" "docker run --rm --name jank-pictures-$id --gpus all \
   -e HOME=/work/pictures/home -e USER=painter -e HF_HUB_OFFLINE=1 -e USE_HUB_KERNELS=NO \
   -e PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
   -v $dir:/work python:3.11-slim /work/pictures/venv/bin/python \
-  /work/pictures/generate.py /work/pictures/in/$id.json /work/pictures/out/$id $*"
+  /work/pictures/generate.py /work/pictures/in/$id.json /work/pictures/out/$id $*" || failed=1
+# What was finished before a failure is still good.
 scp -q "$host:$dir/pictures/out/$id/*.png" "$out/"
+exit "${failed:-0}"

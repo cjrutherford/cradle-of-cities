@@ -1,0 +1,161 @@
+{
+ "size": 768,
+ "style": "One single person for a city building game, seen straight from the front at eye level, standing upright and symmetrical with the feet a little apart and the arms a little away from the body. Slightly large head and hands, simple clear shapes, sturdy build. Hand-painted storybook illustration with visible brush strokes, warm colours and soft even light. The whole body from head to feet is in view and centred. Plain pure white background, no shadow, no ground, no text.",
+ "restyle": "Keep the same clothes, the same colours, the same painted style and the same plain pure white background. The whole body from head to feet is in view. No shadow, no ground, no text.",
+ "pictures": [
+  {
+   "name": "settler",
+   "seed": 11,
+   "prompt": "An ancient Greek man moving to a new town: short brown beard, undyed cream wool tunic to the knees with a brown belt, leather sandals, and a big rolled blanket bundle strapped on his back that shows above his shoulders."
+  },
+  {
+   "name": "settler-back",
+   "seed": 11,
+   "from": "settler",
+   "prompt": "The same person seen exactly from behind, in the same pose and at the same size: his bundle fills his back. The face is not visible."
+  },
+  {
+   "name": "settler-b",
+   "seed": 23,
+   "prompt": "An ancient Greek man moving to a new town: short brown beard, undyed cream wool tunic to the knees with a brown belt, leather sandals, and a big rolled blanket bundle strapped on his back that shows above his shoulders."
+  },
+  {
+   "name": "settler-b-back",
+   "seed": 23,
+   "from": "settler-b",
+   "prompt": "The same person seen exactly from behind, in the same pose and at the same size: his bundle fills his back. The face is not visible."
+  },
+  {
+   "name": "carter",
+   "seed": 11,
+   "prompt": "A sturdy ancient Greek farm worker: wide straw sun hat, short brown tunic to the knees, bare calves, sandals, and a full grain sack resting on his right shoulder, held with his right hand. His left arm hangs down."
+  },
+  {
+   "name": "carter-back",
+   "seed": 11,
+   "from": "carter",
+   "prompt": "The same person seen exactly from behind, in the same pose and at the same size: the sack rests on the same shoulder. The face is not visible."
+  },
+  {
+   "name": "carter-b",
+   "seed": 23,
+   "prompt": "A sturdy ancient Greek farm worker: wide straw sun hat, short brown tunic to the knees, bare calves, sandals, and a full grain sack resting on his right shoulder, held with his right hand. His left arm hangs down."
+  },
+  {
+   "name": "carter-b-back",
+   "seed": 23,
+   "from": "carter-b",
+   "prompt": "The same person seen exactly from behind, in the same pose and at the same size: the sack rests on the same shoulder. The face is not visible."
+  },
+  {
+   "name": "porter",
+   "seed": 11,
+   "prompt": "An ancient Greek porter: young man with short dark hair, ochre yellow tunic to the knees with a leather belt, sandals, holding a large wicker basket full of bread in front of his belly with both hands."
+  },
+  {
+   "name": "porter-back",
+   "seed": 11,
+   "from": "porter",
+   "prompt": "The same person seen exactly from behind, in the same pose and at the same size: the basket is hidden in front of him. The face is not visible."
+  },
+  {
+   "name": "porter-b",
+   "seed": 23,
+   "prompt": "An ancient Greek porter: young man with short dark hair, ochre yellow tunic to the knees with a leather belt, sandals, holding a large wicker basket full of bread in front of his belly with both hands."
+  },
+  {
+   "name": "porter-b-back",
+   "seed": 23,
+   "from": "porter-b",
+   "prompt": "The same person seen exactly from behind, in the same pose and at the same size: the basket is hidden in front of him. The face is not visible."
+  },
+  {
+   "name": "seller",
+   "seed": 11,
+   "prompt": "An ancient Greek market woman: dark hair tied up in a white scarf, brick red dress to the shins with a cream sash, sandals, holding a flat basket of fruit in front of her with both hands."
+  },
+  {
+   "name": "seller-back",
+   "seed": 11,
+   "from": "seller",
+   "prompt": "The same person seen exactly from behind, in the same pose and at the same size: the basket is hidden in front of her. The face is not visible."
+  },
+  {
+   "name": "seller-b",
+   "seed": 23,
+   "prompt": "An ancient Greek market woman: dark hair tied up in a white scarf, brick red dress to the shins with a cream sash, sandals, holding a flat basket of fruit in front of her with both hands."
+  },
+  {
+   "name": "seller-b-back",
+   "seed": 23,
+   "from": "seller-b",
+   "prompt": "The same person seen exactly from behind, in the same pose and at the same size: the basket is hidden in front of her. The face is not visible."
+  },
+  {
+   "name": "water-carrier",
+   "seed": 11,
+   "prompt": "An ancient Greek woman carrying water: dark braided hair, blue dress to the shins with a white belt, sandals, a big terracotta water jar balanced upright on top of her head, both arms hanging down at her sides."
+  },
+  {
+   "name": "water-carrier-back",
+   "seed": 11,
+   "from": "water-carrier",
+   "prompt": "The same person seen exactly from behind, in the same pose and at the same size: the jar stands on her head. The face is not visible."
+  },
+  {
+   "name": "water-carrier-b",
+   "seed": 23,
+   "prompt": "An ancient Greek woman carrying water: dark braided hair, blue dress to the shins with a white belt, sandals, a big terracotta water jar balanced upright on top of her head, both arms hanging down at her sides."
+  },
+  {
+   "name": "water-carrier-b-back",
+   "seed": 23,
+   "from": "water-carrier-b",
+   "prompt": "The same person seen exactly from behind, in the same pose and at the same size: the jar stands on her head. The face is not visible."
+  },
+  {
+   "name": "tax-collector",
+   "seed": 11,
+   "prompt": "An ancient Greek official: grey beard, white tunic to the knees under a purple cloak draped over one shoulder, sandals, a rolled papyrus scroll in his right hand, both arms hanging down at his sides."
+  },
+  {
+   "name": "tax-collector-back",
+   "seed": 11,
+   "from": "tax-collector",
+   "prompt": "The same person seen exactly from behind, in the same pose and at the same size: the purple cloak covers most of his back. The face is not visible."
+  },
+  {
+   "name": "tax-collector-b",
+   "seed": 23,
+   "prompt": "An ancient Greek official: grey beard, white tunic to the knees under a purple cloak draped over one shoulder, sandals, a rolled papyrus scroll in his right hand, both arms hanging down at his sides."
+  },
+  {
+   "name": "tax-collector-b-back",
+   "seed": 23,
+   "from": "tax-collector-b",
+   "prompt": "The same person seen exactly from behind, in the same pose and at the same size: the purple cloak covers most of his back. The face is not visible."
+  },
+  {
+   "name": "actor",
+   "seed": 11,
+   "prompt": "An ancient Greek theatre actor: a large smiling white theatre mask over his face, a golden yellow robe to the knees with a wide red border and red belt, high boots, both arms hanging down at his sides."
+  },
+  {
+   "name": "actor-back",
+   "seed": 11,
+   "from": "actor",
+   "prompt": "The same person seen exactly from behind, in the same pose and at the same size: the mask is hidden, his curly dark wig shows. The face is not visible."
+  },
+  {
+   "name": "actor-b",
+   "seed": 23,
+   "prompt": "An ancient Greek theatre actor: a large smiling white theatre mask over his face, a golden yellow robe to the knees with a wide red border and red belt, high boots, both arms hanging down at his sides."
+  },
+  {
+   "name": "actor-b-back",
+   "seed": 23,
+   "from": "actor-b",
+   "prompt": "The same person seen exactly from behind, in the same pose and at the same size: the mask is hidden, his curly dark wig shows. The face is not visible."
+  }
+ ]
+}

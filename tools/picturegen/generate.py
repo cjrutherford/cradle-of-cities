@@ -75,6 +75,10 @@ def main():
         WEIGHTS, subfolder="transformer", quantization_config=BitsAndBytesConfig(**SMALL),
         torch_dtype=HALF, device_map={"": 0})
     vae = AutoencoderKLFlux2.from_pretrained(WEIGHTS, subfolder="vae", torch_dtype=HALF).to("cuda")
+    # In pieces, which takes far less memory than a whole picture at once.
+    vae.enable_tiling()
+    vae.tile_sample_min_size, vae.tile_latent_min_size = 384, 48
+    vae.enable_slicing()
     pipe = Flux2KleinPipeline.from_pretrained(
         WEIGHTS, text_encoder=None, tokenizer=None, transformer=painter, vae=vae)
     pipe.set_progress_bar_config(disable=True)

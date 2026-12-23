@@ -18,3 +18,19 @@ are left out on purpose: `diso` (CC BY-NC, non-commercial) and BRIA's RMBG-1.4
 (its own licence). The slower built-in decoder and `rembg` with U2Net replace them.
 
 To remove it all, delete `/mnt/toshiba/jank-triposg` on the server.
+
+# Figures that walk
+
+`walk.py` colours a still figure from a picture of its front and one of its back, puts
+bones in it and adds a walk. The colours are on the model, so they stay in place from
+step to step. `tools/picturegen/walkers.json` lists the pictures of the first game's
+walkers, and `figures.json` where their legs and arms begin and how they swing.
+
+```sh
+tools/picturegen/run.sh tools/picturegen/walkers.json dist/walkers
+tools/modelgen/run.sh dist/walkers/settler.png dist/walkers/settler.glb 40000
+python3 tools/modelgen/walk.py tools/modelgen/figures.json settler dist/walkers/settler.glb \
+  dist/walkers/settler.png dist/walkers/settler-back.png dist/models/walk-settler.glb
+```
+
+The `walkers` in `tools/picturegen/greek-pack.json` then put them on the game's sheet.

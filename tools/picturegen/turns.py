@@ -89,6 +89,12 @@ def join(sheet, work, out):
         painted = Image.composite(painted, Image.new("RGB", sprite.size), near)
         painted.putalpha(alpha)
         result.paste(painted, box)
+    # Walkers bring their colours with them, and are only copied.
+    clay = Image.open(f"{sheet}.png").convert("RGBA")
+    for walker in json.loads(Path(f"{sheet}.json").read_text())["walkers"]:
+        for r in (r for heading in walker["headings"] for r in heading):
+            box = (r["x"], r["y"], r["x"] + r["w"], r["y"] + r["h"])
+            result.paste(clay.crop(box), box)
     result.save(f"{out}.png", optimize=True)
     shutil.copy(f"{sheet}.json", f"{out}.json")
 
