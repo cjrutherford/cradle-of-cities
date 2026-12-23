@@ -359,7 +359,11 @@ clicking and typing in the Studio's own window, starting from a copy of First Ci
 nothing in it is out of a creator's reach. A test plays it to the end. The web
 game opens files from its Games list too, and keeps adventures and pictures in the
 browser's database. Browsers may clear that; some do so after days without a visit.
-Still missing: the gate itself. Walkers with their own pictures
+`studio/src/editor/first_city.rs` rebuilds
+all of First City from the empty adventure, by clicking and typing in the Studio's
+window, and ends with the same adventure to the last tile. The game's file itself was not
+replaced. That shows the first half of the gate is possible. Still missing: a person doing
+it by hand, and playing the result on a phone. Walkers with their own pictures
 can have steps, in one picture for each or all in a grid. The first game's seven walkers are
 painted, modelled and walk in four directions; adventures name them like any other picture.
 

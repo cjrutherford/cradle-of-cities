@@ -1100,7 +1100,9 @@ fn own_picture(ui: &mut Ui, p: &mut Picture, want: &mut Option<Want>) {
     ui.label(
         "Its lowest edge stands on the nearest corner of the building, or is a walker's feet.",
     );
-    ui.label("Walkers with your own picture glide, because it has no steps yet.");
+    if p.walk.is_none() {
+        ui.label("A walker with this picture glides. Tick Walks to give it steps.");
+    }
     ui.label("Choose it as the picture of a building, a level of a home, or a walker.");
 }
 
