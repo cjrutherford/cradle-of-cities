@@ -2,7 +2,8 @@ name: Runtimes
 
 # What the Studio makes creators' own games from. A tag builds them all, because Macs
 # are too costly for every push: git tag runtimes-1 && git push origin runtimes-1
-# A tag like runtimes-mac-2 builds only what needs a Mac.
+# A tag like runtimes-mac-2 builds only what needs a Mac, and runtimes-windows-2 what needs
+# Windows.
 on:
   push:
     tags: ["runtimes-*"]
@@ -15,6 +16,7 @@ env:
   RUSTUP_TOOLCHAIN: "1.98.1"
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: "0"
+  PYTHONUTF8: "1"
 
 jobs:
   build:
@@ -24,7 +26,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        targets: ${{ fromJSON(startsWith(github.ref_name, 'runtimes-mac-') && '["mac iphone"]' || '["web linux android", "windows", "mac iphone"]') }}
+        targets: ${{ fromJSON(startsWith(github.ref_name, 'runtimes-mac-') && '["mac iphone"]' || startsWith(github.ref_name, 'runtimes-windows-') && '["windows"]' || '["web linux android", "windows", "mac iphone"]') }}
     defaults:
       run:
         shell: bash

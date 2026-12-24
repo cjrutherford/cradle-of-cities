@@ -46,7 +46,12 @@ for package in sorted((packages[i] for i in used), key=lambda p: p["name"]):
     if not files:
         print(f"  (no text comes with it; see {package['repository']})")
     for file in sorted(files):
-        text = file.read_text(errors="replace").strip()
+        text = file.read_bytes()
+        try:
+            text = text.decode().strip()
+        except UnicodeDecodeError:  # From before everybody wrote UTF-8.
+            text = text.decode("latin-1").strip()
+        text = "\n".join(text.splitlines())
         texts.setdefault(text, []).append(package["name"])
 for text, names in texts.items():
     print(f"\n{'=' * 72}\n{', '.join(sorted(set(names)))}\n{'-' * 72}\n{text}")

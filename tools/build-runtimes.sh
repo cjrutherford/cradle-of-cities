@@ -8,6 +8,8 @@ root=$PWD
 out=$root/dist/runtimes
 mkdir -p "$out"
 python=$(command -v python3 || command -v python)
+# Windows would write in an alphabet of its own, without many people's names.
+export PYTHONUTF8=1
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
