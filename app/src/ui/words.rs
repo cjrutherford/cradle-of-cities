@@ -4,8 +4,9 @@ use content::{Adventure, Effect, Goal};
 use sim::Status;
 use sim::events::{News, Omen, Telling};
 use sim::rules::Need;
-use sim::town::{Building, Command, Outcome, Town};
+use sim::town::{Building, Command, Outcome, Tile, Town};
 
+use crate::place::{self, Beside};
 use crate::play::{Leaving, Play, Tool, explain, unlinked};
 
 /// A heading, and what there is to say under it. Either may be empty.
@@ -108,24 +109,22 @@ pub fn message(play: &Play, town: &Town) -> Said {
             let homes = kind.is_home() && kind.minds_appeal();
             homes.then(|| town.appeal_at(at, kind.size))
         });
-        let lonely = play.planned_building().is_some_and(|(kind, at)| {
-            let steps = town.doorsteps(kind, at);
-            town.rules().kinds[kind].needs_road() && !steps.iter().any(|&t| town.is_joined(t))
-        });
+        let touching = play
+            .planned_building()
+            .map_or(String::new(), |(kind, at)| touching(town, kind, at));
         return match town.check(plan) {
-            Ok(cost) if lonely => Said::new(
-                title,
-                format!("{cost} {currency}. No road reaches it here yet."),
-            ),
             Ok(cost) if let Some(appeal) = appeal => Said::new(
                 title,
-                format!("{cost} {currency}. The appeal here is {appeal}."),
+                format!("{cost} {currency}.{touching} The appeal here is {appeal}."),
             ),
             Ok(0) => Said::new(title, "Tap Confirm to do it."),
             Ok(cost) if round => Said::new(
                 title,
-                format!("{cost} {currency}. Blue: the roads and houses its walker serves."),
+                format!("{cost} {currency}.{touching} Blue ground: where its walker goes."),
             ),
+            Ok(cost) if built.is_some() => {
+                Said::new(title, format!("{cost} {currency}.{touching}"))
+            }
             Ok(cost) => Said::new(title, format!("{cost} {currency}")),
             Err(refusal) => Said::new(title, explain(refusal, adventure)),
         };
@@ -180,6 +179,35 @@ pub fn message(play: &Play, town: &Town) -> Said {
             Said::new(&b.name, about)
         }
     }
+}
+
+/// What a building would have beside it, each part after a space.
+fn touching(town: &Town, kind: usize, at: Tile) -> String {
+    let edge = place::edge(town, kind, at);
+    let mut said = String::new();
+    if edge.iter().any(|e| e.2 == Beside::Road) {
+        said += " Beside the road.";
+    } else if town.rules().kinds[kind].needs_road() {
+        let mut steps = town.doorsteps(kind, at).into_iter();
+        said += match steps.any(|t| town.is_joined(t)) {
+            true => " Close enough to the road.",
+            false => " No road reaches it here yet.",
+        };
+    }
+    let mut next: Vec<u32> = Vec::new();
+    for (_, _, beside) in edge {
+        if let Beside::Building(id) = beside
+            && !next.contains(&id)
+        {
+            next.push(id);
+        }
+    }
+    match next.len() {
+        0 => {}
+        1 => said += " Touching 1 building.",
+        n => said += &format!(" Touching {n} buildings."),
+    }
+    said
 }
 
 fn needs_ground(town: &Town, kind: usize) -> String {

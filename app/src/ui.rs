@@ -66,6 +66,8 @@ enum Needs {
     MessageTitle,
     MessageText,
     Plan,
+    /// A building that is planned, and can be moved.
+    Nudge,
     Games,
     Page(Page),
     /// What can be asked of whoever the message is about.
@@ -444,8 +446,16 @@ fn setup(
                     });
                 });
                 c.spawn((Needs::Plan, row())).with_children(|r| {
+                    let nudge = |icon: Icon, way: usize| {
+                        let button = button(Action::Nudge(way), UiRect::all(px(4)), 38.0);
+                        (Needs::Nudge, button, children![kit.icon(icon)])
+                    };
+                    r.spawn(nudge(Icon::UpLeft, 3));
+                    r.spawn(nudge(Icon::DownLeft, 2));
                     r.spawn(kit.words("Confirm", Action::Confirm));
                     r.spawn(kit.words("Cancel", Action::Cancel));
+                    r.spawn(nudge(Icon::DownRight, 1));
+                    r.spawn(nudge(Icon::UpRight, 0));
                 });
                 far::asks(c, &kit, adventure);
             });
@@ -696,6 +706,7 @@ fn show_state(
             Needs::Asks => play.who.is_some(),
             Needs::Errand(who, errand) => play.who == Some(*who) && far::is_offered(town, *errand),
             Needs::Plan => play.asks(),
+            Needs::Nudge => play.planned_building().is_some(),
             Needs::Undo => play.can_undo(),
             // Out of the way while the player finds the right place.
             Needs::Menu(category) => play.menu == Some(*category) && play.plan.is_none(),

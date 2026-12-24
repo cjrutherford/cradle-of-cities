@@ -18,6 +18,10 @@ pub enum Icon {
     Clear,
     Gods,
     World,
+    UpRight,
+    DownRight,
+    DownLeft,
+    UpLeft,
 }
 
 /// Pixels along each side of an icon.
@@ -29,7 +33,8 @@ const SAMPLES: u32 = 4;
 pub fn sheet() -> (Image, TextureAtlasLayout) {
     use Icon::*;
     let all = [
-        Pause, Play, Fast, Turn, Undo, Games, Look, Road, Block, Clear, Gods, World,
+        Pause, Play, Fast, Turn, Undo, Games, Look, Road, Block, Clear, Gods, World, UpRight,
+        DownRight, DownLeft, UpLeft,
     ];
     let (width, height) = (SIZE * all.len() as u32, SIZE);
     let mut pixels = Vec::with_capacity((width * height * 4) as usize);
@@ -122,6 +127,17 @@ fn covers(icon: Icon, p: Vec2) -> bool {
             let roof = (3.0..=9.0).contains(&p.y) && from_middle.x.abs() <= (p.y - 3.0) * 1.6;
             let columns = [5.0, 10.7, 16.4].iter().any(|&x| boxed(x, 10.5, 2.6, 7.0));
             roof || columns || boxed(3.0, 18.5, 18.0, 2.5)
+        }
+        // Along the tiles, which are twice as wide as they are high.
+        Icon::UpRight | Icon::DownRight | Icon::DownLeft | Icon::UpLeft => {
+            let right = matches!(icon, Icon::UpRight | Icon::DownRight);
+            let down = matches!(icon, Icon::DownRight | Icon::DownLeft);
+            let sign = |yes: bool| if yes { 1.0 } else { -1.0 };
+            let way = Vec2::new(2.0 * sign(right), sign(down)).normalize();
+            let (along, across) = (from_middle.dot(way), from_middle.perp_dot(way).abs());
+            let shaft = (-9.0..=2.0).contains(&along) && across <= 1.6;
+            let tip = (1.0..=10.0).contains(&along) && across <= (10.0 - along) * 0.75;
+            shaft || tip
         }
         // A globe.
         Icon::World => {

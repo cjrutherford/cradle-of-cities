@@ -14,6 +14,7 @@ mod edges;
 pub mod ground;
 mod iso;
 mod opened;
+mod place;
 mod play;
 mod relief;
 mod route;

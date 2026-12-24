@@ -12,7 +12,9 @@ use sim::town::{Command, Cover, Refusal, Tile, Town};
 use sim::world::Errand;
 
 use crate::draw::MapEdits;
-use crate::{Camera, Look, Turns, World, route, turn_view};
+use crate::iso::TILE_H;
+use crate::place::{self, Beside};
+use crate::{Art, Camera, Look, Turns, World, route, turn_view};
 
 /// Moving less than this, in logical pixels, is a tap.
 const TAP_SLOP: f32 = 10.0;
@@ -130,6 +132,9 @@ impl Default for Play {
 pub struct Marks {
     pub tiles: Vec<(Tile, [f32; 4])>,
     pub buildings: Vec<(u32, Color)>,
+    /// The edge of a planned building: a tile, which side of it, and a colour
+    /// that tells what it touches.
+    pub edges: Vec<(Tile, usize, [f32; 4])>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -140,6 +145,8 @@ pub enum Action {
     Speed(u32),
     Undo,
     Turn,
+    /// Move the planned building one tile, clockwise from up-right on screen.
+    Nudge(usize),
     /// Fold the goals away, or show them again.
     Goals,
     /// Show or hide the games there are.
@@ -183,11 +190,15 @@ pub enum Hold {
     Pressed {
         at: Vec2,
         tile: Tile,
+        spot: Vec2,
+        on_plan: bool,
         before: Option<Command>,
     },
     Panning,
     Drawing {
         from: Tile,
+        /// The same, as a point of the map.
+        spot: Vec2,
         before: Option<Command>,
     },
     /// Two fingers, until both are lifted.
@@ -253,6 +264,16 @@ impl Play {
         }
     }
 
+    /// Close enough to take hold of it. Some buildings are smaller than a finger.
+    fn is_near_plan(&self, spot: Vec2, town: &Town) -> bool {
+        const MARGIN: f32 = 0.75;
+        self.planned_building().is_some_and(|(kind, (x, y))| {
+            let half = town.rules().kinds[kind].size as f32 / 2.0;
+            let from_middle = spot - Vec2::new(x as f32, y as f32) - half;
+            from_middle.abs().max_element() <= half + MARGIN
+        })
+    }
+
     fn plan_covers(&self, tile: Tile, town: &Town) -> bool {
         match &self.plan {
             None | Some(Command::Answer(_) | Command::Errand(_)) => false,
@@ -263,21 +284,31 @@ impl Play {
     }
 
     /// What the tool would do for a drag, or a tap when both ends are the same.
-    fn propose(&mut self, from: Tile, to: Tile, town: &Town) {
+    /// `spot` is the finger's place in the last tile.
+    fn propose(&mut self, from: Tile, to: Tile, spot: Vec2, town: &Town) {
         self.plan = match self.tool {
             Tool::Look => None,
             Tool::Road => Some(Command::Road(route::between(town, from, to))),
             Tool::Clear => Some(Command::Remove(route::corner_path(from, to))),
             Tool::Roadblock => Some(Command::Roadblock(to)),
             Tool::Build(kind) => {
-                let middle = (town.rules().kinds[kind].size - 1) / 2;
-                Some(Command::Build(kind, (to.0 - middle, to.1 - middle)))
+                let at = place::centred(town, kind, spot);
+                Some(Command::Build(kind, place::snapped(town, kind, at)))
             }
         };
     }
 
+    /// Moves the planned building by exactly one tile, wherever that is.
+    pub fn nudge(&mut self, step: Tile, town: &Town) {
+        if let Some(Command::Build(kind, at)) = &mut self.plan {
+            let most = town.size() - town.rules().kinds[*kind].size;
+            at.0 = (at.0 + step.0).clamp(0, most);
+            at.1 = (at.1 + step.1).clamp(0, most);
+        }
+    }
+
     /// Tapping a plan a second time confirms it.
-    fn tap(&mut self, tile: Tile, town: &mut Town) -> bool {
+    fn tap(&mut self, tile: Tile, spot: Vec2, on_plan: bool, town: &mut Town) -> bool {
         if self.tool == Tool::Look {
             self.selected = match town.cover(tile) {
                 Some(Cover::Building(id)) => Some(id),
@@ -285,9 +316,12 @@ impl Play {
             };
         } else if self.plan_covers(tile, town) {
             return self.confirm(town);
+        } else if on_plan {
+            // On the picture but behind where it stands. It could mean either
+            // to build it or to move it back, so it does neither.
         } else {
             let before = self.plan.clone();
-            self.propose(tile, tile, town);
+            self.propose(tile, tile, spot, town);
             // Such as a road to the building that was tapped.
             if self.plan == before {
                 return self.confirm(town);
@@ -300,7 +334,7 @@ impl Play {
     pub fn tap_unlinked(&mut self, town: &mut Town) {
         let first = unlinked(town).next().and_then(|id| town.building(id));
         if let Some(at) = first.map(|b| (b.x, b.y)) {
-            self.tap(at, town);
+            self.tap(at, middle_of(at), false, town);
         }
     }
 
@@ -404,7 +438,7 @@ impl Play {
                 self.choosing = false;
             }
             Action::Pick => self.picks = true,
-            Action::Turn | Action::Goals | Action::Answer(_) => {}
+            Action::Turn | Action::Nudge(_) | Action::Goals | Action::Answer(_) => {}
         }
         false
     }
@@ -489,6 +523,16 @@ impl Play {
                 marks
                     .tiles
                     .extend(tiles.iter().map(|&t| (t, colour(&tiles, t))));
+                let edge = place::edge(town, *kind, *at).into_iter();
+                marks.edges.extend(edge.map(|(tile, side, beside)| {
+                    let colour = match beside {
+                        Beside::Nothing => [1.0, 1.0, 1.0, 0.35],
+                        Beside::Road => ON_ROAD,
+                        Beside::LooseRoad => [1.0, 0.45, 0.05, 1.0],
+                        Beside::Building(_) => FLUSH,
+                    };
+                    (tile, side, colour)
+                }));
             }
             Command::Remove(tiles) => {
                 for &tile in tiles {
@@ -523,34 +567,57 @@ impl Play {
                 false => Hold::Pressed {
                     at: touch.at,
                     tile: touch.tile,
+                    spot: touch.spot,
+                    on_plan: touch.on_plan,
                     before: self.plan.clone(),
                 },
             };
         }
-        if let Hold::Pressed { at, tile, before } = &mut *hold
+        if let Hold::Pressed {
+            at,
+            tile,
+            spot,
+            on_plan,
+            before,
+        } = &mut *hold
             && at.distance(touch.at) > TAP_SLOP
         {
             let draws = match self.tool {
                 Tool::Road | Tool::Clear => true,
                 Tool::Look => false,
                 // Drag the building itself to move it, or elsewhere to look around.
-                Tool::Build(_) | Tool::Roadblock => self.plan_covers(*tile, town),
+                Tool::Build(_) => *on_plan || self.is_near_plan(*spot, town),
+                Tool::Roadblock => self.plan_covers(*tile, town),
             };
             *hold = match draws {
                 true => Hold::Drawing {
                     from: *tile,
+                    spot: *spot,
                     before: before.take(),
                 },
                 false => Hold::Panning,
             };
         }
-        if let Hold::Drawing { from, .. } = *hold {
-            self.propose(from, touch.tile, town);
+        if let Hold::Drawing { from, spot, before } = &*hold {
+            match (self.tool, before) {
+                // It moves as far as the finger does, from wherever it is held.
+                (Tool::Build(_), Some(Command::Build(kind, at))) => {
+                    let at = Vec2::new(at.0 as f32, at.1 as f32) + touch.spot - *spot;
+                    self.plan = Some(Command::Build(*kind, place::snapped(town, *kind, at)));
+                }
+                _ => self.propose(*from, touch.tile, touch.spot, town),
+            }
         }
         let mut changed = false;
         if touch.up {
-            if let Hold::Pressed { tile, .. } = *hold {
-                changed = self.tap(tile, town);
+            if let Hold::Pressed {
+                tile,
+                spot,
+                on_plan,
+                ..
+            } = *hold
+            {
+                changed = self.tap(tile, spot, on_plan, town);
             }
             *hold = Hold::Idle;
         }
@@ -562,10 +629,22 @@ impl Play {
 struct Touching {
     at: Vec2,
     tile: Tile,
+    /// Where on the map, in tiles.
+    spot: Vec2,
+    /// Whether that is on the picture of the planned building.
+    on_plan: bool,
     fingers: usize,
     on_ui: bool,
     down: bool,
     up: bool,
+}
+
+/// The edge of a planned building where it touches a road, or a building.
+const ON_ROAD: [f32; 4] = [0.1, 0.45, 1.0, 1.0];
+const FLUSH: [f32; 4] = [1.0, 0.85, 0.1, 1.0];
+
+fn middle_of((x, y): Tile) -> Vec2 {
+    Vec2::new(x as f32 + 0.5, y as f32 + 0.5)
 }
 
 /// The colour of a building that no road reaches, while a tool is in hand.
@@ -612,6 +691,7 @@ fn gesture(
     touches: Res<Touches>,
     ui: Query<(&ComputedNode, &UiGlobalTransform, Option<&Act>), With<Solid>>,
     mut time: ResMut<Time<Fixed>>,
+    art: Res<Art>,
 ) {
     if touches.any_just_canceled() {
         *hold = Hold::Idle;
@@ -659,12 +739,30 @@ fn gesture(
     }
     let offset = (at - window.size() / 2.0) * Vec2::new(1.0, -1.0);
     let view = world.view(&turns);
-    let (x, y) = world.pick(view, camera.centre + offset * camera.scale);
+    let under = camera.centre + offset * camera.scale;
+    let (x, y) = world.pick(view, under);
     let last = world.size() - 1;
     let tile = |v: f32| (v.floor() as i32).clamp(0, last);
+    let on_plan = play.planned_building().is_some_and(|(kind, (left, top))| {
+        let World::Game(town) = &*world else {
+            return false;
+        };
+        let size = town.rules().kinds[kind].size;
+        let tall = art.0.building(kind, 0).turn(turns.0).1.y - size as f32 * TILE_H;
+        // Is any height of the building there?
+        const STEPS: i32 = 8;
+        (0..=STEPS).any(|i| {
+            let up = tall.max(0.0) * i as f32 / STEPS as f32;
+            let (x, y) = world.pick(view, under - Vec2::Y * up);
+            let inside = |v: f32, from: i32| (from as f32..(from + size) as f32).contains(&v);
+            inside(x, left) && inside(y, top)
+        })
+    });
     let touch = Touching {
         at,
         tile: (tile(x), tile(y)),
+        spot: Vec2::new(x, y),
+        on_plan,
         fingers: touches.iter().count(),
         on_ui: !touched.is_empty(),
         down,
@@ -697,6 +795,10 @@ fn keyboard(
     let action = match keys.get_just_pressed().next() {
         Some(KeyCode::Escape) => Action::Cancel,
         Some(KeyCode::Enter) => Action::Confirm,
+        Some(KeyCode::ArrowUp) => Action::Nudge(0),
+        Some(KeyCode::ArrowRight) => Action::Nudge(1),
+        Some(KeyCode::ArrowDown) => Action::Nudge(2),
+        Some(KeyCode::ArrowLeft) => Action::Nudge(3),
         Some(KeyCode::KeyZ) => Action::Undo,
         Some(KeyCode::Space) => Action::Speed(u32::from(play.speed == 0)),
         _ => return,
@@ -723,6 +825,14 @@ fn perform(
 ) {
     if action == Action::Turn {
         turn_view(world, turns, camera);
+    }
+    if let Action::Nudge(way) = action {
+        const WAYS: [Tile; 4] = [(0, -1), (1, 0), (0, 1), (-1, 0)];
+        let step = world.view(turns).step(WAYS[way % 4]);
+        if let World::Game(town) = world {
+            play.nudge(step, town);
+        }
+        return;
     }
     if let Action::Speed(speed @ 1..) = action {
         // More ticks a second, not more per tick, so that walkers stay smooth.
@@ -793,6 +903,8 @@ mod tests {
             let touch = Touching {
                 at: Vec2::new(tile.0 as f32, tile.1 as f32) * 32.0,
                 tile,
+                spot: middle_of(tile),
+                on_plan: false,
                 fingers,
                 on_ui: false,
                 down,
@@ -932,11 +1044,12 @@ mod tests {
         let mut f = Finger::new(Tool::Build(kind("house")));
         f.tap((20, 20));
         f.drag((21, 21), (30, 31));
-        assert_eq!(f.play.planned_building(), Some((kind("house"), (30, 31))));
+        // As far as the finger moved, wherever it was held.
+        assert_eq!(f.play.planned_building(), Some((kind("house"), (29, 30))));
         f.frame((5, 5), 1, true, false);
         f.frame((9, 9), 1, false, false);
         assert_eq!(f.hold, Hold::Panning);
-        assert_eq!(f.play.planned_building(), Some((kind("house"), (30, 31))));
+        assert_eq!(f.play.planned_building(), Some((kind("house"), (29, 30))));
     }
 
     #[test]
@@ -961,9 +1074,74 @@ mod tests {
     fn a_refused_plan_stays_to_be_moved() {
         let mut f = Finger::new(Tool::Build(kind("house")));
         let road = f.town.entrance();
-        f.tap(road);
+        f.play.plan = Some(Command::Build(kind("house"), road));
         assert!(!f.tap(road));
         assert!(f.play.plan.is_some());
+    }
+
+    /// Where the house goes for a tap, and what it touches there.
+    fn planned(f: &mut Finger, tile: Tile) -> (Tile, Vec<Beside>) {
+        f.play.plan = None;
+        f.tap(tile);
+        let (kind, at) = f.play.planned_building().unwrap();
+        let edge = place::edge(&f.town, kind, at).into_iter();
+        (at, edge.map(|e| e.2).collect())
+    }
+
+    #[test]
+    fn a_building_goes_to_the_road_and_then_flush_with_its_neighbour() {
+        let mut f = Finger::new(Tool::Build(kind("house")));
+        let (x, road) = f.town.entrance();
+        let x = (x - 8).max(x.min(8));
+        // A tile short of the road, and then right on it.
+        for y in [road + 2, road] {
+            let (at, beside) = planned(&mut f, (x, y));
+            assert_eq!(beside.iter().filter(|&&b| b == Beside::Road).count(), 2);
+            assert!(!(at.1..at.1 + 2).contains(&road));
+        }
+        let (first, _) = planned(&mut f, (x, road + 1));
+        assert!(f.play.act(Action::Confirm, &mut f.town));
+        // It leaves a gap of one tile, which closes.
+        let (second, beside) = planned(&mut f, (first.0 + 3, first.1));
+        assert_eq!(second, (first.0 + 2, first.1));
+        let flush = |b: &&Beside| matches!(b, Beside::Building(_));
+        assert_eq!(beside.iter().filter(flush).count(), 2);
+        // The arrows put the gap back.
+        f.play.nudge((1, 0), &f.town);
+        assert_eq!(
+            f.play.planned_building().map(|p| p.1),
+            Some((first.0 + 3, first.1))
+        );
+    }
+
+    #[test]
+    fn a_building_far_from_everything_stays_where_it_is_put() {
+        let mut f = Finger::new(Tool::Build(kind("house")));
+        assert_eq!(planned(&mut f, (20, 20)).0, (20, 20));
+    }
+
+    #[test]
+    fn a_plan_can_be_held_by_the_part_of_the_picture_behind_it() {
+        let mut f = Finger::new(Tool::Build(kind("house")));
+        f.tap((20, 20));
+        let mut touch = |tile: Tile, down: bool, up: bool| {
+            let touch = Touching {
+                at: middle_of(tile) * 32.0,
+                tile,
+                spot: middle_of(tile),
+                on_plan: true,
+                fingers: 1,
+                on_ui: false,
+                down,
+                up,
+            };
+            f.play.follow(&mut f.hold, touch, &mut f.town);
+            f.play.planned_building().map(|p| p.1)
+        };
+        touch((17, 17), true, false);
+        assert_eq!(touch((17, 17), false, true), Some((20, 20)), "a tap");
+        touch((17, 17), true, false);
+        assert_eq!(touch((18, 17), false, false), Some((21, 20)), "a drag");
     }
 
     #[test]

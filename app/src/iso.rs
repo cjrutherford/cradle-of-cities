@@ -43,6 +43,12 @@ impl View {
         back.turn(x, y)
     }
 
+    /// The step on the map that is `(x, y)` tiles on screen: +x down-right and
+    /// +y down-left, however the view is turned.
+    pub fn step(self, step: (i32, i32)) -> (i32, i32) {
+        (0..self.turns % 4).fold(step, |(x, y), _| (y, -x))
+    }
+
     /// Sort key from the centre of a footprint; larger is nearer the viewer.
     ///
     /// This is exact for square footprints that do not overlap, whatever their
@@ -113,6 +119,16 @@ mod tests {
             }
         }
         assert!(compared > 10_000, "only {compared} cases compared");
+    }
+
+    #[test]
+    fn a_step_on_screen_goes_the_same_way_in_every_turn() {
+        for turns in 0..4 {
+            let view = View { turns, map_size: S };
+            let (x, y) = view.step((1, 0));
+            let moved = view.project(5.0 + x as f32, 9.0 + y as f32) - view.project(5.0, 9.0);
+            assert_eq!(moved, Vec2::new(TILE_W, -TILE_H) / 2.0);
+        }
     }
 
     #[test]

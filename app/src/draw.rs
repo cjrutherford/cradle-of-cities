@@ -295,6 +295,22 @@ impl Quads {
         }
     }
 
+    /// A thick line along one side, within the tile, in front of everything.
+    fn side(&mut self, world: &World, view: View, tile: (i32, i32), side: usize) {
+        const WIDTH: f32 = 0.3;
+        // As near as the nearest corner of the map.
+        let near = if self.flat { 0.0 } else { 2.0 * view.map_size };
+        let first = self.positions.len();
+        self.tile(world, view, tile);
+        let outer: [Vec3; 4] = std::array::from_fn(|i| self.positions[first + i].into());
+        self.positions.truncate(first);
+        let middle = outer.iter().sum::<Vec3>() / 4.0;
+        let (a, b) = (outer[side], outer[(side + 1) % 4]);
+        let piece = [a, b, b.lerp(middle, WIDTH), a.lerp(middle, WIDTH)];
+        self.positions
+            .extend(piece.map(|p| p.with_z(near).to_array()));
+    }
+
     fn mesh(self) -> Mesh {
         let first = (0..self.positions.len() as u32).step_by(4);
         let indices = first.flat_map(|first| [0, 3, 2, 0, 2, 1].map(|i| first + i));
@@ -380,6 +396,32 @@ fn draw_marks(
     if tiles.is_empty() {
         return;
     }
+    let material = material
+        .get_or_insert_with(|| {
+            materials.add(ColorMaterial {
+                alpha_mode: AlphaMode2d::Blend,
+                ..default()
+            })
+        })
+        .clone();
+    // Over everything, so that nothing hides what a planned building touches.
+    if !marks.edges.is_empty() {
+        let view = world.view(&turns);
+        let mut quads = Quads::new(&world);
+        for &(tile, side, _) in &marks.edges {
+            quads.side(&world, view, tile, side);
+        }
+        let colours: Vec<[f32; 4]> = marks.edges.iter().flat_map(|e| [e.2; 4]).collect();
+        let mesh = quads
+            .mesh()
+            .with_inserted_attribute(Mesh::ATTRIBUTE_COLOR, colours);
+        commands.spawn((
+            MarkMesh,
+            Mesh2d(meshes.add(mesh)),
+            MeshMaterial2d(material.clone()),
+            Transform::from_xyz(0.0, 0.0, 0.2),
+        ));
+    }
     let colours: Vec<[f32; 4]> = tiles.iter().flat_map(|&(_, c)| [c; 4]).collect();
     let mut quads = Quads::new(&world);
     for &(tile, _) in tiles {
@@ -388,16 +430,10 @@ fn draw_marks(
     let mesh = quads
         .mesh()
         .with_inserted_attribute(Mesh::ATTRIBUTE_COLOR, colours);
-    let material = material.get_or_insert_with(|| {
-        materials.add(ColorMaterial {
-            alpha_mode: AlphaMode2d::Blend,
-            ..default()
-        })
-    });
     commands.spawn((
         MarkMesh,
         Mesh2d(meshes.add(mesh)),
-        MeshMaterial2d(material.clone()),
+        MeshMaterial2d(material),
         Transform::from_xyz(0.0, 0.0, 0.05),
     ));
 }

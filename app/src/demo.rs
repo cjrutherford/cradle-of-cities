@@ -6,6 +6,7 @@ use content::TICKS_PER_DAY;
 use sim::town::{Command, Tile, Town};
 use sim::world::Errand;
 
+use crate::place::Beside;
 use crate::play::{Action, Page, Play, Tool, Who};
 
 fn line(a: Tile, b: Tile) -> Command {
@@ -290,6 +291,30 @@ pub fn show(part: &str, town: &mut Town, play: &mut Play) -> Result<(), String> 
             act(play, town, Action::Tool(Tool::Build(kind)));
             let middle = town.size() / 2;
             play.plan = Some(Command::Build(kind, (middle, middle)));
+        }
+        // The largest thing on the menu that can stand by the road, put down
+        // carelessly close to it.
+        "beside" => {
+            let size = town.size();
+            let rules = &town.rules().kinds;
+            let mut kinds: Vec<_> = (0..rules.len()).filter(|&k| town.is_known(k)).collect();
+            kinds.sort_by_key(|&k| std::cmp::Reverse(rules[k].size));
+            let mut spots = kinds.into_iter().flat_map(|kind| {
+                let tiles = (0..size * size).map(|i| (i % size, i / size));
+                let mut tiles: Vec<Tile> = tiles.collect();
+                tiles.sort_by_key(|t| (t.0 - size / 2).abs() + (t.1 - size / 2).abs());
+                tiles.into_iter().map(move |at| (kind, at))
+            });
+            let good = |&(kind, at): &(usize, Tile)| {
+                let edge = crate::place::edge(town, kind, at);
+                let has = |wanted: fn(&Beside) -> bool| edge.iter().any(|e| wanted(&e.2));
+                town.check(&Command::Build(kind, at)).is_ok()
+                    && has(|b| *b == Beside::Road)
+                    && has(|b| matches!(b, Beside::Building(_)))
+            };
+            let (kind, at) = spots.find(good).ok_or("there is no room by a road")?;
+            act(play, town, Action::Tool(Tool::Build(kind)));
+            play.plan = Some(Command::Build(kind, at));
         }
         // A farm out of the road's reach, and then the road that a tap plans to it.
         "unlinked" | "road" => {
