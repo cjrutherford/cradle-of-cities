@@ -4,14 +4,15 @@
 use bevy_egui::egui::{self, Color32, Pos2, RichText, Ui, vec2};
 use content::limits::{self, Range};
 use content::{
-    Adventure, Amount, Appeal, Ask, Building, Chapter, City, Colour, Effect, Event, Fetches, Goal,
-    God, Good, Hero, Hint, Home, Level, Look, Makes, Monster, Named, Need, OWN_PICTURE, Picture,
-    Place, Roaming, Round, Service, Shape, Speed, Staffing, Stores, Terrain, Walk, Walker, When,
-    find, new_id,
+    Adventure, Amount, Appeal, Ask, Building, Chapter, City, Colour, Difficulty, Effect, Event,
+    Fetches, Goal, God, Good, Hero, Hint, Home, Level, Look, Makes, Monster, Named, Need,
+    OWN_PICTURE, Picture, Place, Roaming, Round, Service, Shape, Speed, Staffing, Stores, Terrain,
+    Walk, Walker, When, find, new_id,
 };
 
 use package::Files;
 
+mod dangers;
 mod legends;
 
 use crate::editor::Want;
@@ -32,6 +33,7 @@ pub fn show(
         Place::Goals => goals(ui, a),
         Place::Hints => hints(ui, a),
         Place::Map => {}
+        Place::Mood => dangers::mood(ui, a),
         Place::Terrain(i) => {
             // Its tiles must become something else when it goes.
             let gone = a.terrain.get(i).map(|t| t.symbol);
@@ -136,6 +138,28 @@ pub fn show(
                 a.cities[i] = c;
             });
         }
+        Place::Hazard(i) => {
+            let at = manage(ui, &mut a.hazards, i, 0, |t, id| t.id = id);
+            return at.go(Place::Hazard, |i| {
+                let mut h = a.hazards[i].clone();
+                dangers::hazard(ui, &mut h, a);
+                a.hazards[i] = h;
+            });
+        }
+        Place::Ruin(i) => {
+            let at = manage(ui, &mut a.ruins, i, 0, |t, id| t.id = id);
+            return at.go(Place::Ruin, |i| {
+                let mut r = a.ruins[i].clone();
+                dangers::ruin(ui, &mut r, a);
+                a.ruins[i] = r;
+            });
+        }
+        Place::Difficulty(i) => {
+            let at = manage(ui, &mut a.difficulties, i, 0, |t, id| t.id = id);
+            return at.go(Place::Difficulty, |i| {
+                dangers::difficulty(ui, &mut a.difficulties[i]);
+            });
+        }
     }
     None
 }
@@ -204,6 +228,7 @@ pub fn add(a: &mut Adventure, to: Place) -> Place {
                 appeal: None,
                 site: None,
                 trades: false,
+                risks: Vec::new(),
             });
             Place::Building(a.buildings.len() - 1)
         }
@@ -254,6 +279,22 @@ pub fn add(a: &mut Adventure, to: Place) -> Place {
             let id = new_id(&a.cities, "New city");
             a.cities.push(legends::new_city(a, id));
             Place::City(a.cities.len() - 1)
+        }
+        Place::Hazard(_) => {
+            let id = new_id(&a.hazards, "New hazard");
+            a.hazards.push(dangers::new_hazard(id));
+            Place::Hazard(a.hazards.len() - 1)
+        }
+        Place::Ruin(_) => {
+            let id = new_id(&a.ruins, "New way to lose");
+            a.ruins.push(dangers::new_ruin(id));
+            Place::Ruin(a.ruins.len() - 1)
+        }
+        Place::Difficulty(_) => {
+            let id = new_id(&a.difficulties, "New level");
+            a.difficulties
+                .push(Difficulty::normal(id, "New level".into()));
+            Place::Difficulty(a.difficulties.len() - 1)
         }
         other => other,
     }
@@ -844,6 +885,7 @@ fn building(ui: &mut Ui, b: &mut Building, a: &Adventure) {
         ui.weak("It works without a road or anyone at work.");
     });
     legends::site(ui, b, a);
+    dangers::risks(ui, b, a);
 }
 
 /// An optional ability: a tick box, and its own fields once ticked.
@@ -1515,6 +1557,13 @@ fn when(ui: &mut Ui, when: &mut When, a: &Adventure) {
                 percent: 20,
             },
         ),
+        (
+            "while people are unhappy",
+            When::Unhappy {
+                below: 30,
+                percent: 20,
+            },
+        ),
     ];
     choose(ui, "when", when, kinds);
     match when {
@@ -1551,6 +1600,12 @@ fn when(ui: &mut Ui, when: &mut When, a: &Adventure) {
             ui.label("below");
             drag(ui, below, limits::PERCENT);
             ui.label("favour,");
+            drag(ui, percent, limits::PERCENT);
+            ui.label("times out of 100 each month");
+        }
+        When::Unhappy { below, percent } => {
+            ui.label("with a mood below");
+            drag(ui, below, limits::PERCENT);
             drag(ui, percent, limits::PERCENT);
             ui.label("times out of 100 each month");
         }
@@ -1636,6 +1691,15 @@ fn effect(ui: &mut Ui, effect: &mut Effect, a: &Adventure) {
                 monster: first_id(&a.monsters),
             },
         ),
+        ("Mood", Effect::Mood { change: 5 }),
+        ("People move away", Effect::Leave { percent: 10 }),
+        (
+            "Hazard",
+            Effect::Strike {
+                hazard: first_id(&a.hazards),
+                buildings: 1,
+            },
+        ),
     ];
     choose(ui, "effect", effect, kinds);
     match effect {
@@ -1676,6 +1740,19 @@ fn effect(ui: &mut Ui, effect: &mut Effect, a: &Adventure) {
         Effect::Monster { monster } => {
             pick(ui, "monster", monster, &a.monsters);
             ui.label("comes to the town");
+        }
+        Effect::Mood { change } => {
+            drag(ui, change, limits::FAVOUR_CHANGE);
+        }
+        Effect::Leave { percent } => {
+            drag(ui, percent, limits::PERCENT);
+            ui.label("of 100 people in every home");
+        }
+        Effect::Strike { hazard, buildings } => {
+            pick(ui, "hazard", hazard, &a.hazards);
+            ui.label("strikes");
+            drag(ui, buildings, limits::STRUCK);
+            ui.label("buildings");
         }
     }
 }

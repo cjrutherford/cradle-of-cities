@@ -49,7 +49,7 @@ impl Report<'_> {
         }
     }
 
-    fn words(&mut self, at: Entry, text: &str) {
+    pub(super) fn words(&mut self, at: Entry, text: &str) {
         if text.chars().count() > limits::DESCRIPTION {
             self.error(at, "its text is too long.");
         }

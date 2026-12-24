@@ -3,6 +3,7 @@ use crate::{
     limits,
 };
 
+mod dangers;
 mod legends;
 
 /// Where in the adventure to look. Numbers are positions in its lists.
@@ -21,6 +22,10 @@ pub enum Place {
     Hero(usize),
     Monster(usize),
     City(usize),
+    Hazard(usize),
+    Mood,
+    Ruin(usize),
+    Difficulty(usize),
     Goals,
     Hints,
     Chapter(usize),
@@ -545,6 +550,11 @@ impl<'a> Report<'a> {
                     self.range(at, "The favour", *below, limits::PERCENT);
                     self.range(at, "The chance", *percent, limits::PERCENT);
                 }
+                When::Unhappy { below, percent } => {
+                    self.range(at, "The mood", *below, limits::PERCENT);
+                    self.range(at, "The chance", *percent, limits::PERCENT);
+                    self.moody(at);
+                }
             }
             if let Some(chapter) = &event.chapter {
                 self.known(at, &self.adventure.chapters, chapter);
@@ -589,6 +599,17 @@ impl<'a> Report<'a> {
                 }
                 Effect::Monster { monster } => {
                     self.known(at, &adventure.monsters, monster);
+                }
+                Effect::Mood { change } => {
+                    self.range(at, "The change in mood", *change, limits::FAVOUR_CHANGE);
+                    self.moody(at);
+                }
+                Effect::Leave { percent } => {
+                    self.range(at, "The share that leaves", *percent, limits::PERCENT);
+                }
+                Effect::Strike { hazard, buildings } => {
+                    self.known(at, &adventure.hazards, hazard);
+                    self.range(at, "The number of buildings", *buildings, limits::STRUCK);
                 }
                 Effect::Output {
                     buildings,
@@ -812,11 +833,13 @@ impl Adventure {
             report.home(at, building);
             report.work(at, building);
             report.site(at, building);
+            report.risks(at, building);
         }
         report.list(&self.events, Place::Event);
         report.events();
         report.list(&self.chapters, Place::Chapter);
         report.legends();
+        report.dangers();
         report.list(&self.pictures, Place::Picture);
         report.pictures();
         report.goals();

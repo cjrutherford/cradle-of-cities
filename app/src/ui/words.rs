@@ -51,6 +51,9 @@ pub fn totals(town: &Town) -> Vec<Total> {
         total("Workers", workers.to_string(), workers < jobs),
         total("Jobs", jobs.to_string(), false),
     ];
+    if let Some(mood) = town.mood() {
+        all.push(total("Mood", mood.to_string(), !town.draws_settlers()));
+    }
     for (good, g) in adventure.goods.iter().enumerate() {
         if rules.kinds.iter().any(|k| k.stores[good]) {
             all.push(total(
@@ -284,13 +287,19 @@ pub fn standing(town: &Town) -> String {
     }
 }
 
+/// The level the player chose.
+pub fn level(town: &Town) -> Option<&str> {
+    town.rules().difficulty().map(|d| d.name.as_str())
+}
+
 /// What to add under the goals: the chapter's name, the time left, or the end,
 /// and any homes in trouble.
 pub fn remark(town: &Town) -> String {
     let end = match town.outcome() {
-        Outcome::Won => Some("You have met every goal! Play on as long as you like"),
+        Outcome::Won => Some("You have met every goal! Play on as long as you like".to_string()),
         Outcome::Lost => {
-            Some("Time has run out. Play on as long as you like, or start again under Games")
+            let why = town.ruin().map_or("Time has run out.", |r| &r.text);
+            Some(format!("{why} Start again, or play on as long as you like"))
         }
         Outcome::Open => None,
     };
@@ -305,9 +314,12 @@ pub fn remark(town: &Town) -> String {
         )),
     };
     let parts = [
-        end.map(String::from),
+        end,
         name.map(|c| c.name.clone()),
         left.map(|m| format!("Months left: {m}")),
+        level(town)
+            .filter(|_| going_on)
+            .map(|l| format!("Difficulty: {l}")),
         (town.money() < 0).then(|| "In debt: nothing can be bought".to_string()),
         slipping,
     ];
@@ -388,6 +400,7 @@ pub fn news(town: &Town, news: News) -> Said {
     let (event, what) = match news {
         News::Event { event, what } => (&adventure.events[event], what),
         News::Chapter { chapter } => return begun(town, chapter),
+        News::Hazard { hazard, kind } => return super::threats::news(town, hazard, kind),
         News::Monster { monster, does } => {
             let about = &adventure.monsters[monster];
             let text = match does {
@@ -520,6 +533,15 @@ fn effect(town: &Town, effect: &Effect) -> String {
                 name_of(&adventure.monsters, monster)
             )
         }
+        Effect::Mood { change } => signed(change, "mood"),
+        Effect::Leave { percent } => format!("{percent} of 100 people move away"),
+        Effect::Strike { hazard, buildings } => {
+            let hazard = name_of(&adventure.hazards, hazard);
+            match buildings {
+                1 => format!("{hazard} in 1 building"),
+                n => format!("{hazard} in {n} buildings"),
+            }
+        }
     }
 }
 
@@ -575,6 +597,7 @@ fn describe(town: &Town, id: u32) -> Option<Said> {
     let mut lines = vec![
         capital(&facts.join(", ")),
         why(town, b, town.status(id)?),
+        super::threats::risks(town, id),
         balance(town, b),
     ];
     lines.retain(|l| !l.is_empty());
@@ -595,6 +618,9 @@ fn why(town: &Town, b: &Building, status: Status) -> String {
                 true => "It is brought from the stores.",
             };
             return format!("Being built. Needs {missing} more {}. {wait}", good(id));
+        }
+        Status::Struck { hazard, days } => {
+            return super::threats::struck(adventure, hazard, days);
         }
         Status::NoRoad => "No road joins it to the way into town.",
         Status::AwaitingSettlers => "Waiting for settlers to arrive.",
@@ -684,7 +710,7 @@ fn finer(adventure: &Adventure, has: i32) -> String {
 }
 
 /// Buildings whose walkers bring this to homes.
-fn bringers(adventure: &Adventure, need: Need) -> Vec<String> {
+pub fn bringers(adventure: &Adventure, need: Need) -> Vec<String> {
     let brings = |b: &&content::Building| {
         b.round.as_ref().is_some_and(|r| match need {
             Need::Good(id, _) => r.goods.contains(&adventure.goods[id].id),

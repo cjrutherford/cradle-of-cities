@@ -145,6 +145,7 @@ fn both_beginnings_can_be_played_and_looking_changes_nothing() {
             Place::Goals,
             Place::Hints,
             Place::Map,
+            Place::Mood,
         ];
         places.extend((0..adventure.terrain.len()).map(Place::Terrain));
         places.extend((0..adventure.goods.len()).map(Place::Good));
@@ -158,6 +159,9 @@ fn both_beginnings_can_be_played_and_looking_changes_nothing() {
         places.extend((0..adventure.heroes.len()).map(Place::Hero));
         places.extend((0..adventure.monsters.len()).map(Place::Monster));
         places.extend((0..adventure.cities.len()).map(Place::City));
+        places.extend((0..adventure.hazards.len()).map(Place::Hazard));
+        places.extend((0..adventure.ruins.len()).map(Place::Ruin));
+        places.extend((0..adventure.difficulties.len()).map(Place::Difficulty));
         for place in places {
             screen.editor.go(place);
             screen.settle();

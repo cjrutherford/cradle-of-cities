@@ -5,6 +5,7 @@
 //! the same town on every platform, and undoing a command is the same as never
 //! having sent it.
 
+use crate::dangers::Dangers;
 use crate::events::Happenings;
 use crate::orders::Orders;
 use crate::rules::{GoodId, Kind, KindId, Rules};
@@ -97,9 +98,16 @@ pub enum Job {
         city: usize,
         to: Option<u32>,
     },
-    /// Out of town, from a home that has shrunk, with no room in any other.
+    /// Out of town, from a home that has shrunk or is lost, with no room in any
+    /// other.
     Leave {
         people: i32,
+    },
+    /// To a building that a hazard has struck, which is `None` on the way back.
+    Rescue {
+        home: u32,
+        to: Option<u32>,
+        service: usize,
     },
 }
 
@@ -237,11 +245,28 @@ pub struct Town {
     pub(crate) happenings: Happenings,
     pub(crate) world: World,
     pub(crate) orders: Orders,
+    pub(crate) dangers: Dangers,
 }
 
 impl Town {
+    /// The adventure as it is written.
     pub fn new(adventure: Adventure, seed: u64) -> Result<Self, Vec<Problem>> {
-        let rules = Shared(Arc::new(Rules::new(adventure)?));
+        Self::begin(Rules::new(adventure)?, seed)
+    }
+
+    /// At one of the adventure's levels of difficulty, by id. As it is written if
+    /// it has no such level.
+    pub fn at(adventure: &Adventure, difficulty: &str, seed: u64) -> Result<Self, Vec<Problem>> {
+        let Some(harder) = adventure.at(difficulty) else {
+            return Self::new(adventure.clone(), seed);
+        };
+        let mut rules = Rules::new(harder)?;
+        rules.set_difficulty(difficulty);
+        Self::begin(rules, seed)
+    }
+
+    fn begin(rules: Rules, seed: u64) -> Result<Self, Vec<Problem>> {
+        let rules = Shared(Arc::new(rules));
         let map = &rules.adventure.map;
         let size = map.size();
         let tiles = || square((0, 0), size);
@@ -275,6 +300,7 @@ impl Town {
             hints_done: 0,
             happenings: Happenings::new(rules.adventure.events.len()),
             orders: Orders::default(),
+            dangers: Dangers::new(&rules.adventure),
             world: World::new(&rules.adventure),
             rules,
         };
@@ -510,10 +536,11 @@ impl Town {
     pub(crate) fn judge(&mut self) {
         self.follow_hints();
         let goals = self.reached();
-        if self.outcome != Outcome::Open || goals.is_empty() {
+        if self.outcome != Outcome::Open {
             return;
         }
-        if goals.iter().all(|(have, want)| have >= want) {
+        let ruined = self.is_ruined();
+        if !goals.is_empty() && goals.iter().all(|(have, want)| have >= want) {
             if self.chapter < self.rules.adventure.chapters.len() {
                 self.chapter += 1;
                 self.chapter_began = self.tick;
@@ -523,7 +550,7 @@ impl Town {
             } else {
                 self.outcome = Outcome::Won;
             }
-        } else if self.months_left() == Some(0) {
+        } else if ruined || (!goals.is_empty() && self.months_left() == Some(0)) {
             self.outcome = Outcome::Lost;
         }
     }
@@ -747,6 +774,7 @@ impl Town {
             Cover::Building(id) => {
                 self.world.sites.remove(&id);
                 self.orders.forget(id);
+                self.dangers.forget(id);
                 if let Some(b) = self.buildings.remove(&id) {
                     for (total, stock) in self.totals.iter_mut().zip(&b.stock) {
                         total.lost += i64::from(*stock);
@@ -916,13 +944,18 @@ impl Town {
     }
 
     /// Homes that a walker on `tile` can serve: those that could use the road.
-    pub(crate) fn houses_near(&self, (x, y): Tile) -> Vec<u32> {
+    pub(crate) fn houses_near(&self, at: Tile) -> Vec<u32> {
+        self.near(at, Kind::is_home)
+    }
+
+    /// Buildings such as these that use the road at this tile.
+    pub(crate) fn near(&self, (x, y): Tile, such: impl Fn(&Kind) -> bool) -> Vec<u32> {
         let farthest = *content::limits::ROAD_REACH.end();
         let around = square((x - farthest, y - farthest), 2 * farthest + 1);
         let mut found = Vec::new();
         for tile in around {
             if let Some(Cover::Building(id)) = self.cover(tile)
-                && self.kind(&self.buildings[&id]).is_home()
+                && such(self.kind(&self.buildings[&id]))
                 && (tile.0 - x).abs().max((tile.1 - y).abs())
                     <= self.kind(&self.buildings[&id]).reach
                 && self.climbs((x, y), (self.buildings[&id].x, self.buildings[&id].y))
@@ -1044,7 +1077,7 @@ pub fn reference_checksum() -> u64 {
 }
 
 /// Expected value of [`reference_checksum`]. Changes whenever the rules do.
-pub const REFERENCE_CHECKSUM: u64 = 0xb003_2300_42b2_65f5;
+pub const REFERENCE_CHECKSUM: u64 = 0x10b1_d786_53db_8e7a;
 
 #[cfg(test)]
 #[path = "town_tests.rs"]

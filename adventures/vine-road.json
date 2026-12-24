@@ -158,6 +158,11 @@
       "id": "tax",
       "name": "tax collection",
       "days": 120
+    },
+    {
+      "id": "watch",
+      "name": "fire watch",
+      "days": 120
     }
   ],
   "walkers": [
@@ -236,6 +241,17 @@
         217,
         164,
         65
+      ]
+    },
+    {
+      "id": "watchman",
+      "name": "Watchman",
+      "speed": "fast",
+      "sprite": "trader",
+      "colour": [
+        176,
+        58,
+        46
       ]
     }
   ],
@@ -377,7 +393,13 @@
             }
           }
         ]
-      }
+      },
+      "risks": [
+        {
+          "hazard": "fire",
+          "percent": 4
+        }
+      ]
     },
     {
       "id": "estate",
@@ -547,7 +569,13 @@
       "appeal": {
         "amount": 3,
         "reach": 3
-      }
+      },
+      "risks": [
+        {
+          "hazard": "fire",
+          "percent": 4
+        }
+      ]
     },
     {
       "id": "wheat-farm",
@@ -621,7 +649,13 @@
       "appeal": {
         "amount": -6,
         "reach": 3
-      }
+      },
+      "risks": [
+        {
+          "hazard": "fire",
+          "percent": 8
+        }
+      ]
     },
     {
       "id": "sheep-pasture",
@@ -739,7 +773,13 @@
       "appeal": {
         "amount": -8,
         "reach": 4
-      }
+      },
+      "risks": [
+        {
+          "hazard": "fire",
+          "percent": 12
+        }
+      ]
     },
     {
       "id": "vineyard",
@@ -818,7 +858,13 @@
       "appeal": {
         "amount": -5,
         "reach": 3
-      }
+      },
+      "risks": [
+        {
+          "hazard": "fire",
+          "percent": 10
+        }
+      ]
     },
     {
       "id": "storehouse",
@@ -855,7 +901,13 @@
       "appeal": {
         "amount": -5,
         "reach": 3
-      }
+      },
+      "risks": [
+        {
+          "hazard": "fire",
+          "percent": 8
+        }
+      ]
     },
     {
       "id": "market",
@@ -908,7 +960,13 @@
       "appeal": {
         "amount": -3,
         "reach": 2
-      }
+      },
+      "risks": [
+        {
+          "hazard": "fire",
+          "percent": 6
+        }
+      ]
     },
     {
       "id": "fountain",
@@ -985,6 +1043,41 @@
       }
     },
     {
+      "id": "watch-post",
+      "name": "Watch post",
+      "description": "Sends a watchman past the buildings, who keeps fire away and runs to put it out.",
+      "category": "Services",
+      "size": 1,
+      "cost": 40,
+      "jobs": 3,
+      "road_reach": 1,
+      "look": {
+        "sprite": "",
+        "shape": "block",
+        "walls": [
+          214,
+          190,
+          150
+        ],
+        "roof": [
+          176,
+          58,
+          46
+        ],
+        "height": 14
+      },
+      "round": {
+        "walker": "watchman",
+        "tiles": 60,
+        "rest_days": 3,
+        "goods": [],
+        "load": 100,
+        "services": [
+          "watch"
+        ]
+      }
+    },
+    {
       "id": "theatre",
       "name": "Theatre",
       "description": "Sends actors out to bring people a play.",
@@ -1021,7 +1114,13 @@
       "appeal": {
         "amount": 8,
         "reach": 5
-      }
+      },
+      "risks": [
+        {
+          "hazard": "fire",
+          "percent": 8
+        }
+      ]
     },
     {
       "id": "garden",
@@ -1134,6 +1233,15 @@
       "until": {
         "buildings": {
           "building": "estate",
+          "count": 1
+        }
+      }
+    },
+    {
+      "text": "Fire builds up where no watchman passes. Put a watch post beside the road among your homes.",
+      "until": {
+        "buildings": {
+          "building": "watch-post",
           "count": 1
         }
       }
@@ -1325,6 +1433,63 @@
         "days": 40,
         "refused": []
       }
+    },
+    {
+      "id": "riot",
+      "name": "Torches in the night",
+      "text": "Angry people roam the streets with torches, and some families have seen enough.",
+      "when": {
+        "unhappy": {
+          "below": 25,
+          "percent": 30
+        }
+      },
+      "effects": [
+        {
+          "leave": {
+            "percent": 10
+          }
+        },
+        {
+          "strike": {
+            "hazard": "fire",
+            "buildings": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "feast",
+      "name": "A harvest feast",
+      "text": "The harvest is in. People ask for a feast at the town's cost.",
+      "when": {
+        "month": {
+          "month": 10,
+          "every": 12
+        }
+      },
+      "effects": [
+        {
+          "money": {
+            "amount": -150
+          }
+        },
+        {
+          "mood": {
+            "change": 10
+          }
+        }
+      ],
+      "ask": {
+        "days": 40,
+        "refused": [
+          {
+            "mood": {
+              "change": -5
+            }
+          }
+        ]
+      }
     }
   ],
   "next": "The Lion of the Hills",
@@ -1464,6 +1629,130 @@
     "entrance": [
       32,
       0
+    ]
+  },
+  "difficulties": [
+    {
+      "id": "gentle",
+      "name": "Gentle",
+      "text": "More money, cheaper building, and little goes wrong.",
+      "money": 150,
+      "prices": 80,
+      "wages": 80,
+      "tax": 115,
+      "needs": 80,
+      "harm": 50,
+      "time": 150
+    },
+    {
+      "id": "standard",
+      "name": "Standard",
+      "text": "The adventure as it was made."
+    },
+    {
+      "id": "hard",
+      "name": "Hard",
+      "text": "Less to begin with, and everything costs more.",
+      "money": 80,
+      "prices": 125,
+      "wages": 125,
+      "tax": 90,
+      "needs": 115,
+      "harm": 150
+    },
+    {
+      "id": "harsh",
+      "name": "Harsh",
+      "text": "For people who have built many towns. Every coin counts.",
+      "money": 65,
+      "prices": 150,
+      "wages": 150,
+      "tax": 80,
+      "needs": 130,
+      "harm": 200,
+      "time": 80
+    }
+  ],
+  "ruins": [
+    {
+      "id": "bankruptcy",
+      "name": "Bankruptcy",
+      "text": "Nobody will lend the town another coin. Its people pack up and go.",
+      "when": {
+        "money": {
+          "below": 0
+        }
+      },
+      "months": 6
+    },
+    {
+      "id": "uprising",
+      "name": "Uprising",
+      "text": "The people have had enough, and throw their leader out of the town.",
+      "when": {
+        "mood": {
+          "below": 10
+        }
+      },
+      "months": 3
+    }
+  ],
+  "hazards": [
+    {
+      "id": "fire",
+      "name": "Fire",
+      "text": "Smoke over the roofs! A building burns.",
+      "service": "watch",
+      "days": 12,
+      "spreads": 2,
+      "colour": [
+        255,
+        122,
+        36
+      ]
+    }
+  ],
+  "mood": {
+    "start": 60,
+    "settlers_from": 30,
+    "causes": [
+      {
+        "text": "It is a good place to live",
+        "when": "always",
+        "change": 3
+      },
+      {
+        "text": "Too many of us have no work",
+        "when": {
+          "idle": {
+            "above": 25
+          }
+        },
+        "change": -5
+      },
+      {
+        "text": "Homes go without what they need",
+        "when": {
+          "wanting": {
+            "above": 15
+          }
+        },
+        "change": -6
+      },
+      {
+        "text": "The town is in debt",
+        "when": {
+          "poor": {
+            "below": 0
+          }
+        },
+        "change": -8
+      },
+      {
+        "text": "Fire took one of our buildings",
+        "when": "struck",
+        "change": -6
+      }
     ]
   }
 }

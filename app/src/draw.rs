@@ -466,6 +466,7 @@ fn draw_things(
     };
     walkers(&world, &art, &turns, view, t, &mut things);
     if let World::Game(town) = &*world {
+        things.extend(flames(&world, town, &art, &turns, clock.elapsed_secs()));
         goods_on_the_way(
             &world,
             town,
@@ -600,6 +601,60 @@ fn walkers(world: &World, art: &Art, turns: &Turns, view: View, t: f32, things: 
             }
         }
     }
+}
+
+/// Flames rise from what a hazard has struck, in its own colour, and end in smoke.
+fn flames(world: &World, town: &Town, art: &Art, turns: &Turns, seconds: f32) -> Vec<Thing> {
+    const STEPS: i32 = 11;
+    const PUFFS: i32 = 7;
+    let mut all = Vec::new();
+    for (i, b) in buildings(world).iter().enumerate() {
+        let Some((hazard, _)) = town.struck(b.id) else {
+            continue;
+        };
+        let [r, g, blue] = town.rules().adventure.hazards[hazard].colour;
+        let colour = Color::srgb_u8(r, g, blue).to_linear();
+        let on = building(world, b, i, Color::WHITE, art, turns);
+        let wide = b.size as f32 * TILE_H;
+        let foot = on.centre - Vec2::new(0.0, on.size.y * 0.12);
+        let mut ball = |at: Vec2, size: f32, colour: LinearRgba| {
+            all.push(Thing {
+                depth: on.depth,
+                front: on.front.map(|f| f + 0.2),
+                centre: at,
+                size: Vec2::splat(size),
+                index: art.0.ball(),
+                colour: colour.into(),
+            });
+        };
+        for n in 0..PUFFS {
+            let up = (seconds * 0.22 + n as f32 / PUFFS as f32).fract();
+            let aside = (n as f32 * 2.4 + up * 3.0).sin() * wide * 0.2;
+            let at = foot + Vec2::new(aside + up * 14.0, 26.0 + up * 62.0);
+            let grey = LinearRgba::rgb(0.05, 0.045, 0.045);
+            let alpha = 0.55 * (1.0 - up) * (up * 6.0).min(1.0);
+            ball(at, 14.0 + up * 22.0, grey.with_alpha(alpha));
+        }
+        // Tongues of flame, each a pile of balls that narrows and sways.
+        let tongues = 2 + b.size;
+        let hot = LinearRgba::rgb(1.0, 0.82, 0.25);
+        for (thick, shade) in [(1.0, colour), (0.5, hot)] {
+            for n in 0..tongues {
+                let own = ((n * 7919 + b.id as i32 * 104_729) % 1000) as f32 / 1000.0;
+                let aside = ((n as f32 + 0.5) / tongues as f32 - 0.5) * wide * 1.1;
+                let beat = (seconds * (5.0 + own * 3.0) + own * 40.0).sin();
+                let high = (30.0 + own * 16.0 + beat * 5.0) * (0.4 + thick * 0.6);
+                for step in 0..STEPS {
+                    let up = step as f32 / (STEPS - 1) as f32;
+                    let sway = (seconds * 6.0 + own * 30.0 - up * 3.0).sin() * up * 5.0;
+                    let at = foot + Vec2::new(aside + sway, up * high);
+                    let size = (17.0 * (1.0 - up).powf(0.7) + 1.5) * thick;
+                    ball(at, size, shade.with_alpha(0.92));
+                }
+            }
+        }
+    }
+    all
 }
 
 /// A ball in a good's colour, with a dark rim. The sheet's ball is white.

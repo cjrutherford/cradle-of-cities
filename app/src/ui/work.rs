@@ -19,6 +19,7 @@ pub fn page(bottom: &mut ChildSpawnerCommands, kit: &Kit, adventure: &Adventure)
     bottom
         .spawn((Needs::Page(Page::Work), page))
         .with_children(|c| {
+            c.spawn((Needs::Mood, Line::Mood, kit.text("", 13.0, GOLD)));
             c.spawn((Line::Labour, kit.text("", 13.0, TEXT)));
             c.spawn(row()).with_children(|r| {
                 for (kind, b) in adventure.buildings.iter().enumerate() {

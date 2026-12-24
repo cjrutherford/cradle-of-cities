@@ -234,6 +234,7 @@ impl Town {
             };
             self.please(i, god.monthly + worship);
         }
+        self.feel();
     }
 
     pub(crate) fn build_with(&mut self, id: u32, good: GoodId, load: i32) {

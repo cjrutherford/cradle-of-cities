@@ -340,9 +340,23 @@ Too easy, says the same first person after winning First City and The Terraces. 
 agree: a town built in a good order has everything standing by month 6, wins in month 12,
 never runs out of money, and afterwards gains about 230 a month with nothing to spend it
 on. From month 5 more people can work than there are jobs, so the Work page seldom
-matters. Nothing threatens the town and nothing can be lost. Not yet decided what to do.
+matters. Nothing threatens the town and nothing can be lost.
 
-Open in M1: how hard it should be, and the gate itself.
+Decided and built (2026-12-23): levels of difficulty, and real ways to lose. The player
+picks a level as a town begins, and the town keeps it. What each level does to money,
+prices, wages, tax, needs, harm and time is adventure data. So are hazards (fire: it
+builds up where no watchman passes, strikes, spreads, and takes the building unless it is
+put out), the mood of the people with its causes, and the ways to lose (bankruptcy, an
+uprising), each with a warning and the days that are left. All of it is made in the
+Studio; a test remakes three shipped adventures by hand there. Costs that grow with the
+town were considered and not chosen.
+
+Scripted towns in the five adventures with levels, over 30 months: all are won on Gentle
+(months 6 to 15) and on Standard (months 12 to 22). On Hard one is won, in month 24, one
+goes bankrupt, and three are still open. On Harsh none is won and two are lost. The script does not react to trouble,
+which a person does. First City Free has no levels, being the place to try things.
+
+Open in M1: the gate itself. The watch post and its watchman have no painting of their own.
 
 **M2: Studio core.** Map, events and playtest on desktop and web, with undo and
 package files. *Gate: M1's map can be rebuilt entirely in the Studio, then played on

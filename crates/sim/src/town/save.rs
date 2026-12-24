@@ -38,6 +38,12 @@ struct Saved {
     /// Towns saved before players could decide on work and stores have none.
     #[serde(default)]
     orders: Orders,
+    /// Towns saved before there were dangers have none.
+    #[serde(default)]
+    dangers: Option<Dangers>,
+    /// By id. The adventure's numbers are those of this level already.
+    #[serde(default)]
+    difficulty: Option<String>,
 }
 
 impl Town {
@@ -65,6 +71,8 @@ impl Town {
             happenings: self.happenings.clone(),
             world: self.world.clone(),
             orders: self.orders.clone(),
+            dangers: Some(self.dangers.clone()),
+            difficulty: self.rules.difficulty().map(|d| d.id.clone()),
         };
         // Plain structs with number keys always convert.
         serde_json::to_string(&saved).expect("a town is always valid JSON")
@@ -80,10 +88,18 @@ impl Town {
             ));
         }
         saved.adventure.check_shape()?;
-        let mut town = Self::new(saved.adventure, 0).map_err(|problems| {
+        let told = |problems: Vec<Problem>| {
             let texts: Vec<_> = problems.into_iter().map(|p| p.text).collect();
             texts.join("\n")
-        })?;
+        };
+        let mut rules = Rules::new(saved.adventure).map_err(told)?;
+        if let Some(difficulty) = saved.difficulty {
+            rules.set_difficulty(&difficulty);
+        }
+        let mut town = Self::begin(rules, 0).map_err(told)?;
+        if let Some(dangers) = saved.dangers {
+            town.dangers = dangers;
+        }
         town.money = saved.money;
         town.totals = saved.totals;
         town.next_id = saved.next_id;
@@ -152,6 +168,7 @@ impl Town {
                 Job::Monster { monster, .. } => *monster < adventure.monsters.len(),
                 Job::Trader { city, .. } => *city < adventure.cities.len(),
                 Job::Cart { good, .. } | Job::Fetch { good, .. } => *good < goods,
+                Job::Rescue { service, .. } => *service < services,
                 Job::Round { loads, trail, .. } => {
                     loads.len() == goods && trail.iter().all(|&t| self.inside(t))
                 }
@@ -169,6 +186,9 @@ impl Town {
             && self.happenings.is_sound(adventure, self.rules.kinds.len())
             && self
                 .world
+                .is_sound(adventure, |id| self.buildings.contains_key(&id))
+            && self
+                .dangers
                 .is_sound(adventure, |id| self.buildings.contains_key(&id))
             && self.buildings.iter().all(building)
             && self.walkers.iter().all(walker)

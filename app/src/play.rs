@@ -15,6 +15,7 @@ use crate::draft::{self, Draft, Grab};
 use crate::draw::MapEdits;
 use crate::iso::TILE_H;
 use crate::place::{self, Beside};
+use crate::ui::threats::endangered;
 use crate::{Art, Camera, Games, Look, Turns, World, route, turn_view};
 
 /// Moving less than this, in logical pixels, is a tap.
@@ -102,6 +103,8 @@ pub struct Play {
     pub choosing: bool,
     /// Asked to choose a file with an adventure.
     pub picks: bool,
+    /// Asked how hard the new town should be, and nothing happens until then.
+    pub levels: bool,
     pub leaving: Leaving,
     /// The goals are out of the way, all but their heading.
     pub goals_folded: bool,
@@ -122,6 +125,8 @@ pub enum Leaving {
     Remove,
     /// Go to another game, by its position.
     To(usize),
+    /// Begin this game at one of its levels of difficulty.
+    At(usize),
 }
 
 pub fn leaves(play: Res<Play>) -> bool {
@@ -131,7 +136,7 @@ pub fn leaves(play: Res<Play>) -> bool {
 pub fn is_leaving(play: &Play) -> bool {
     matches!(
         play.leaving,
-        Leaving::Again | Leaving::Remove | Leaving::To(_)
+        Leaving::Again | Leaving::Remove | Leaving::To(_) | Leaving::At(_)
     )
 }
 
@@ -153,6 +158,7 @@ impl Default for Play {
             notice: None,
             choosing: false,
             picks: false,
+            levels: false,
             leaving: Leaving::No,
             goals_folded: false,
             trips: Vec::new(),
@@ -192,6 +198,8 @@ pub enum Action {
     Open(usize),
     /// Give up this town for a new one, once confirmed.
     Restart,
+    /// Begin at one of the levels of difficulty.
+    Level(usize),
     /// Remove a game that the player brought in, once confirmed.
     Remove,
     /// Show or hide it.
@@ -272,7 +280,7 @@ pub fn plugin(app: &mut App) {
                 gesture,
                 keyboard,
                 keep_pace,
-                tell_of_winning,
+                tell_of_the_end,
                 crate::trips::follow,
             )
                 .chain()
@@ -302,10 +310,31 @@ impl Play {
         format!("{}x", f64::from(SPEEDS[self.speed]) / 100.0)
     }
 
+    /// The player chooses how hard this new town is, if there is a choice.
+    pub fn welcome(town: &Town) -> Self {
+        let rules = town.rules();
+        let asks = town.ticks() == 0
+            && rules.difficulty().is_none()
+            && !rules.adventure.difficulties.is_empty();
+        Self {
+            paused: asks,
+            levels: asks,
+            ..Self::default()
+        }
+    }
+
     /// The game goes on with a town from before, of this adventure.
     pub fn welcome_back(town: &Town, adventure: &Adventure) -> Self {
+        let asks = Self::welcome(town);
+        if asks.levels {
+            return asks;
+        }
         // A town keeps to the rules it was begun with.
-        let changed = match town.rules().adventure == *adventure {
+        let same = match town.rules().difficulty() {
+            None => town.rules().adventure == *adventure,
+            Some(level) => adventure.at(&level.id).as_ref() == Some(&town.rules().adventure),
+        };
+        let changed = match same {
             true => "",
             false => {
                 " The adventure has changed since you began this town, which stays \
@@ -510,12 +539,18 @@ impl Play {
             self.goals_folded = !self.goals_folded;
             return false;
         }
+        // First things first.
+        let builds = matches!(action, Action::Tool(_) | Action::Menu(_) | Action::Page(_));
+        if self.levels && (builds || action == Action::Pause) {
+            return false;
+        }
         self.notice = None;
         let asked = std::mem::replace(&mut self.leaving, Leaving::No);
         match action {
             Action::Confirm if asked == Leaving::Asked => self.leaving = Leaving::Again,
             Action::Confirm if asked == Leaving::AskedRemove => self.leaving = Leaving::Remove,
             Action::Open(game) => self.leaving = Leaving::To(game),
+            Action::Level(level) => self.leaving = Leaving::At(level),
             Action::Games => {
                 let open = !self.choosing;
                 self.act(Action::Tool(Tool::Look), town);
@@ -638,6 +673,9 @@ impl Play {
         let slipping = |town: &Town, marks: &mut Marks| {
             let homes = town.homes_about_to_shrink();
             marks.buildings.extend(homes.map(|id| (id, FADING)));
+            let all = town.buildings().map(|(id, _)| id);
+            let near = all.filter(|&id| endangered(town, id).next().is_some());
+            marks.buildings.extend(near.map(|id| (id, NEARING)));
         };
         let reach = |town: &Town, id: u32, marks: &mut Marks| {
             let mut route = town.reach(id);
@@ -883,6 +921,7 @@ pub fn unlinked(town: &Town) -> impl Iterator<Item = u32> {
 
 /// The colour of a home that is about to shrink.
 const FADING: Color = Color::srgb(1.0, 0.45, 0.4);
+const NEARING: Color = Color::srgb(1.0, 0.68, 0.3);
 
 fn footprint(town: &Town, kind: KindId, (x, y): Tile) -> impl Iterator<Item = Tile> + use<> {
     let n = town.rules().kinds[kind].size;
@@ -1067,7 +1106,7 @@ fn keep_pace(play: Res<Play>, mut time: ResMut<Time<Fixed>>) {
 }
 
 /// In the middle of building it is easy to miss.
-fn tell_of_winning(
+fn tell_of_the_end(
     world: Res<World>,
     games: Res<Games>,
     mut play: ResMut<Play>,
@@ -1078,7 +1117,19 @@ fn tell_of_winning(
     let before = last.replace(now);
     // Not when a town that was won before is opened.
     let same = before.is_some_and(|(tick, _)| (tick..tick + 100).contains(&now.0));
-    if !same || now.1 != Outcome::Won || before.is_some_and(|b| b.1 == now.1) {
+    if !same || now.1 == Outcome::Open || before.is_some_and(|b| b.1 == now.1) {
+        return;
+    }
+    if now.1 == Outcome::Lost {
+        play.goals_folded = false;
+        play.paused = true;
+        let (name, why) = match town.ruin() {
+            Some(ruin) => (ruin.name.as_str(), ruin.text.as_str()),
+            None => ("The town has failed", "Time has run out."),
+        };
+        play.notice = Some(format!(
+            "{name}. {why} Start again with the button by the goals, or tap Play to go on here."
+        ));
         return;
     }
     let name = &town.rules().adventure.name;
@@ -1578,6 +1629,34 @@ mod tests {
         f.play.act(Action::Answer(false), &mut f.town);
         assert_eq!(f.town.news(), None);
         assert!(f.play.plan.is_some());
+    }
+
+    #[test]
+    fn a_new_town_waits_for_its_level_and_an_old_one_keeps_it() {
+        let game = crate::games().swap_remove(0);
+        let mut town = Town::new(game.clone(), 1).unwrap();
+        let mut play = Play::welcome(&town);
+        assert!(play.levels && play.paused);
+        play.act(Action::Pause, &mut town);
+        play.act(Action::Menu(0), &mut town);
+        assert!(play.paused && play.menu.is_none());
+        play.act(Action::Level(2), &mut town);
+        assert_eq!(play.leaving, Leaving::At(2));
+
+        let level = &game.difficulties[2].id;
+        let mut town = Town::at(&game, level, 1).unwrap();
+        assert!(!Play::welcome(&town).levels);
+        town.step();
+        let same = Play::welcome_back(&town, &game);
+        assert!(!same.levels && !same.notice.unwrap().contains("changed"));
+        let mut other = game.clone();
+        other.difficulties[2].prices += 10;
+        let changed = Play::welcome_back(&town, &other);
+        assert!(changed.notice.unwrap().contains("changed"));
+        // One that was begun before there were levels is not asked again.
+        let mut old = Town::new(game.clone(), 1).unwrap();
+        old.step();
+        assert!(!Play::welcome_back(&old, &game).levels);
     }
 
     #[test]

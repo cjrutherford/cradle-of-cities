@@ -41,7 +41,9 @@ impl Town {
             self.review_houses();
             // Before anyone new takes the room that is left.
             self.move_out();
-            self.send_settlers();
+            if self.draws_settlers() {
+                self.send_settlers();
+            }
             self.send_heroes();
             self.send_traders();
         }
@@ -65,6 +67,7 @@ impl Town {
                 self.send_cart(id);
                 self.send_fetcher(id);
                 self.send_round(id);
+                self.send_rescue(id);
             }
         }
         let hunt = self.hunt();
@@ -88,6 +91,7 @@ impl Town {
             self.walkers.push(walker);
         }
         if self.tick.is_multiple_of(day) {
+            self.threaten();
             self.happen();
             self.judge();
         }
@@ -272,22 +276,30 @@ impl Town {
             .filter(|&(_, people)| people > 0)
             .collect();
         for (id, too_many) in crowded {
-            let mut people = too_many.min(self.rules.adventure.rules.settlers_at_once);
             let door = self.doors(&self.buildings[&id]).first().copied();
-            let job = door.map(|door| match self.vacancy(door) {
-                Some((house, free)) => {
-                    people = people.min(free);
-                    Job::Settle { house, people }
-                }
-                None => Job::Leave { people },
-            });
+            let gone = match door {
+                Some(door) => self.send_away(door, too_many),
+                None => too_many.min(self.rules.adventure.rules.settlers_at_once),
+            };
             if let Some(b) = self.buildings.get_mut(&id) {
-                b.people -= people;
-            }
-            if let (Some(door), Some(job)) = (door, job) {
-                self.send(door, self.rules.settler, job);
+                b.people -= gone;
             }
         }
+    }
+
+    /// One group of these people goes from here to the nearest home with room, or
+    /// out of town. Returns how many they are.
+    pub(crate) fn send_away(&mut self, door: Tile, people: i32) -> i32 {
+        let people = people.min(self.rules.adventure.rules.settlers_at_once);
+        let (people, job) = match self.vacancy(door) {
+            Some((house, free)) => {
+                let people = people.min(free);
+                (people, Job::Settle { house, people })
+            }
+            None => (people, Job::Leave { people }),
+        };
+        self.send(door, self.rules.settler, job);
+        people
     }
 
     /// The nearest home by road with room for more, and how much.
@@ -331,7 +343,9 @@ impl Town {
 
     pub(crate) fn staffed(&self, id: u32) -> bool {
         let staffed = |b: &Building| b.workers > 0 || self.kind(b).jobs == 0;
-        self.is_built(id) && self.buildings.get(&id).is_some_and(staffed)
+        self.is_built(id)
+            && self.struck(id).is_none()
+            && self.buildings.get(&id).is_some_and(staffed)
     }
 
     /// The first ingredient there is too little of for another batch.
@@ -704,6 +718,17 @@ impl Town {
                 }
                 way
             }
+            Job::Rescue { home, to, service } => {
+                if let Some(struck) = *to {
+                    match self.way(here, struck) {
+                        Ok(Some(dir)) => return Some(dir),
+                        Ok(None) => self.rescue(struck, *service),
+                        Err(()) => {}
+                    }
+                    *to = None;
+                }
+                self.homewards(here, *home)
+            }
             Job::Leave { .. } => self.way_to(here, &[self.entrance()]).ok().flatten(),
             Job::Hero { .. } | Job::Monster { .. } | Job::Trader { .. } => None,
         }
@@ -734,6 +759,9 @@ impl Town {
                     b.served[service] = Some(self.tick);
                 }
             }
+        }
+        for &service in &round.services {
+            self.guard(here, service);
         }
     }
 

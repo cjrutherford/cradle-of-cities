@@ -7,6 +7,12 @@ use content::Staffing;
 /// What most holds a building back, for the player to act on.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Status {
+    /// By position in the adventure's hazards. The building is lost in so many
+    /// days unless someone ends it.
+    Struck {
+        hazard: usize,
+        days: i32,
+    },
     NoRoad,
     AwaitingSettlers,
     /// The next level needs this and the home has none of it. `passes` says
@@ -54,6 +60,9 @@ pub enum Status {
 impl Town {
     pub fn status(&self, id: u32) -> Option<Status> {
         let b = self.buildings.get(&id)?;
+        if let Some((hazard, days)) = self.struck(id) {
+            return Some(Status::Struck { hazard, days });
+        }
         let kind = self.kind(b);
         let Some(&door) = self.doors(b).first() else {
             return Some(match kind.needs_road() {

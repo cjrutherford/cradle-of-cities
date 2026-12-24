@@ -138,6 +138,11 @@
       "id": "tax",
       "name": "tax collection",
       "days": 120
+    },
+    {
+      "id": "new-service",
+      "name": "fire watch",
+      "days": 120
     }
   ],
   "walkers": [
@@ -216,6 +221,17 @@
         217,
         164,
         65
+      ]
+    },
+    {
+      "id": "new-walker",
+      "name": "Watchman",
+      "speed": "fast",
+      "sprite": "trader",
+      "colour": [
+        176,
+        58,
+        46
       ]
     }
   ],
@@ -390,7 +406,13 @@
             }
           }
         ]
-      }
+      },
+      "risks": [
+        {
+          "hazard": "new-hazard",
+          "percent": 4
+        }
+      ]
     },
     {
       "id": "wheat-farm",
@@ -456,7 +478,13 @@
           "food"
         ],
         "room": 800
-      }
+      },
+      "risks": [
+        {
+          "hazard": "new-hazard",
+          "percent": 8
+        }
+      ]
     },
     {
       "id": "sheep-pasture",
@@ -566,7 +594,13 @@
         "batches_kept": 4,
         "walker": "carter",
         "load": 20
-      }
+      },
+      "risks": [
+        {
+          "hazard": "new-hazard",
+          "percent": 12
+        }
+      ]
     },
     {
       "id": "storehouse",
@@ -598,7 +632,13 @@
           "oil"
         ],
         "room": 200
-      }
+      },
+      "risks": [
+        {
+          "hazard": "new-hazard",
+          "percent": 8
+        }
+      ]
     },
     {
       "id": "market",
@@ -645,7 +685,13 @@
         ],
         "load": 1000,
         "services": []
-      }
+      },
+      "risks": [
+        {
+          "hazard": "new-hazard",
+          "percent": 6
+        }
+      ]
     },
     {
       "id": "fountain",
@@ -750,6 +796,46 @@
         "services": [
           "culture"
         ]
+      },
+      "risks": [
+        {
+          "hazard": "new-hazard",
+          "percent": 8
+        }
+      ]
+    },
+    {
+      "id": "new-building",
+      "name": "Watch post",
+      "description": "Sends a watchman past the buildings, who keeps fire away and runs to put it out.",
+      "category": "Services",
+      "size": 1,
+      "cost": 40,
+      "jobs": 3,
+      "road_reach": 1,
+      "look": {
+        "shape": "block",
+        "walls": [
+          230,
+          215,
+          185
+        ],
+        "roof": [
+          176,
+          58,
+          46
+        ],
+        "height": 9
+      },
+      "round": {
+        "walker": "new-walker",
+        "tiles": 60,
+        "rest_days": 3,
+        "goods": [],
+        "load": 100,
+        "services": [
+          "new-service"
+        ]
       }
     }
   ],
@@ -818,6 +904,15 @@
       "until": {
         "buildings": {
           "building": "tax-office",
+          "count": 1
+        }
+      }
+    },
+    {
+      "text": "Fire builds up where no watchman passes. Put a watch post beside the road among your homes.",
+      "until": {
+        "buildings": {
+          "building": "new-building",
           "count": 1
         }
       }
@@ -1177,6 +1272,76 @@
     }
   ],
   "next": "The Vine Road",
+  "hazards": [
+    {
+      "id": "new-hazard",
+      "name": "Fire",
+      "text": "Smoke over the roofs! A building burns.",
+      "service": "new-service",
+      "days": 12,
+      "spreads": 2,
+      "colour": [
+        255,
+        120,
+        40
+      ]
+    }
+  ],
+  "ruins": [
+    {
+      "id": "bankruptcy",
+      "name": "Bankruptcy",
+      "text": "Nobody will lend the town another coin. Its people pack up and go.",
+      "when": {
+        "money": {
+          "below": 0
+        }
+      },
+      "months": 6
+    }
+  ],
+  "difficulties": [
+    {
+      "id": "gentle",
+      "name": "Gentle",
+      "text": "More money, cheaper building, and little goes wrong.",
+      "money": 150,
+      "prices": 80,
+      "wages": 80,
+      "tax": 115,
+      "needs": 80,
+      "harm": 50,
+      "time": 150
+    },
+    {
+      "id": "standard",
+      "name": "Standard",
+      "text": "The adventure as it was made."
+    },
+    {
+      "id": "hard",
+      "name": "Hard",
+      "text": "Less to begin with, and everything costs more.",
+      "money": 80,
+      "prices": 125,
+      "wages": 125,
+      "tax": 90,
+      "needs": 115,
+      "harm": 150
+    },
+    {
+      "id": "harsh",
+      "name": "Harsh",
+      "text": "For people who have built many towns. Every coin counts.",
+      "money": 65,
+      "prices": 150,
+      "wages": 150,
+      "tax": 80,
+      "needs": 130,
+      "harm": 200,
+      "time": 80
+    }
+  ],
   "map": {
     "ground": [
       "fffffffffffffffffffffff....fffffffffffffffffffff.............fff",

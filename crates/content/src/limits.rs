@@ -51,6 +51,13 @@ pub const STEPS: Range = 2..=16;
 pub const STRIDE: Range = 10..=400;
 /// Of what a god or a city thinks of the town, which goes from 0 to 100.
 pub const FAVOUR_CHANGE: Range = -100..=100;
+/// How much a hazard builds up in a month.
+pub const RISK: Range = 1..=1_000;
+/// Buildings struck at once.
+pub const STRUCK: Range = 1..=100;
+pub const RUIN_MONTHS: Range = 0..=120;
+/// What a level of difficulty changes, in percent of what it was.
+pub const LEVEL: Range = 10..=1_000;
 /// Goods on the building site of one building.
 pub const MATERIALS: usize = 6;
 /// Of 10 of a good.

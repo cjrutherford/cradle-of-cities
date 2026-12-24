@@ -20,6 +20,8 @@ pub enum News {
     Chapter { chapter: usize },
     /// By position in the adventure's monsters.
     Monster { monster: usize, does: Omen },
+    /// By position in the adventure's hazards: it has struck such a building.
+    Hazard { hazard: usize, kind: KindId },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -98,6 +100,7 @@ impl Happenings {
             && self.news.iter().all(|n| match *n {
                 News::Chapter { chapter } => chapter < adventure.chapters.len(),
                 News::Monster { monster, .. } => monster < adventure.monsters.len(),
+                News::Hazard { hazard, kind } => hazard < adventure.hazards.len() && kind < kinds,
                 News::Event { event, .. } => events
                     .get(event)
                     .is_some_and(|e| n.asks().is_none() || e.ask.is_some()),
@@ -210,6 +213,11 @@ impl Town {
                     new_month
                         && god.is_some_and(|g| self.favour(g) < *below)
                         && self.rng.below(100) < *percent as u32
+                }
+                &When::Unhappy { below, percent } => {
+                    new_month
+                        && self.mood().is_some_and(|mood| mood < below)
+                        && self.rng.below(100) < percent as u32
                 }
             };
             if !now || self.happenings.asks(i) {
@@ -336,6 +344,9 @@ impl Town {
                         self.rouse(monster);
                     }
                 }
+                Effect::Mood { change } => self.cheer(*change),
+                Effect::Leave { percent } => self.drive_out(*percent),
+                Effect::Strike { hazard, buildings } => self.strike_some(hazard, *buildings),
             }
         }
     }

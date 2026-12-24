@@ -4,7 +4,9 @@
 //! adventure.
 
 use super::*;
-use content::{Colour, Effect, Event as Happening, Goal, Level, Look, Map, Shape as Form, When};
+use content::{
+    Colour, Effect, Event as Happening, Feeling, Goal, Level, Look, Map, Peril, Shape as Form, When,
+};
 
 /// Finds what an entry of the original is called in the adventure being made:
 /// the Studio gives every new entry an id of its own.
@@ -78,7 +80,7 @@ impl Same {
 
 /// The lists on the left, in their order there.
 #[derive(Clone, Copy)]
-enum List {
+pub(super) enum List {
     Terrain,
     Goods,
     Services,
@@ -90,15 +92,18 @@ enum List {
     Heroes,
     Monsters,
     Cities,
+    Hazards,
+    Ruins,
+    Difficulties,
 }
 
 impl Screen {
-    fn new_entry(&mut self, list: List) {
+    pub(super) fn new_entry(&mut self, list: List) {
         self.click_nth("Add", list as usize);
     }
 
     /// The last of these words in the form.
-    fn last(&self, word: &str) -> usize {
+    pub(super) fn last(&self, word: &str) -> usize {
         let all = self.all(word);
         all.iter().filter(|p| p.x > self.list()).count() - 1
     }
@@ -123,7 +128,7 @@ impl Screen {
     }
 
     /// Opens the box after the nth of these words and picks an entry.
-    fn pick(&mut self, label: &str, n: usize, entry: &str) {
+    pub(super) fn pick(&mut self, label: &str, n: usize, entry: &str) {
         let from = self.beside(label, n, 0.0, 0.0);
         let row = self.row(from.y);
         let (now, at) = row
@@ -137,18 +142,20 @@ impl Screen {
     }
 
     /// Ticks what should be ticked after this word, and nothing else.
-    fn tick(&mut self, label: &str, now: &[String], wanted: &[String]) {
+    pub(super) fn tick(&mut self, label: &str, now: &[String], wanted: &[String]) {
         let changed = now.iter().filter(|n| !wanted.contains(n));
         for name in changed.chain(wanted.iter().filter(|n| !now.contains(n))) {
             let from = self.beside(label, self.last(label), 0.0, 0.0);
-            let row = self.row(from.y);
-            let at = row.iter().find(|(text, p)| text == name && p.x > from.x);
-            self.click_at(at.unwrap_or_else(|| panic!("no {name:?} to tick")).1);
+            // They may go on in the rows below it.
+            let all = self.all(name).into_iter();
+            let mut all = all.filter(|p| p.x > from.x && p.y > from.y - 10.0);
+            let at = all.next().unwrap_or_else(|| panic!("no {name:?} to tick"));
+            self.click_at(at);
         }
     }
 
     /// Writes the nth number in this row.
-    fn number_in(&mut self, y: f32, n: usize, value: i32) {
+    pub(super) fn number_in(&mut self, y: f32, n: usize, value: i32) {
         let row = self.row(y);
         let mut numbers = row.iter().filter(|(t, _)| t.parse::<i32>().is_ok());
         self.click_at(numbers.nth(n).expect("a number").1);
@@ -157,12 +164,12 @@ impl Screen {
         self.settle();
     }
 
-    fn label(&self, word: &str) -> f32 {
+    pub(super) fn label(&self, word: &str) -> f32 {
         self.beside(word, self.last(word), 0.0, 0.0).y
     }
 
     /// Opens a colour and writes its red, green and blue.
-    fn colour(&mut self, label: &str, now: Colour, wanted: Colour) {
+    pub(super) fn colour(&mut self, label: &str, now: Colour, wanted: Colour) {
         fn look(shape: &Shape, fill: egui::Color32, found: &mut Vec<Pos2>) {
             match shape {
                 Shape::Rect(r) if r.fill == fill => found.push(r.rect.center()),
@@ -195,7 +202,7 @@ impl Screen {
         assert!(!self.sees("R "), "still choosing");
     }
 
-    fn set(&mut self, label: &str, now: i32, wanted: i32) {
+    pub(super) fn set(&mut self, label: &str, now: i32, wanted: i32) {
         if now != wanted {
             self.number(label, self.last(label), wanted);
         }
@@ -274,6 +281,9 @@ fn small_parts(screen: &mut Screen, same: &Same) {
         screen.new_entry(List::Walkers);
         screen.fill("Name", &w.name);
         screen.colour("Colour", [230, 220, 190], w.colour);
+        if w.speed == content::Speed::Fast {
+            screen.pick("Speed", 0, "fast");
+        }
         if !w.sprite.is_empty() {
             screen.pick("Picture", 0, &w.sprite);
         }
@@ -380,6 +390,98 @@ fn building(screen: &mut Screen, same: &Same, i: usize) {
     }
     if b.trades {
         screen.click("Traders from other cities come here");
+    }
+}
+
+/// The hazards, once there are buildings to be at risk of them.
+fn hazards(screen: &mut Screen, same: &Same) {
+    for h in &same.0.hazards {
+        screen.new_entry(List::Hazards);
+        screen.fill("Name", &h.name);
+        screen.fill("Told as it strikes", &h.text);
+        if let Some(service) = &h.service {
+            screen.pick("Kept away by", 0, name(&same.0.services, service));
+        }
+        screen.set("Takes", 10, h.days);
+        screen.set("Spreads", 0, h.spreads);
+        screen.colour("Colour", [255, 120, 40], h.colour);
+    }
+    for (i, b) in same.0.buildings.iter().enumerate() {
+        if b.risks.is_empty() {
+            continue;
+        }
+        screen.editor.go(Place::Building(i));
+        screen.settle();
+        for risk in &b.risks {
+            let row = screen.label("Add a risk");
+            screen.click("Add a risk");
+            screen.number_in(row, 0, risk.percent);
+            assert_eq!(find(&same.0.hazards, &risk.hazard), Some(0), "the first");
+        }
+    }
+}
+
+fn mood(screen: &mut Screen, same: &Same) {
+    let Some(mood) = &same.0.mood else { return };
+    screen.editor.go(Place::Mood);
+    screen.settle();
+    screen.click("People have a mood");
+    screen.number("Starts at", 0, mood.start);
+    screen.number("Settlers need", 0, mood.settlers_from);
+    for cause in &mood.causes {
+        let row = screen.label("Add a cause");
+        screen.click("Add a cause");
+        screen.number_in(row, 0, cause.change);
+        let (kind, number) = match cause.when {
+            Feeling::Always => ("always", None),
+            Feeling::Idle { above } => ("while many have no work", Some(above)),
+            Feeling::Poor { below } => ("while there is little money", Some(below)),
+            Feeling::Wanting { above } => ("while many homes go without", Some(above)),
+            Feeling::Struck => ("when a hazard took a building", None),
+        };
+        if kind != "always" {
+            screen.choose("always", screen.in_row(row, "always"), kind);
+        }
+        if let Some(number) = number {
+            screen.number_in(row, 1, number);
+        }
+        screen.click_at(screen.beside("People say", screen.last("People say"), 150.0, 0.0));
+        screen.write(&cause.text);
+    }
+}
+
+fn ways_to_lose(screen: &mut Screen, same: &Same) {
+    for r in &same.0.ruins {
+        screen.new_entry(List::Ruins);
+        screen.fill("Name", &r.name);
+        screen.fill("Told once it is too late", &r.text);
+        let (kind, below) = match r.when {
+            Peril::Money { below } => ("with less money than", below),
+            Peril::People { below } => ("with fewer people than", below),
+            Peril::Mood { below } => ("with a mood below", below),
+        };
+        screen.pick("The town is lost", 0, kind);
+        screen.number_in(screen.label("The town is lost"), 0, below);
+        screen.number("After", 0, r.months);
+    }
+}
+
+fn difficulties(screen: &mut Screen, same: &Same) {
+    for d in &same.0.difficulties {
+        screen.new_entry(List::Difficulties);
+        screen.fill("Name", &d.name);
+        screen.fill("Description", &d.text);
+        for (label, percent) in [
+            ("Money", d.money),
+            ("Prices", d.prices),
+            ("Wages", d.wages),
+            ("Tax", d.tax),
+            ("Needs", d.needs),
+            ("Harm", d.harm),
+            ("Time", d.time),
+        ] {
+            screen.number(label, 0, percent);
+        }
     }
 }
 
@@ -571,6 +673,7 @@ fn event(screen: &mut Screen, same: &Same, wanted: &Happening) {
         When::Poor { .. } => "once there is less money than",
         When::Chance { .. } => "by chance",
         When::Displeased { .. } => "while a god is displeased",
+        When::Unhappy { .. } => "while people are unhappy",
     };
     screen.pick("Happens", 0, kind);
     let row = screen.label("Happens");
@@ -597,6 +700,10 @@ fn event(screen: &mut Screen, same: &Same, wanted: &Happening) {
             percent,
         } => {
             assert_eq!(find(&same.0.gods, god), Some(0), "the one it begins with");
+            screen.number_in(row, 0, *below);
+            screen.number_in(row, 1, *percent);
+        }
+        When::Unhappy { below, percent } => {
             screen.number_in(row, 0, *below);
             screen.number_in(row, 1, *percent);
         }
@@ -667,6 +774,19 @@ fn effects(screen: &mut Screen, same: &Same, wanted: &[Effect]) {
                 kind("Monster");
                 assert_eq!(find(&same.0.monsters, monster), Some(0));
             }
+            Effect::Mood { change } => {
+                kind("Mood");
+                screen.number_in(row, 0, *change);
+            }
+            Effect::Leave { percent } => {
+                kind("People move away");
+                screen.number_in(row, 0, *percent);
+            }
+            Effect::Strike { hazard, buildings } => {
+                kind("Hazard");
+                screen.number_in(row, 0, *buildings);
+                assert_eq!(find(&same.0.hazards, hazard), Some(0));
+            }
         }
     }
 }
@@ -735,6 +855,9 @@ fn renamed(made: &Adventure, original: &Adventure) -> Adventure {
         pairs(&a.heroes, &b.heroes),
         pairs(&a.monsters, &b.monsters),
         pairs(&a.cities, &b.cities),
+        pairs(&a.hazards, &b.hazards),
+        pairs(&a.ruins, &b.ruins),
+        pairs(&a.difficulties, &b.difficulties),
     ]
     .concat();
     let mut text = made.write();
@@ -792,6 +915,10 @@ fn remake(original: Adventure) {
         building(&mut screen, &same, i);
     }
     legends(&mut screen, &same);
+    hazards(&mut screen, &same);
+    mood(&mut screen, &same);
+    ways_to_lose(&mut screen, &same);
+    difficulties(&mut screen, &same);
     screen.click("Goals");
     for goal in &same.0.goals {
         screen.add_goal(same.goal(screen.a(), goal));
@@ -825,6 +952,10 @@ fn remake(original: Adventure) {
     assert_eq!(made.heroes, same.0.heroes);
     assert_eq!(made.monsters, same.0.monsters);
     assert_eq!(made.cities, same.0.cities);
+    assert_eq!(made.hazards, same.0.hazards);
+    assert_eq!(made.mood, same.0.mood);
+    assert_eq!(made.ruins, same.0.ruins);
+    assert_eq!(made.difficulties, same.0.difficulties);
     assert_eq!(made.map, same.0.map);
     assert_eq!(made, same.0);
     assert_eq!(screen.a().problems().len(), same.0.problems().len());

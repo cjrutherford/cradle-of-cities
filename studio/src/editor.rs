@@ -326,11 +326,12 @@ impl Editor {
         row(ui, Place::Goals, "Goals");
         row(ui, Place::Hints, "Hints");
         row(ui, Place::Map, "Map");
+        row(ui, Place::Mood, "Mood");
         fn names<T: Named>(list: &[T]) -> Vec<String> {
             list.iter().map(|t| t.name().to_string()).collect()
         }
         type Make = fn(usize) -> Place;
-        let lists: [(&str, Vec<String>, Make); 12] = [
+        let lists: [(&str, Vec<String>, Make); 15] = [
             ("Terrain", names(&a.terrain), Place::Terrain),
             ("Goods", names(&a.goods), Place::Good),
             ("Services", names(&a.services), Place::Service),
@@ -343,6 +344,9 @@ impl Editor {
             ("Heroes", names(&a.heroes), Place::Hero),
             ("Monsters", names(&a.monsters), Place::Monster),
             ("Cities", names(&a.cities), Place::City),
+            ("Hazards", names(&a.hazards), Place::Hazard),
+            ("Ways to lose", names(&a.ruins), Place::Ruin),
+            ("Difficulty", names(&a.difficulties), Place::Difficulty),
         ];
         let mut add = None;
         for (title, names, place) in &lists {

@@ -5,6 +5,8 @@
 
 #![forbid(unsafe_code)]
 
+mod dangers;
+mod difficulty;
 pub mod limits;
 mod map;
 mod myth;
@@ -12,6 +14,8 @@ mod problems;
 mod rng;
 mod world;
 
+pub use dangers::{Cause, Feeling, Hazard, Mood, Peril, Risk, Ruin};
+pub use difficulty::Difficulty;
 pub use map::Map;
 pub use myth::{God, Hero, Monster, Offering, Prayer};
 pub use problems::{Place, Problem};
@@ -68,6 +72,18 @@ pub struct Adventure {
     /// The others in the world.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub cities: Vec<City>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub hazards: Vec<Hazard>,
+    /// None is a town where people do not mind anything.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mood: Option<Mood>,
+    /// Ways to lose, besides running out of time.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub ruins: Vec<Ruin>,
+    /// The player chooses one of them as a town begins. None is the adventure as
+    /// it is written.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub difficulties: Vec<Difficulty>,
     /// Those that come with the adventure, besides the game's.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub pictures: Vec<Picture>,
@@ -187,15 +203,22 @@ pub enum When {
         below: i32,
         percent: i32,
     },
+    /// Each month that the mood is below this, with this chance.
+    Unhappy { below: i32, percent: i32 },
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case", deny_unknown_fields)]
 pub enum Effect {
     /// Below 0 it is taken.
-    Money { amount: i32 },
+    Money {
+        amount: i32,
+    },
     /// Into or, below 0, out of the buildings that store it.
-    Goods { good: String, amount: i32 },
+    Goods {
+        good: String,
+        amount: i32,
+    },
     /// These buildings make goods at this percentage of their usual speed.
     Output {
         buildings: Vec<String>,
@@ -209,13 +232,35 @@ pub enum Effect {
         months: i32,
     },
     /// This many people come at once, as far as homes have room.
-    Settlers { people: i32 },
+    Settlers {
+        people: i32,
+    },
     /// Of a god.
-    Favour { god: String, change: i32 },
+    Favour {
+        god: String,
+        change: i32,
+    },
     /// Of the town with another city.
-    Standing { city: String, change: i32 },
+    Standing {
+        city: String,
+        change: i32,
+    },
     /// It comes in by the road.
-    Monster { monster: String },
+    Monster {
+        monster: String,
+    },
+    Mood {
+        change: i32,
+    },
+    /// Of the people in every home, this many of 100 move away.
+    Leave {
+        percent: i32,
+    },
+    /// Strikes this many buildings at random.
+    Strike {
+        hazard: String,
+        buildings: i32,
+    },
 }
 
 /// What the player might do next.
@@ -404,6 +449,8 @@ pub struct Building {
     /// Traders from other cities come here, and deal with what it stores.
     #[serde(default, skip_serializing_if = "is_false")]
     pub trades: bool,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub risks: Vec<Risk>,
 }
 
 /// When a kind of building gets workers. Whatever comes earlier here has to
@@ -649,7 +696,7 @@ macro_rules! named {
         }
     )*};
 }
-named!(Terrain "terrain", Good "good", Service "service", Walker "walker", Building "building", Event "event", Chapter "chapter", Picture "picture", God "god", Hero "hero", Monster "monster", City "city");
+named!(Terrain "terrain", Good "good", Service "service", Walker "walker", Building "building", Event "event", Chapter "chapter", Picture "picture", God "god", Hero "hero", Monster "monster", City "city", Hazard "hazard", Ruin "ruin", Difficulty "difficulty");
 
 pub fn find<T: Named>(list: &[T], id: &str) -> Option<usize> {
     list.iter().position(|item| item.id() == id)

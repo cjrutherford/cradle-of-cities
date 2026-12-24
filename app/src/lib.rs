@@ -107,10 +107,12 @@ fn read_town(path: &str) -> Result<Town, String> {
 }
 
 fn new_town(adventure: Adventure) -> Result<Town, String> {
-    Town::new(adventure, SEED).map_err(|problems| {
-        let lines = problems.iter().map(|p| p.text.as_str());
-        lines.collect::<Vec<_>>().join("\n")
-    })
+    Town::new(adventure, SEED).map_err(in_lines)
+}
+
+fn in_lines(problems: Vec<content::Problem>) -> String {
+    let lines = problems.iter().map(|p| p.text.as_str());
+    lines.collect::<Vec<_>>().join("\n")
 }
 
 fn or_exit<T>(result: Result<T, String>) -> T {
@@ -261,7 +263,10 @@ pub fn run(all: Vec<Package>, canvas: &str, keep: Keep) {
     let world = if has("--bench") || device_asks_for_bench() {
         World::Bench(City::generate(BENCH_MAP_SIZE, BENCH_WALKERS, SEED))
     } else if let Some(ticks) = after("--demo") {
-        let mut town = or_exit(new_town(adventure.clone()));
+        let mut town = match after("--level") {
+            Some(level) => or_exit(Town::at(adventure, &level, SEED).map_err(in_lines)),
+            None => or_exit(new_town(adventure.clone())),
+        };
         demo::run(&mut town, ticks.parse().unwrap_or(0));
         if let Some(part) = after("--at") {
             or_exit(demo::show(&part, &mut town, &mut play));
@@ -274,6 +279,7 @@ pub fn run(all: Vec<Package>, canvas: &str, keep: Keep) {
     } else {
         let (kept, town, old) = or_exit(settle(&games, games.now, own));
         keeper = kept;
+        play = play::Play::welcome(&town);
         // Nothing should happen before the player has found their place again.
         if old {
             play = play::Play::welcome_back(&town, adventure);
@@ -281,7 +287,12 @@ pub fn run(all: Vec<Package>, canvas: &str, keep: Keep) {
         World::Game(town)
     };
     let turns = Turns(after("--turn").and_then(|t| t.parse().ok()).unwrap_or(0));
-    let centre = first_view(&world, &turns);
+    let mut centre = first_view(&world, &turns);
+    // `--look 12,30` looks at that tile.
+    if let Some((x, y)) = after("--look").as_deref().and_then(|at| at.split_once(',')) {
+        let at = |n: &str| n.parse().unwrap_or(0.0);
+        centre = world.place(world.view(&turns), at(x), at(y));
+    }
     let art = or_exit(sheet(&world, &package));
     let benchmark = matches!(world, World::Bench(_));
 
@@ -458,6 +469,10 @@ fn try_change_town(world: &mut bevy::ecs::world::World) -> Result<(), String> {
     let mut new_keeper = None;
     let town = if leaving == play::Leaving::Again {
         new_town(adventure.clone())?
+    } else if let play::Leaving::At(level) = leaving {
+        let level = adventure.difficulties.get(level);
+        let level = level.ok_or("There is no such level.")?;
+        Town::at(adventure, &level.id, SEED).map_err(in_lines)?
     } else {
         // Before reading, because the player may have chosen the same game.
         if let Some(mut keeper) = world.remove_resource::<saves::Keeper>() {
@@ -474,6 +489,9 @@ fn try_change_town(world: &mut bevy::ecs::world::World) -> Result<(), String> {
         }
         town
     };
+    if play.notice.is_none() {
+        play = play::Play::welcome(&town);
+    }
     let town = World::Game(town);
     let art = sheet(&town, &package)?;
     // Only now, or a failure would keep this town in the place of the other.

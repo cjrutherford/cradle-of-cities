@@ -2,6 +2,7 @@
 
 mod far;
 mod icons;
+pub mod threats;
 mod words;
 mod work;
 
@@ -43,6 +44,10 @@ enum Line {
     Speed,
     Goal(usize),
     Remark,
+    /// What is going wrong.
+    Warning,
+    /// What people think of the town, and why.
+    Mood,
     /// What the adventure suggests doing next.
     Hint,
     NewsTitle,
@@ -73,6 +78,12 @@ enum Needs {
     Goals,
     Goal(usize),
     Remark,
+    Warning,
+    Mood,
+    /// The town begins once the player has chosen how hard it is.
+    Levels,
+    /// What the player builds with.
+    Tools,
     Hint,
     News,
     /// The buttons for news that asks nothing, and for news that does.
@@ -98,6 +109,7 @@ enum Needs {
     Keep(usize),
     /// Every goal was met.
     Won,
+    Lost,
     Menu(usize),
     /// Buildings the story has come to, by kind and by category.
     Known(usize),
@@ -496,6 +508,7 @@ fn setup(
                 far::asks(c, &kit, adventure);
             });
             far::pages(bottom, &kit, adventure);
+            threats::levels(bottom, &kit, adventure);
             bottom
                 .spawn((Needs::Games, card(tray())))
                 .with_children(|r| list_games(r, &kit, &games, desk.is_some()));
@@ -520,29 +533,31 @@ fn setup(
                         }
                     });
             }
-            bottom.spawn(card(tray())).with_children(|r| {
-                // On a narrow phone the second half goes below the first.
-                r.spawn(half()).with_children(|r| {
-                    r.spawn(kit.tool(Icon::Look, "Look", Action::Tool(Tool::Look)));
-                    r.spawn(kit.tool(Icon::Road, "Road", Action::Tool(Tool::Road)));
-                    r.spawn(kit.tool(Icon::Block, "Block", Action::Tool(Tool::Roadblock)));
-                    r.spawn(kit.tool(Icon::Clear, "Clear", Action::Tool(Tool::Clear)));
+            bottom
+                .spawn((Needs::Tools, card(tray())))
+                .with_children(|r| {
+                    // On a narrow phone the second half goes below the first.
+                    r.spawn(half()).with_children(|r| {
+                        r.spawn(kit.tool(Icon::Look, "Look", Action::Tool(Tool::Look)));
+                        r.spawn(kit.tool(Icon::Road, "Road", Action::Tool(Tool::Road)));
+                        r.spawn(kit.tool(Icon::Block, "Block", Action::Tool(Tool::Roadblock)));
+                        r.spawn(kit.tool(Icon::Clear, "Clear", Action::Tool(Tool::Clear)));
+                    });
+                    r.spawn(half()).with_children(|r| {
+                        for (i, category) in categories.iter().enumerate() {
+                            let all = &adventure.buildings;
+                            let shown = all.iter().position(|b| b.category == *category);
+                            r.spawn((
+                                Needs::KnownIn(i),
+                                button(Action::Menu(i), UiRect::axes(px(3), px(4)), 46.0),
+                            ))
+                            .with_children(|c| {
+                                c.spawn(picture(shown.unwrap_or(0), Vec2::new(36.0, 24.0)));
+                                c.spawn(kit.text(category, 11.0, TEXT));
+                            });
+                        }
+                    });
                 });
-                r.spawn(half()).with_children(|r| {
-                    for (i, category) in categories.iter().enumerate() {
-                        let all = &adventure.buildings;
-                        let shown = all.iter().position(|b| b.category == *category);
-                        r.spawn((
-                            Needs::KnownIn(i),
-                            button(Action::Menu(i), UiRect::axes(px(3), px(4)), 46.0),
-                        ))
-                        .with_children(|c| {
-                            c.spawn(picture(shown.unwrap_or(0), Vec2::new(36.0, 24.0)));
-                            c.spawn(kit.text(category, 11.0, TEXT));
-                        });
-                    }
-                });
-            });
         });
 }
 
@@ -600,6 +615,17 @@ fn aims(
                 r.spawn(kit.words(&format!("Next: {name}"), Action::Open(game)));
             });
         }
+        c.spawn((Needs::Lost, row())).with_children(|r| {
+            r.spawn(kit.words("Start again", Action::Restart));
+        });
+        // As well when the goals are folded away.
+        let warning = Node {
+            padding: UiRect::new(px(6), px(6), px(0), px(6)),
+            ..column()
+        };
+        c.spawn((Needs::Warning, warning)).with_children(|c| {
+            c.spawn((Line::Warning, kit.bold("", 13.0, SHORT)));
+        });
         let inner = Node {
             padding: UiRect::new(px(6), px(6), px(0), px(6)),
             row_gap: px(7),
@@ -693,6 +719,8 @@ fn write_lines(
             Line::Speed => play.speed_in_words(),
             Line::Goal(i) => goals.get(*i).map_or_else(String::new, |g| g.0.clone()),
             Line::Remark => words::remark(town),
+            Line::Warning => threats::warnings(town),
+            Line::Mood => threats::mood(town),
             Line::Hint => words::hint(town),
             Line::NewsTitle => news.title.clone(),
             Line::News => news.text.clone(),
@@ -735,20 +763,28 @@ fn show_state(
     let words::Said { title, text } = words::message(&play, town);
     let remark = !words::remark(town).is_empty();
     let hint = town.hint().is_some();
+    let warning = !threats::warnings(town).is_empty();
+    let levels = play.levels && !play.choosing && !play.asks();
     let goals = town.goals().len();
     let message = !title.is_empty() || !text.is_empty();
     // On a phone, news and the goals do not fit together, nor on its side the
     // goals and what the player is doing.
     let crowded = news.is_some()
         || play.page.is_some()
+        || levels
         || window.height() < 500.0 && (message || play.menu.is_some());
     let refused = play.plan.as_ref().is_some_and(|p| town.check(p).is_err());
     for (needs, mut node) in &mut parts {
         let show = match needs {
-            Needs::Aims => !crowded && (goals > 0 || remark || hint),
+            Needs::Aims => !crowded && (goals > 0 || remark || hint || warning),
             Needs::Goals => !play.goals_folded,
             Needs::Goal(i) => *i < goals,
             Needs::Remark => remark,
+            Needs::Warning => warning,
+            Needs::Mood => town.mood().is_some(),
+            Needs::Levels => levels,
+            Needs::Tools => !play.levels,
+            Needs::Lost => town.outcome() == Outcome::Lost,
             Needs::Hint => hint,
             Needs::Won => town.outcome() == Outcome::Won,
             Needs::News => news.is_some(),

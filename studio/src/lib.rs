@@ -78,6 +78,10 @@ pub fn main() {
         Some("event") => editor.go(Place::Event(3)),
         Some("god") => editor.go(Place::God(0)),
         Some("city") => editor.go(Place::City(0)),
+        Some("hazard") => editor.go(Place::Hazard(0)),
+        Some("mood") => editor.go(Place::Mood),
+        Some("ruin") => editor.go(Place::Ruin(0)),
+        Some("difficulty") => editor.go(Place::Difficulty(0)),
         Some("picture") => editor.go(Place::Picture(0)),
         Some(n) => editor.go(Place::Building(n.parse().unwrap_or(0))),
         None => {}

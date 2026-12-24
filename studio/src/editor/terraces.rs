@@ -2,12 +2,20 @@
 //! with a copy of First City, with the pointer and the keyboard, in the Studio's
 //! own window. `cargo test -p studio -- --ignored the_terraces` writes the file.
 
+use super::remake::List;
 use super::*;
 use content::Goal;
 
 fn building(id: &str, count: i32) -> Goal {
     let building = id.into();
     Goal::Buildings { building, count }
+}
+
+/// The Studio names it, as it does every new building.
+fn watch_post(screen: &Screen) -> String {
+    let all = &screen.a().buildings;
+    let post = all.iter().find(|b| b.name == "Watch post");
+    post.expect("a watch post").id.clone()
 }
 
 fn homes(level: usize, count: i32) -> Goal {
@@ -96,10 +104,67 @@ fn draw_the_map(screen: &mut Screen) {
     screen.stroke(&[(0, 45)]);
 }
 
+/// Fire, and the watch that keeps it away.
+fn write_the_fires(screen: &mut Screen) {
+    screen.new_entry(List::Services);
+    screen.fill("Name", "fire watch");
+    screen.number("One visit lasts", 0, 120);
+
+    screen.new_entry(List::Walkers);
+    screen.fill("Name", "Watchman");
+    screen.colour("Colour", [230, 220, 190], [176, 58, 46]);
+    screen.pick("Speed", 0, "fast");
+    screen.pick("Picture", 0, "trader");
+
+    screen.new_entry(List::Buildings);
+    screen.fill("Name", "Watch post");
+    screen.fill(
+        "Description",
+        "Sends a watchman past the buildings, who keeps fire away and runs to put it out.",
+    );
+    screen.fill("Category", "Services");
+    let new = screen.a().buildings.last().unwrap().clone();
+    screen.set("Size", new.size, 1);
+    screen.set("Cost", new.cost, 40);
+    screen.set("Jobs", new.jobs, 3);
+    screen.colour("Roof", new.look.roof, [176, 58, 46]);
+    screen.click("It sends someone past homes");
+    screen.pick("Who goes", 0, "Watchman");
+    screen.number("Walks", 0, 60);
+    screen.number("Rests", 0, 3);
+    screen.tick("Brings services", &[], &["fire watch".to_string()]);
+
+    screen.new_entry(List::Hazards);
+    screen.fill("Name", "Fire");
+    screen.fill(
+        "Told as it strikes",
+        "Smoke over the roofs! A building burns.",
+    );
+    screen.pick("Kept away by", 0, "fire watch");
+    screen.number("Takes", 0, 12);
+    screen.number("Spreads", 0, 2);
+    for (building, percent) in [
+        ("house", 4),
+        ("granary", 8),
+        ("olive-press", 12),
+        ("storehouse", 8),
+        ("market", 6),
+        ("theatre", 8),
+    ] {
+        let i = find(&screen.a().buildings, building).unwrap();
+        screen.editor.go(Place::Building(i));
+        screen.settle();
+        let row = screen.label("Add a risk");
+        screen.click("Add a risk");
+        screen.number_in(row, 0, percent);
+    }
+}
+
 fn write_the_first_chapter(screen: &mut Screen) {
     screen.editor.go(Place::About);
     screen.settle();
     screen.fill("Name", "The Terraces");
+    screen.fill("Next adventure", "The Vine Road");
     screen.fill("Description", "One town, from the first huts by the river to a theatre on the hill, in four chapters. Level ground is scarce here. Roads climb from terrace to terrace, but a building stands on one level.");
 
     // Roads and terraces take more than a plain does.
@@ -138,6 +203,10 @@ fn write_the_first_chapter(screen: &mut Screen) {
         "Everyone at work is paid each month. A tax office brings money in. Build one near the homes.",
         building("tax-office", 1),
     );
+    screen.hint("Fire builds up where no watchman passes. Put a watch post beside the road among your homes.", Goal::Buildings {
+        building: watch_post(screen),
+        count: 1,
+    });
     screen.hint("Water carriers and sellers waste their time among the farms. Place a roadblock where the road leaves the homes, and they turn back there. Food and water make four homesteads.", homes(2, 4));
 }
 
@@ -251,6 +320,7 @@ fn write_the_events(screen: &mut Screen) {
 #[ignore = "writes adventures/terraces.json"]
 fn the_terraces_are_made_in_the_studio() {
     let mut screen = Screen::new(crate::starter());
+    write_the_fires(&mut screen);
     write_the_first_chapter(&mut screen);
     write_the_other_chapters(&mut screen);
     write_the_events(&mut screen);

@@ -46,6 +46,10 @@ fn orders(town: &Town) -> Vec<Command> {
     all.push(build("market", (16, 30)));
     all.push(build("fountain", (18, 31)));
     all.push(build("tax-office", (20, 30)));
+    // Only where there is fire to watch for.
+    if content::find(kinds, "watch-post").is_some() {
+        all.push(build("watch-post", (19, 31)));
+    }
     all.push(build("wheat-farm", (8, 22)));
     all.extend(homes(33, 30, 3));
     all.push(build("storehouse", (9, 33)));
@@ -87,6 +91,8 @@ fn terraces(town: &Town) -> Vec<Command> {
     all.extend(homes(39, 27, 3));
     all.push(build("wheat-farm", 17, 46));
     all.push(build("tax-office", 28, 36));
+    // The watch post: the Studio named it.
+    all.push(build("new-building", 25, 41));
     all.extend(homes(36, 18, 3));
     // Olives on the second.
     all.push(line((26, 37), (26, 31)));
@@ -108,6 +114,7 @@ fn terraces(town: &Town) -> Vec<Command> {
     all.push(build("market", 23, 22));
     all.push(build("wheat-farm", 8, 46));
     all.extend(homes(25, 28, 4));
+    all.push(build("new-building", 25, 26));
     // Five farms do not feed them all and fill the granary too.
     all.push(line((12, 45), (7, 45)));
     all.push(line((7, 46), (7, 52)));
@@ -139,6 +146,7 @@ fn vine_road(town: &Town) -> Vec<Command> {
     all.push(build("market", 30, 16));
     all.push(build("fountain", 31, 18));
     all.push(build("tax-office", 30, 20));
+    all.push(build("watch-post", 31, 19));
     all.push(build("wheat-farm", 22, 8));
     all.extend(homes(33, 30, 2));
     all.extend(homes(30, 22, 5));
@@ -156,6 +164,7 @@ fn vine_road(town: &Town) -> Vec<Command> {
     all.push(build("garden", 33, 41));
     all.push(build("statue", 33, 37));
     all.push(build("tax-office", 30, 32));
+    all.push(build("watch-post", 31, 38));
     all.push(build("wheat-farm", 22, 4));
     // One market cannot carry bread to everyone, and more hands are wanted.
     all.push(build("market", 30, 14));
@@ -209,6 +218,7 @@ fn lion(town: &Town) -> Vec<Command> {
     all.push(build("market", 42, 28));
     all.push(build("fountain", 44, 29));
     all.push(build("tax-office", 46, 28));
+    all.push(build("watch-post", 45, 29));
     all.push(build("wheat-farm", 37, 17));
     all.extend(homes(28, 48, 3));
     all.push(build("storehouse", 33, 27));
@@ -270,6 +280,33 @@ pub fn show(part: &str, town: &mut Town, play: &mut Play) -> Result<(), String> 
     let act = |play: &mut Play, town: &mut Town, action| play.act(action, town);
     match part {
         "news" | "goals" => {}
+        // Meant for a town of zero ticks.
+        "levels" => *play = Play::welcome(town),
+        // Nobody keeps fires away any more.
+        "fire" => {
+            let kinds = &town.rules().adventure;
+            let watch = |b: &sim::town::Building| {
+                let round = kinds.buildings[b.kind].round.as_ref();
+                let serves =
+                    |s: &String| kinds.hazards.iter().any(|h| h.service.as_ref() == Some(s));
+                round.is_some_and(|r| r.services.iter().any(serves))
+            };
+            let posts = town.buildings().filter(|(_, b)| watch(b));
+            let at: Vec<Tile> = posts.map(|(_, b)| (b.x, b.y)).collect();
+            let _ = town.apply(&Command::Remove(at));
+            let burning = |town: &Town| {
+                let mut all = town.buildings().map(|(id, _)| id);
+                all.find(|&id| town.struck(id).is_some())
+            };
+            for _ in 0..60_000 {
+                if burning(town).is_some() {
+                    break;
+                }
+                town.step();
+                while town.news().is_some() && town.apply(&Command::Answer(false)).is_ok() {}
+            }
+            play.selected = burning(town);
+        }
         "games" => {
             act(play, town, Action::Games);
         }
@@ -412,7 +449,11 @@ mod tests {
             if one.is_some_and(|n: usize| n != i) {
                 continue;
             }
-            let mut town = crate::new_town(game).unwrap();
+            // `LEVEL=hard` for that level of difficulty.
+            let mut town = match std::env::var("LEVEL") {
+                Ok(level) => Town::at(&game, &level, crate::SEED).unwrap(),
+                Err(_) => crate::new_town(game).unwrap(),
+            };
             println!("\n{}", town.rules().adventure.name);
             println!("month  money  spent  people  jobs  levels  left to build");
             let mut orders = orders(&town).into_iter().peekable();
@@ -438,12 +479,15 @@ mod tests {
                 }
                 let (left, (hands, jobs)) = (orders.clone().count(), town.labour());
                 println!(
-                    "{month:5} {:6} {spent:6} {:7} {hands:3}/{jobs:<3} {levels:?} {left:3} {:?} ch{} {:?} {estates:?}",
+                    "{month:5} {:6} {spent:6} {:7} {hands:3}/{jobs:<3} {levels:?} {left:3} {:?} ch{} {:?} {estates:?} lost {} mood {:?} {}",
                     town.money(),
                     town.people(),
                     town.outcome(),
                     town.chapter(),
-                    town.reached()
+                    town.reached(),
+                    town.lost_buildings(),
+                    town.mood(),
+                    town.ruin().map_or("", |r| &r.name),
                 );
             }
         }

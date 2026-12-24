@@ -61,6 +61,14 @@ pub struct Site {
     pub load: i32,
 }
 
+#[derive(Debug)]
+pub struct Hazard {
+    /// Keeps it away.
+    pub service: Option<ServiceId>,
+    /// Out of 100 each day.
+    pub spreads: i32,
+}
+
 /// What one kind of building does.
 #[derive(Debug)]
 pub struct Kind {
@@ -81,6 +89,8 @@ pub struct Kind {
     pub site: Option<Site>,
     /// Whether traders from other cities come here.
     pub trades: bool,
+    /// By hazard: how much of 100 it builds up in a month.
+    pub risks: Vec<(usize, i32)>,
     /// By good: room for it, whether carts may bring it, and whether it is
     /// here to be fetched by others.
     pub room: Vec<i32>,
@@ -123,6 +133,10 @@ pub struct Rules {
     pub month: i32,
     pub settler: usize,
     pub tax_service: Option<ServiceId>,
+    pub hazards: Vec<Hazard>,
+    /// Position in the adventure's levels of the one that was chosen. The numbers
+    /// in `adventure` are those of this level already.
+    pub difficulty: Option<usize>,
 }
 
 impl Rules {
@@ -235,6 +249,9 @@ impl Rules {
                     }
                 }),
                 trades: b.trades,
+                risks: (b.risks.iter())
+                    .map(|r| (at(&a.hazards, &r.hazard), r.percent))
+                    .collect(),
                 room,
                 takes,
                 stores,
@@ -252,9 +269,25 @@ impl Rules {
             service_ticks: a.services.iter().map(ticks).collect(),
             month: a.month_ticks(),
             settler: walker(&a.rules.settler),
+            hazards: (a.hazards.iter())
+                .map(|h| Hazard {
+                    service: h.service.as_ref().map(service),
+                    spreads: h.spreads,
+                })
+                .collect(),
+            difficulty: None,
             tax_service: a.rules.tax_service.as_ref().map(service),
             adventure,
         })
+    }
+
+    pub(crate) fn set_difficulty(&mut self, id: &str) {
+        self.difficulty = content::find(&self.adventure.difficulties, id);
+    }
+
+    /// The level this town is played at.
+    pub fn difficulty(&self) -> Option<&content::Difficulty> {
+        self.adventure.difficulties.get(self.difficulty?)
     }
 
     pub fn roaming(&self) -> Roaming {
