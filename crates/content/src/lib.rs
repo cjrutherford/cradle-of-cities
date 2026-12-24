@@ -56,6 +56,9 @@ pub struct Adventure {
     /// goals and hints are the first chapter; these are the second and on.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub chapters: Vec<Chapter>,
+    /// The name of the adventure to offer once this one is won. Empty is none.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub next: String,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub gods: Vec<God>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]

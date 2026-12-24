@@ -227,6 +227,7 @@ fn general(screen: &mut Screen, same: &Same) {
     screen.click("About");
     screen.fill("Name", &wanted.name);
     screen.fill("Description", &wanted.description);
+    screen.fill("Next adventure", &wanted.next);
 }
 
 /// These choose from the services, so they come after them.

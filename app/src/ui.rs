@@ -16,6 +16,7 @@ use crate::edges::Edge;
 use crate::play::{Act, Action, Leaving, Page, Play, Solid, Tool, Who};
 use crate::{Art, BENCH_WALKERS, Begin, Games, World};
 use icons::Icon;
+use sim::town::Outcome;
 use sim::world::Errand;
 
 // Fired clay and black glaze, as on a Greek pot.
@@ -80,6 +81,8 @@ enum Needs {
     Asks,
     Errand(Who, Errand),
     Undo,
+    /// Every goal was met.
+    Won,
     Menu(usize),
     /// Buildings the story has come to, by kind and by category.
     Known(usize),
@@ -376,7 +379,7 @@ fn setup(
                 ..row()
             })
             .with_children(|below| {
-                aims(below, &kit, adventure);
+                aims(below, &kit, adventure, games.next());
                 below
                     .spawn((
                         Needs::News,
@@ -541,7 +544,12 @@ fn column_of_two() -> Node {
 }
 
 /// The goals of this chapter with how far each is, and what to do next.
-fn aims(below: &mut ChildSpawnerCommands, kit: &Kit, adventure: &Adventure) {
+fn aims(
+    below: &mut ChildSpawnerCommands,
+    kit: &Kit,
+    adventure: &Adventure,
+    next: Option<(usize, &str)>,
+) {
     let later = adventure.chapters.iter().map(|c| c.goals.len());
     let most = later.fold(adventure.goals.len(), usize::max);
     let mut aims = below.spawn((
@@ -566,6 +574,12 @@ fn aims(below: &mut ChildSpawnerCommands, kit: &Kit, adventure: &Adventure) {
         .with_children(|r| {
             r.spawn((Line::Standing, kit.bold("", 14.0, GOLD)));
         });
+        // Above the goals: seen when they are folded away, and on a phone.
+        if let Some((game, name)) = next {
+            c.spawn((Needs::Won, row())).with_children(|r| {
+                r.spawn(kit.words(&format!("Next: {name}"), Action::Open(game)));
+            });
+        }
         let inner = Node {
             padding: UiRect::new(px(6), px(6), px(0), px(6)),
             row_gap: px(7),
@@ -707,6 +721,7 @@ fn show_state(
             Needs::Goal(i) => *i < goals,
             Needs::Remark => remark,
             Needs::Hint => hint,
+            Needs::Won => town.outcome() == Outcome::Won,
             Needs::News => news.is_some(),
             Needs::Read => news.is_some() && !asks,
             Needs::Answer => asks,

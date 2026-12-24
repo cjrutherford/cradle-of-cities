@@ -165,6 +165,20 @@ mod tests {
     use super::*;
 
     #[test]
+    fn winning_leads_on_through_the_games_own_adventures() {
+        let all: Vec<Package> = crate::games().into_iter().map(Package::from).collect();
+        let ours = all.len();
+        let mut games = Games { all, now: 0, ours };
+        let mut names = Vec::new();
+        while let Some((next, name)) = games.next() {
+            names.push(name.to_string());
+            games.now = next;
+        }
+        let order = ["The Terraces", "The Vine Road", "The Lion of the Hills"];
+        assert_eq!(names, order);
+    }
+
+    #[test]
     fn an_adventure_brought_in_never_replaces_the_games_own() {
         let all: Vec<Package> = crate::games().into_iter().map(Package::from).collect();
         let (ours, own) = (all.len(), all[0].clone());

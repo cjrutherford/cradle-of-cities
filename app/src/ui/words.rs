@@ -139,6 +139,13 @@ pub fn message(play: &Play, town: &Town) -> Said {
                 title,
                 format!("{cost} {currency}.{touching} The appeal here is {appeal}."),
             ),
+            Ok(cost) if play.draft().is_some() => Said::new(
+                "Road",
+                format!(
+                    "{cost} {currency}. Drag a ring to move that end, or the road to bend it. \
+                     Tap elsewhere to lead it on, drag there to look around."
+                ),
+            ),
             Ok(0) => Said::new(title, "Tap Confirm to do it."),
             Ok(cost) if round => Said::new(
                 title,
@@ -166,7 +173,7 @@ pub fn message(play: &Play, town: &Town) -> Said {
         Tool::Look => Said::default(),
         Tool::Road => {
             let about = match unlinked(town).count() {
-                0 => "Drag to lay a road. It goes around what is in the way.".into(),
+                0 => "Drag to lay a road, or tap where it starts. You can change it before it is built.".into(),
                 1 => "No road reaches the building in orange. Tap it to lead one there.".into(),
                 n => format!(
                     "No road reaches the {n} buildings in orange. Tap one to lead a road there."

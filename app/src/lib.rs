@@ -9,6 +9,7 @@ mod android;
 mod art;
 mod bench;
 mod demo;
+mod draft;
 mod draw;
 mod edges;
 pub mod ground;
@@ -136,6 +137,17 @@ pub struct Games {
     pub ours: usize,
 }
 
+impl Games {
+    /// The one to go on to after the one in play, and its name. The newest
+    /// version tells, so that towns begun with an older one can go on too.
+    fn next(&self) -> Option<(usize, &str)> {
+        let next = &self.all.get(self.now)?.adventure.next;
+        let mut named = self.all.iter().map(|g| &g.adventure.name).enumerate();
+        let found = named.find(|&(i, name)| i != self.now && name == next)?;
+        Some((found.0, found.1))
+    }
+}
+
 /// Runs at the start and whenever another town takes the place of this one:
 /// makes everything that depends on the adventure.
 #[derive(ScheduleLabel, Clone, Debug, PartialEq, Eq, Hash)]
@@ -159,6 +171,13 @@ pub struct Camera {
     /// World pixels per logical screen pixel.
     scale: f32,
     pub show_all: bool,
+}
+
+impl Camera {
+    /// Where on the window a point of the picture is, in logical pixels.
+    fn on_screen(&self, point: Vec2, window: Vec2) -> Vec2 {
+        (point - self.centre) / self.scale * Vec2::new(1.0, -1.0) + window / 2.0
+    }
 }
 
 /// Time spent simulating.

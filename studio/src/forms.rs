@@ -493,7 +493,9 @@ fn about(ui: &mut Ui, a: &mut Adventure) {
     fields(ui, "about", |ui| {
         text(ui, "Name", &mut a.name, limits::NAME);
         long_text(ui, "Description", &mut a.description);
+        text(ui, "Next adventure", &mut a.next, limits::NAME);
     });
+    ui.weak("Players who win are offered the adventure of that name, if they have it.");
 }
 
 fn rules(ui: &mut Ui, a: &mut Adventure) {

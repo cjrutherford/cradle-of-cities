@@ -728,6 +728,12 @@ impl Adventure {
         if self.description.chars().count() > limits::DESCRIPTION {
             report.error(about, "The description is too long.");
         }
+        if self.next.chars().count() > limits::NAME {
+            report.error(about, "The name of the next adventure is too long.");
+        }
+        if !self.next.is_empty() && self.next == self.name {
+            report.error(about, "The adventure cannot be followed by itself.");
+        }
         report.rules();
         report.list(&self.terrain, Place::Terrain);
         if self.terrain.is_empty() {

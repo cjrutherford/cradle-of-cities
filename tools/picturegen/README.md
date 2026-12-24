@@ -26,6 +26,8 @@ cargo run --release -p baker -- dist/models/greek-pack.json dist/models/greek
 python3 tools/picturegen/turns.py split dist/models/large tools/picturegen/first-city.json dist/sides
 tools/picturegen/run.sh dist/sides/turns.json dist/sides
 python3 tools/picturegen/turns.py join dist/models/greek dist/sides pictures/greek
+# If a plot came out leaning, so that its lower edges do not follow the tile lines:
+python3 tools/picturegen/level.py pictures/greek olive-grove
 # 4. Where each one meets the ground, so that the game stands it on its tiles.
 python3 tools/picturegen/stand.py pictures/greek dist/stands.png
 ```
