@@ -391,6 +391,7 @@ pub fn show(part: &str, town: &mut Town, play: &mut Play) -> Result<(), String> 
         "scene" => play.stages = crate::story::beginning(town),
         "briefing" | "levels" => play.stages = vec![Stage::Briefing],
         "title" => play.stages = vec![Stage::Title],
+        "sound" => play.stages = vec![Stage::Sound],
         "campaign" => play.stages = vec![Stage::Campaign(0)],
         "chapter" => play.stages = vec![Stage::Chapter(0)],
         "ending" => play.end(town),

@@ -19,6 +19,8 @@ pub enum Stage {
     Title,
     /// All the games there are.
     Adventures,
+    /// How loud everything is.
+    Sound,
     /// The first page of the campaign that this game begins.
     Campaign(usize),
     /// By position in the adventure.
@@ -107,7 +109,7 @@ impl Play {
             _ if self.asks() => return None,
             (KeyCode::ArrowRight, Stage::Scene { .. }) => Action::Next,
             (_, Stage::Scene { .. }) if on => Action::Next,
-            (_, Stage::Adventures | Stage::Campaign(_)) if on => return None,
+            (_, Stage::Adventures | Stage::Sound | Stage::Campaign(_)) if on => return None,
             _ if on => Action::Begin,
             (KeyCode::Escape, _) => Action::Leave,
             _ => return None,
@@ -157,8 +159,12 @@ impl Play {
 
     /// Back to the town, or to its story if that goes on.
     fn stay(&mut self) {
-        let lists = |s: &Stage| matches!(s, Stage::Title | Stage::Adventures | Stage::Campaign(_));
-        self.stages.retain(|s| !lists(s));
+        self.stages.retain(|s| {
+            !matches!(
+                s,
+                Stage::Title | Stage::Adventures | Stage::Sound | Stage::Campaign(_)
+            )
+        });
     }
 }
 

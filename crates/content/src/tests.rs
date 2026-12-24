@@ -25,6 +25,7 @@ fn picture(id: &str, files: &[&str]) -> Picture {
 /// Placed before any the starter has, so that its position is known.
 fn event(effects: Vec<Effect>) -> Event {
     Event {
+        sound: None,
         id: "test".into(),
         name: "Test".into(),
         text: "Something happens.".into(),
@@ -614,6 +615,6 @@ fn a_voice_says_what_is_written() {
     voice.file = "../voice.ogg".into();
     a.scenes[0].pages[0].voice = Some(voice);
     assert!(told(&a, "no name for a file"));
-    a.keep_voices(|v| !v.file.contains('/'));
+    a.keep_sounds(|file| !file.contains('/'));
     assert_eq!(a.voices().count(), count - 1);
 }

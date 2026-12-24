@@ -9,6 +9,7 @@ use super::{can, choose, colour, drag, fields, long_text, number, pick, pick_opt
 
 pub(super) fn new_hazard(id: String) -> Hazard {
     Hazard {
+        sound: None,
         id,
         name: "New hazard".into(),
         text: String::new(),
@@ -30,6 +31,7 @@ pub(super) fn hazard(ui: &mut Ui, h: &mut Hazard, a: &Adventure) {
         let after = "times out of 100 each day, to a building close by";
         number(ui, "Spreads", &mut h.spreads, limits::PERCENT, after);
         colour(ui, "Colour", &mut h.colour);
+        super::sounds::choice(ui, "Sounds like", &mut h.sound, a, "nothing");
     });
     ui.add_space(8.0);
     ui.weak(

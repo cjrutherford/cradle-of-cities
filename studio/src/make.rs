@@ -338,7 +338,7 @@ async fn pick_adventure() -> Reply {
         return Ok(Answer::Cancelled);
     };
     let package =
-        Package::read_with(&bytes, app::sound::voices()).map_err(|e| format!("{name}: {e}"))?;
+        Package::read_with(&bytes, app::sound::shipped()).map_err(|e| format!("{name}: {e}"))?;
     Ok(Answer::Add(Box::new(package)))
 }
 
@@ -451,7 +451,7 @@ mod tests {
     fn named(name: &str) -> Package {
         let mut adventure = crate::starter();
         adventure.name = name.into();
-        Package::new(adventure, app::sound::voices())
+        Package::new(adventure, app::sound::shipped())
     }
 
     fn icon() -> Vec<u8> {

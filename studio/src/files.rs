@@ -75,6 +75,8 @@ pub enum Answer {
     Pictures(Slot, Vec<Brought>),
     /// For these words, which read so when the file was asked for.
     Voice(Words, String, Recorded),
+    /// New sounds, or one for the sound with this id.
+    Sounds(Option<String>, Vec<Recorded>),
     Saved(Box<Adventure>, String),
     Failed(String),
     Cancelled,
@@ -108,6 +110,10 @@ impl Default for Files {
 
 fn dialog() -> AsyncFileDialog {
     AsyncFileDialog::new().add_filter("Adventure", &[ENDING, "json"])
+}
+
+fn recordings() -> AsyncFileDialog {
+    AsyncFileDialog::new().add_filter("Ogg Vorbis sound", &["ogg", "oga"])
 }
 
 impl Files {
@@ -146,7 +152,7 @@ impl Files {
                 },
                 Some(file) => {
                     let bytes = file.read().await;
-                    match Package::read_with(&bytes, app::sound::voices()) {
+                    match Package::read_with(&bytes, app::sound::shipped()) {
                         Ok(package) => Reply {
                             answer: Answer::Opened(Box::new(package), file.file_name()),
                             origin: origin(&file),
@@ -191,6 +197,33 @@ impl Files {
         IoTaskPool::get().spawn(work).detach();
     }
 
+    /// Asks for new sounds, or for one for the sound with this id.
+    pub fn sound(&mut self, of: Option<String>) {
+        if std::mem::replace(&mut self.busy, true) {
+            return;
+        }
+        let sender = self.sender.clone();
+        let work = async move {
+            let picked = match of {
+                None => recordings().pick_files().await,
+                Some(_) => recordings().pick_file().await.map(|f| vec![f]),
+            };
+            let mut brought = Vec::new();
+            for file in picked.unwrap_or_default() {
+                brought.push((file.file_name(), sound::prepare(file.read().await)));
+            }
+            let answer = match brought.is_empty() {
+                true => Answer::Cancelled,
+                false => Answer::Sounds(of, brought),
+            };
+            let _ = sender.send(Reply {
+                answer,
+                origin: None,
+            });
+        };
+        IoTaskPool::get().spawn(work).detach();
+    }
+
     /// Asks for a recording of these words.
     pub fn voice(&mut self, words: Words, says: String) {
         if std::mem::replace(&mut self.busy, true) {
@@ -198,8 +231,7 @@ impl Files {
         }
         let sender = self.sender.clone();
         let work = async move {
-            let dialog = AsyncFileDialog::new().add_filter("Ogg Vorbis sound", &["ogg", "oga"]);
-            let answer = match dialog.pick_file().await {
+            let answer = match recordings().pick_file().await {
                 None => Answer::Cancelled,
                 Some(file) => {
                     let ready = sound::prepare(file.read().await);
@@ -253,11 +285,11 @@ fn bytes(package: &Package, name: &str) -> Result<Vec<u8>, String> {
         return package.write();
     }
     // Those that come with the game are found again.
-    let known = app::sound::voices();
+    let known = app::sound::shipped();
     match package::needed(&package.adventure).all(|f| known.contains_key(f)) {
         true => Ok(package.adventure.write().into_bytes()),
         false => Err(format!(
-            "a .json file cannot hold pictures or voices. Use “Save as” and a name that ends in .{ENDING}."
+            "a .json file cannot hold pictures or sounds. Use “Save as” and a name that ends in .{ENDING}."
         )),
     }
 }

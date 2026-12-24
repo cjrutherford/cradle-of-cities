@@ -31,7 +31,8 @@
         174,
         93
       ],
-      "sprite": "grass"
+      "sprite": "grass",
+      "sound": "wind-over-grass"
     },
     {
       "id": "meadow",
@@ -43,7 +44,8 @@
         184,
         98
       ],
-      "sprite": "meadow"
+      "sprite": "meadow",
+      "sound": "wind-over-grass"
     },
     {
       "id": "stony",
@@ -55,7 +57,8 @@
         166,
         140
       ],
-      "sprite": "stony"
+      "sprite": "stony",
+      "sound": "wind-over-rock"
     },
     {
       "id": "forest",
@@ -67,7 +70,8 @@
         118,
         63
       ],
-      "sprite": "forest"
+      "sprite": "forest",
+      "sound": "birds-in-the-trees"
     },
     {
       "id": "water",
@@ -79,7 +83,8 @@
         147,
         171
       ],
-      "sprite": "water"
+      "sprite": "water",
+      "sound": "waves"
     }
   ],
   "goods": [
@@ -828,7 +833,8 @@
         "batches_kept": 2,
         "walker": "carter",
         "load": 50
-      }
+      },
+      "sound": "sickles-in-the-wheat"
     },
     {
       "id": "granary",
@@ -865,7 +871,8 @@
           "hazard": "fire",
           "percent": 8
         }
-      ]
+      ],
+      "sound": "grain-pours"
     },
     {
       "id": "sheep-pasture",
@@ -900,7 +907,8 @@
         "batches_kept": 2,
         "walker": "carter",
         "load": 20
-      }
+      },
+      "sound": "sheep"
     },
     {
       "id": "olive-grove",
@@ -935,7 +943,8 @@
         "batches_kept": 2,
         "walker": "carter",
         "load": 20
-      }
+      },
+      "sound": "leaves-and-baskets"
     },
     {
       "id": "olive-press",
@@ -981,7 +990,8 @@
           "hazard": "fire",
           "percent": 12
         }
-      ]
+      ],
+      "sound": "the-press-creaks"
     },
     {
       "id": "storehouse",
@@ -1019,7 +1029,8 @@
           "hazard": "fire",
           "percent": 8
         }
-      ]
+      ],
+      "sound": "jars-are-set-down"
     },
     {
       "id": "market",
@@ -1072,7 +1083,8 @@
           "hazard": "fire",
           "percent": 6
         }
-      ]
+      ],
+      "sound": "a-market"
     },
     {
       "id": "fountain",
@@ -1107,7 +1119,8 @@
         "services": [
           "water"
         ]
-      }
+      },
+      "sound": "a-fountain"
     },
     {
       "id": "tax-office",
@@ -1142,7 +1155,8 @@
         "services": [
           "tax"
         ]
-      }
+      },
+      "sound": "coins"
     },
     {
       "id": "watch-post",
@@ -1219,7 +1233,8 @@
           "hazard": "fire",
           "percent": 8
         }
-      ]
+      ],
+      "sound": "the-theatre"
     }
   ],
   "goals": [
@@ -1401,6 +1416,262 @@
     }
   ],
   "next": "The Terraces",
+  "sounds": [
+    {
+      "id": "a-chapter-begins",
+      "name": "A chapter begins",
+      "file": "ff5e6835c6abf18a.ogg"
+    },
+    {
+      "id": "a-fountain",
+      "name": "A fountain",
+      "file": "27671ecfdb80d1a6.ogg"
+    },
+    {
+      "id": "a-home-gets-better",
+      "name": "A home gets better",
+      "file": "dee1a39309746209.ogg"
+    },
+    {
+      "id": "a-home-gets-worse",
+      "name": "A home gets worse",
+      "file": "b503b490f59f1c78.ogg"
+    },
+    {
+      "id": "a-lion-roars",
+      "name": "A lion roars",
+      "file": "20cffefaf374dea2.ogg"
+    },
+    {
+      "id": "a-market",
+      "name": "A market",
+      "file": "4d8b6f08db6db155.ogg"
+    },
+    {
+      "id": "alarm",
+      "name": "Alarm",
+      "file": "848bd3cc2582276a.ogg"
+    },
+    {
+      "id": "birds-in-the-trees",
+      "name": "Birds in the trees",
+      "file": "a18857fd66ab33e3.ogg"
+    },
+    {
+      "id": "button",
+      "name": "Button",
+      "file": "7a534375540a0ccb.ogg"
+    },
+    {
+      "id": "coins",
+      "name": "Coins",
+      "file": "f5dc750750ccc01b.ogg"
+    },
+    {
+      "id": "defeat",
+      "name": "Defeat",
+      "file": "ef4583e5c2db11c1.ogg"
+    },
+    {
+      "id": "enemies-come",
+      "name": "Enemies come",
+      "file": "36ec0e06e724c949.ogg"
+    },
+    {
+      "id": "falling-stones",
+      "name": "Falling stones",
+      "file": "3a5053b57b291447.ogg"
+    },
+    {
+      "id": "fire",
+      "name": "Fire",
+      "file": "d78404bc03bee14e.ogg"
+    },
+    {
+      "id": "grain-pours",
+      "name": "Grain pours",
+      "file": "d0d691f2c638f43b.ogg"
+    },
+    {
+      "id": "hammer-and-stone",
+      "name": "Hammer and stone",
+      "file": "c2b78dcf331d9f45.ogg"
+    },
+    {
+      "id": "jars-are-set-down",
+      "name": "Jars are set down",
+      "file": "da2cc5664a66423f.ogg"
+    },
+    {
+      "id": "lamps-in-the-evening",
+      "name": "Lamps in the evening",
+      "file": "b9432a775c6bfcf4.ogg"
+    },
+    {
+      "id": "leaves-and-baskets",
+      "name": "Leaves and baskets",
+      "file": "0ef437b91fe9f99b.ogg"
+    },
+    {
+      "id": "morning-at-the-harbour",
+      "name": "Morning at the harbour",
+      "file": "8714125b88269dcf.ogg"
+    },
+    {
+      "id": "news",
+      "name": "News",
+      "file": "f6e92537dc8cefea.ogg"
+    },
+    {
+      "id": "sheep",
+      "name": "Sheep",
+      "file": "1153be87de97c852.ogg"
+    },
+    {
+      "id": "shields",
+      "name": "Shields",
+      "file": "dd90d65b8dd81c44.ogg"
+    },
+    {
+      "id": "sickles-in-the-wheat",
+      "name": "Sickles in the wheat",
+      "file": "21ad88e47e124c6a.ogg"
+    },
+    {
+      "id": "the-barley-dance",
+      "name": "The barley dance",
+      "file": "90a1b84f1557256b.ogg"
+    },
+    {
+      "id": "the-press-creaks",
+      "name": "The press creaks",
+      "file": "969608fcab1e6c35.ogg"
+    },
+    {
+      "id": "the-theatre",
+      "name": "The theatre",
+      "file": "a3836f9c4b8be4fe.ogg"
+    },
+    {
+      "id": "the-town-has-done-it",
+      "name": "The town has done it",
+      "file": "99856a058a4efae7.ogg"
+    },
+    {
+      "id": "the-town-is-lost",
+      "name": "The town is lost",
+      "file": "267b8b3d1d4d4eb1.ogg"
+    },
+    {
+      "id": "the-voyage",
+      "name": "The voyage",
+      "file": "c8299f0b28a95755.ogg"
+    },
+    {
+      "id": "victory",
+      "name": "Victory",
+      "file": "80aef7b8e244c8c7.ogg"
+    },
+    {
+      "id": "waves",
+      "name": "Waves",
+      "file": "53e2f2fd008f69a7.ogg"
+    },
+    {
+      "id": "wind-over-grass",
+      "name": "Wind over grass",
+      "file": "25a5e4f4becaecf1.ogg"
+    },
+    {
+      "id": "wind-over-rock",
+      "name": "Wind over rock",
+      "file": "6c7dbfd87fbd8e1e.ogg"
+    }
+  ],
+  "music": [
+    {
+      "sound": "morning-at-the-harbour",
+      "during": "town"
+    },
+    {
+      "sound": "the-barley-dance",
+      "during": "town"
+    },
+    {
+      "sound": "lamps-in-the-evening",
+      "during": "town"
+    },
+    {
+      "sound": "shields",
+      "during": "battle"
+    },
+    {
+      "sound": "the-voyage",
+      "during": "story"
+    }
+  ],
+  "cues": [
+    {
+      "on": "press",
+      "sound": "button"
+    },
+    {
+      "on": "build",
+      "sound": "hammer-and-stone"
+    },
+    {
+      "on": "clear",
+      "sound": "falling-stones"
+    },
+    {
+      "on": "better",
+      "sound": "a-home-gets-better"
+    },
+    {
+      "on": "worse",
+      "sound": "a-home-gets-worse"
+    },
+    {
+      "on": "event",
+      "sound": "news"
+    },
+    {
+      "on": "hazard",
+      "sound": "alarm"
+    },
+    {
+      "on": "monster",
+      "sound": "a-lion-roars"
+    },
+    {
+      "on": "monster_beaten",
+      "sound": "victory"
+    },
+    {
+      "on": "invasion",
+      "sound": "enemies-come"
+    },
+    {
+      "on": "victory",
+      "sound": "victory"
+    },
+    {
+      "on": "defeat",
+      "sound": "defeat"
+    },
+    {
+      "on": "chapter",
+      "sound": "a-chapter-begins"
+    },
+    {
+      "on": "won",
+      "sound": "the-town-has-done-it"
+    },
+    {
+      "on": "lost",
+      "sound": "the-town-is-lost"
+    }
+  ],
   "map": {
     "ground": [
       "...f...........f.f.f...............f.f..............wwwww.......",
@@ -1617,7 +1888,8 @@
         255,
         122,
         36
-      ]
+      ],
+      "sound": "fire"
     }
   ]
 }

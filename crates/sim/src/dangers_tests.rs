@@ -18,6 +18,7 @@ fn fiery(watched: bool, change: impl FnOnce(&mut Adventure)) -> Town {
             days: 40,
         });
         a.hazards.push(Hazard {
+            sound: None,
             id: "fire".into(),
             name: "Fire".into(),
             text: String::new(),
@@ -66,6 +67,7 @@ fn ruin(when: Peril, months: i32) -> Ruin {
 
 fn event(when: When, effects: Vec<Effect>) -> Event {
     Event {
+        sound: None,
         id: "test".into(),
         name: "Test".into(),
         text: String::new(),

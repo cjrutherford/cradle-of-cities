@@ -86,7 +86,7 @@ impl Screen {
             panic!("nothing asked for a voice");
         };
         assert_eq!(says, wanted.says);
-        let bytes = app::sound::voices()[&wanted.file].to_vec();
+        let bytes = app::sound::shipped()[&wanted.file].to_vec();
         let recorded = ("voice.ogg".into(), package::sound::prepare(bytes));
         self.editor.voice(&words, says, recorded);
         self.settle();

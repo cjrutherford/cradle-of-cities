@@ -148,7 +148,9 @@ fn both_beginnings_can_be_played_and_looking_changes_nothing() {
             Place::Hints,
             Place::Map,
             Place::Mood,
+            Place::Music,
         ];
+        places.extend((0..adventure.sounds.len()).map(Place::Sound));
         places.extend((0..adventure.terrain.len()).map(Place::Terrain));
         places.extend((0..adventure.goods.len()).map(Place::Good));
         places.extend((0..adventure.services.len()).map(Place::Service));
@@ -541,4 +543,53 @@ fn a_creators_own_walker_is_brought_in_with_its_steps() {
     screen.editor.import(slot.clone(), bring(&slot, late));
     assert!(screen.editor.notice.contains("gone"));
     assert_eq!(screen.a().pictures[0].files.len(), 4);
+}
+
+#[test]
+fn sounds_are_brought_in_replaced_and_borrowed_from_the_game() {
+    let mut screen = Screen::new(crate::empty());
+    let mut own = app::sound::shipped().values();
+    let mut ready = || package::sound::prepare(own.next().unwrap().to_vec());
+    let (gulls, waves) = (ready(), ready());
+    let (first, second) = (gulls.clone().unwrap().0, waves.clone().unwrap().0);
+    let brought = vec![
+        ("gulls.ogg".into(), gulls),
+        ("notes.ogg".into(), package::sound::prepare(b"no".to_vec())),
+    ];
+    screen.editor.sound(None, brought);
+    screen.settle();
+    assert_eq!(screen.a().sounds.len(), 1);
+    assert_eq!(screen.a().sounds[0].name, "gulls");
+    assert_eq!(screen.a().sounds[0].file, first);
+    assert!(screen.editor.notice.starts_with("notes.ogg: "));
+    assert!(screen.sees("gulls: nothing plays this sound."));
+
+    screen.click("Listen");
+    assert_eq!(screen.editor.want.take(), Some(Want::Listen(first)));
+    screen.click("Another recording");
+    let id = screen.a().sounds[0].id.clone();
+    assert_eq!(
+        screen.editor.want.take(),
+        Some(Want::Sound(Some(id.clone())))
+    );
+    screen
+        .editor
+        .sound(Some(&id), vec![("waves.ogg".into(), waves)]);
+    assert_eq!(screen.a().sounds[0].file, second);
+    // Its name is the creator's.
+    assert_eq!(screen.a().sounds[0].name, "gulls");
+
+    screen.settle();
+    screen.click("Music and moments");
+    screen.pick("Something is built", 0, "gulls");
+    assert_eq!(screen.a().cues.len(), 1);
+    screen.pick("Something is built", 0, "nothing");
+    assert_eq!(screen.a().cues, []);
+
+    screen.click("Use the game's own");
+    screen.click("All of them");
+    let there = |s: &content::Sound| screen.a().sounds.iter().any(|o| o.file == s.file);
+    assert!(app::sound::own().iter().all(there));
+    let package = screen.editor.package();
+    assert!(package.write().is_ok());
 }

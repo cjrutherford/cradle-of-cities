@@ -16,6 +16,7 @@ mod dangers;
 mod field;
 mod legends;
 mod sayings;
+pub(crate) mod sounds;
 mod story;
 pub mod voice;
 mod war;
@@ -41,6 +42,7 @@ pub fn show(
         Place::Map => {}
         Place::Mood => dangers::mood(ui, a),
         Place::War => war::war(ui, a),
+        Place::Music => sounds::music(ui, a, want),
         Place::Terrain(i) => {
             // Its tiles must become something else when it goes.
             let gone = a.terrain.get(i).map(|t| t.symbol);
@@ -58,7 +60,9 @@ pub fn show(
                 a.terrain[at.index].symbol = symbol;
             }
             return at.go(Place::Terrain, |i| {
-                terrain(ui, &mut a.terrain[i], &a.pictures, i == 0)
+                let mut t = a.terrain[i].clone();
+                terrain(ui, &mut t, a, i == 0);
+                a.terrain[i] = t;
             });
         }
         Place::Good(i) => {
@@ -72,7 +76,9 @@ pub fn show(
         Place::Walker(i) => {
             let at = manage(ui, &mut a.walkers, i, 0, |t, id| t.id = id);
             return at.go(Place::Walker, |i| {
-                walker(ui, &mut a.walkers[i], &a.pictures);
+                let mut w = a.walkers[i].clone();
+                walker(ui, &mut w, a);
+                a.walkers[i] = w;
                 ui.add_space(12.0);
                 let mut lines = std::mem::take(&mut a.walkers[i].sayings);
                 sayings::sayings(ui, &mut lines, i, a, want);
@@ -202,6 +208,12 @@ pub fn show(
                 story::speaker(ui, &mut a.speakers[i], &a.pictures);
             });
         }
+        Place::Sound(i) => {
+            let at = manage(ui, &mut a.sounds, i, 0, |t, id| t.id = id);
+            return at.go(Place::Sound, |i| {
+                sounds::sound(ui, &mut a.sounds[i], want);
+            });
+        }
         Place::Scene(i) => {
             let at = manage(ui, &mut a.scenes, i, 0, |t, id| t.id = id);
             return at.go(Place::Scene, |i| {
@@ -227,6 +239,7 @@ pub fn add(a: &mut Adventure, to: Place) -> Place {
         Place::Terrain(_) => {
             let symbol = free_symbol(&a.terrain);
             a.terrain.push(Terrain {
+                sound: None,
                 id: new_id(&a.terrain, "New terrain"),
                 name: "new terrain".into(),
                 symbol,
@@ -255,6 +268,7 @@ pub fn add(a: &mut Adventure, to: Place) -> Place {
         }
         Place::Walker(_) => {
             a.walkers.push(Walker {
+                sound: None,
                 id: new_id(&a.walkers, "New walker"),
                 name: "New walker".into(),
                 speed: Speed::Normal,
@@ -267,6 +281,7 @@ pub fn add(a: &mut Adventure, to: Place) -> Place {
         Place::Building(_) => {
             let category = a.buildings.last().map(|b| b.category.clone());
             a.buildings.push(Building {
+                sound: None,
                 id: new_id(&a.buildings, "New building"),
                 name: "New building".into(),
                 description: String::new(),
@@ -292,6 +307,7 @@ pub fn add(a: &mut Adventure, to: Place) -> Place {
         }
         Place::Event(_) => {
             a.events.push(Event {
+                sound: None,
                 id: new_id(&a.events, "New event"),
                 name: "New event".into(),
                 text: String::new(),
@@ -810,7 +826,8 @@ fn ground_shown(ui: &mut Ui, own: &[Picture], sprite: &str) {
     }
 }
 
-fn terrain(ui: &mut Ui, t: &mut Terrain, own: &[Picture], first: bool) {
+fn terrain(ui: &mut Ui, t: &mut Terrain, a: &Adventure, first: bool) {
+    let own = &a.pictures;
     fields(ui, "terrain", |ui| {
         text(ui, "Name", &mut t.name, limits::NAME);
         colour(ui, "Colour", &mut t.colour);
@@ -821,6 +838,7 @@ fn terrain(ui: &mut Ui, t: &mut Terrain, own: &[Picture], first: bool) {
             "roads and buildings may stand here",
         );
         picture(ui, "Picture", &mut t.sprite, own, pictures::of_ground());
+        sounds::choice(ui, "Sounds like", &mut t.sound, a, "nothing");
     });
     ground_shown(ui, own, &t.sprite);
     ui.weak("The colour is for the map here, and for the game while no picture is chosen.");
@@ -851,7 +869,8 @@ fn service(ui: &mut Ui, s: &mut Service) {
     });
 }
 
-fn walker(ui: &mut Ui, w: &mut Walker, own: &[Picture]) {
+fn walker(ui: &mut Ui, w: &mut Walker, a: &Adventure) {
+    let own = &a.pictures;
     fields(ui, "walker", |ui| {
         text(ui, "Name", &mut w.name, limits::NAME);
         ui.label("Speed");
@@ -863,6 +882,7 @@ fn walker(ui: &mut Ui, w: &mut Walker, own: &[Picture]) {
         ui.end_row();
         colour(ui, "Colour", &mut w.colour);
         picture(ui, "Picture", &mut w.sprite, own, pictures::of_walkers());
+        sounds::choice(ui, "Sounds like", &mut w.sound, a, "nothing");
     });
     ui.horizontal(|ui| {
         for side in 0..4 {
@@ -904,6 +924,7 @@ fn building(ui: &mut Ui, b: &mut Building, a: &Adventure) {
             limits::ROAD_REACH,
             "tiles away at most",
         );
+        sounds::choice(ui, "Sounds like", &mut b.sound, a, "nothing");
     });
     if b.home.is_none() {
         look(ui, "look", &mut b.look, b.size, &a.pictures);
@@ -1682,6 +1703,8 @@ fn event(ui: &mut Ui, e: &mut Event, a: &Adventure) {
             });
         ui.end_row();
         pick_optional(ui, "Told by", &mut e.scene, &a.scenes, "no scene");
+        let usual = "the sound of any event";
+        sounds::choice(ui, "Sounds like", &mut e.sound, a, usual);
     });
     ui.add_space(8.0);
     ui.strong(match e.ask {

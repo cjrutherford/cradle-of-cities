@@ -73,7 +73,7 @@ impl Desk {
 }
 
 fn check(bytes: &[u8]) -> Answer {
-    let package = Package::read_with(bytes, crate::sound::voices())?;
+    let package = Package::read_with(bytes, crate::sound::shipped())?;
     crate::new_town(package.adventure.clone())
         .map_err(|problem| format!("This adventure cannot be played yet. {problem}"))?;
     Ok(package)
@@ -242,7 +242,7 @@ mod tests {
     fn what_cannot_be_played_is_refused_before_it_is_kept() {
         let mut adventure = crate::games().remove(0);
         adventure.buildings.clear();
-        let bytes = crate::with_voices(adventure).write().unwrap();
+        let bytes = crate::with_sounds(adventure).write().unwrap();
         assert!(take_in(&bytes).unwrap_err().contains("cannot be played"));
         assert!(take_in(b"hello").is_err());
     }

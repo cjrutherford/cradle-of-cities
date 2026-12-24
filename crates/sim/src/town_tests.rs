@@ -803,6 +803,7 @@ fn chapters() -> Town {
         second.months = Some(2);
         a.chapters = vec![second, chapter("third", vec![fountains(3)])];
         a.events = vec![content::Event {
+            sound: None,
             id: "gift".into(),
             name: "Gift".into(),
             text: String::new(),

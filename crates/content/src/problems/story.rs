@@ -43,7 +43,7 @@ impl Adventure {
     }
 
     /// Takes out the voices for which this is not so. The words stay.
-    pub fn keep_voices(&mut self, keeps: impl Fn(&Voice) -> bool) {
+    pub(super) fn keep_voices(&mut self, keeps: impl Fn(&Voice) -> bool) {
         let pages = self.scenes.iter_mut().flat_map(|s| &mut s.pages);
         let sayings = self.walkers.iter_mut().flat_map(|w| &mut w.sayings);
         let all = pages

@@ -52,6 +52,12 @@ Kokoro-82M (Apache-2.0); [tools/voicegen](tools/voicegen/README.md) tells how. I
 Studio a creator can bring in a recording (Ogg Vorbis) for every page, chapter and
 line that is spoken.
 
+The music and the other sounds are in `adventures/sounds/`. All of it is computed by
+[tools/soundgen](tools/soundgen/README.md), with nobody else's recordings in it. Each
+adventure lists the sounds it has, and tells what each building, terrain, event, hazard
+and soldier sounds like, what is heard at which moment, and what music there is in the
+town, in battles and in the story. All of that can be set in the Studio.
+
 ## Licence
 
 Code is under the [MIT licence](LICENSE).

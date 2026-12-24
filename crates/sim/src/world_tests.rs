@@ -234,6 +234,7 @@ fn offerings_buy_favour_and_prayers_spend_it() {
 
 fn event(when: When, effects: Vec<Effect>) -> Event {
     Event {
+        sound: None,
         id: "test".into(),
         name: "Test".into(),
         text: String::new(),

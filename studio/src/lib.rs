@@ -80,13 +80,15 @@ pub fn main() {
     #[cfg(not(target_arch = "wasm32"))]
     if let Some(path) = after("--open") {
         let bytes = std::fs::read(&path).map_err(|e| e.to_string());
-        match bytes.and_then(|b| Package::read_with(&b, app::sound::voices())) {
+        match bytes.and_then(|b| Package::read_with(&b, app::sound::shipped())) {
             Ok(package) => (editor, files) = (Editor::open(package), Files::at(&path)),
             Err(problem) => return error_and_exit(&format!("{path}: {problem}")),
         }
     }
     match after("--at").as_deref() {
         Some("scene") => editor.go(Place::Scene(0)),
+        Some("sound") => editor.go(Place::Sound(0)),
+        Some("music") => editor.go(Place::Music),
         Some("speaker") => editor.go(Place::Speaker(0)),
         Some("map") => editor.go(Place::Map),
         Some("rules") => editor.go(Place::Rules),
@@ -206,6 +208,7 @@ fn show(
     match files.answer() {
         Some(Answer::Pictures(slot, brought)) => editor.import(slot, brought),
         Some(Answer::Voice(words, says, recorded)) => editor.voice(&words, says, recorded),
+        Some(Answer::Sounds(of, brought)) => editor.sound(of.as_deref(), brought),
         Some(Answer::Opened(package, name)) => {
             *editor = Editor::open(*package);
             editor.notice = format!("Opened {name}");
@@ -248,6 +251,7 @@ fn show(
         Some(Want::SaveAs) => files.save(editor.package(), true),
         Some(Want::Import(slot)) => files.import(slot),
         Some(Want::Voice(words, says)) => files.voice(words, says),
+        Some(Want::Sound(of)) => files.sound(of),
         Some(Want::Listen(file)) => {
             let voice = editor.recording(&file);
             sound::say(&mut commands, &speaking, &mut recordings, voice, 1.0);

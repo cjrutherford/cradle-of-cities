@@ -4,7 +4,7 @@
 use bevy::input::touch::Touches;
 use bevy::prelude::*;
 use bevy::window::PrimaryWindow;
-use content::{Adventure, Staffing};
+use content::{Adventure, Moment, Staffing};
 use sim::Status;
 use sim::TICKS_PER_SECOND;
 use sim::events::News;
@@ -17,6 +17,7 @@ use crate::draw::MapEdits;
 use crate::field::{self, Fight, Lead};
 use crate::iso::TILE_H;
 use crate::place::{self, Beside};
+use crate::sound::Dial;
 use crate::story::{self, Stage};
 use crate::ui::panel::Tab;
 use crate::ui::scroll::{Pages, Press, Seen, is_under};
@@ -138,8 +139,10 @@ pub struct Play {
     pub stall: Option<Stall>,
     /// Asked to choose a file with an adventure.
     pub picks: bool,
-    /// The player chose the next loudness of voices.
-    pub hushes: bool,
+    /// The player turned it to the next level.
+    pub dial: Option<Dial>,
+    /// What they just did, for it to be heard.
+    pub did: Option<Moment>,
     pub leaving: Leaving,
     /// The goals are out of the way, all but their heading.
     pub goals_folded: bool,
@@ -205,7 +208,8 @@ impl Default for Play {
             shopping: false,
             stall: None,
             picks: false,
-            hushes: false,
+            dial: None,
+            did: None,
             leaving: Leaving::No,
             goals_folded: false,
             trips: Vec::new(),
@@ -286,8 +290,8 @@ pub enum Action {
     Cancel,
     /// To the news on show.
     Answer(bool),
-    /// Voices louder, quieter or not at all.
-    Voices,
+    /// Louder, quieter or not at all.
+    Loudness(Dial),
 }
 
 /// A button on screen.
@@ -625,6 +629,11 @@ impl Play {
             self.past.push(town.clone());
         }
         let done = town.apply(plan).is_ok();
+        self.did = match plan {
+            Command::Remove(_) => Some(Moment::Clear),
+            Command::Errand(_) => self.did,
+            _ => Some(Moment::Build),
+        };
         if matches!(plan, Command::Road(_)) {
             self.road = None;
             self.roads.clear();
@@ -829,7 +838,7 @@ impl Play {
                 self.heard = None;
             }
             Action::Pick => self.picks = true,
-            Action::Voices => self.hushes = true,
+            Action::Loudness(dial) => self.dial = Some(dial),
             Action::Turn
             | Action::Show(_)
             | Action::Next
@@ -1462,6 +1471,7 @@ fn perform(
     camera: &mut Camera,
     turns: &mut Turns,
 ) {
+    play.did = Some(Moment::Press);
     if action == Action::Turn {
         turn_view(world, turns, camera);
     }

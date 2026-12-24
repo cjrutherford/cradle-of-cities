@@ -14,6 +14,7 @@ mod myth;
 mod problems;
 mod rng;
 mod sayings;
+mod sounds;
 mod story;
 mod war;
 mod world;
@@ -26,6 +27,7 @@ pub use myth::{God, Hero, Monster, Offering, Prayer};
 pub use problems::{Place, Problem};
 pub use rng::Rng;
 pub use sayings::{Fits, Saying};
+pub use sounds::{Cue, During, Moment, Music, Sound};
 pub use story::{Campaign, Page, Scene, Speaker, Voice};
 pub use war::{Army, Defence, Force, Invasion, Landing, Levy, Mode, Troop, War};
 pub use world::{City, Deal, Founding};
@@ -134,6 +136,13 @@ pub struct Adventure {
     /// The scene shown once the last goals are met.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ending: Option<String>,
+    /// Everything that can be heard, besides voices.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub sounds: Vec<Sound>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub music: Vec<Music>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub cues: Vec<Cue>,
     pub map: Map,
 }
 
@@ -231,6 +240,9 @@ pub struct Event {
     /// The scene shown before the player is told.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scene: Option<String>,
+    /// Heard as the player is told.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sound: Option<String>,
 }
 
 /// The player may agree or refuse. Saying nothing is refusing.
@@ -427,6 +439,9 @@ pub struct Terrain {
     /// One of the game's or the adventure's pictures of ground, or empty.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub sprite: String,
+    /// Heard over and over while enough of it is in view.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sound: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -469,6 +484,9 @@ pub struct Walker {
     /// What it says when the player taps it.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub sayings: Vec<Saying>,
+    /// Heard when the player taps it and it has nothing to say aloud.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sound: Option<String>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -532,6 +550,9 @@ pub struct Building {
     /// It stands in the way of an enemy.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub defence: Option<Defence>,
+    /// Heard when the player chooses it, and quietly from where it is at work.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sound: Option<String>,
 }
 
 /// When a kind of building gets workers. Whatever comes earlier here has to
@@ -794,7 +815,7 @@ macro_rules! named {
         }
     )*};
 }
-named!(Terrain "terrain", Good "good", Service "service", Walker "walker", Building "building", Event "event", Chapter "chapter", Picture "picture", God "god", Hero "hero", Monster "monster", City "city", Hazard "hazard", Ruin "ruin", Difficulty "difficulty", Troop "kind of soldier", Invasion "invasion", Battlefield "battlefield", Formation "formation", Landing "landing", Speaker "speaker", Scene "scene");
+named!(Terrain "terrain", Good "good", Service "service", Walker "walker", Building "building", Event "event", Chapter "chapter", Picture "picture", God "god", Hero "hero", Monster "monster", City "city", Hazard "hazard", Ruin "ruin", Difficulty "difficulty", Troop "kind of soldier", Invasion "invasion", Battlefield "battlefield", Formation "formation", Landing "landing", Speaker "speaker", Scene "scene", Sound "sound");
 
 pub fn find<T: Named>(list: &[T], id: &str) -> Option<usize> {
     list.iter().position(|item| item.id() == id)

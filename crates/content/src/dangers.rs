@@ -23,6 +23,9 @@ pub struct Hazard {
     pub spreads: i32,
     /// Of the flames, or the dust.
     pub colour: Colour,
+    /// Heard over and over while a building it has struck is in view.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sound: Option<String>,
 }
 
 /// How fast a hazard builds up in one kind of building while nobody keeps it away.

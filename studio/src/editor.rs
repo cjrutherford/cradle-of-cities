@@ -8,7 +8,9 @@
 use std::sync::Arc;
 
 use bevy_egui::egui::{self, Key, KeyboardShortcut, Modifiers, RichText, Ui};
-use content::{Adventure, Named, OWN_PICTURE, Picture, Place, Problem, Voice, find, new_id};
+use content::{
+    Adventure, Named, OWN_PICTURE, Picture, Place, Problem, Sound, Voice, find, limits, new_id,
+};
 use package::{Files, Package, picture};
 
 use crate::document::{Document, Step};
@@ -35,6 +37,8 @@ pub enum Want {
     Import(Slot),
     /// A recording from a file for these words, which now read so.
     Voice(Words, String),
+    /// Recordings from files, to be new sounds, or one for the sound with this id.
+    Sound(Option<String>),
     /// To hear this recording.
     Listen(String),
     Play,
@@ -55,9 +59,19 @@ enum Leaving {
     Quit,
 }
 
+/// What to call something from this file.
+fn titled(file: &str, otherwise: &str) -> String {
+    let stem = file.rsplit_once('.').map_or(file, |(stem, _)| stem);
+    let title: String = stem.trim().chars().take(limits::NAME).collect();
+    match title.is_empty() {
+        true => otherwise.into(),
+        false => title,
+    }
+}
+
 pub struct Editor {
     document: Document,
-    /// Its images and voices, and all voices of the game's own. None is taken out, so that undo finds them.
+    /// Its images and recordings, and all recordings of the game's own. None is taken out, so that undo finds them.
     files: Files,
     place: Place,
     map: MapView,
@@ -80,7 +94,7 @@ impl Editor {
     pub fn new(adventure: Adventure) -> Self {
         Self {
             document: Document::new(adventure.clone()),
-            files: app::sound::voices().clone(),
+            files: app::sound::shipped().clone(),
             place: Place::About,
             map: MapView::default(),
             field: (0, MapView::default()),
@@ -146,8 +160,7 @@ impl Editor {
                     continue;
                 }
                 Slot::New | Slot::Story(None) => {
-                    let stem = name.rsplit_once('.').map_or(&*name, |(stem, _)| stem);
-                    let title: String = stem.trim().chars().take(content::limits::NAME).collect();
+                    let title = titled(&name, "");
                     list.push(Picture {
                         id: new_id(list, &format!("{OWN_PICTURE}{title}")),
                         name: match title.is_empty() {
@@ -226,6 +239,45 @@ impl Editor {
             }
             _ => format!("{name}: the words it was for have changed. Bring it in again."),
         };
+    }
+
+    /// Puts in the recordings that were brought in, as one change.
+    pub fn sound(&mut self, of: Option<&str>, brought: Vec<Recorded>) {
+        let mut draft = self.adventure().clone();
+        let mut notes = Vec::new();
+        let mut place = self.place;
+        for (name, ready) in brought {
+            let (file, bytes) = match ready {
+                Ok(ready) => ready,
+                Err(problem) => {
+                    notes.push(format!("{name}: {problem}"));
+                    continue;
+                }
+            };
+            let list = &mut draft.sounds;
+            if let Some(id) = of {
+                let Some(at) = find(list, id) else {
+                    notes.push(format!("{name}: the sound it was for is gone."));
+                    continue;
+                };
+                list[at].file.clone_from(&file);
+            } else if list.len() >= limits::LIST {
+                notes.push(format!("{name}: there is no room for more sounds."));
+                continue;
+            } else {
+                let title = titled(&name, "New sound");
+                list.push(Sound {
+                    id: new_id(list, &title),
+                    name: title,
+                    file: file.clone(),
+                });
+                place = Place::Sound(list.len() - 1);
+            }
+            self.files.insert(file, bytes);
+        }
+        self.document.change(draft, Step::Single, 0.0);
+        self.place = place;
+        self.notice = notes.join(" ");
     }
 
     pub fn recording(&self, file: &str) -> Option<Arc<[u8]>> {
@@ -382,11 +434,12 @@ impl Editor {
         row(ui, Place::Map, "Map");
         row(ui, Place::Mood, "Mood");
         row(ui, Place::War, "Battles");
+        row(ui, Place::Music, "Music and moments");
         fn names<T: Named>(list: &[T]) -> Vec<String> {
             list.iter().map(|t| t.name().to_string()).collect()
         }
         type Make = fn(usize) -> Place;
-        let lists: [(&str, Vec<String>, Make); 21] = [
+        let lists: [(&str, Vec<String>, Make); 22] = [
             ("Terrain", names(&a.terrain), Place::Terrain),
             ("Goods", names(&a.goods), Place::Good),
             ("Services", names(&a.services), Place::Service),
@@ -397,6 +450,7 @@ impl Editor {
             ("Scenes", names(&a.scenes), Place::Scene),
             ("Speakers", names(&a.speakers), Place::Speaker),
             ("Pictures", names(&a.pictures), Place::Picture),
+            ("Sounds", names(&a.sounds), Place::Sound),
             ("Gods", names(&a.gods), Place::God),
             ("Heroes", names(&a.heroes), Place::Hero),
             ("Monsters", names(&a.monsters), Place::Monster),
@@ -428,6 +482,8 @@ impl Editor {
         self.place = go;
         if let Some(Place::Picture(_)) = add {
             self.want = Some(Want::Import(Slot::New));
+        } else if let Some(Place::Sound(_)) = add {
+            self.want = Some(Want::Sound(None));
         } else if let Some(to) = add {
             let mut draft = self.adventure().clone();
             self.place = forms::add(&mut draft, to);

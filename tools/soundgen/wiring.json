@@ -1,0 +1,76 @@
+{
+  "music": [
+    { "sound": "harbour", "during": "town" },
+    { "sound": "barley", "during": "town" },
+    { "sound": "lamps", "during": "town" },
+    { "sound": "shields", "during": "battle" },
+    { "sound": "voyage", "during": "story" },
+    { "sound": "bronze", "during": "town", "chapter": "bronze" },
+    { "sound": "harbour", "during": "town", "chapter": "bronze" },
+    { "sound": "bronze", "during": "town", "chapter": "temple" },
+    { "sound": "lamps", "during": "town", "chapter": "temple" },
+    { "sound": "bronze", "during": "town", "chapter": "colony" },
+    { "sound": "barley", "during": "town", "chapter": "colony" }
+  ],
+  "cues": {
+    "press": "press",
+    "build": "build",
+    "clear": "clear",
+    "better": "better",
+    "worse": "worse",
+    "event": "news",
+    "hazard": "alarm",
+    "monster": "roar",
+    "monster_beaten": "victory",
+    "invasion": "invasion",
+    "victory": "victory",
+    "defeat": "defeat",
+    "chapter": "chapter",
+    "won": "won",
+    "lost": "lost"
+  },
+  "things": {
+    "terrain": { "grass": "breeze", "meadow": "breeze", "forest": "woods", "water": "waves", "stony": "rocks" },
+    "buildings": {
+      "wheat-farm": "sickle",
+      "granary": "grain",
+      "sheep-pasture": "sheep",
+      "olive-grove": "picking",
+      "olive-press": "creak",
+      "vineyard": "picking",
+      "winery": "pour",
+      "copper-mine": "pick",
+      "smithy": "anvil",
+      "horse-ranch": "hooves",
+      "storehouse": "jars",
+      "market": "market",
+      "fountain": "fountain",
+      "tax-office": "coins",
+      "theatre": "stage",
+      "garden": "birds",
+      "trading-post": "jars",
+      "temple": "bells"
+    },
+    "events": {
+      "good-rain": "rain",
+      "riot": "crowd",
+      "feast": "feast",
+      "ship-at-night": "ship",
+      "sails-again": "ship",
+      "fleet-sails": "ship",
+      "demeters-anger": "thunder",
+      "lion-comes": "roar",
+      "wine-for-a-wedding": "feast"
+    },
+    "walkers": { "lion": "roar", "rider": "hooves", "raider": "clash", "corsair": "clash" },
+    "hazards": { "fire": "fire" },
+    "troops": {
+      "militia": "clash",
+      "archers": "arrows",
+      "hoplites": "clash",
+      "riders": "charge",
+      "raiders": "clash",
+      "corsairs": "clash"
+    }
+  }
+}

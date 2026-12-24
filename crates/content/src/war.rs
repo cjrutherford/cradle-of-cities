@@ -49,6 +49,9 @@ pub struct Troop {
     pub reach: i32,
     /// The most in one squad.
     pub squad: i32,
+    /// Heard again and again while they fight.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sound: Option<String>,
 }
 
 /// The soldiers that a level of a home gives when they are called.

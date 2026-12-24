@@ -23,7 +23,7 @@ fn block(side: u32, from: u32, to: u32) -> Vec<u8> {
 fn with_a_picture() -> Package {
     let text = include_str!("../../../adventures/first-city.json");
     let mut package = Package::from(Adventure::read(text).unwrap());
-    package.adventure.keep_voices(|_| false);
+    package.adventure.keep_sounds(|_| false);
     let ready = picture::prepare(&block(64, 10, 50)).unwrap();
     package.adventure.pictures.push(Picture {
         id: "own-block".into(),
@@ -233,12 +233,14 @@ fn the_steps_of_a_walk_are_cut_alike() {
 fn voices() -> (Adventure, Files) {
     let text = include_str!("../../../adventures/first-city.json");
     let adventure = Adventure::read(text).unwrap();
-    let from = concat!(env!("CARGO_MANIFEST_DIR"), "/../../adventures/voices/");
-    let file = |v: &content::Voice| {
-        let bytes = std::fs::read(format!("{from}{}", v.file)).unwrap();
-        (v.file.clone(), bytes.into())
+    let from = concat!(env!("CARGO_MANIFEST_DIR"), "/../../adventures");
+    let file = |folder: &str, name: &String| {
+        let bytes = std::fs::read(format!("{from}/{folder}/{name}")).unwrap();
+        (name.clone(), bytes.into())
     };
-    let files = adventure.voices().map(file).collect();
+    let voices = adventure.voices().map(|v| file("voices", &v.file));
+    let sounds = adventure.sounds.iter().map(|s| file("sounds", &s.file));
+    let files = voices.chain(sounds).collect();
     (adventure, files)
 }
 
@@ -292,7 +294,7 @@ fn only_sounds_that_can_be_heard_are_taken() {
         (b"hello".to_vec(), "not a sound"),
         (vec![0; sound::LARGEST + 1], "too large"),
         (ends(0), "nothing to hear"),
-        (ends(61 * rate as u64), "longer than"),
+        (ends(301 * rate as u64), "longer than"),
     ] {
         let error = sound::prepare(bytes).unwrap_err();
         assert!(error.contains(problem), "{error}");

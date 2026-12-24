@@ -243,9 +243,16 @@ fn package(change: impl FnOnce(&mut Adventure)) -> Vec<u8> {
     let mut adventure: Adventure = serde_json::from_str(text).unwrap();
     adventure.licence = "CC BY 4.0".into();
     change(&mut adventure);
-    let voices = concat!(env!("CARGO_MANIFEST_DIR"), "/../../adventures/voices/");
-    let voice = |name: &str| std::fs::read(format!("{voices}{name}")).unwrap().into();
-    let files = adventure.voices().map(|v| (v.file.clone(), voice(&v.file)));
+    let read = |folder: &str, name: &str| {
+        let all = concat!(env!("CARGO_MANIFEST_DIR"), "/../../adventures");
+        std::fs::read(format!("{all}/{folder}/{name}"))
+            .unwrap()
+            .into()
+    };
+    let voices = adventure.voices().map(|v| (&v.file, "voices"));
+    let sounds = adventure.sounds.iter().map(|s| (&s.file, "sounds"));
+    let files = voices.chain(sounds);
+    let files = files.map(|(file, folder)| (file.clone(), read(folder, file)));
     let files = files.collect();
     Package::new(adventure, &files).write().unwrap()
 }

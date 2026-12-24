@@ -12,6 +12,7 @@ const SHORE: Tile = (44, 32);
 
 fn troop(id: &str, reach: i32) -> Troop {
     Troop {
+        sound: None,
         id: id.into(),
         name: id.into(),
         text: String::new(),
@@ -127,6 +128,7 @@ fn at_war(mode: Mode, pirates: i32, change: impl FnOnce(&mut Adventure)) -> Town
             }),
         });
         a.events = vec![Event {
+            sound: None,
             id: "raid".into(),
             name: "Raid".into(),
             text: String::new(),

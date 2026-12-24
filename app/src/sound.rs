@@ -1,4 +1,7 @@
-//! What is heard: the voices of the story and of people in the streets.
+//! What is heard. Here are the voices of the story and of people in the streets,
+//! and how loud everything is.
+
+mod around;
 
 use std::num::{NonZeroU16, NonZeroU32};
 use std::sync::{Arc, OnceLock};
@@ -19,13 +22,24 @@ use crate::story::Stage;
 use crate::{Games, World, saves};
 
 /// The recordings that come with the game.
-pub fn voices() -> &'static Files {
+pub fn shipped() -> &'static Files {
     static VOICES: OnceLock<Files> = OnceLock::new();
     VOICES.get_or_init(|| {
-        let all: &[(&str, &[u8])] = &include!(concat!(env!("OUT_DIR"), "/voices.rs"));
+        let all: &[(&str, &[u8])] = &include!(concat!(env!("OUT_DIR"), "/shipped.rs"));
         let file = |(name, bytes): &(&str, &[u8])| (name.to_string(), Arc::from(*bytes));
         all.iter().map(file).collect()
     })
+}
+
+/// The sounds of the games that come with the program, for any creator to use.
+pub fn own() -> Vec<content::Sound> {
+    let mut all: Vec<content::Sound> = Vec::new();
+    for sound in crate::games().into_iter().flat_map(|a| a.sounds) {
+        if all.iter().all(|s| s.file != sound.file) {
+            all.push(sound);
+        }
+    }
+    all
 }
 
 /// A recording, ready to be heard.
@@ -101,19 +115,16 @@ pub fn player(app: &mut App) {
     app.add_audio_source::<Recording>();
 }
 
-/// How loud voices are. The player's choice, kept for all games.
-#[derive(Resource, Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum Voices {
+/// How loud something is. The player's choice.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Level {
     #[default]
     Loud,
     Quiet,
     Off,
 }
 
-/// Where the choice is kept.
-const KEPT: &str = "voices";
-
-impl Voices {
+impl Level {
     const ALL: [Self; 3] = [Self::Loud, Self::Quiet, Self::Off];
 
     pub fn name(self) -> &'static str {
@@ -136,11 +147,92 @@ impl Voices {
         let now = Self::ALL.iter().position(|v| *v == self).unwrap_or(0);
         Self::ALL[(now + 1) % Self::ALL.len()]
     }
+}
+
+/// What the player can turn.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Dial {
+    /// On or off.
+    All,
+    Music,
+    Effects,
+    Voices,
+}
+
+/// Kept for all games.
+#[derive(Resource, Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Levels {
+    pub on: bool,
+    pub music: Level,
+    pub effects: Level,
+    pub voices: Level,
+}
+
+impl Default for Levels {
+    fn default() -> Self {
+        let [music, effects, voices] = Default::default();
+        Self {
+            on: true,
+            music,
+            effects,
+            voices,
+        }
+    }
+}
+
+/// Where the choice is kept.
+const KEPT: &str = "sound";
+
+impl Levels {
+    fn of(self, dial: Dial) -> f32 {
+        let level = match dial {
+            Dial::All => Level::Loud,
+            Dial::Music => self.music,
+            Dial::Effects => self.effects,
+            Dial::Voices => self.voices,
+        };
+        if self.on { level.volume() } else { 0.0 }
+    }
+
+    fn turn(&mut self, dial: Dial) {
+        let level = match dial {
+            Dial::All => {
+                self.on = !self.on;
+                return;
+            }
+            Dial::Music => &mut self.music,
+            Dial::Effects => &mut self.effects,
+            Dial::Voices => &mut self.voices,
+        };
+        *level = level.next();
+        // Whoever turns one of them up wants to hear it.
+        self.on = true;
+    }
+
+    fn written(self) -> String {
+        let all = [self.music, self.effects, self.voices].map(Level::name);
+        let on = if self.on { "on" } else { "mute" };
+        format!("{on} {}", all.join(" "))
+    }
+
+    fn read(text: &str) -> Option<Self> {
+        let mut words = text.split_whitespace();
+        let on = words.next()? != "mute";
+        let mut next = || {
+            let name = words.next()?;
+            Level::ALL.into_iter().find(|l| l.name() == name)
+        };
+        Some(Self {
+            on,
+            music: next()?,
+            effects: next()?,
+            voices: next()?,
+        })
+    }
 
     fn kept() -> Self {
-        let name = saves::store::read(KEPT);
-        let is = |v: &&Self| name.as_deref() == Some(v.name());
-        Self::ALL.iter().find(is).copied().unwrap_or_default()
+        let text = saves::store::read(KEPT);
+        text.and_then(|t| Self::read(&t)).unwrap_or_default()
     }
 }
 
@@ -173,14 +265,14 @@ fn now<'a>(play: &'a Play, town: &'a Town) -> Option<(Now, Option<&'a Voice>)> {
 /// game's own.
 fn found(games: &Games, file: &str) -> Option<Arc<[u8]>> {
     let of = games.all.get(games.now)?;
-    let own = of.files.get(file).or_else(|| voices().get(file)).cloned();
+    let own = of.files.get(file).or_else(|| shipped().get(file)).cloned();
     own.or_else(|| Some(saves::file(file)?.into()))
 }
 
 fn speak(
     mut commands: Commands,
     (world, play, games): (Res<World>, Res<Play>, Res<Games>),
-    voices: Res<Voices>,
+    levels: Res<Levels>,
     speaking: Query<Entity, With<Speaks>>,
     mut recordings: ResMut<Assets<Recording>>,
     mut last: Local<Option<(usize, Now)>>,
@@ -196,41 +288,43 @@ fn speak(
     if what.is_none() && matches!(before, Some((_, Now::Street(_)))) {
         return;
     }
-    let voice = new.and_then(|n| n.1).filter(|_| *voices != Voices::Off);
+    let voice = new
+        .and_then(|n| n.1)
+        .filter(|_| levels.of(Dial::Voices) > 0.0);
     let bytes = voice.and_then(|v| found(&games, &v.file));
     say(
         &mut commands,
         &speaking,
         &mut recordings,
         bytes,
-        voices.volume(),
+        levels.of(Dial::Voices),
     );
 }
 
-/// The player chose how loud voices are. That holds for whoever speaks now, too.
+/// The player chose how loud something is. That holds for whoever speaks now, too.
 fn choose(
     mut commands: Commands,
     mut play: ResMut<Play>,
-    mut voices: ResMut<Voices>,
+    mut levels: ResMut<Levels>,
     mut speaking: Query<(Entity, &mut AudioSink), With<Speaks>>,
 ) {
-    play.hushes = false;
-    *voices = voices.next();
+    let Some(dial) = play.dial.take() else { return };
+    levels.turn(dial);
     for (who, mut sink) in &mut speaking {
-        match *voices {
-            Voices::Off => commands.entity(who).despawn(),
-            _ => sink.set_volume(Volume::Linear(voices.volume())),
+        match levels.of(Dial::Voices) {
+            0.0 => commands.entity(who).despawn(),
+            volume => sink.set_volume(Volume::Linear(volume)),
         }
     }
-    if let Err(problem) = saves::store::write(KEPT, voices.name()) {
-        error!("the choice of voices is not kept: {problem}");
+    if let Err(problem) = saves::store::write(KEPT, &levels.written()) {
+        error!("the choice of sound is not kept: {problem}");
     }
 }
 
-/// Nobody speaks from a phone that shows something else.
-fn hush(mut life: MessageReader<AppLifecycle>, speaking: Query<&AudioSink, With<Speaks>>) {
+/// Nothing is heard from a phone that shows something else.
+fn hush(mut life: MessageReader<AppLifecycle>, all: Query<&AudioSink>) {
     for change in life.read() {
-        for sink in &speaking {
+        for sink in &all {
             match change {
                 AppLifecycle::WillSuspend | AppLifecycle::Suspended => sink.pause(),
                 AppLifecycle::WillResume | AppLifecycle::Running => sink.play(),
@@ -242,12 +336,13 @@ fn hush(mut life: MessageReader<AppLifecycle>, speaking: Query<&AudioSink, With<
 
 pub fn plugin(app: &mut App) {
     player(app);
-    app.insert_resource(Voices::kept())
-        .add_systems(Update, choose.run_if(|play: Res<Play>| play.hushes))
+    app.insert_resource(Levels::kept())
+        .add_systems(Update, choose.run_if(|play: Res<Play>| play.dial.is_some()))
         .add_systems(Update, hush);
     // Pictures are taken in silence.
     if !crate::has("--shot") {
-        app.add_systems(Update, speak.run_if(crate::playing).after(crate::Look));
+        app.add_systems(Update, speak.run_if(crate::playing).after(crate::Look))
+            .add_plugins(around::plugin);
     }
 }
 
@@ -260,20 +355,37 @@ mod tests {
     fn every_voice_of_the_games_own_comes_with_it_and_can_be_heard() {
         let needed: std::collections::BTreeSet<String> = crate::games()
             .iter()
-            .flat_map(|a| a.voices().map(|v| v.file.clone()).collect::<Vec<_>>())
+            .flat_map(|a| package::needed(a).map(str::to_string).collect::<Vec<_>>())
             .collect();
         assert!(
-            needed.iter().eq(voices().keys()),
+            needed.iter().eq(shipped().keys()),
             "some are missing, or left over"
         );
-        for (name, bytes) in voices() {
+        for (name, bytes) in shipped() {
             package::sound::check(bytes).unwrap_or_else(|e| panic!("{name}: {e}"));
         }
-        let heard = Recording(voices().values().next().unwrap().clone()).decoder();
-        assert_eq!(heard.sample_rate().get(), 24_000);
+        let heard = Recording(shipped().values().next().unwrap().clone()).decoder();
+        assert!(heard.sample_rate().get() >= 24_000);
         let loudest = heard.map(f32::abs).fold(0.0, f32::max);
         assert!((0.05..=1.0).contains(&loudest), "{loudest}");
         assert_eq!(Recording(b"hello".as_slice().into()).decoder().count(), 0);
+    }
+
+    #[test]
+    fn each_kind_of_sound_has_a_level_and_one_button_silences_all() {
+        let mut levels = Levels::default();
+        assert_eq!(Levels::read(&levels.written()), Some(levels));
+        levels.turn(Dial::Music);
+        assert_eq!(
+            (levels.of(Dial::Music), levels.of(Dial::Voices)),
+            (0.35, 1.0)
+        );
+        levels.turn(Dial::All);
+        assert_eq!(levels.of(Dial::Voices), 0.0);
+        assert_eq!(Levels::read(&levels.written()), Some(levels));
+        levels.turn(Dial::Effects);
+        assert!(levels.on && levels.of(Dial::Music) == 0.35);
+        assert_eq!(Levels::read("loud"), None);
     }
 
     #[test]
@@ -297,7 +409,7 @@ mod tests {
             play.act(Action::Next, &mut town);
         }
         assert!(now(&play, &town).is_none());
-        play.act(Action::Voices, &mut town);
-        assert!(play.hushes);
+        play.act(Action::Loudness(Dial::Voices), &mut town);
+        assert_eq!(play.dial, Some(Dial::Voices));
     }
 }

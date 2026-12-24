@@ -52,7 +52,7 @@ pub(super) fn voice(
             if ui.button("Bring in a voice").clicked() {
                 *want = Some(Want::Voice(words, text.into()));
             }
-            ui.weak("An Ogg Vorbis file of up to a minute.");
+            ui.weak("An Ogg Vorbis file of up to five minutes.");
             return;
         };
         if ui.button("Listen").clicked() {

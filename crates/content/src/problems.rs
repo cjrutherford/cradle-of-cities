@@ -6,6 +6,7 @@ use crate::{
 mod dangers;
 mod field;
 mod legends;
+mod sounds;
 mod story;
 mod war;
 
@@ -39,6 +40,9 @@ pub enum Place {
     Chapter(usize),
     Speaker(usize),
     Scene(usize),
+    Sound(usize),
+    /// What is played when: music, and the sounds of moments.
+    Music,
     Map,
 }
 
@@ -966,6 +970,7 @@ impl Adventure {
         report.war();
         report.fields();
         report.story();
+        report.sounds();
         report.list(&self.pictures, Place::Picture);
         report.pictures();
         report.goals();

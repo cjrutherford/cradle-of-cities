@@ -1,4 +1,4 @@
-//! Recorded voices, as Ogg Vorbis: it is free to use, and every phone and
+//! Voices, music and other sounds, as Ogg Vorbis: it is free to use, and every phone and
 //! browser has the time to unpack it while it is heard.
 
 use std::io::Cursor;
@@ -8,9 +8,9 @@ use lewton::inside_ogg::OggStreamReader;
 
 use crate::picture::hash;
 
-pub const LARGEST: usize = 1024 * 1024;
+pub const LARGEST: usize = 4 * 1024 * 1024;
 /// In seconds.
-pub const LONGEST: u32 = 60;
+pub const LONGEST: u32 = 300;
 const RATES: std::ops::RangeInclusive<u32> = 8_000..=48_000;
 
 type Reader = OggStreamReader<Cursor<Arc<[u8]>>>;
@@ -30,7 +30,7 @@ pub struct Sound {
 impl Sound {
     pub fn read(bytes: &Arc<[u8]>) -> Result<Self, String> {
         if bytes.len() > LARGEST {
-            return Err("this is too large. Up to 1 MB can be used.".into());
+            return Err("this is too large. Up to 4 MB can be used.".into());
         }
         let reader = Reader::new(Cursor::new(bytes.clone()))
             .map_err(|_| "this is not a sound in the format Ogg Vorbis.")?;
@@ -84,7 +84,7 @@ pub fn check(bytes: &Arc<[u8]>) -> Result<(), String> {
     match end.ok_or("this ends too early.")? {
         0 => Err("there is nothing to hear.".into()),
         end if end > u64::from(LONGEST * sound.rate) => {
-            Err(format!("this is longer than {LONGEST} seconds."))
+            Err(format!("this is longer than {} minutes.", LONGEST / 60))
         }
         _ => Ok(()),
     }

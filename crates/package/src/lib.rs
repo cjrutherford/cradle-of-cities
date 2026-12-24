@@ -1,4 +1,4 @@
-//! An adventure, and the pictures and voices it brings along, in one file.
+//! An adventure, and the pictures and sounds it brings along, in one file.
 //!
 //! The file is an ordinary zip with `adventure.json`, `pictures/*.png` and
 //! `sounds/*.ogg`, so that anyone can look inside. Packages come from strangers: nothing is
@@ -47,7 +47,8 @@ impl From<Adventure> for Package {
 /// The names of all files that the adventure needs.
 pub fn needed(adventure: &Adventure) -> impl Iterator<Item = &str> {
     let voices = adventure.voices().map(|v| v.file.as_str());
-    images(adventure).chain(voices)
+    let sounds = adventure.sounds.iter().map(|s| s.file.as_str());
+    images(adventure).chain(voices).chain(sounds)
 }
 
 /// The names of those that are images.
@@ -82,7 +83,7 @@ impl Package {
     }
 
     /// The same where some files are `known` already: an adventure by itself
-    /// takes its voices from those. Voices found nowhere are left out, as it can
+    /// takes its sounds from those. Sounds found nowhere are left out, as it can
     /// be played without them.
     pub fn read_with(bytes: &[u8], known: &Files) -> Result<Self, String> {
         if bytes.len() > LARGEST {
@@ -91,7 +92,7 @@ impl Package {
         let mut package = Self::from(match bytes.starts_with(b"PK") {
             false => {
                 let mut adventure = adventure(bytes)?;
-                adventure.keep_voices(|v| known.contains_key(&v.file));
+                adventure.keep_sounds(|file| known.contains_key(file));
                 if images(&adventure).next().is_some() {
                     return Err("Its pictures are missing. They come with it in a package.".into());
                 }
@@ -148,7 +149,7 @@ impl Package {
         }
         let bytes = zip.finish().map_err(|e| e.to_string())?.into_inner();
         match bytes.len() > LARGEST {
-            true => Err("the pictures and voices are too large together.".into()),
+            true => Err("the pictures and sounds are too large together.".into()),
             false => Ok(bytes),
         }
     }

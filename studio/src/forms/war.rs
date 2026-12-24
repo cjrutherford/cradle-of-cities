@@ -61,6 +61,7 @@ pub(super) fn war(ui: &mut Ui, a: &mut Adventure) {
 
 pub(super) fn new_troop(a: &Adventure, id: String) -> Troop {
     Troop {
+        sound: None,
         id,
         name: "New soldiers".into(),
         text: String::new(),
@@ -85,6 +86,7 @@ pub(super) fn troop(ui: &mut Ui, t: &mut Troop, a: &Adventure) {
         number(ui, "Reaches", &mut t.reach, limits::REACH, tiles);
         let most = "at most in one squad";
         number(ui, "Together", &mut t.squad, limits::SQUAD, most);
+        super::sounds::choice(ui, "Blows sound like", &mut t.sound, a, "nothing");
     });
 }
 

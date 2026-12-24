@@ -175,6 +175,7 @@ mod tests {
 
     fn troop(strength: i32, toughness: i32, reach: i32) -> Troop {
         Troop {
+            sound: None,
             id: String::new(),
             name: String::new(),
             text: String::new(),

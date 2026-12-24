@@ -97,7 +97,8 @@ pub(super) enum List {
     Chapters,
     Scenes,
     Speakers,
-    Gods = 10,
+    Sounds = 10,
+    Gods,
     Heroes,
     Monsters,
     Cities,
@@ -1129,6 +1130,69 @@ fn one_effect(screen: &mut Screen, same: &Same, row: f32, effect: &Effect) {
     }
 }
 
+/// Everything that can be heard, once there is all that makes a sound.
+fn sounds(screen: &mut Screen, same: &Same) {
+    let a = &same.0;
+    let recorded = |s: &content::Sound| {
+        let bytes = app::sound::shipped()[&s.file].to_vec();
+        let ready = package::sound::prepare(bytes);
+        (format!("{}.ogg", s.name), ready)
+    };
+    screen.new_entry(List::Sounds);
+    assert_eq!(screen.editor.want.take(), Some(Want::Sound(None)));
+    screen
+        .editor
+        .sound(None, a.sounds.iter().map(recorded).collect());
+    screen.settle();
+    assert_eq!(screen.editor.notice, "");
+
+    macro_rules! given {
+        ($list:ident, $place:ident, $label:literal) => {
+            for (i, one) in a.$list.iter().enumerate() {
+                if let Some(sound) = &one.sound {
+                    screen.editor.go(Place::$place(i));
+                    screen.settle();
+                    screen.pick($label, 0, name(&a.sounds, sound));
+                }
+            }
+        };
+    }
+    given!(terrain, Terrain, "Sounds like");
+    given!(walkers, Walker, "Sounds like");
+    given!(buildings, Building, "Sounds like");
+    given!(events, Event, "Sounds like");
+    given!(hazards, Hazard, "Sounds like");
+    given!(troops, Troop, "Blows sound like");
+
+    screen.click("Music and moments");
+    for (i, piece) in a.music.iter().enumerate() {
+        let row = screen.label("Add music");
+        screen.click("Add music");
+        let (first, wanted) = (&a.sounds[0].name, name(&a.sounds, &piece.sound));
+        if first != wanted {
+            screen.choose(first, screen.in_row(row, first), wanted);
+        }
+        let during = match piece.during {
+            content::During::Town => None,
+            content::During::Battle => Some("in battle"),
+            content::During::Story => Some("in the title and scenes"),
+        };
+        if let Some(during) = during {
+            screen.choose("in the town", screen.in_row(row, "in the town"), during);
+        }
+        if let Some(chapter) = &piece.chapter {
+            let any = "in any chapter without its own";
+            let wanted = name(&a.chapters, chapter);
+            screen.choose(any, screen.in_row(row, any), wanted);
+        }
+        assert_eq!(screen.a().music.len(), i + 1);
+    }
+    for cue in &a.cues {
+        let label = crate::forms::sounds::moment(cue.on);
+        screen.pick(label, 0, name(&a.sounds, &cue.sound));
+    }
+}
+
 fn map(screen: &mut Screen, same: &Same) {
     screen.click("Map");
     paint(screen, same, &same.0.map);
@@ -1209,6 +1273,7 @@ fn renamed(made: &Adventure, original: &Adventure) -> Adventure {
         pairs(&a.chapters, &b.chapters),
         pairs(&a.scenes, &b.scenes),
         pairs(&a.speakers, &b.speakers),
+        pairs(&a.sounds, &b.sounds),
         pairs(&a.gods, &b.gods),
         pairs(&a.heroes, &b.heroes),
         pairs(&a.monsters, &b.monsters),
@@ -1323,6 +1388,7 @@ fn remake(original: Adventure) {
         event(&mut screen, &same, wanted);
     }
     map(&mut screen, &same);
+    sounds(&mut screen, &same);
 
     let made = renamed(screen.a(), &same.0);
     assert_eq!(made.rules, same.0.rules);
@@ -1359,6 +1425,9 @@ fn remake(original: Adventure) {
     assert_eq!(made.battlefields, same.0.battlefields);
     assert_eq!(made.formations, same.0.formations);
     assert_eq!(made.map, same.0.map);
+    assert_eq!(made.sounds, same.0.sounds);
+    assert_eq!(made.music, same.0.music);
+    assert_eq!(made.cues, same.0.cues);
     assert_eq!(made, same.0);
     assert_eq!(screen.a().problems().len(), same.0.problems().len());
 }
