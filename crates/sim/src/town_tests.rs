@@ -504,6 +504,119 @@ fn workers_are_shared_without_inventing_any() {
 
 /// Builds and demolishes at random for a long time. Nothing may panic, leak
 /// food or overfill, and a second run must match exactly.
+/// Workers and jobs by kind.
+fn staff(town: &Town, id: &str) -> (i32, i32) {
+    let all = town.workplaces();
+    let place = all.iter().find(|w| w.kind == kind(id)).unwrap();
+    (place.workers, place.jobs)
+}
+
+#[test]
+fn what_comes_first_is_staffed_first_and_what_is_closed_not_at_all() {
+    let mut town = reference_town(Roaming::Patrol);
+    run(&mut town, 1200);
+    // Fewer people than jobs, by moving most of them away.
+    let homes: Vec<u32> = town
+        .buildings()
+        .filter(|(_, b)| b.people > 0)
+        .map(|b| b.0)
+        .collect();
+    for id in homes {
+        town.buildings.get_mut(&id).unwrap().people = 9;
+    }
+    let (workers, jobs) = town.labour();
+    let (_, farm) = staff(&town, "farm");
+    assert!(farm < workers && workers < jobs, "{farm} {workers} {jobs}");
+    order(&mut town, Command::Staff(kind("farm"), Staffing::First));
+    assert_eq!(staff(&town, "farm"), (farm, farm));
+    let all = |town: &Town| town.workplaces().iter().map(|w| w.workers).sum::<i32>();
+    assert_eq!(all(&town), workers);
+    order(&mut town, Command::Staff(kind("farm"), Staffing::Last));
+    let others = jobs - farm;
+    assert_eq!(staff(&town, "farm").0, (workers - others).max(0));
+    order(&mut town, Command::Staff(kind("farm"), Staffing::Closed));
+    assert_eq!(staff(&town, "farm"), (0, farm));
+    assert_eq!(town.labour(), (workers, others));
+    let id = find(&town, "farm")[0];
+    assert_eq!(town.status(id), Some(Status::Closed));
+    assert_eq!(all(&town), workers.min(others));
+
+    // It stays so in a saved town, and a home has no jobs to decide on.
+    let loaded = Town::load(&town.save()).unwrap();
+    assert_eq!(loaded.staffing(kind("farm")), Staffing::Closed);
+    assert_eq!(loaded.checksum(), town.checksum());
+    let home = (0..town.rules().kinds.len()).find(|&k| town.rules().kinds[k].is_home());
+    let order = Command::Staff(home.unwrap(), Staffing::First);
+    assert_eq!(town.check(&order), Err(Refusal::NothingThere));
+}
+
+#[test]
+fn the_adventure_says_who_comes_first_until_the_player_does() {
+    let mut town = empty(|a| a.buildings[kind("farm")].staffing = Staffing::Last);
+    assert_eq!(town.staffing(kind("farm")), Staffing::Last);
+    order(&mut town, Command::Staff(kind("farm"), Staffing::First));
+    assert_eq!(town.staffing(kind("farm")), Staffing::First);
+}
+
+#[test]
+fn a_store_takes_no_more_than_the_player_lets_it() {
+    let mut town = reference_town(Roaming::Patrol);
+    let stores = |town: &Town| {
+        let all = town
+            .buildings()
+            .filter(|(_, b)| town.kind(b).stores.contains(&true));
+        all.map(|b| b.0).collect::<Vec<u32>>()
+    };
+    let store = stores(&town)[0];
+    let b = town.building(store).unwrap();
+    let good = town.kind(b).stores.iter().position(|&s| s).unwrap();
+    let (at, room) = ((b.x, b.y), town.room(b, good));
+    order(
+        &mut town,
+        Command::Keep {
+            store,
+            good,
+            share: 25,
+        },
+    );
+    let mut most = 0;
+    for _ in 0..12_000 {
+        town.step();
+        most = most.max(town.building(store).unwrap().stock[good]);
+    }
+    assert!(0 < most && most <= room / 4, "{most} of {room}");
+    let loaded = Town::load(&town.save()).unwrap();
+    assert_eq!(loaded.share_kept(store, good), 25);
+
+    // Nothing at all, and what is there may still leave.
+    order(
+        &mut town,
+        Command::Keep {
+            store,
+            good,
+            share: 0,
+        },
+    );
+    let mut before = town.building(store).unwrap().stock[good];
+    let coming = town
+        .walkers()
+        .iter()
+        .flat_map(|w| w.carried())
+        .map(|c| c.1)
+        .sum::<i32>();
+    before += coming;
+    run(&mut town, 2_000);
+    assert!(town.building(store).unwrap().stock[good] <= before);
+    for share in [-1, 101] {
+        let order = Command::Keep { store, good, share };
+        assert_eq!(town.check(&order), Err(Refusal::NothingThere));
+    }
+
+    // A new store in its place starts afresh.
+    order(&mut town, Command::Remove(vec![at]));
+    assert_eq!(town.share_kept(store, good), 100);
+}
+
 #[test]
 fn survives_a_careless_player() {
     let play = |seed: u64, roaming| {

@@ -19,6 +19,7 @@ pub enum Icon {
     Clear,
     Gods,
     World,
+    Work,
     UpRight,
     DownRight,
     DownLeft,
@@ -35,7 +36,7 @@ pub fn sheet() -> (Image, TextureAtlasLayout) {
     use Icon::*;
     let all = [
         Pause, Play, Slower, Faster, Turn, Undo, Games, Look, Road, Block, Clear, Gods, World,
-        UpRight, DownRight, DownLeft, UpLeft,
+        Work, UpRight, DownRight, DownLeft, UpLeft,
     ];
     let (width, height) = (SIZE * all.len() as u32, SIZE);
     let mut pixels = Vec::with_capacity((width * height * 4) as usize);
@@ -140,6 +141,11 @@ fn covers(icon: Icon, p: Vec2) -> bool {
             let shaft = (-9.0..=2.0).contains(&along) && across <= 1.6;
             let tip = (1.0..=10.0).contains(&along) && across <= (10.0 - along) * 0.75;
             shaft || tip
+        }
+        // A hammer.
+        Icon::Work => {
+            line(Vec2::new(5.5, 19.5), Vec2::new(14.0, 10.0), 3.2)
+                || line(Vec2::new(10.0, 4.5), Vec2::new(19.0, 13.0), 5.6)
         }
         // A globe.
         Icon::World => {

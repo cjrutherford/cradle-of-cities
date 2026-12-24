@@ -6,8 +6,8 @@ use content::limits::{self, Range};
 use content::{
     Adventure, Amount, Appeal, Ask, Building, Chapter, City, Colour, Effect, Event, Fetches, Goal,
     God, Good, Hero, Hint, Home, Level, Look, Makes, Monster, Named, Need, OWN_PICTURE, Picture,
-    Place, Roaming, Round, Service, Shape, Speed, Stores, Terrain, Walk, Walker, When, find,
-    new_id,
+    Place, Roaming, Round, Service, Shape, Speed, Staffing, Stores, Terrain, Walk, Walker, When,
+    find, new_id,
 };
 
 use package::Files;
@@ -161,6 +161,7 @@ pub fn add(a: &mut Adventure, to: Place) -> Place {
                 id: new_id(&a.goods, "New good"),
                 name: "new good".into(),
                 monthly_use: 10,
+                colour: [214, 190, 150],
             });
             Place::Good(a.goods.len() - 1)
         }
@@ -192,6 +193,7 @@ pub fn add(a: &mut Adventure, to: Place) -> Place {
                 size: 2,
                 cost: 50,
                 jobs: 0,
+                staffing: Staffing::Normal,
                 road_reach: 1,
                 look: plain_look(),
                 home: None,
@@ -419,6 +421,14 @@ fn check(ui: &mut Ui, name: &str, value: &mut bool, explain: &str) {
 }
 
 /// Pick one entry of a list. A missing one shows as such.
+/// When a kind of building gets workers.
+pub(crate) const STAFFING: [(&str, Staffing); 4] = [
+    ("first", Staffing::First),
+    ("in turn", Staffing::Normal),
+    ("last", Staffing::Last),
+    ("not at all", Staffing::Closed),
+];
+
 fn pick<T: Named>(ui: &mut Ui, salt: impl egui::AsIdSalt, id: &mut String, list: &[T]) {
     let name = find(list, id).map_or("(missing)", |i| list[i].name());
     egui::ComboBox::from_id_salt(salt)
@@ -649,7 +659,9 @@ fn good(ui: &mut Ui, g: &mut Good) {
             limits::AMOUNT,
             "a month by 100 people, in homes that need it",
         );
+        colour(ui, "Colour", &mut g.colour);
     });
+    ui.weak("Whoever carries it has a ball of this colour overhead, and so does the way it goes.");
 }
 
 fn service(ui: &mut Ui, s: &mut Service) {
@@ -696,6 +708,15 @@ fn building(ui: &mut Ui, b: &mut Building, a: &Adventure) {
         );
         number(ui, "Cost", &mut b.cost, limits::COST, &a.rules.currency);
         number(ui, "Jobs", &mut b.jobs, limits::JOBS, "workers when full");
+        ui.label("Gets workers");
+        ui.horizontal(|ui| {
+            for (name, staffing) in STAFFING {
+                ui.radio_value(&mut b.staffing, staffing, name);
+            }
+        })
+        .response
+        .on_hover_text("When there are too few. The player can decide otherwise.");
+        ui.end_row();
         number(
             ui,
             "Road",

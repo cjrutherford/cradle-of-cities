@@ -9,6 +9,8 @@
 mod days;
 pub use days::Books;
 pub mod events;
+pub mod flows;
+pub mod orders;
 pub mod rules;
 mod status;
 pub mod town;

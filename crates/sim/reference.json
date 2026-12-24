@@ -55,17 +55,32 @@
     {
       "id": "food",
       "name": "food",
-      "monthly_use": 100
+      "monthly_use": 100,
+      "colour": [
+        240,
+        196,
+        64
+      ]
     },
     {
       "id": "olives",
       "name": "olives",
-      "monthly_use": 10
+      "monthly_use": 10,
+      "colour": [
+        92,
+        128,
+        48
+      ]
     },
     {
       "id": "oil",
       "name": "oil",
-      "monthly_use": 10
+      "monthly_use": 10,
+      "colour": [
+        176,
+        214,
+        60
+      ]
     }
   ],
   "services": [

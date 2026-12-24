@@ -316,6 +316,14 @@ pub struct Good {
     pub name: String,
     /// What 100 people use up in a month, once their house needs it.
     pub monthly_use: i32,
+    /// Of the bundle over whoever carries it, and of the way it goes.
+    #[serde(default = "undyed")]
+    pub colour: Colour,
+}
+
+/// Goods had no colour at first.
+fn undyed() -> Colour {
+    [214, 190, 150]
 }
 
 /// Something a passing walker gives a house, such as water or a play.
@@ -372,6 +380,10 @@ pub struct Building {
     pub size: i32,
     pub cost: i32,
     pub jobs: i32,
+    /// Who gets workers first when there are too few, until the player decides
+    /// otherwise.
+    #[serde(default, skip_serializing_if = "Staffing::is_normal")]
+    pub staffing: Staffing,
     /// How many tiles away a road may be. 1 means touching a side.
     pub road_reach: i32,
     pub look: Look,
@@ -392,6 +404,29 @@ pub struct Building {
     /// Traders from other cities come here, and deal with what it stores.
     #[serde(default, skip_serializing_if = "is_false")]
     pub trades: bool,
+}
+
+/// When a kind of building gets workers. Whatever comes earlier here has to
+/// wait for what comes later.
+#[derive(
+    Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize,
+)]
+#[serde(rename_all = "snake_case")]
+pub enum Staffing {
+    /// Never.
+    Closed,
+    Last,
+    #[default]
+    Normal,
+    First,
+}
+
+impl Staffing {
+    pub const ALL: [Self; 4] = [Self::First, Self::Normal, Self::Last, Self::Closed];
+
+    fn is_normal(&self) -> bool {
+        *self == Self::Normal
+    }
 }
 
 /// Makes the places around it better to live in, or worse if below 0. All of

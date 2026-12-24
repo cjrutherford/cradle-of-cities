@@ -132,6 +132,9 @@ pub fn pages(bottom: &mut ChildSpawnerCommands, kit: &Kit, adventure: &Adventure
                 }
             });
     }
+    if Page::Work.is_in(adventure) {
+        super::work::page(bottom, kit, adventure);
+    }
     if Page::World.is_in(adventure) {
         bottom
             .spawn((Needs::Page(Page::World), page()))

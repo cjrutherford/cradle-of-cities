@@ -20,6 +20,7 @@ mod play;
 mod relief;
 mod route;
 mod saves;
+mod trips;
 mod ui;
 
 pub use atlas;

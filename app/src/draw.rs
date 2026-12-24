@@ -5,8 +5,8 @@ use bevy::camera::visibility::NoFrustumCulling;
 use bevy::mesh::{Indices, PrimitiveTopology};
 use bevy::prelude::*;
 use bevy::sprite_render::AlphaMode2d;
-use sim::rules::KindId;
-use sim::town::Cover;
+use sim::rules::{GoodId, KindId};
+use sim::town::{Cover, Town};
 use sim::{Dir, Ground, TILE};
 
 use crate::art::WalkerArt;
@@ -14,6 +14,7 @@ use crate::ground::{self, Kind};
 use crate::iso::{TILE_H, View};
 use crate::play::{Marks, Play, Tool};
 use crate::relief::{CORNERS, LEVEL, SIDES};
+use crate::trips::Trip;
 use crate::{Art, Begin, Look, Turns, World};
 
 /// Counts changes to the map, so the ground is redrawn only when needed.
@@ -444,6 +445,7 @@ fn draw_things(
     turns: Res<Turns>,
     play: Res<Play>,
     marks: Res<Marks>,
+    clock: Res<Time<Real>>,
     fixed: Res<Time<Fixed>>,
     shown: Single<&Mesh2d, With<ThingsMesh>>,
     mut meshes: ResMut<Assets<Mesh>>,
@@ -463,6 +465,17 @@ fn draw_things(
         false => fixed.overstep_fraction(),
     };
     walkers(&world, &art, &turns, view, t, &mut things);
+    if let World::Game(town) = &*world {
+        goods_on_the_way(
+            &world,
+            town,
+            &art,
+            view,
+            &play.trips,
+            clock.elapsed_secs(),
+            &mut things,
+        );
+    }
     if let (World::Game(town), Some(plan)) = (&*world, &play.plan)
         && let Some((kind, (x, y))) = play.planned_building()
     {
@@ -568,10 +581,75 @@ fn walkers(world: &World, art: &Art, turns: &Turns, view: View, t: f32, things: 
             }
         }
         World::Game(town) => {
+            let mut balls = Vec::new();
             for w in town.walkers() {
                 let look = art.0.walker(w.looks);
                 add([w.prev_x, w.x, w.prev_y, w.y], w.dir, w.id as usize, look);
+                let loads: Vec<_> = w.carried().map(|(good, _)| good).collect();
+                let (x, y) = (between(w.prev_x, w.x), between(w.prev_y, w.y));
+                let (size, lift) = look.shape(w.dir as usize + usize::from(turns.0));
+                let head = world.place(view, x, y) + Vec2::Y * (lift.y + size.y / 2.0 + 5.0);
+                for (i, &good) in loads.iter().enumerate() {
+                    let aside = (i as f32 - (loads.len() - 1) as f32 / 2.0) * 7.0;
+                    let at = head + Vec2::X * aside;
+                    balls.push((at, view.depth(x, y), good));
+                }
             }
+            for (at, depth, good) in balls {
+                ball(town, art, good, at, depth, things);
+            }
+        }
+    }
+}
+
+/// A ball in a good's colour, with a dark rim. The sheet's ball is white.
+fn ball(town: &Town, art: &Art, good: GoodId, centre: Vec2, depth: f32, things: &mut Vec<Thing>) {
+    let [r, g, b] = town.rules().adventure.goods[good].colour;
+    let rim = Color::srgb(0.16, 0.1, 0.07);
+    for (size, colour) in [(9.0, rim), (6.5, Color::srgb_u8(r, g, b))] {
+        things.push(Thing {
+            depth,
+            front: [depth + 0.3; 2],
+            centre,
+            size: Vec2::splat(size),
+            index: art.0.ball(),
+            colour,
+        });
+    }
+}
+
+/// Along the ways to and from the chosen building, balls run as the goods do.
+fn goods_on_the_way(
+    world: &World,
+    town: &Town,
+    art: &Art,
+    view: View,
+    trips: &[Trip],
+    seconds: f32,
+    things: &mut Vec<Thing>,
+) {
+    const APART: f32 = 2.0;
+    const TILES_A_SECOND: f32 = 2.0;
+    // Over everything, so that nothing hides the way.
+    const FRONT: f32 = 900.0;
+    let goods = town.rules().adventure.goods.len() as f32;
+    for trip in trips {
+        let long = trip.path.len() as f32 - 1.0;
+        // Counted from the chosen building, so that ways that join run as one.
+        // Goods that share a way take turns.
+        let turn = trip.flow.good as f32 / goods * APART;
+        let start = match trip.arrives {
+            true => long,
+            false => 0.0,
+        };
+        let mut along = (seconds * TILES_A_SECOND + turn + start).rem_euclid(APART);
+        while along <= long {
+            let (i, part) = (along as usize, along.fract());
+            let (a, b) = (trip.path[i], trip.path[(i + 1).min(trip.path.len() - 1)]);
+            let between = |a: i32, b: i32| a as f32 + (b - a) as f32 * part + 0.5;
+            let at = world.place(view, between(a.0, b.0), between(a.1, b.1));
+            ball(town, art, trip.flow.good, at + Vec2::Y * 3.0, FRONT, things);
+            along += APART;
         }
     }
 }

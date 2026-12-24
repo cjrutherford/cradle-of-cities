@@ -88,7 +88,7 @@ fn balance(town: &Town, b: &Building) -> String {
 }
 
 /// What this many workers are paid each month, to the nearest whole.
-fn wages(town: &Town, workers: i32) -> i32 {
+pub fn wages(town: &Town, workers: i32) -> i32 {
     (workers * town.rules().adventure.rules.wages + 5) / 10
 }
 
@@ -164,7 +164,11 @@ pub fn message(play: &Play, town: &Town) -> Said {
     if play.page.is_some() {
         return Said::default();
     }
-    if let Some(said) = play.selected.and_then(|id| describe(town, id)) {
+    if let Some(mut said) = play.selected.and_then(|id| describe(town, id)) {
+        let ways = crate::trips::words(town, &play.trips);
+        if !ways.is_empty() {
+            said.text += &format!("\n{ways}");
+        }
         return said;
     }
     match play.tool {
@@ -636,6 +640,7 @@ fn why(town: &Town, b: &Building, status: Status) -> String {
         Status::Low(id) => return format!("Needs more {} to grow.", good(id)),
         Status::Improving => "Has what it needs, and is about to grow.",
         Status::Thriving => "Thriving. This is as grand as it gets.",
+        Status::Closed => "Closed by you, so nobody works here.",
         Status::NoWorkers => "Nobody to work here. More people are needed.",
         Status::FewWorkers => "Short of workers, so it runs slowly.",
         Status::NoIngredient(id) => return format!("Waiting for {}.", good(id)),

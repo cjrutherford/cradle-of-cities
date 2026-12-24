@@ -328,7 +328,21 @@ bought; First City's event *Help from home* gets it out once. Markets no longer 
 goods that no home wants. `cargo test -p app --lib -- --ignored --nocapture the_books`
 prints each game month by month. Wages, prices and the event are adventure data.
 
-Open in M1: whether the new prices feel right to a person, and the gate itself.
+Goods can be seen moving (2026-12-23). Whoever carries something has a ball over them in
+the colour of the good, and a selected building shows balls running along the roads to it
+and from it, with the same in words. A good's colour is adventure data. The Work page
+lists every kind of workplace with its workers and jobs; a tap gives it workers first, in
+turn, last, or not at all. Each store can take all, half, a quarter or none of what it has
+room for. Whether a kind begins as first or last is set in the Studio, and the adventure's
+default is that everyone gets the same share.
+
+Too easy, says the same first person after winning First City and The Terraces. The books
+agree: a town built in a good order has everything standing by month 6, wins in month 12,
+never runs out of money, and afterwards gains about 230 a month with nothing to spend it
+on. From month 5 more people can work than there are jobs, so the Work page seldom
+matters. Nothing threatens the town and nothing can be lost. Not yet decided what to do.
+
+Open in M1: how hard it should be, and the gate itself.
 
 **M2: Studio core.** Map, events and playtest on desktop and web, with undo and
 package files. *Gate: M1's map can be rebuilt entirely in the Studio, then played on

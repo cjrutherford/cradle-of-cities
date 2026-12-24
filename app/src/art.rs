@@ -15,6 +15,9 @@ use crate::iso::{TILE_H, TILE_W};
 const WIDTH: u32 = 2048;
 const WALKER_FRAMES: usize = 4;
 const WALKER: UVec2 = UVec2::new(12, 24);
+/// Its place among the pictures, after the walkers.
+const BALL: usize = WALKER_FRAMES;
+const BALL_PX: u32 = 32;
 
 pub struct Canvas {
     size: UVec2,
@@ -256,6 +259,11 @@ impl Sheet {
         &looks[level.min(looks.len() - 1)].art
     }
 
+    /// The picture of a white ball.
+    pub fn ball(&self) -> usize {
+        BALL
+    }
+
     pub fn walker(&self, kind: usize) -> &WalkerArt {
         &self.walkers[kind].art
     }
@@ -285,6 +293,7 @@ impl Sheet {
         for _ in 0..WALKER_FRAMES {
             place(WALKER);
         }
+        place(UVec2::splat(BALL_PX));
         // The door shows on the left, on the right, or not at all.
         let mut to_draw = Vec::new();
         let mut building = |tiles: i32, look: &Look| {
@@ -316,6 +325,7 @@ impl Sheet {
         for (frame, rect) in rects[..WALKER_FRAMES].iter().enumerate() {
             draw_walker(&mut canvas, rect.min, frame as u32);
         }
+        draw_ball(&mut canvas, rects[BALL].min);
         for (index, look, door) in &to_draw {
             draw_building(&mut canvas, rects[*index], look, *door);
         }
@@ -591,6 +601,19 @@ fn draw_building(canvas: &mut Canvas, rect: URect, look: &Look, door: Option<boo
 /// 1 on lines this far apart and this wide, and 0 between them.
 fn stripe(at: f32, apart: f32, wide: f32) -> f32 {
     f32::from(u8::from((at + 2.0).rem_euclid(apart) < wide))
+}
+
+/// A white one, to be coloured.
+fn draw_ball(canvas: &mut Canvas, at: UVec2) {
+    let middle = BALL_PX as f32 / 2.0;
+    for y in 0..BALL_PX {
+        for x in 0..BALL_PX {
+            let from = Vec2::new(x as f32 + 0.5 - middle, y as f32 + 0.5 - middle);
+            if from.length() < middle - 1.0 {
+                canvas.put(at.x + x, at.y + y, [255; 3]);
+            }
+        }
+    }
 }
 
 /// White tunic, so that a tint can tell walkers apart.

@@ -2,6 +2,7 @@
 
 use crate::rules::{GoodId, Need};
 use crate::town::{Building, Job, Town, Walker};
+use content::Staffing;
 
 /// What most holds a building back, for the player to act on.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -25,6 +26,8 @@ pub enum Status {
     Improving,
     Thriving,
     NoWorkers,
+    /// The player wants no work done here.
+    Closed,
     FewWorkers,
     NoIngredient(GoodId),
     /// Nobody in town takes this in.
@@ -70,6 +73,9 @@ impl Town {
         }
         if kind.is_home() {
             return Some(self.home_status(b));
+        }
+        if kind.jobs > 0 && self.staffing(b.kind) == Staffing::Closed {
+            return Some(Status::Closed);
         }
         if !self.staffed(id) {
             return Some(Status::NoWorkers);

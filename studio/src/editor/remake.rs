@@ -262,6 +262,7 @@ fn small_parts(screen: &mut Screen, same: &Same) {
         screen.new_entry(List::Goods);
         screen.fill("Name", &g.name);
         screen.number("Used up", 0, g.monthly_use);
+        screen.colour("Colour", [214, 190, 150], g.colour);
     }
     for s in &same.0.services {
         screen.new_entry(List::Services);
@@ -296,6 +297,10 @@ fn building(screen: &mut Screen, same: &Same, i: usize) {
     screen.set("Size", now.size, b.size);
     screen.set("Cost", now.cost, b.cost);
     screen.set("Jobs", now.jobs, b.jobs);
+    if now.staffing != b.staffing {
+        let name = |s| crate::forms::STAFFING.iter().find(|x| x.1 == s).unwrap().0;
+        screen.tick("Gets workers", &[], &[name(b.staffing).to_string()]);
+    }
     screen.set("Road", now.road_reach, b.road_reach);
     if let Some(appeal) = b.appeal {
         screen.appeal(appeal.amount, appeal.reach);

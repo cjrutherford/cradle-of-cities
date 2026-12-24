@@ -35,6 +35,9 @@ struct Saved {
     /// Towns saved before there were other cities have none, nor gods.
     #[serde(default)]
     world: World,
+    /// Towns saved before players could decide on work and stores have none.
+    #[serde(default)]
+    orders: Orders,
 }
 
 impl Town {
@@ -61,6 +64,7 @@ impl Town {
             chapter_began: self.chapter_began,
             happenings: self.happenings.clone(),
             world: self.world.clone(),
+            orders: self.orders.clone(),
         };
         // Plain structs with number keys always convert.
         serde_json::to_string(&saved).expect("a town is always valid JSON")
@@ -91,6 +95,7 @@ impl Town {
         town.chapter_began = saved.chapter_began;
         town.happenings = saved.happenings;
         town.world = saved.world;
+        town.orders = saved.orders;
         town.walkers = saved.walkers;
         town.buildings = saved.buildings;
         town.lay_out(&saved.roads, &saved.roadblocks)
@@ -126,6 +131,7 @@ impl Town {
     fn is_sound(&self) -> bool {
         let adventure = &self.rules.adventure;
         let (goods, services) = (adventure.goods.len(), adventure.services.len());
+        let orders = self.orders.fit(adventure.buildings.len(), goods);
         let building = |(&id, b): (&u32, &Building)| {
             let kind = self.kind(b);
             let (by_good, by_service) = match kind.is_home() {
@@ -156,7 +162,8 @@ impl Town {
                 && on_map(w.x, w.y)
                 && on_map(w.prev_x, w.prev_y)
         };
-        self.totals.len() == goods
+        orders
+            && self.totals.len() == goods
             && self.chapter <= adventure.chapters.len()
             && self.chapter_began <= self.tick
             && self.happenings.is_sound(adventure, self.rules.kinds.len())

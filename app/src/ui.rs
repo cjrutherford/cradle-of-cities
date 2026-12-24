@@ -3,6 +3,7 @@
 mod far;
 mod icons;
 mod words;
+mod work;
 
 use bevy::asset::AssetId;
 use bevy::prelude::*;
@@ -50,6 +51,14 @@ enum Line {
     Message,
     /// What a kind of building costs now.
     Price(usize),
+    /// People who can work, and jobs.
+    Labour,
+    /// How a kind of building is staffed, and when it gets workers.
+    Staff(usize),
+    Turn(usize),
+    TurnHere,
+    /// What the selected store keeps of a good.
+    Keep(usize),
 }
 
 /// Shows what tapping it does: stop, or go on.
@@ -81,6 +90,12 @@ enum Needs {
     Asks,
     Errand(Who, Errand),
     Undo,
+    /// Some of this kind stand in the town, and people work there.
+    Staff(usize),
+    /// What the player can decide for the selected building.
+    Decide,
+    StaffThis,
+    Keep(usize),
     /// Every goal was met.
     Won,
     Menu(usize),
@@ -361,6 +376,9 @@ fn setup(
                 r.spawn(kit.tool(Icon::Faster, "Faster", Action::Faster));
                 r.spawn((Needs::Undo, kit.tool(Icon::Undo, "Undo", Action::Undo)));
                 r.spawn(kit.tool(Icon::Turn, "Turn", Action::Turn));
+                if Page::Work.is_in(adventure) {
+                    r.spawn(kit.tool(Icon::Work, "Work", Action::Page(Page::Work)));
+                }
                 if Page::Gods.is_in(adventure) {
                     r.spawn(kit.tool(Icon::Gods, "Gods", Action::Page(Page::Gods)));
                 }
@@ -461,6 +479,8 @@ fn setup(
                         c.spawn((Needs::MessageText, Line::Message, kit.text("", 14.0, TEXT)));
                     });
                 });
+                c.spawn((Needs::Decide, row()))
+                    .with_children(|r| work::decisions(r, &kit, adventure));
                 c.spawn((Needs::Plan, row())).with_children(|r| {
                     let nudge = |icon: Icon, way: usize| {
                         let button = button(Action::Nudge(way), UiRect::all(px(4)), 38.0);
@@ -678,6 +698,15 @@ fn write_lines(
             Line::News => news.text.clone(),
             Line::MessageTitle => message.title.clone(),
             Line::Message => message.text.clone(),
+            Line::Labour => work::labour(town),
+            Line::Staff(kind) => {
+                let (staff, short) = work::staff(town, *kind);
+                colour.set_if_neq(TextColor(if short { SHORT } else { QUIET }));
+                staff
+            }
+            Line::Turn(kind) => work::turn(town, *kind).into(),
+            Line::TurnHere => work::turn_here(town, play.inspected()),
+            Line::Keep(good) => work::kept(town, play.inspected(), *good),
             Line::Price(kind) => {
                 let price = town.price(*kind);
                 let short = i64::from(price) > i64::from(town.money());
@@ -738,6 +767,10 @@ fn show_state(
             Needs::Plan => play.asks(),
             Needs::Nudge => play.planned_building().is_some(),
             Needs::Undo => play.can_undo(),
+            Needs::Staff(kind) => work::stands(town, *kind),
+            Needs::Decide => play.inspected().is_some(),
+            Needs::StaffThis => work::has_jobs(town, play.inspected()),
+            Needs::Keep(good) => work::stores(town, play.inspected(), *good),
             // Out of the way while the player finds the right place.
             Needs::Menu(category) => play.menu == Some(*category) && play.plan.is_none(),
             Needs::Known(kind) => town.is_known(*kind),
@@ -759,6 +792,7 @@ fn show_state(
             Action::Pause => play.paused,
             Action::Confirm => !refused,
             Action::Page(page) => play.page == Some(page),
+            Action::Staff(kind) => town.staffing(kind) == content::Staffing::First,
             // On the map of the world it has no button to colour.
             Action::Goals | Action::About(Who::City(_)) => continue,
             Action::About(who) => play.who == Some(who),

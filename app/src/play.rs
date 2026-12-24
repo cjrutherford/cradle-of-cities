@@ -4,10 +4,10 @@
 use bevy::input::touch::Touches;
 use bevy::prelude::*;
 use bevy::window::PrimaryWindow;
-use content::Adventure;
+use content::{Adventure, Staffing};
 use sim::Status;
 use sim::TICKS_PER_SECOND;
-use sim::rules::KindId;
+use sim::rules::{GoodId, KindId};
 use sim::town::{Command, Cover, Outcome, Refusal, Tile, Town};
 use sim::world::Errand;
 
@@ -23,6 +23,16 @@ const TAP_SLOP: f32 = 10.0;
 /// A second finger this many seconds after a drawing began is a hand resting on
 /// the screen or the start of a pinch, and what was drawn stays.
 const MEANT: f32 = 0.3;
+
+/// How much of its room for a good a store may use, in percent, as tapping
+/// goes through them.
+const SHARES: [i32; 4] = [100, 50, 25, 0];
+
+/// The one that follows, and the first after the last.
+fn after<T: Copy + PartialEq>(all: &[T], now: &T) -> T {
+    let at = all.iter().position(|x| x == now);
+    all[at.map_or(0, |i| (i + 1) % all.len())]
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Tool {
@@ -49,6 +59,8 @@ pub enum Page {
     Gods,
     /// The map of the world.
     World,
+    /// Where people work, and who gets workers first.
+    Work,
 }
 
 impl Page {
@@ -57,6 +69,7 @@ impl Page {
         match self {
             Page::Gods => !(a.gods.is_empty() && a.heroes.is_empty() && a.monsters.is_empty()),
             Page::World => !a.cities.is_empty(),
+            Page::Work => a.buildings.iter().any(|b| b.jobs > 0),
         }
     }
 }
@@ -92,6 +105,8 @@ pub struct Play {
     pub leaving: Leaving,
     /// The goals are out of the way, all but their heading.
     pub goals_folded: bool,
+    /// Goods to and from what is selected.
+    pub trips: Vec<crate::trips::Trip>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -140,6 +155,7 @@ impl Default for Play {
             picks: false,
             leaving: Leaving::No,
             goals_folded: false,
+            trips: Vec::new(),
         }
     }
 }
@@ -184,6 +200,12 @@ pub enum Action {
     Back,
     /// Asks it of a god, a hero or a city at once. A deal is turned on or off.
     Errand(Errand),
+    /// Workers for this kind of building sooner, later or not at all.
+    Staff(KindId),
+    /// The same for the selected building's kind.
+    StaffThis,
+    /// More or less room for this good in the selected store.
+    Keep(GoodId),
     Confirm,
     Cancel,
     /// To the news on show.
@@ -246,7 +268,13 @@ pub fn plugin(app: &mut App) {
         .init_resource::<Hold>()
         .add_systems(
             Update,
-            (gesture, keyboard, keep_pace, tell_of_winning)
+            (
+                gesture,
+                keyboard,
+                keep_pace,
+                tell_of_winning,
+                crate::trips::follow,
+            )
                 .chain()
                 .before(Look)
                 .run_if(crate::playing),
@@ -352,10 +380,10 @@ impl Play {
 
     fn plan_covers(&self, tile: Tile, town: &Town) -> bool {
         match &self.plan {
-            None | Some(Command::Answer(_) | Command::Errand(_)) => false,
             Some(Command::Road(tiles) | Command::Remove(tiles)) => tiles.contains(&tile),
             Some(Command::Roadblock(at)) => *at == tile,
             Some(Command::Build(kind, at)) => footprint(town, *kind, *at).any(|t| t == tile),
+            _ => false,
         }
     }
 
@@ -444,6 +472,32 @@ impl Play {
         done
     }
 
+    /// The building the player looks at, while nothing else is being said.
+    pub fn inspected(&self) -> Option<u32> {
+        let busy = self.plan.is_some()
+            || self.notice.is_some()
+            || self.page.is_some()
+            || self.choosing
+            || self.leaving != Leaving::No;
+        self.selected.filter(|_| !busy)
+    }
+
+    fn staff(&mut self, kind: KindId, town: &mut Town) -> bool {
+        let next = after(&Staffing::ALL, &town.staffing(kind));
+        self.decide(Command::Staff(kind, next), town)
+    }
+
+    /// Done at once, as it costs nothing. Whether the town changed.
+    fn decide(&mut self, command: Command, town: &mut Town) -> bool {
+        if town.check(&command).is_err() {
+            return false;
+        }
+        if self.paused {
+            self.past.push(town.clone());
+        }
+        town.apply(&command).is_ok()
+    }
+
     /// Whether the town changed.
     pub fn act(&mut self, action: Action, town: &mut Town) -> bool {
         if let Action::Answer(yes) = action {
@@ -511,6 +565,18 @@ impl Play {
                 self.confirm(town);
                 self.plan = None;
                 self.notice = refused.map(|r| explain(r, &town.rules().adventure));
+            }
+            Action::Staff(kind) => return self.staff(kind, town),
+            Action::StaffThis => {
+                if let Some(b) = self.inspected().and_then(|id| town.building(id)) {
+                    return self.staff(b.kind, town);
+                }
+            }
+            Action::Keep(good) => {
+                if let Some(store) = self.inspected() {
+                    let share = after(&SHARES, &town.share_kept(store, good));
+                    return self.decide(Command::Keep { store, good, share }, town);
+                }
             }
             Action::Menu(category) => {
                 let open = self.menu != Some(category);
@@ -659,7 +725,8 @@ impl Play {
                     }
                 }
             }
-            Command::Answer(_) | Command::Errand(_) => {}
+            Command::Answer(_) | Command::Errand(_) | Command::Staff(..) | Command::Keep { .. } => {
+            }
         }
         // With the plan done, so that they change as a road reaches them.
         lay_unlinked(&after, &mut marks);
@@ -1309,6 +1376,39 @@ mod tests {
         assert_eq!(left[0].last(), Some(&(23, 36)), "even giving it up");
         assert_eq!(left[2].len(), 14);
         assert_eq!((left[3].len(), left[4].len()), (11, 0));
+    }
+
+    #[test]
+    fn work_and_stores_are_decided_with_a_tap_and_undone_while_paused() {
+        let mut town = Town::new(crate::games().remove(0), 1).unwrap();
+        crate::demo::run(&mut town, 8_000);
+        let mut play = Play::default();
+        let farm = kind("wheat-farm");
+        play.act(Action::Page(Page::Work), &mut town);
+        for wanted in [Staffing::Last, Staffing::Closed, Staffing::First] {
+            assert!(play.act(Action::Staff(farm), &mut town));
+            assert_eq!(town.staffing(farm), wanted);
+        }
+        // A page hides the building, so its buttons do nothing.
+        let store = town.buildings().find(|(_, b)| b.kind == kind("storehouse"));
+        let store = store.unwrap().0;
+        let fleece = content::find(&town.rules().adventure.goods, "fleece").unwrap();
+        play.selected = Some(store);
+        assert!(!play.act(Action::Keep(fleece), &mut town));
+
+        play.page = None;
+        play.act(Action::Pause, &mut town);
+        for wanted in [50, 25, 0, 100, 50] {
+            assert!(play.act(Action::Keep(fleece), &mut town));
+            assert_eq!(town.share_kept(store, fleece), wanted);
+        }
+        assert!(play.act(Action::StaffThis, &mut town));
+        assert_eq!(town.staffing(kind("storehouse")), Staffing::Last);
+        assert_eq!(play.selected, Some(store));
+        play.act(Action::Undo, &mut town);
+        assert_eq!(town.staffing(kind("storehouse")), Staffing::Normal);
+        play.act(Action::Undo, &mut town);
+        assert_eq!(town.share_kept(store, fleece), 100);
     }
 
     #[test]

@@ -6,10 +6,11 @@
 //! having sent it.
 
 use crate::events::Happenings;
+use crate::orders::Orders;
 use crate::rules::{GoodId, Kind, KindId, Rules};
 use crate::world::{Errand, World};
 use crate::{Dir, Rng};
-use content::{Adventure, Goal, Hint, Problem, Roaming};
+use content::{Adventure, Goal, Hint, Problem, Roaming, Staffing};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, VecDeque};
 use std::hash::{Hash, Hasher};
@@ -135,6 +136,14 @@ pub enum Command {
     Answer(bool),
     /// To do with gods, heroes and other cities.
     Errand(Errand),
+    /// Decides when a kind of building gets workers.
+    Staff(KindId, Staffing),
+    /// Decides how much of its room for a good a store uses, in percent.
+    Keep {
+        store: u32,
+        good: GoodId,
+        share: i32,
+    },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -227,6 +236,7 @@ pub struct Town {
     hints_done: usize,
     pub(crate) happenings: Happenings,
     pub(crate) world: World,
+    pub(crate) orders: Orders,
 }
 
 impl Town {
@@ -264,6 +274,7 @@ impl Town {
             chapter_began: 0,
             hints_done: 0,
             happenings: Happenings::new(rules.adventure.events.len()),
+            orders: Orders::default(),
             world: World::new(&rules.adventure),
             rules,
         };
@@ -320,9 +331,11 @@ impl Town {
         ((work / 100) as i32, jobs)
     }
 
-    /// Open to people now. None on a building site, or without a road.
+    /// Open to people now. None on a building site, without a road, or where
+    /// the player wants no work done.
     pub(crate) fn jobs(&self, id: u32, b: &Building) -> i32 {
-        match self.is_built(id) && self.connected(b) {
+        let open = self.staffing(b.kind) != Staffing::Closed;
+        match open && self.is_built(id) && self.connected(b) {
             true => self.kind(b).jobs,
             false => 0,
         }
@@ -616,6 +629,14 @@ impl Town {
                 0
             }
             Command::Errand(errand) => self.check_errand(errand)?,
+            &Command::Staff(kind, _) => {
+                self.check_staffing(kind)?;
+                0
+            }
+            &Command::Keep { store, good, share } => {
+                self.check_share(store, good, share)?;
+                0
+            }
             Command::Remove(tiles) => {
                 let removable = |&&t: &&Tile| {
                     t != self.entrance() && !matches!(self.cover(t), None | Some(Cover::Empty))
@@ -694,6 +715,14 @@ impl Town {
                 self.follow_hints();
                 return Ok(cost);
             }
+            &Command::Staff(kind, staffing) => {
+                self.set_staffing(kind, staffing);
+                return Ok(0);
+            }
+            &Command::Keep { store, good, share } => {
+                self.set_share(store, good, share);
+                return Ok(0);
+            }
             Command::Remove(tiles) => {
                 for &tile in tiles {
                     self.remove(tile);
@@ -717,6 +746,7 @@ impl Town {
             Cover::Roadblock => self.cover[at] = Cover::Road,
             Cover::Building(id) => {
                 self.world.sites.remove(&id);
+                self.orders.forget(id);
                 if let Some(b) = self.buildings.remove(&id) {
                     for (total, stock) in self.totals.iter_mut().zip(&b.stock) {
                         total.lost += i64::from(*stock);
@@ -947,7 +977,7 @@ pub(crate) fn square((x, y): Tile, size: i32) -> impl Iterator<Item = Tile> {
     (0..size * size).map(move |i| (x + i % size, y + i / size))
 }
 
-fn ahead((x, y): Tile, dir: Dir) -> Tile {
+pub(crate) fn ahead((x, y): Tile, dir: Dir) -> Tile {
     let (dx, dy) = dir.delta();
     (x + dx, y + dy)
 }
@@ -1014,7 +1044,7 @@ pub fn reference_checksum() -> u64 {
 }
 
 /// Expected value of [`reference_checksum`]. Changes whenever the rules do.
-pub const REFERENCE_CHECKSUM: u64 = 0xb348_7a77_6be7_80b5;
+pub const REFERENCE_CHECKSUM: u64 = 0xb003_2300_42b2_65f5;
 
 #[cfg(test)]
 #[path = "town_tests.rs"]

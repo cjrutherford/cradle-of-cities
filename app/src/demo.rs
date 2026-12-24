@@ -273,9 +273,10 @@ pub fn show(part: &str, town: &mut Town, play: &mut Play) -> Result<(), String> 
         "games" => {
             act(play, town, Action::Games);
         }
-        "gods" | "world" => {
+        "gods" | "world" | "work" => {
             let page = match part {
                 "gods" => Page::Gods,
+                "work" => Page::Work,
                 _ => Page::World,
             };
             act(play, town, Action::Page(page));
@@ -290,6 +291,15 @@ pub fn show(part: &str, town: &mut Town, play: &mut Play) -> Result<(), String> 
             act(play, town, Action::Menu(1));
         }
         "home" => play.selected = town.buildings().find(|(_, b)| b.people > 0).map(|b| b.0),
+        "store" | "market" => {
+            let wanted = |b: &sim::town::Building| match part {
+                "market" => town.kind(b).fetches.is_some(),
+                _ => town.kind(b).stores.contains(&true),
+            };
+            let mut all: Vec<_> = town.buildings().filter(|(_, b)| wanted(b)).collect();
+            all.sort_by_key(|(_, b)| std::cmp::Reverse(b.stock.iter().filter(|&&s| s > 0).count()));
+            play.selected = all.first().map(|b| b.0);
+        }
         "place" => {
             act(play, town, Action::Menu(3));
             let kind = town.rules().kinds.len() - 1;

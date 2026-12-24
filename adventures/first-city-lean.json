@@ -86,22 +86,42 @@
     {
       "id": "food",
       "name": "food",
-      "monthly_use": 100
+      "monthly_use": 100,
+      "colour": [
+        240,
+        196,
+        64
+      ]
     },
     {
       "id": "fleece",
       "name": "fleece",
-      "monthly_use": 20
+      "monthly_use": 20,
+      "colour": [
+        250,
+        248,
+        240
+      ]
     },
     {
       "id": "olives",
       "name": "olives",
-      "monthly_use": 10
+      "monthly_use": 10,
+      "colour": [
+        92,
+        128,
+        48
+      ]
     },
     {
       "id": "oil",
       "name": "oil",
-      "monthly_use": 10
+      "monthly_use": 10,
+      "colour": [
+        176,
+        214,
+        60
+      ]
     }
   ],
   "services": [
@@ -706,6 +726,7 @@
       "size": 4,
       "cost": 250,
       "jobs": 8,
+      "staffing": "last",
       "road_reach": 1,
       "look": {
         "sprite": "theatre",

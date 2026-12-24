@@ -4,7 +4,7 @@ use crate::rules::{GoodId, Need};
 use crate::town::{Building, FAR, Job, Tile, Town, Walker};
 use crate::venture::Next;
 use crate::{Dir, Rng, TILE};
-use content::TICKS_PER_DAY;
+use content::{Staffing, TICKS_PER_DAY};
 use std::cmp::Ordering;
 
 /// A month's money.
@@ -182,22 +182,28 @@ impl Town {
         }
     }
 
-    /// When workers are short, every workplace gets the same share.
-    fn share_workers(&mut self) {
-        let (workers, jobs) = self.labour();
-        let filled = workers.min(jobs);
-        let (mut before, mut open) = (0, Vec::new());
-        for (&id, b) in &self.buildings {
-            let jobs_here = self.jobs(id, b);
-            open.push((id, before, before + jobs_here));
-            before += jobs_here;
-        }
-        for (id, from, to) in open {
+    /// The kinds that come first are filled first. Where workers run short,
+    /// every workplace in the same turn gets the same share.
+    pub(crate) fn share_workers(&mut self) {
+        let mut left = self.labour().0;
+        for turn in Staffing::ALL {
+            let (mut jobs, mut open) = (0, Vec::new());
+            for (&id, b) in &self.buildings {
+                if self.staffing(b.kind) == turn {
+                    let jobs_here = self.jobs(id, b);
+                    open.push((id, jobs, jobs + jobs_here));
+                    jobs += jobs_here;
+                }
+            }
+            let filled = left.min(jobs);
+            left -= filled;
             // Running totals, so that rounding neither adds nor loses anyone.
             let share =
                 |upto: i32| (i64::from(upto) * i64::from(filled) / i64::from(jobs.max(1))) as i32;
-            if let Some(b) = self.buildings.get_mut(&id) {
-                b.workers = share(to) - share(from);
+            for (id, from, to) in open {
+                if let Some(b) = self.buildings.get_mut(&id) {
+                    b.workers = share(to) - share(from);
+                }
             }
         }
     }
@@ -393,7 +399,7 @@ impl Town {
         });
         let space = match self.site(id) {
             Some(missing) => missing[good],
-            None => self.room(b, good) - b.stock[good],
+            None => self.space(id, b, good) - b.stock[good],
         };
         (space - coming.sum::<i32>()).max(0)
     }
@@ -407,12 +413,12 @@ impl Town {
     /// Whether a trip is worth it: room for a full load, or for half of all
     /// that fits.
     fn worthwhile(&self, id: u32, good: GoodId, load: i32) -> bool {
-        let half = (self.buildings.get(&id)).map_or(0, |b| self.room(b, good) / 2);
+        let half = (self.buildings.get(&id)).map_or(0, |b| self.space(id, b, good) / 2);
         self.free(id, good) >= load.min(half).max(1)
     }
 
     /// The nearest of these buildings by road.
-    fn nearest(&self, from: Tile, among: &[u32]) -> Option<u32> {
+    pub(crate) fn nearest(&self, from: Tile, among: &[u32]) -> Option<u32> {
         // Most days nobody needs anything, so do not search for nothing.
         if among.is_empty() {
             return None;
