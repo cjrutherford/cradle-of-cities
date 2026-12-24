@@ -44,7 +44,7 @@ pub fn page(bottom: &mut ChildSpawnerCommands, kit: &Kit, adventure: &Adventure)
 }
 
 /// "12 Hoplites, 3 Archers"
-fn counts(adventure: &Adventure, all: &[i32]) -> String {
+pub fn counts(adventure: &Adventure, all: &[i32]) -> String {
     let some = adventure.troops.iter().zip(all).filter(|(_, n)| **n > 0);
     let some: Vec<_> = some.map(|(t, n)| format!("{n} {}", t.name)).collect();
     match some.is_empty() {
@@ -224,6 +224,17 @@ fn warning(town: &Town, about: &Invasion) -> Vec<String> {
         Mode::City => "The battle is fought in the town. Call your soldiers to arms.".into(),
         Mode::Abstract => {
             "The battle is fought out of sight: soldiers at home, walls and towers count.".into()
+        }
+        Mode::Field => {
+            let share = adventure.war.as_ref().map_or(0, |w| w.field.town);
+            let town = match share {
+                0 => "the town waits meanwhile",
+                _ => "the town goes on meanwhile",
+            };
+            format!(
+                "You lead the battle on a battlefield, and {town}. Soldiers at home, walls \
+                 and towers count."
+            )
         }
     });
     if let Some(tribute) = about.tribute {

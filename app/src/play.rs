@@ -13,6 +13,7 @@ use sim::world::Errand;
 
 use crate::draft::{self, Draft, Grab};
 use crate::draw::MapEdits;
+use crate::field::{self, Fight, Lead};
 use crate::iso::TILE_H;
 use crate::place::{self, Beside};
 use crate::ui::threats::endangered;
@@ -20,7 +21,7 @@ use crate::workshop::Stall;
 use crate::{Art, Camera, Games, Look, Turns, World, route, turn_view};
 
 /// Moving less than this, in logical pixels, is a tap.
-const TAP_SLOP: f32 = 10.0;
+pub const TAP_SLOP: f32 = 10.0;
 
 /// A second finger this many seconds after a drawing began is a hand resting on
 /// the screen or the start of a pinch, and what was drawn stays.
@@ -119,6 +120,8 @@ pub struct Play {
     pub goals_folded: bool,
     /// Goods to and from what is selected.
     pub trips: Vec<crate::trips::Trip>,
+    /// A battle in its own scene.
+    pub fight: Fight,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -174,6 +177,7 @@ impl Default for Play {
             leaving: Leaving::No,
             goals_folded: false,
             trips: Vec::new(),
+            fight: Fight::default(),
         }
     }
 }
@@ -224,6 +228,8 @@ pub enum Action {
     Errand(Errand),
     /// The chosen squad leaves its place and goes after any enemy.
     Charge,
+    /// On a battlefield, or on the way there and back.
+    Lead(Lead),
     /// Workers for this kind of building sooner, later or not at all.
     Staff(KindId),
     /// The same for the selected building's kind.
@@ -272,6 +278,8 @@ pub enum Hold {
     },
     /// Two fingers, until both are lifted.
     Pinching,
+    /// A box around squads on a battlefield, from here.
+    Boxing(Vec2),
 }
 
 /// The plan when a finger came down.
@@ -573,6 +581,12 @@ impl Play {
 
     /// Whether the town changed.
     pub fn act(&mut self, action: Action, town: &mut Town) -> bool {
+        if let Action::Lead(lead) = action {
+            // Taking back something in the town would take back the orders too.
+            self.past.clear();
+            self.fight.lead(lead, town);
+            return false;
+        }
         if let Action::Answer(yes) = action {
             // Whatever else the player was doing goes on. A request that
             // cannot be met stays, and says what is missing.
@@ -702,7 +716,11 @@ impl Play {
                 self.choosing = false;
             }
             Action::Pick => self.picks = true,
-            Action::Turn | Action::Nudge(_) | Action::Goals | Action::Answer(_) => {}
+            Action::Turn
+            | Action::Nudge(_)
+            | Action::Goals
+            | Action::Answer(_)
+            | Action::Lead(_) => {}
         }
         false
     }
@@ -831,8 +849,11 @@ impl Play {
                     }
                 }
             }
-            Command::Answer(_) | Command::Errand(_) | Command::Staff(..) | Command::Keep { .. } => {
-            }
+            Command::Answer(_)
+            | Command::Errand(_)
+            | Command::Staff(..)
+            | Command::Keep { .. }
+            | Command::Battle(_) => {}
         }
         // With the plan done, so that they change as a road reaches them.
         lay_unlinked(&after, &mut marks);
@@ -861,18 +882,12 @@ impl Play {
             self.led = None;
             *hold = match touch.on_ui {
                 true => Hold::Ignored,
-                false => Hold::Pressed {
-                    at: touch.at,
-                    tile: touch.tile,
-                    spot: touch.spot,
-                    on_plan: touch.on_plan,
-                    grab: touch.grab,
-                    before: Before {
-                        plan: self.plan.clone(),
-                        road: self.road.clone(),
-                    },
-                },
+                false => touch.pressed(),
             };
+            if let Hold::Pressed { before, .. } = hold {
+                before.plan = self.plan.clone();
+                before.road = self.road.clone();
+            }
         }
         if let Hold::Pressed {
             at,
@@ -964,9 +979,9 @@ impl Play {
 }
 
 /// One frame of input.
-struct Touching {
-    at: Vec2,
-    tile: Tile,
+pub struct Touching {
+    pub at: Vec2,
+    pub tile: Tile,
     /// Where on the map, in tiles.
     spot: Vec2,
     /// Whether that is on the picture of the planned building.
@@ -975,10 +990,39 @@ struct Touching {
     grab: Option<Grab>,
     /// In seconds.
     now: f32,
-    fingers: usize,
-    on_ui: bool,
-    down: bool,
-    up: bool,
+    pub fingers: usize,
+    pub on_ui: bool,
+    pub down: bool,
+    pub up: bool,
+}
+
+impl Touching {
+    pub fn pressed(&self) -> Hold {
+        Hold::Pressed {
+            at: self.at,
+            tile: self.tile,
+            spot: self.spot,
+            on_plan: self.on_plan,
+            grab: self.grab,
+            before: Before::default(),
+        }
+    }
+
+    #[cfg(test)]
+    pub fn at(at: Vec2, tile: Tile, down: bool, up: bool) -> Self {
+        Self {
+            at,
+            tile,
+            spot: Vec2::ZERO,
+            on_plan: false,
+            grab: None,
+            now: 0.0,
+            fingers: usize::from(!up),
+            on_ui: false,
+            down,
+            up,
+        }
+    }
 }
 
 /// The edge of a planned building where it touches a road, or a building.
@@ -1068,6 +1112,7 @@ fn gesture(
     mut turns: ResMut<Turns>,
     window: Single<&Window, With<PrimaryWindow>>,
     mouse: Res<ButtonInput<MouseButton>>,
+    keys: Res<ButtonInput<KeyCode>>,
     touches: Res<Touches>,
     ui: Query<(&ComputedNode, &UiGlobalTransform, Option<&Act>), With<Solid>>,
     art: Res<Art>,
@@ -1075,7 +1120,10 @@ fn gesture(
 ) {
     let give_up = |play: &mut Play, hold: &mut Hold, world: &World| match world {
         World::Game(town) => play.let_go(hold, town),
-        World::Bench(_) => *hold = Hold::Idle,
+        World::Bench(_) | World::Field(_) => {
+            play.fight.boxed = None;
+            *hold = Hold::Idle;
+        }
     };
     if touches.any_just_canceled() {
         give_up(&mut play, &mut hold, &world);
@@ -1164,6 +1212,14 @@ fn gesture(
         down,
         up,
     };
+    if let World::Field(_) = &*world {
+        let spots = field::spots(&world, view, &camera, window.size());
+        let shift = keys.any_pressed([KeyCode::ShiftLeft, KeyCode::ShiftRight]);
+        if let Some(town) = world.town_mut() {
+            play.fight.follow(&mut hold, &touch, shift, &spots, town);
+        }
+        return;
+    }
     let World::Game(town) = &mut *world else {
         return;
     };
@@ -1198,6 +1254,7 @@ fn keyboard(
         Some(KeyCode::Space) => Action::Pause,
         Some(KeyCode::Minus | KeyCode::NumpadSubtract) => Action::Slower,
         Some(KeyCode::Equal | KeyCode::NumpadAdd) => Action::Faster,
+        Some(KeyCode::KeyA) => Action::Lead(Lead::All),
         _ => return,
     };
     perform(
@@ -1225,13 +1282,16 @@ fn tell_of_the_end(
     mut play: ResMut<Play>,
     mut last: Local<Option<(u64, Outcome)>>,
 ) {
-    let World::Game(town) = &*world else { return };
+    let Some(town) = world.town() else { return };
     let now = (town.ticks(), town.outcome());
     let before = last.replace(now);
     // Not when a town that was won before is opened.
     let same = before.is_some_and(|(tick, _)| (tick..tick + 100).contains(&now.0));
     if !same || now.1 == Outcome::Open || before.is_some_and(|b| b.1 == now.1) {
         return;
+    }
+    if let World::Field(_) = &*world {
+        play.fight.leave();
     }
     if now.1 == Outcome::Lost {
         play.goals_folded = false;
@@ -1272,6 +1332,17 @@ fn perform(
         let step = world.view(turns).step(WAYS[way % 4]);
         if let World::Game(town) = world {
             play.nudge(step, town);
+        }
+        return;
+    }
+    if let World::Field(town) = world {
+        // Nothing is built from here.
+        match action {
+            Action::Cancel => play.fight.release(),
+            Action::Pause | Action::Slower | Action::Faster | Action::Lead(_) => {
+                play.act(action, town);
+            }
+            _ => {}
         }
         return;
     }

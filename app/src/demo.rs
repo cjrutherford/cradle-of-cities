@@ -6,6 +6,7 @@ use content::TICKS_PER_DAY;
 use sim::town::{Command, Tile, Town};
 use sim::world::Errand;
 
+use crate::field::Lead;
 use crate::place::Beside;
 use crate::play::{Action, Page, Play, Tool, Who};
 use crate::workshop::Stall;
@@ -333,6 +334,14 @@ fn is_time(town: &Town, order: &Command) -> bool {
     !marches || last() && quiet() && town.soldiers_free().iter().sum::<i32>() >= 40
 }
 
+/// One moment. Nobody is there to lead a battle, so the captains do.
+fn pass(town: &mut Town) {
+    if town.afield().is_some_and(|a| !a.field.captains) {
+        let _ = town.apply(&Command::Battle(battle::field::Command::Captains(true)));
+    }
+    town.step();
+}
+
 pub fn run(town: &mut Town, ticks: u64) {
     let mut orders = orders(town).into_iter().peekable();
     for tick in 0..ticks {
@@ -342,7 +351,7 @@ pub fn run(town: &mut Town, ticks: u64) {
             };
             while orders.next_if(|order| goes(town, order)).is_some() {}
         }
-        town.step();
+        pass(town);
     }
 }
 
@@ -397,6 +406,26 @@ pub fn show(part: &str, town: &mut Town, play: &mut Play) -> Result<(), String> 
                 while town.news().is_some() && town.apply(&Command::Answer(false)).is_ok() {}
             }
             play.squad = town.squads().iter().find(|s| !s.foe).map(|s| s.id);
+        }
+        // A battlefield, when both sides are about to meet.
+        "field" | "away" => {
+            for _ in 0..60_000 {
+                let met = town.afield().is_some_and(|a| {
+                    let strikes = |own: bool| {
+                        let mut all = a.field.squads.iter();
+                        all.any(|s| s.strikes && a.field.is_own(s) == own)
+                    };
+                    strikes(true) && strikes(false)
+                });
+                if met {
+                    break;
+                }
+                town.step();
+                while town.news().is_some() && town.apply(&Command::Answer(false)).is_ok() {}
+            }
+            act(play, town, Action::Lead(Lead::All));
+            // The player has gone back to the town meanwhile.
+            play.fight.met |= part == "away";
         }
         "games" => {
             act(play, town, Action::Games);
@@ -565,7 +594,7 @@ mod tests {
                             orders.next();
                         }
                     }
-                    town.step();
+                    pass(&mut town);
                 }
                 let (mut levels, mut estates) = ([0; 5], Vec::new());
                 for (_, b) in town.buildings() {

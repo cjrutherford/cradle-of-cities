@@ -1,7 +1,7 @@
 //! The map painter. What is painted becomes ordinary tiles in the adventure.
 
 use bevy_egui::egui::{self, Color32, ColorImage, Pos2, Rect, Sense, Stroke, Ui, Vec2, vec2};
-use content::{Adventure, Landing, Map, limits, new_id};
+use content::{Adventure, Landing, Map, Terrain, limits, new_id};
 
 use crate::document::Step;
 
@@ -19,6 +19,36 @@ enum Tool {
     Entrance,
     /// A position in the list of landings.
     Landing(usize),
+    /// Places for walls on a battlefield.
+    Work,
+    NoWork,
+}
+
+/// What is painted on: the map of the town or of a battlefield.
+pub struct Sheet<'a> {
+    map: &'a mut Map,
+    terrain: &'a [Terrain],
+    /// Only on a battlefield.
+    works: Option<&'a mut Vec<(i32, i32)>>,
+}
+
+impl<'a> Sheet<'a> {
+    pub fn town(a: &'a mut Adventure) -> Self {
+        Self {
+            map: &mut a.map,
+            terrain: &a.terrain,
+            works: None,
+        }
+    }
+
+    pub fn field(a: &'a mut Adventure, index: usize) -> Option<Self> {
+        let field = a.battlefields.get_mut(index)?;
+        Some(Self {
+            map: &mut field.map,
+            terrain: &a.terrain,
+            works: Some(&mut field.works),
+        })
+    }
 }
 
 pub struct MapView {
@@ -30,6 +60,8 @@ pub struct MapView {
     offset: Vec2,
     /// How wide a tile is on screen. Zero until the map has been fitted.
     tile: f32,
+    /// The room it was fitted into, until the creator moves it.
+    fitted: Option<Vec2>,
     picture: Option<(u64, egui::TextureHandle)>,
     stroke: u32,
     last: Option<(i32, i32)>,
@@ -60,6 +92,7 @@ impl Default for MapView {
             height: 1,
             offset: Vec2::ZERO,
             tile: 0.0,
+            fitted: None,
             picture: None,
             stroke: 0,
             last: None,
@@ -105,14 +138,14 @@ impl Flat {
 impl MapView {
     /// `version` tells when the map has to be drawn afresh. Returns how a
     /// change made here should undo.
-    pub fn show(&mut self, ui: &mut Ui, a: &mut Adventure, version: u64) -> Option<Step> {
+    pub fn show(&mut self, ui: &mut Ui, a: &mut Sheet, version: u64) -> Option<Step> {
         ui.heading("Map");
         self.tools(ui, a);
         ui.add_space(4.0);
         self.canvas(ui, a, version)
     }
 
-    fn tools(&mut self, ui: &mut Ui, a: &mut Adventure) {
+    fn tools(&mut self, ui: &mut Ui, a: &mut Sheet) {
         ui.horizontal_wrapped(|ui| {
             ui.label("Paint");
             for (i, terrain) in a.terrain.iter().enumerate() {
@@ -133,6 +166,11 @@ impl MapView {
             ui.selectable_value(&mut self.tool, Tool::Road, "Road");
             ui.selectable_value(&mut self.tool, Tool::NoRoad, "Remove road");
             ui.selectable_value(&mut self.tool, Tool::Entrance, "Entrance");
+            if a.works.is_some() {
+                ui.separator();
+                ui.selectable_value(&mut self.tool, Tool::Work, "Place for a wall");
+                ui.selectable_value(&mut self.tool, Tool::NoWork, "No wall");
+            }
             ui.separator();
             ui.label("Brush");
             ui.add(
@@ -146,7 +184,10 @@ impl MapView {
         ui.horizontal_wrapped(|ui| {
             ui.label("Size");
             let size = self.new_size.get_or_insert(a.map.size());
-            let range = Map::SMALLEST..=Map::LARGEST;
+            let range = match a.works {
+                Some(_) => limits::FIELD,
+                None => Map::SMALLEST..=Map::LARGEST,
+            };
             ui.add(egui::DragValue::new(size).range(range));
             let size = *size;
             let ground = a.terrain.first().map(|t| t.symbol);
@@ -156,7 +197,7 @@ impl MapView {
                 .clicked()
                 && let Some(ground) = ground
             {
-                a.map = a.map.resized(size, ground);
+                *a.map = a.map.resized(size, ground);
                 self.tile = 0.0;
             }
             ui.separator();
@@ -206,7 +247,7 @@ impl MapView {
     }
 
     /// Where an enemy can come ashore. Clicking on the map moves the chosen one.
-    fn landings(&mut self, ui: &mut Ui, a: &mut Adventure) {
+    fn landings(&mut self, ui: &mut Ui, a: &mut Sheet) {
         ui.label("Enemies land at");
         for (i, landing) in a.map.landings.iter().enumerate() {
             let name = format!("Landing: {}", landing.name);
@@ -237,11 +278,15 @@ impl MapView {
         }
     }
 
-    fn canvas(&mut self, ui: &mut Ui, a: &mut Adventure, version: u64) -> Option<Step> {
+    fn canvas(&mut self, ui: &mut Ui, a: &mut Sheet, version: u64) -> Option<Step> {
         let room = ui.available_size().max(vec2(100.0, 100.0));
         let (area, response) = ui.allocate_exact_size(room, Sense::click_and_drag());
         let size = a.map.size();
-        if self.tile == 0.0 {
+        // Until the creator moves it, all of it is seen, however the room around
+        // it changes. It stays where it is during a stroke.
+        let resized = self.fitted.is_some_and(|room| room != area.size());
+        if self.tile == 0.0 || (resized && self.last.is_none()) {
+            self.fitted = Some(area.size());
             self.tile = (area.width() / size as f32).min(area.height() * 2.0 / size as f32);
             self.offset = Vec2::ZERO;
         }
@@ -249,14 +294,18 @@ impl MapView {
             || response.dragged_by(egui::PointerButton::Middle)
         {
             self.offset += response.drag_delta();
+            self.fitted = None;
         }
         if let Some(pointer) = response.hover_pos() {
             let (scroll, pinch) = ui.input(|i| (i.smooth_scroll_delta().y, i.zoom_delta()));
             let tile = (self.tile * pinch * (scroll / 200.0).exp()).clamp(1.0, 80.0);
             // Keep what is under the pointer where it is.
             let from_middle = pointer - (area.center() + self.offset);
-            self.offset += from_middle * (1.0 - tile / self.tile);
-            self.tile = tile;
+            if tile != self.tile {
+                self.offset += from_middle * (1.0 - tile / self.tile);
+                self.tile = tile;
+                self.fitted = None;
+            }
         }
         let flat = Flat {
             middle: area.center() + self.offset,
@@ -286,7 +335,7 @@ impl MapView {
         step
     }
 
-    fn draw(&mut self, ui: &Ui, a: &Adventure, version: u64, area: Rect, flat: Flat) {
+    fn draw(&mut self, ui: &Ui, a: &Sheet, version: u64, area: Rect, flat: Flat) {
         if self
             .picture
             .as_ref()
@@ -313,6 +362,14 @@ impl MapView {
         }
         mesh.indices = vec![0, 1, 2, 0, 2, 3];
         paint.add(mesh);
+        for (i, &(x, y)) in a.works.iter().flat_map(|w| w.iter()).enumerate() {
+            let grey = Color32::from_rgb(235, 235, 235);
+            self.outline(ui, area, flat, (x, y, 1), grey);
+            let at = flat.to_screen(x as f32 + 0.5, y as f32 + 0.5);
+            let font = egui::FontId::proportional(11.0);
+            let number = (i + 1).to_string();
+            paint.text(at, egui::Align2::CENTER_CENTER, number, font, grey);
+        }
         let (x, y) = a.map.entrance;
         self.outline(ui, area, flat, (x, y, 1), Color32::from_rgb(230, 60, 40));
         for landing in &a.map.landings {
@@ -327,8 +384,8 @@ impl MapView {
     /// The square of tiles that the tool changes: its corner and its width.
     fn covered(&self, x: i32, y: i32) -> (i32, i32, i32) {
         match self.tool {
-            Tool::Road | Tool::Entrance | Tool::Landing(_) => (x, y, 1),
-            Tool::Ground(_) | Tool::Height | Tool::NoRoad => {
+            Tool::Road | Tool::Entrance | Tool::Landing(_) | Tool::Work => (x, y, 1),
+            Tool::Ground(_) | Tool::Height | Tool::NoRoad | Tool::NoWork => {
                 (x - self.brush / 2, y - self.brush / 2, self.brush)
             }
         }
@@ -344,7 +401,7 @@ impl MapView {
     fn paint(
         &mut self,
         ui: &Ui,
-        a: &mut Adventure,
+        a: &mut Sheet,
         response: &egui::Response,
         flat: Flat,
     ) -> Option<Step> {
@@ -372,7 +429,7 @@ impl MapView {
         Some(Step::Stroke(self.stroke))
     }
 
-    fn dab(&self, a: &mut Adventure, x: i32, y: i32) {
+    fn dab(&self, a: &mut Sheet, x: i32, y: i32) {
         let (left, top, w) = self.covered(x, y);
         let symbol = match self.tool {
             Tool::Ground(i) => a.terrain.get(i).map(|t| t.symbol),
@@ -394,6 +451,20 @@ impl MapView {
                         landing.at = (x, y);
                     }
                 }
+                Tool::Work => {
+                    if let Some(works) = &mut a.works
+                        && a.map.contains(x, y)
+                        && !works.contains(&(x, y))
+                        && works.len() < limits::WORKS
+                    {
+                        works.push((x, y));
+                    }
+                }
+                Tool::NoWork => {
+                    if let Some(works) = &mut a.works {
+                        works.retain(|&w| w != (x, y));
+                    }
+                }
                 Tool::Entrance | Tool::Landing(_) => {}
             }
         }
@@ -413,9 +484,9 @@ fn lit(colour: Color32, map: &Map, x: i32, y: i32) -> Color32 {
 }
 
 /// One pixel per tile.
-fn picture(a: &Adventure) -> ColorImage {
+fn picture(a: &Sheet) -> ColorImage {
     let mut colours = [UNKNOWN; 128];
-    for terrain in &a.terrain {
+    for terrain in a.terrain {
         if let Some(colour) = colours.get_mut(terrain.symbol as usize) {
             let [r, g, b] = terrain.colour;
             *colour = Color32::from_rgb(r, g, b);
@@ -431,7 +502,7 @@ fn picture(a: &Adventure) -> ColorImage {
                 colours.get(symbol).copied().unwrap_or(UNKNOWN)
             }
         };
-        lit(colour, &a.map, x, y)
+        lit(colour, a.map, x, y)
     });
     ColorImage::new([size as usize; 2], pixels.collect())
 }

@@ -17,6 +17,8 @@ use crate::relief::{CORNERS, LEVEL, SIDES};
 use crate::trips::Trip;
 use crate::{Art, Begin, Look, Turns, World};
 
+mod field;
+
 /// Counts changes to the map, so the ground is redrawn only when needed.
 #[derive(Resource, Default)]
 pub struct MapEdits(pub u32);
@@ -127,6 +129,7 @@ fn buildings(world: &World) -> Vec<Placed> {
             });
             all.collect()
         }
+        World::Field(_) => Vec::new(),
     }
 }
 
@@ -161,16 +164,17 @@ fn draw_ground(
                 Some(Cover::Roadblock) => Kind::Roadblock,
                 _ => Kind::Terrain(town.terrain((x, y)).unwrap_or(0)),
             },
+            World::Field(_) => Kind::Terrain(terrain(&world, (x, y))),
         };
         uvs.extend(CORNERS.map(|corner| art.uv(kind, on_picture((x, y), corner))));
         ground.tile(&world, view, (x, y));
-        if let (false, World::Game(town)) = (ground.flat, &*world) {
+        if !ground.flat {
             let corners = world.corners((x, y));
             let sloping = corners.iter().any(|c| *c != corners[0]);
             let light = 1.0 + 0.04 * corners[0] - if sloping { 0.08 } else { 0.0 };
             ground.light(light);
             // Without a picture they are of the ground itself, even under a road.
-            let kind = Kind::Cliff(town.terrain((x, y)).unwrap_or(0));
+            let kind = Kind::Cliff(terrain(&world, (x, y)));
             for (light, places) in ground.cliffs(&world, view, (x, y)) {
                 uvs.extend(places.map(|place| art.uv(kind, place)));
                 ground.light(light);
@@ -202,6 +206,20 @@ fn draw_ground(
         Mesh2d(meshes.add(mesh)),
         MeshMaterial2d(material),
     ));
+}
+
+/// By position in the adventure's terrains. Not what is built there.
+fn terrain(world: &World, (x, y): (i32, i32)) -> usize {
+    let found = match world {
+        World::Bench(_) => None,
+        World::Game(town) => town.terrain((x, y)),
+        World::Field(_) => world.field().and_then(|(town, _, place)| {
+            let symbol = place.map.ground(x, y)?;
+            let mut all = town.rules().adventure.terrain.iter();
+            all.position(|t| t.symbol == symbol)
+        }),
+    };
+    found.unwrap_or(0)
 }
 
 /// Where a tile's corner is on a picture of ground, in tiles.
@@ -387,12 +405,17 @@ fn draw_marks(
     mut materials: ResMut<Assets<ColorMaterial>>,
     mut material: Local<Option<Handle<ColorMaterial>>>,
 ) {
-    if !play.is_changed() && !turns.is_changed() {
+    // On a battlefield what is marked moves.
+    let moves = matches!(*world, World::Field(_));
+    if !play.is_changed() && !turns.is_changed() && !moves {
         return;
     }
     old.iter().for_each(|e| commands.entity(e).despawn());
-    let World::Game(town) = &*world else { return };
-    *marks = play.marks(town);
+    *marks = match &*world {
+        World::Bench(_) => return,
+        World::Game(town) => play.marks(town),
+        World::Field(_) => field::marks(&world, &play),
+    };
     let tiles = &marks.tiles;
     if tiles.is_empty() {
         return;
@@ -464,6 +487,12 @@ fn draw_things(
         true => 1.0,
         false => fixed.overstep_fraction(),
     };
+    let now = (t, clock.elapsed_secs());
+    field::things(&world, &art, &turns, now, &play, &mut things);
+    let t = match &*world {
+        World::Game(town) => lulled(town, t),
+        _ => t,
+    };
     walkers(&world, &art, &turns, view, t, &mut things);
     if let World::Game(town) = &*world {
         soldiers(
@@ -509,9 +538,19 @@ fn draw_things(
     }
 }
 
+/// While a battle is fought elsewhere, many of its moments are one of the town's.
+fn lulled(town: &Town, t: f32) -> f32 {
+    let Some(gone) = town.lull() else { return t };
+    let war = town.rules().adventure.war.as_ref();
+    let each = war.map_or(0, |w| w.field.town);
+    ((gone as f32 + each as f32 * t) / 100.0).min(1.0)
+}
+
 /// How solid it looks. A building site becomes so as its goods arrive.
 fn finished(world: &World, id: u32) -> f32 {
-    let World::Game(town) = world else { return 1.0 };
+    let World::Game(town) = world else {
+        return 1.0;
+    };
     let site = town.site(id).zip(town.building(id));
     let Some((missing, b)) = site else { return 1.0 };
     let all = town
@@ -543,10 +582,7 @@ fn building(
     // the middle of the picture.
     let lift = (size.y - b.size as f32 * TILE_H) / 2.0;
     // Not its middle, where a road's slope could be while it is only planned.
-    let level = match world {
-        World::Bench(_) => 0,
-        World::Game(town) => town.height((b.x, b.y)),
-    };
+    let level = world.height((b.x, b.y));
     let lift = lift + level as f32 * LEVEL;
     let depth = view.depth(cx, cy);
     Thing {
@@ -584,6 +620,7 @@ fn walkers(world: &World, art: &Art, turns: &Turns, view: View, t: f32, things: 
         });
     };
     match world {
+        World::Field(_) => {}
         World::Bench(city) => {
             for (n, w) in city.walkers.iter().enumerate() {
                 let look = art.0.crowd_walker(n);
@@ -612,6 +649,29 @@ fn walkers(world: &World, art: &Art, turns: &Turns, view: View, t: f32, things: 
     }
 }
 
+/// How much of something is left.
+fn bar(
+    things: &mut Vec<Thing>,
+    art: &Art,
+    at: Vec2,
+    depth: f32,
+    wide: f32,
+    left: f32,
+    colour: Color,
+) {
+    const RIM: Color = Color::srgb(0.16, 0.1, 0.07);
+    for (wide, high, colour) in [(wide + 4.0, 8.0, RIM), (wide * left, 4.5, colour)] {
+        things.push(Thing {
+            depth,
+            front: [depth + 0.5; 2],
+            centre: at,
+            size: Vec2::new(wide, high),
+            index: art.0.ball(),
+            colour,
+        });
+    }
+}
+
 /// Each squad as a block of men, fewer as they fall, with a ball over them that
 /// tells whose they are. What is being broken has a bar for what still stands.
 fn soldiers(
@@ -628,19 +688,6 @@ fn soldiers(
     const FRONT: f32 = 0.3;
     let view = world.view(turns);
     let rules = town.rules();
-    let rim = Color::srgb(0.16, 0.1, 0.07);
-    let mut bar = |at: Vec2, depth: f32, wide: f32, left: f32, colour: Color| {
-        for (wide, high, colour) in [(wide + 4.0, 8.0, rim), (wide * left, 4.5, colour)] {
-            things.push(Thing {
-                depth,
-                front: [depth + FRONT; 2],
-                centre: at,
-                size: Vec2::new(wide, high),
-                index: art.0.ball(),
-                colour,
-            });
-        }
-    };
     for (i, b) in buildings(world).iter().enumerate() {
         let sound = town.soundness(b.id);
         if sound < 100 {
@@ -648,6 +695,8 @@ fn soldiers(
             let at = on.centre + Vec2::Y * (on.size.y / 2.0 + 4.0);
             let wide = 24.0 * b.size as f32;
             bar(
+                things,
+                art,
                 at,
                 on.depth + 0.2,
                 wide,
@@ -699,16 +748,8 @@ fn soldiers(
             false => Color::srgb(0.3, 0.6, 1.0),
         };
         let left = squad.count as f32 / troop.squad as f32;
-        for (wide, high, colour) in [(30.0, 8.0, rim), (26.0 * left.min(1.0), 4.5, side)] {
-            things.push(Thing {
-                depth: view.depth(x, y) + 0.5,
-                front: [view.depth(x, y) + 1.0; 2],
-                centre: over,
-                size: Vec2::new(wide, high),
-                index: art.0.ball(),
-                colour,
-            });
-        }
+        let depth = view.depth(x, y) + 0.5;
+        bar(things, art, over, depth, 26.0, left.min(1.0), side);
     }
 }
 

@@ -1,6 +1,6 @@
 //! Soldiers, walls, those who attack the town, and those it can attack.
 
-use crate::Effect;
+use crate::{Effect, Fields};
 use serde::{Deserialize, Serialize};
 
 /// How battles go in this adventure. Without it there are none.
@@ -13,6 +13,9 @@ pub struct War {
     pub toughness: i32,
     /// An army gives up once it has lost this many of every 100.
     pub rout: i32,
+    /// For battles in a scene of their own.
+    #[serde(default, skip_serializing_if = "Fields::is_plain")]
+    pub field: Fields,
 }
 
 /// Where a battle for the town is fought. Each begins with the same description
@@ -25,6 +28,8 @@ pub enum Mode {
     Abstract,
     /// On the map of the town.
     City,
+    /// In a scene of its own, where the player leads the squads.
+    Field,
 }
 
 /// A kind of soldier.
@@ -96,6 +101,9 @@ pub struct Invasion {
     /// None is as the adventure's war says.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mode: Option<Mode>,
+    /// None is the one for the terrain where it lands.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub field: Option<String>,
     /// It has won once it has wrecked this many buildings.
     pub wrecks: i32,
     /// What it takes to send it home before it lands.
@@ -120,6 +128,13 @@ pub struct Army {
     pub days: i32,
     /// What the city pays each month once the town rules it.
     pub tribute: i32,
+    /// None is as the adventure's war says. Nobody sees a battle on the map of
+    /// another city, so it is fought out of sight.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mode: Option<Mode>,
+    /// None is the first.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub field: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub won: Vec<Effect>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]

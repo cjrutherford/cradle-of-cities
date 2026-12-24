@@ -136,7 +136,9 @@ impl Screen {
 
 #[test]
 fn both_beginnings_can_be_played_and_looking_changes_nothing() {
-    for adventure in [crate::starter(), crate::empty()] {
+    let sails = include_str!("../../../adventures/black-sails.json");
+    let sails = Adventure::read(sails).unwrap();
+    for adventure in [crate::starter(), crate::empty(), sails] {
         assert_eq!(adventure.blocking_problems(), []);
         let mut screen = Screen::new(adventure.clone());
         let mut places = vec![
@@ -162,6 +164,10 @@ fn both_beginnings_can_be_played_and_looking_changes_nothing() {
         places.extend((0..adventure.hazards.len()).map(Place::Hazard));
         places.extend((0..adventure.ruins.len()).map(Place::Ruin));
         places.extend((0..adventure.difficulties.len()).map(Place::Difficulty));
+        places.extend((0..adventure.troops.len()).map(Place::Troop));
+        places.extend((0..adventure.invasions.len()).map(Place::Invasion));
+        places.extend((0..adventure.battlefields.len()).map(Place::Battlefield));
+        places.extend((0..adventure.formations.len()).map(Place::Formation));
         for place in places {
             screen.editor.go(place);
             screen.settle();

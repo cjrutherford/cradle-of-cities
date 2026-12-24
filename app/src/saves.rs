@@ -201,7 +201,7 @@ fn leaving(
 }
 
 fn keep(keeper: Option<ResMut<Keeper>>, world: Res<World>, edits: Res<MapEdits>) {
-    if let (Some(mut keeper), World::Game(town)) = (keeper, &*world) {
+    if let (Some(mut keeper), Some(town)) = (keeper, world.town()) {
         keeper.keep(town, edits.0);
     }
 }

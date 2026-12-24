@@ -1,7 +1,11 @@
 use super::*;
 use crate::town::{Command, build_reference};
 use crate::world::Errand;
-use content::{Army, City, Defence, Effect, Event, Goal, Landing, Levy, Roaming, Troop, War, When};
+use battle::field::{Command as Lead, Order};
+use content::{
+    Army, Battlefield, City, Defence, Effect, Event, Fields, Goal, Landing, Levy, Map, Roaming,
+    Troop, War, When,
+};
 
 const MONTH: u32 = 800;
 const SHORE: Tile = (44, 32);
@@ -41,10 +45,25 @@ fn at_war(mode: Mode, pirates: i32, change: impl FnOnce(&mut Adventure)) -> Town
             name: "Shore".into(),
             at: SHORE,
         });
+        let mut map = Map::new(20, open);
+        map.landings.push(Landing {
+            id: "edge".into(),
+            name: "Edge".into(),
+            at: (17, 10),
+        });
+        map.entrance = (3, 10);
+        a.battlefields.push(Battlefield {
+            id: "plain".into(),
+            name: "Plain".into(),
+            terrain: Vec::new(),
+            works: vec![(5, 10)],
+            map,
+        });
         a.war = Some(War {
             mode,
             toughness: 40,
             rout: 60,
+            field: Fields::default(),
         });
         a.troops = vec![troop("spear", 1), troop("bow", 5)];
         let house = find(&a.buildings, "house").unwrap();
@@ -75,6 +94,7 @@ fn at_war(mode: Mode, pirates: i32, change: impl FnOnce(&mut Adventure)) -> Town
             landing: "shore".into(),
             days: 10,
             mode: None,
+            field: None,
             wrecks: 3,
             tribute: Some(400),
             won: vec![Effect::Money { amount: 900 }],
@@ -100,6 +120,8 @@ fn at_war(mode: Mode, pirates: i32, change: impl FnOnce(&mut Adventure)) -> Town
                 walls: 50,
                 days: 20,
                 tribute: 60,
+                mode: None,
+                field: None,
                 won: vec![Effect::Money { amount: 100 }],
                 lost: Vec::new(),
             }),
@@ -167,7 +189,7 @@ fn sum(all: &[i32]) -> i32 {
 
 #[test]
 fn either_mode_ends_a_raid_with_the_same_kind_of_report() {
-    for mode in [Mode::Abstract, Mode::City] {
+    for mode in [Mode::Abstract, Mode::City, Mode::Field] {
         let mut town = at_war(mode, 5, |_| {});
         sighted(&mut town);
         assert_eq!(town.threats().next(), Some((0, 10)));
@@ -420,4 +442,85 @@ fn a_row_that_costs_too_much_builds_nothing() {
         Err(Refusal::NoMoney)
     );
     assert_eq!(town.buildings().count(), before);
+}
+
+/// Until the battle begins.
+fn on_the_field(town: &mut Town) {
+    for _ in 0..8 * MONTH {
+        town.step();
+        if town.afield().is_some() {
+            return;
+        }
+    }
+    panic!("nobody fought");
+}
+
+#[test]
+fn the_town_waits_for_a_battlefield_or_goes_on_slowly() {
+    for share in [0, 25] {
+        let mut town = at_war(Mode::Field, 12, |a| {
+            a.war.as_mut().unwrap().field.town = share;
+        });
+        on_the_field(&mut town);
+        assert_eq!(sum(&town.soldiers_free()), 0);
+        let began = town.ticks();
+        run(&mut town, 100);
+        assert!(town.afield().is_some());
+        assert_eq!(town.ticks() - began, share as u64);
+        let field = &town.afield().unwrap().field;
+        assert_eq!(field.tick, 100);
+        // Both scenes are in a saved town, and go on as they were.
+        let mut loaded = Town::load(&town.save()).unwrap();
+        assert_eq!(loaded.checksum(), town.checksum());
+        run(&mut town, 3_000);
+        run(&mut loaded, 3_000);
+        assert_eq!(loaded.checksum(), town.checksum());
+        assert!(town.afield().is_none());
+        assert!(town.ticks() - began > 1_000);
+    }
+}
+
+#[test]
+fn the_player_leads_the_squads_and_may_leave_the_field() {
+    let mut town = at_war(Mode::Field, 12, |_| {});
+    let halt = |squads| {
+        Command::Battle(Lead::Halt {
+            squads,
+            stands: true,
+        })
+    };
+    assert_eq!(town.apply(&halt(vec![1])), Err(Refusal::NothingThere));
+    on_the_field(&mut town);
+    let field = &town.afield().unwrap().field;
+    let own = field.squads.iter().find(|s| field.is_own(s)).unwrap().id;
+    assert_eq!(town.apply(&halt(vec![own])), Ok(0));
+    let field = &town.afield().unwrap().field;
+    let squad = field.squads.iter().find(|s| s.id == own).unwrap();
+    assert_eq!(squad.order, Order::Stand);
+    let stood = town.buildings().count();
+    assert_eq!(town.apply(&Command::Battle(Lead::Yield)), Ok(0));
+    town.step();
+    assert!(town.afield().is_none());
+    assert_eq!(town.buildings().count(), stood - 3);
+    assert!(sum(&town.soldiers_free()) > 0);
+}
+
+#[test]
+fn a_march_ends_on_a_battlefield_too() {
+    let mut town = at_war(Mode::Field, 12, |a| a.events.clear());
+    run(&mut town, 5 * MONTH);
+    let march = Errand::March {
+        city: 0,
+        share: 100,
+    };
+    assert_eq!(ask(&mut town, march), Ok(0));
+    let sent = sum(&town.soldiers_away());
+    on_the_field(&mut town);
+    assert_eq!(sum(&town.soldiers_away()), sent);
+    assert_eq!(ask(&mut town, march), Err(Refusal::Already));
+    assert!(town.afield().unwrap().field.attacking);
+    assert!(town.apply(&Command::Battle(Lead::Captains(true))).is_ok());
+    run(&mut town, 4_000);
+    assert!(town.afield().is_none());
+    assert!(town.rules_city(0));
 }

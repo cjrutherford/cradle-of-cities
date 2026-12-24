@@ -13,6 +13,7 @@ mod demo;
 mod draft;
 mod draw;
 mod edges;
+mod field;
 pub mod ground;
 mod iso;
 mod opened;
@@ -51,10 +52,11 @@ const BENCH_WALKERS: usize = 1_500;
 
 /// What is being simulated and drawn.
 #[derive(Resource)]
-#[expect(clippy::large_enum_variant, reason = "there is only ever one")]
 enum World {
     Bench(City),
     Game(Town),
+    /// The same, with the battlefield on show in the place of the town.
+    Field(Town),
 }
 
 impl World {
@@ -62,6 +64,25 @@ impl World {
         match self {
             World::Bench(city) => city.size(),
             World::Game(town) => town.size(),
+            World::Field(town) => match self.field() {
+                Some((_, _, place)) => place.map.size(),
+                None => town.size(),
+            },
+        }
+    }
+
+    /// Whatever is on show.
+    fn town(&self) -> Option<&Town> {
+        match self {
+            World::Bench(_) => None,
+            World::Game(town) | World::Field(town) => Some(town),
+        }
+    }
+
+    fn town_mut(&mut self) -> Option<&mut Town> {
+        match self {
+            World::Bench(_) => None,
+            World::Game(town) | World::Field(town) => Some(town),
         }
     }
 
@@ -163,7 +184,7 @@ impl Games {
 struct Begin;
 
 fn playing(world: Res<World>) -> bool {
-    matches!(*world, World::Game(_))
+    world.town().is_some()
 }
 
 #[derive(Resource)]
@@ -349,7 +370,15 @@ pub fn run(all: Vec<Package>, canvas: &str, keep: Keep) {
             world.run_schedule(Begin);
         }),
     )
-    .add_systems(Update, change_town.run_if(play::leaves).before(Look))
+    .add_systems(
+        Update,
+        (
+            change_town.run_if(play::leaves),
+            field::change_scene.run_if(field::changes),
+        )
+            .chain()
+            .before(Look),
+    )
     .add_systems(FixedUpdate, step_world.run_if(play::running))
     .add_systems(Update, (control, place_camera).chain().in_set(Look));
     if open || has("--shop") {
@@ -412,7 +441,7 @@ fn first_view(world: &World, turns: &Turns) -> Vec2 {
     let view = world.view(turns);
     match world {
         World::Bench(_) => view.project(view.map_size / 2.0, view.map_size / 2.0),
-        World::Game(town) => {
+        World::Game(town) | World::Field(town) => {
             let (x, y) = inland(town.entrance(), town.size());
             world.place(view, x as f32, y as f32)
         }
@@ -434,7 +463,7 @@ fn inland((x, y): (i32, i32), size: i32) -> (i32, i32) {
 fn sheet(world: &World, package: &Package) -> Result<Art, String> {
     let adventure = match world {
         World::Bench(_) => &package.adventure,
-        World::Game(town) => &town.rules().adventure,
+        World::Game(town) | World::Field(town) => &town.rules().adventure,
     };
     let art = art::Sheet::placeholders(adventure);
     let art = match after("--art") {
@@ -446,7 +475,7 @@ fn sheet(world: &World, package: &Package) -> Result<Art, String> {
     let art = art?.with_own(&adventure.pictures, &files)?;
     let ground = match world {
         World::Bench(_) => ground::Sheet::of_colours(&bench::GROUND),
-        World::Game(_) => ground::Sheet::new(adventure, &files)?,
+        World::Game(_) | World::Field(_) => ground::Sheet::new(adventure, &files)?,
     };
     Ok(Art(art.ready(), ground))
 }
@@ -504,7 +533,7 @@ fn try_change_town(world: &mut bevy::ecs::world::World) -> Result<(), String> {
     } else {
         // Before reading, because the player may have chosen the same game.
         if let Some(mut keeper) = world.remove_resource::<saves::Keeper>() {
-            if let World::Game(town) = world.resource::<World>() {
+            if let Some(town) = world.resource::<World>().town() {
                 keeper.keep(town, edits);
             }
             world.insert_resource(keeper);
@@ -574,7 +603,7 @@ fn step_world(mut world: ResMut<World>, mut cost: ResMut<SimCost>) {
     let start = Instant::now();
     match &mut *world {
         World::Bench(city) => city.step(),
-        World::Game(town) => town.step(),
+        World::Game(town) | World::Field(town) => town.step(),
     }
     cost.seconds += start.elapsed().as_secs_f64();
     cost.ticks += 1;

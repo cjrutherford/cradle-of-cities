@@ -157,6 +157,8 @@ pub enum Command {
         good: GoodId,
         share: i32,
     },
+    /// To those on a battlefield.
+    Battle(battle::field::Command),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -703,6 +705,10 @@ impl Town {
                 0
             }
             Command::Errand(errand) => self.check_errand(errand)?,
+            Command::Battle(command) => {
+                self.check_battle(command)?;
+                0
+            }
             &Command::Staff(kind, _) => {
                 self.check_staffing(kind)?;
                 0
@@ -799,6 +805,10 @@ impl Town {
                 self.run_errand(errand);
                 self.follow_hints();
                 return Ok(cost);
+            }
+            Command::Battle(command) => {
+                self.command_battle(command);
+                return Ok(0);
             }
             &Command::Staff(kind, staffing) => {
                 self.set_staffing(kind, staffing);

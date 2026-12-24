@@ -7,6 +7,7 @@
 
 mod dangers;
 mod difficulty;
+mod field;
 pub mod limits;
 mod map;
 mod myth;
@@ -17,6 +18,7 @@ mod world;
 
 pub use dangers::{Cause, Feeling, Hazard, Mood, Peril, Risk, Ruin};
 pub use difficulty::Difficulty;
+pub use field::{Battlefield, Fields, Formation};
 pub use map::Map;
 pub use myth::{God, Hero, Monster, Offering, Prayer};
 pub use problems::{Place, Problem};
@@ -98,6 +100,13 @@ pub struct Adventure {
     pub troops: Vec<Troop>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub invasions: Vec<Invasion>,
+    /// Those that name no terrain are only for battles that name them. If nothing
+    /// fits a battle, it is fought on the first.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub battlefields: Vec<Battlefield>,
+    /// The first is how every squad begins a battle.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub formations: Vec<Formation>,
     /// The player chooses one of them as a town begins. None is the adventure as
     /// it is written.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -749,7 +758,7 @@ macro_rules! named {
         }
     )*};
 }
-named!(Terrain "terrain", Good "good", Service "service", Walker "walker", Building "building", Event "event", Chapter "chapter", Picture "picture", God "god", Hero "hero", Monster "monster", City "city", Hazard "hazard", Ruin "ruin", Difficulty "difficulty", Troop "kind of soldier", Invasion "invasion", Landing "landing");
+named!(Terrain "terrain", Good "good", Service "service", Walker "walker", Building "building", Event "event", Chapter "chapter", Picture "picture", God "god", Hero "hero", Monster "monster", City "city", Hazard "hazard", Ruin "ruin", Difficulty "difficulty", Troop "kind of soldier", Invasion "invasion", Battlefield "battlefield", Formation "formation", Landing "landing");
 
 pub fn find<T: Named>(list: &[T], id: &str) -> Option<usize> {
     list.iter().position(|item| item.id() == id)

@@ -1,0 +1,12 @@
+[package]
+name = "battle"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# Like the town: no engine, no floats and no I/O.
+[dependencies]
+content = { path = "../content" }
+serde = { version = "1", features = ["derive"] }

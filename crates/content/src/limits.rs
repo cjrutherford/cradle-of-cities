@@ -70,6 +70,15 @@ pub const WALLS: Range = 0..=1_000_000;
 pub const SHOT: Range = 0..=10_000;
 /// Tiles.
 pub const REACH: Range = 1..=12;
+/// Tiles along one side of a battlefield.
+pub const FIELD: Range = 16..=64;
+pub const WORKS: usize = 64;
+/// What a formation changes, in percent.
+pub const FORMATION: Range = 10..=400;
+pub const WIDE: Range = 1..=20;
+/// Percent more for each level.
+pub const DOWNHILL: Range = 0..=100;
+pub const CAPTURE: Range = 0..=100;
 pub const SQUAD: Range = 1..=50;
 pub const SOLDIERS: Range = 1..=1_000;
 /// Goods on the building site of one building.

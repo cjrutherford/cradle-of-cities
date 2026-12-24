@@ -1,26 +1,36 @@
 //! What every battle begins with and ends in, however it is fought, and the way to
 //! settle one out of sight.
 
+#![forbid(unsafe_code)]
+#![deny(clippy::float_arithmetic)]
+
+pub mod field;
+
 use content::{Rng, TICKS_PER_DAY, Troop};
+use serde::{Deserialize, Serialize};
 
 /// The harm, in one tick, that a toughness of 1 bears.
-pub(crate) const BEARS: i64 = 100;
+pub const BEARS: i64 = 100;
 /// In days. Whoever only fights hand to hand has to get there first.
 const APPROACH: i32 = 2;
 /// Nobody besieges a town for longer.
 const LONGEST: i32 = 1_000;
 
 /// Something that stands in the attackers' way.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Work {
     /// `None` for the walls of another city.
     pub id: Option<u32>,
     pub toughness: i32,
     pub strength: i32,
+    /// In tiles.
+    pub reach: i32,
 }
 
 /// Soldiers are by position in the adventure's troops.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Battle {
     pub attackers: Vec<i32>,
     pub defenders: Vec<i32>,
@@ -31,7 +41,24 @@ pub struct Battle {
     pub wrecks: i32,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+impl Battle {
+    /// The buildings that are lost if the attackers win.
+    fn spoils(&self, rng: &mut Rng) -> Vec<u32> {
+        let mut targets = self.targets.clone();
+        let mut lost = Vec::new();
+        for _ in 0..self.wrecks {
+            if targets.is_empty() {
+                break;
+            }
+            let one = rng.below(targets.len() as u32) as usize;
+            lost.push(targets.swap_remove(one));
+        }
+        lost
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Report {
     /// The defenders won.
     pub held: bool,
@@ -92,7 +119,7 @@ impl<'a> Host<'a> {
 }
 
 /// Whether an army of which so many fell and so many are left has had enough.
-pub(crate) fn is_routed(fallen: &[i32], left: i64, rout: i32) -> bool {
+pub fn is_routed(fallen: &[i32], left: i64, rout: i32) -> bool {
     let fell: i64 = fallen.iter().map(|&f| i64::from(f)).sum();
     left == 0 || fell * 100 >= (fell + left) * i64::from(rout)
 }
@@ -132,14 +159,7 @@ pub fn reckon(battle: &Battle, troops: &[Troop], rout: i32, rng: &mut Rng) -> Re
         attackers.bear(back);
     }
     if !held {
-        let mut targets = battle.targets.clone();
-        for _ in 0..battle.wrecks {
-            if targets.is_empty() {
-                break;
-            }
-            let one = rng.below(targets.len() as u32) as usize;
-            wrecked.push(targets.swap_remove(one));
-        }
+        wrecked.extend(battle.spoils(rng));
     }
     Report {
         held,
@@ -188,6 +208,7 @@ mod tests {
             id: Some(id),
             toughness: 300,
             strength: 0,
+            reach: 1,
         };
         battle.works = (0..4).map(wall).collect();
         assert_eq!(held(&battle, &troops), 100);

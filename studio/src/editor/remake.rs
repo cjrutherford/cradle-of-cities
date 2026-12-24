@@ -103,6 +103,8 @@ pub(super) enum List {
     Difficulties,
     Troops,
     Invasions,
+    Battlefields,
+    Formations,
 }
 
 impl Screen {
@@ -170,6 +172,12 @@ impl Screen {
         self.write(&value.to_string());
         self.key(Key::Enter, Modifiers::NONE);
         self.settle();
+    }
+
+    /// Clicks this word in this row of the form.
+    fn click_in(&mut self, y: f32, word: &str) {
+        let n = self.in_row(y, word);
+        self.click_at(self.beside(word, n, 0.0, 0.0));
     }
 
     pub(super) fn label(&self, word: &str) -> f32 {
@@ -527,6 +535,7 @@ fn battles(screen: &mut Screen, same: &Same) {
     let modes = [
         (content::Mode::Abstract, "out of sight"),
         (content::Mode::City, "on the map of the town"),
+        (content::Mode::Field, "on a battlefield"),
     ];
     let called = |mode| modes.iter().find(|m| m.0 == mode).unwrap().1;
     screen.editor.go(Place::War);
@@ -535,6 +544,10 @@ fn battles(screen: &mut Screen, same: &Same) {
     screen.click(called(war.mode));
     screen.number("A building bears", 0, war.toughness);
     screen.number("An army gives up once", 0, war.rout);
+    screen.number("Meanwhile", 0, war.field.town);
+    screen.number("High ground does", 0, war.field.height);
+    screen.number("Attackers for", 0, war.field.capture);
+    fields(screen, same);
     for t in &same.0.troops {
         screen.new_entry(List::Troops);
         screen.fill("Name", &t.name);
@@ -564,6 +577,9 @@ fn battles(screen: &mut Screen, same: &Same) {
         if let Some(mode) = v.mode {
             screen.click(called(mode));
         }
+        if let Some(field) = &v.field {
+            screen.pick("Battlefield", 0, name(&same.0.battlefields, field));
+        }
         screen.number("Enough is", 0, v.wrecks);
         if let Some(tribute) = v.tribute {
             screen.click("it can be paid to turn back");
@@ -581,6 +597,12 @@ fn battles(screen: &mut Screen, same: &Same) {
         screen.number("Its walls bear", 0, army.walls);
         screen.number("To march there", 0, army.days);
         screen.number("It pays", 0, army.tribute);
+        if let Some(mode) = army.mode {
+            screen.click(called(mode));
+        }
+        if let Some(field) = &army.field {
+            screen.pick("Battlefield", 0, name(&same.0.battlefields, field));
+        }
         forces(screen, same, &army.forces);
         follows(screen, same, 0, &army.won);
         follows(screen, same, 1, &army.lost);
@@ -620,6 +642,42 @@ fn battles(screen: &mut Screen, same: &Same) {
                 screen.click("it stands on a road, and only the town's own pass");
             }
         }
+    }
+}
+
+/// The grounds that battles are led on, and how squads can stand there.
+fn fields(screen: &mut Screen, same: &Same) {
+    for f in &same.0.battlefields {
+        screen.new_entry(List::Battlefields);
+        screen.fill("Name", &f.name);
+        let meant = f
+            .terrain
+            .iter()
+            .map(|t| name(&same.0.terrain, t).to_string());
+        screen.tick("Meant for landings on", &[], &meant.collect::<Vec<_>>());
+        for (i, landing) in f.map.landings.iter().enumerate() {
+            match i {
+                0 => screen.tool("Landing: New landing"),
+                _ => screen.click("Add a landing"),
+            }
+            screen.click_at(screen.beside("Called", 0, 80.0, 0.0));
+            screen.write(&landing.name);
+        }
+        paint(screen, same, &f.map);
+        screen.tool("Place for a wall");
+        for &work in &f.works {
+            screen.stroke(&[work]);
+        }
+    }
+    for f in &same.0.formations {
+        screen.new_entry(List::Formations);
+        screen.fill("Name", &f.name);
+        screen.fill("Description", &f.text);
+        screen.number("Wide", 0, f.wide);
+        screen.number("Strength", 0, f.strength);
+        screen.number("Toughness ahead", 0, f.toughness);
+        screen.number("And from the sides", 0, f.flanks);
+        screen.number("Speed", 0, f.speed);
     }
 }
 
@@ -959,20 +1017,21 @@ fn one_effect(screen: &mut Screen, same: &Same, row: f32, effect: &Effect) {
     }
 }
 
-/// Paints every run of tiles that is not yet what it should be.
 fn map(screen: &mut Screen, same: &Same) {
-    let wanted = &same.0.map;
-    let size = wanted.size();
-    assert!(wanted.is_flat());
     screen.click("Map");
+    paint(screen, same, &same.0.map);
+}
+
+/// Paints every run of tiles of the open map that is not yet what it should be.
+fn paint(screen: &mut Screen, same: &Same, wanted: &Map) {
+    let size = wanted.size();
     screen.number("Size", 0, size);
     screen.click("Resize");
-    let mut paint = |tool: &str, wrong: &dyn Fn(&Map, i32, i32) -> bool| {
-        screen.tool(tool);
+    let run = |screen: &mut Screen, wrong: &dyn Fn(&Map, i32, i32) -> bool| {
         for y in 0..size {
             let mut x = 0;
             while x < size {
-                let end = (x..size).find(|&x| !wrong(&screen.a().map, x, y));
+                let end = (x..size).find(|&x| !wrong(screen.map(), x, y));
                 let end = end.unwrap_or(size);
                 if end > x {
                     screen.stroke(&[(x, y), (end - 1, y)]);
@@ -982,15 +1041,28 @@ fn map(screen: &mut Screen, same: &Same) {
         }
     };
     for (i, terrain) in same.0.terrain.iter().enumerate() {
-        paint(&terrain.name, &|now, x, y| {
+        // A battlefield names terrain above its map too.
+        let row = screen.label("Paint");
+        screen.click_in(row, &terrain.name);
+        run(screen, &|now, x, y| {
             let symbol = wanted.ground(x, y) == Some(terrain.symbol);
             symbol && now.ground(x, y) != Some(symbol_of(i))
         });
     }
-    paint("Remove road", &|now, x, y| {
+    for height in 0..=Map::HIGHEST {
+        let wrong = |now: &Map, x, y| wanted.height(x, y) == height && now.height(x, y) != height;
+        let mut tiles = (0..size * size).map(|i| (i % size, i / size));
+        if tiles.any(|(x, y)| wrong(screen.map(), x, y)) {
+            screen.number("Height", 0, height);
+            run(screen, &wrong);
+        }
+    }
+    screen.tool("Remove road");
+    run(screen, &|now, x, y| {
         now.is_road(x, y) && !wanted.is_road(x, y)
     });
-    paint("Road", &|now, x, y| {
+    screen.tool("Road");
+    run(screen, &|now, x, y| {
         !now.is_road(x, y) && wanted.is_road(x, y)
     });
     screen.tool("Entrance");
@@ -1033,8 +1105,19 @@ fn renamed(made: &Adventure, original: &Adventure) -> Adventure {
         pairs(&a.troops, &b.troops),
         pairs(&a.invasions, &b.invasions),
         pairs(&a.map.landings, &b.map.landings),
+        pairs(&a.battlefields, &b.battlefields),
+        pairs(&a.formations, &b.formations),
     ]
     .concat();
+    // Landings of battlefields are called like those of the town at first, and
+    // nothing refers to them.
+    let mut made = made.clone();
+    for (made, wanted) in made.battlefields.iter_mut().zip(&original.battlefields) {
+        for (made, wanted) in made.map.landings.iter_mut().zip(&wanted.map.landings) {
+            assert!(made.id.starts_with("new-"), "{}", made.id);
+            made.id = wanted.id.clone();
+        }
+    }
     let mut text = made.write();
     for (from, to) in names.iter().filter(|(from, to)| from != to) {
         // Only new entries, and no name of anything looks like their ids.
@@ -1043,7 +1126,9 @@ fn renamed(made: &Adventure, original: &Adventure) -> Adventure {
     }
     let mut made: Adventure = Adventure::read(&text).unwrap();
     let symbols: Vec<char> = made.terrain.iter().map(|t| t.symbol).collect();
-    for row in &mut made.map.ground {
+    let fields = made.battlefields.iter_mut().map(|f| &mut f.map);
+    let maps = fields.chain([&mut made.map]);
+    for row in maps.flat_map(|m| &mut m.ground) {
         let kind = |c| symbols.iter().position(|s| *s == c).unwrap();
         *row = row
             .chars()
@@ -1141,6 +1226,8 @@ fn remake(original: Adventure) {
     assert_eq!(made.war, same.0.war);
     assert_eq!(made.troops, same.0.troops);
     assert_eq!(made.invasions, same.0.invasions);
+    assert_eq!(made.battlefields, same.0.battlefields);
+    assert_eq!(made.formations, same.0.formations);
     assert_eq!(made.map, same.0.map);
     assert_eq!(made, same.0);
     assert_eq!(screen.a().problems().len(), same.0.problems().len());

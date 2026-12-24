@@ -6,7 +6,6 @@
 #![forbid(unsafe_code)]
 #![deny(clippy::float_arithmetic)]
 
-mod battle;
 mod days;
 pub use days::Books;
 mod dangers;

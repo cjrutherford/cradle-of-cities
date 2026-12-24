@@ -12,8 +12,8 @@ pub fn name() -> Option<&'static str> {
     ABOUT.get().map(|about| about.0.as_str())
 }
 
-// Android keeps what an app saves apart itself.
-#[cfg(not(target_os = "android"))]
+// Android keeps what an app saves apart itself, and tests save nothing.
+#[cfg(any(target_arch = "wasm32", not(any(target_os = "android", test))))]
 pub fn id() -> Option<&'static str> {
     ABOUT.get().map(|about| about.1.as_str())
 }

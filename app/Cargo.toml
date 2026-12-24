@@ -20,6 +20,7 @@ atlas = { path = "../crates/atlas" }
 serde_json = "1"
 image = { version = "0.25", default-features = false, features = ["png"] }
 package = { path = "../crates/package" }
+battle = { path = "../crates/battle" }
 content = { path = "../crates/content" }
 sim = { path = "../crates/sim" }
 ehttp = { version = "0.8", default-features = false, features = ["rustls-ring"] }

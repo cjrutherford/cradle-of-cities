@@ -436,7 +436,7 @@ anything else. A **wall, gate or tower** is any building marked for defence. An 
 is seen coming, may be paid to turn back, and lands where the map says. Each is fought out
 of sight or on the map of the town, as the adventure or the invasion says. A city with an
 army is a rival until soldiers sent there win; then it pays tribute. Every battle starts from
-the same description and ends in the same result (`crates/sim/src/battle.rs`), so field
+the same description and ends in the same result (`crates/battle/src/lib.rs`), so field
 combat (M7) has a place to go. All of it has forms in the Studio. *The Black Sails* uses all
 of it in four chapters, played to the end by one test and made in the Studio's window by
 another.
@@ -471,6 +471,21 @@ and everywhere in 2027, also outside its store. Google Play takes only `.aab` fi
 export does not make.
 
 **M7: Field combat.** Separate scene, both city-time settings, battlefield editor.
+
+*Built.* A battle can be led on a **battlefield**: a map of its own, painted in the Studio
+with the same tools as the town's, with an entrance for the defenders, landings for the
+attackers, and numbered places where the town's walls and towers stand. The adventure says
+how battles are fought, and any invasion or march can say otherwise. One that names no
+battlefield gets the one meant for the ground its attackers land on. The player selects
+squads, sends them, and gives them a **formation**, which is a set of numbers the creator
+chose: width, harm done, harm borne ahead and from the sides, and speed. High ground helps by
+as much as the creator says. The town waits, or goes on at the share of its speed that the
+creator sets, and the player can go back and forth between the two. Captains can lead
+instead. A save holds both. *The Black Sails* leads its fleet's landing and its march on
+Melaina this way, and a test makes both battlefields in the Studio's window.
+
+*Kept simple on purpose:* the squad is what is commanded, one to a tile; there is no
+building, healing or reinforcement during a battle, and no fog.
 
 ## 9. Main risks
 

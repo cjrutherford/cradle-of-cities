@@ -28,13 +28,23 @@ impl World {
         match self {
             World::Bench(_) => true,
             World::Game(town) => town.rules().adventure.map.is_flat(),
+            World::Field(_) => self.field().is_none_or(|(_, _, f)| f.map.is_flat()),
+        }
+    }
+
+    /// Of the ground itself, in levels.
+    pub fn height(&self, (x, y): (i32, i32)) -> i32 {
+        match self {
+            World::Bench(_) => 0,
+            World::Game(town) => town.height((x, y)),
+            World::Field(_) => self.field().map_or(0, |(_, _, f)| f.map.height(x, y)),
         }
     }
 
     /// In levels. A road slopes up to the next piece of road above it.
     pub fn corners(&self, tile: (i32, i32)) -> [f32; 4] {
         let World::Game(town) = self else {
-            return [0.0; 4];
+            return [self.height(tile) as f32; 4];
         };
         let here = town.height(tile);
         let mut corners = [here; 4];

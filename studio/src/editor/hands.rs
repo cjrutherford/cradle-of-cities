@@ -231,6 +231,14 @@ impl Screen {
 
     // ---- The map ----
 
+    /// The map that is open.
+    pub(super) fn map(&self) -> &content::Map {
+        match self.editor.place {
+            Place::Battlefield(i) => &self.a().battlefields[i].map,
+            _ => &self.a().map,
+        }
+    }
+
     /// Where the middle of this tile is drawn.
     pub(super) fn tile(&self, (x, y): Tile) -> Pos2 {
         fn corners(shape: &Shape) -> Option<[Pos2; 3]> {
@@ -244,7 +252,7 @@ impl Screen {
                 _ => None,
             }
         }
-        let size = self.a().map.size() as f32;
+        let size = self.map().size() as f32;
         let [top, right, left] = self.shapes.iter().find_map(corners).expect("the map");
         let (x, y) = ((x as f32 + 0.5) / size, (y as f32 + 0.5) / size);
         top + (right - top) * x + (left - top) * y

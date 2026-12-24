@@ -87,6 +87,8 @@ pub fn main() {
         Some("war") => editor.go(Place::War),
         Some("troop") => editor.go(Place::Troop(0)),
         Some("invasion") => editor.go(Place::Invasion(0)),
+        Some("battlefield") => editor.go(Place::Battlefield(0)),
+        Some("formation") => editor.go(Place::Formation(0)),
         Some("ruin") => editor.go(Place::Ruin(0)),
         Some("difficulty") => editor.go(Place::Difficulty(0)),
         Some("picture") => editor.go(Place::Picture(0)),

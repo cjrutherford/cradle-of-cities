@@ -143,7 +143,7 @@ fn pick(#[cfg(target_arch = "wasm32")] desk: Res<Desk>, mut play: ResMut<Play>) 
 
 fn answer(desk: Res<Desk>, mut games: ResMut<Games>, mut play: ResMut<Play>, world: Res<World>) {
     // The town is about to change, and the next answer can wait.
-    if !matches!(*world, World::Game(_)) || crate::play::is_leaving(&play) {
+    if world.town().is_none() || crate::play::is_leaving(&play) {
         return;
     }
     let answer = desk.answers.lock().ok().and_then(|a| a.try_recv().ok());

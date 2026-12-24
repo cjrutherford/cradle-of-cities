@@ -11,7 +11,7 @@ use package::{Files, Package, picture};
 
 use crate::document::{Document, Step};
 use crate::files::{Brought, Slot};
-use crate::map_view::MapView;
+use crate::map_view::{MapView, Sheet};
 use crate::{forms, pictures};
 
 const fn command(key: Key) -> KeyboardShortcut {
@@ -52,6 +52,8 @@ pub struct Editor {
     files: Files,
     place: Place,
     map: MapView,
+    /// The same for the battlefield that was looked at last, by its position.
+    field: (usize, MapView),
     /// The version these were found in.
     checked: Option<u64>,
     problems: Vec<Problem>,
@@ -72,6 +74,7 @@ impl Editor {
             files: Files::new(),
             place: Place::About,
             map: MapView::default(),
+            field: (0, MapView::default()),
             checked: None,
             problems: Vec::new(),
             unsaved: false,
@@ -345,7 +348,7 @@ impl Editor {
             list.iter().map(|t| t.name().to_string()).collect()
         }
         type Make = fn(usize) -> Place;
-        let lists: [(&str, Vec<String>, Make); 17] = [
+        let lists: [(&str, Vec<String>, Make); 19] = [
             ("Terrain", names(&a.terrain), Place::Terrain),
             ("Goods", names(&a.goods), Place::Good),
             ("Services", names(&a.services), Place::Service),
@@ -363,6 +366,8 @@ impl Editor {
             ("Difficulty", names(&a.difficulties), Place::Difficulty),
             ("Soldiers", names(&a.troops), Place::Troop),
             ("Invasions", names(&a.invasions), Place::Invasion),
+            ("Battlefields", names(&a.battlefields), Place::Battlefield),
+            ("Formations", names(&a.formations), Place::Formation),
         ];
         let mut add = None;
         for (title, names, place) in &lists {
@@ -397,7 +402,22 @@ impl Editor {
         let mut step = None;
         pictures::prepare(ui, package::needed(&draft), &self.files);
         if self.place == Place::Map {
-            step = self.map.show(ui, &mut draft, version);
+            step = self.map.show(ui, &mut Sheet::town(&mut draft), version);
+        } else if let Place::Battlefield(i) = self.place {
+            let id = format!("{:?}", self.place);
+            let go = ui.push_id(id, |ui| {
+                forms::show(ui, &mut draft, self.place, &self.files, &mut self.want)
+            });
+            self.place = go.inner.unwrap_or(self.place);
+            if self.field.0 != i {
+                self.field = (i, MapView::default());
+            }
+            // While it is moved, copied or removed another one is in its place.
+            if self.place == Place::Battlefield(i)
+                && let Some(mut sheet) = Sheet::field(&mut draft, i)
+            {
+                step = self.field.1.show(ui, &mut sheet, version);
+            }
         } else {
             egui::ScrollArea::vertical()
                 .id_salt("part")

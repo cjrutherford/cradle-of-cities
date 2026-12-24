@@ -13,6 +13,7 @@ use content::{
 use package::Files;
 
 mod dangers;
+mod field;
 mod legends;
 mod war;
 
@@ -44,6 +45,9 @@ pub fn show(
                 && let (Some(gone), Some(first)) = (gone, a.terrain.first())
             {
                 a.map = replaced(&a.map, gone, first.symbol);
+                for field in &mut a.battlefields {
+                    field.map = replaced(&field.map, gone, first.symbol);
+                }
             }
             if at.copied {
                 let symbol = free_symbol(&a.terrain);
@@ -162,6 +166,18 @@ pub fn show(
                 let mut v = a.invasions[i].clone();
                 war::invasion(ui, &mut v, a);
                 a.invasions[i] = v;
+            });
+        }
+        Place::Battlefield(i) => {
+            let at = manage(ui, &mut a.battlefields, i, 0, |t, id| t.id = id);
+            return at.go(Place::Battlefield, |i| {
+                field::battlefield(ui, &mut a.battlefields[i], &a.terrain);
+            });
+        }
+        Place::Formation(i) => {
+            let at = manage(ui, &mut a.formations, i, 0, |t, id| t.id = id);
+            return at.go(Place::Formation, |i| {
+                field::formation(ui, &mut a.formations[i]);
             });
         }
         Place::Ruin(i) => {
@@ -313,6 +329,16 @@ pub fn add(a: &mut Adventure, to: Place) -> Place {
             let id = new_id(&a.invasions, "New invasion");
             a.invasions.push(war::new_invasion(a, id));
             Place::Invasion(a.invasions.len() - 1)
+        }
+        Place::Battlefield(_) => {
+            let id = new_id(&a.battlefields, "New battlefield");
+            a.battlefields.push(field::new_battlefield(a, id));
+            Place::Battlefield(a.battlefields.len() - 1)
+        }
+        Place::Formation(_) => {
+            let id = new_id(&a.formations, "New formation");
+            a.formations.push(field::new_formation(id));
+            Place::Formation(a.formations.len() - 1)
         }
         Place::Ruin(_) => {
             let id = new_id(&a.ruins, "New way to lose");

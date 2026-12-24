@@ -1,10 +1,10 @@
 //! Soldiers in and around the town: who can be called, squads on the map, armies
 //! that come and go, and what a battle leaves behind.
 
-use crate::battle::{self, BEARS, Battle, Report, Work};
 use crate::events::{News, Raid};
 use crate::town::{Building, Cover, Refusal, Tile, Town, ahead, square};
 use crate::{Dir, TILE};
+use battle::{BEARS, Battle, Report, Work, field::Field};
 use content::{Adventure, Force, Invasion, Mode, TICKS_PER_DAY, find};
 use serde::{Deserialize, Serialize};
 use std::cmp::Reverse;
@@ -86,6 +86,24 @@ struct Fight {
     wrecked: i32,
 }
 
+/// What a battle on a battlefield is about.
+#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum Cause {
+    /// By position in the adventure's invasions.
+    Invasion(usize),
+    March(March),
+}
+
+/// A battle in a scene of its own, while the town waits or goes on slowly.
+#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Afield {
+    pub cause: Cause,
+    pub field: Field,
+    /// How much of a moment has passed in the town since the last, of 100.
+    owed: i32,
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct WarState {
@@ -101,6 +119,9 @@ pub(crate) struct WarState {
     fight: Option<Fight>,
     /// By building, until the battle is over.
     damage: BTreeMap<u32, i64>,
+    /// Towns saved before there were battlefields are on none.
+    #[serde(default)]
+    afield: Option<Box<Afield>>,
 }
 
 impl Hash for WarState {
@@ -115,6 +136,9 @@ impl Hash for WarState {
             self.squads.hash(state);
             self.fight.hash(state);
             self.damage.hash(state);
+            if let Some(afield) = &self.afield {
+                afield.hash(state);
+            }
         }
     }
 }
@@ -167,6 +191,13 @@ impl WarState {
                     .get(m.city)
                     .is_some_and(|c| c.army.is_some())
         };
+        let afield = |a: &Afield| {
+            let cause = match &a.cause {
+                Cause::Invasion(i) => *i < invasions,
+                Cause::March(m) => march(m),
+            };
+            cause && a.field.is_sound(adventure)
+        };
         self.repelled.len() == fresh.repelled.len()
             && self.ruled.len() == fresh.ruled.len()
             && self.coming.iter().all(|c| c.invasion < invasions)
@@ -174,6 +205,7 @@ impl WarState {
             && self.squads.iter().all(squad)
             && self.fight.iter().all(fight)
             && self.damage.keys().all(|&id| stands(id))
+            && self.afield.iter().all(|a| afield(a))
     }
 }
 
@@ -211,12 +243,26 @@ impl Town {
 
     /// Those marching against other cities.
     pub fn soldiers_away(&self) -> Vec<i32> {
-        let away = self.war.marches.iter();
+        let away = self.war.marches.iter().chain(self.stormers());
         self.by_troop(away.flat_map(|m| m.soldiers.iter().copied().enumerate()))
     }
 
-    /// Those in the squads on the map.
+    /// Those who fight at another city right now.
+    fn stormers(&self) -> Option<&March> {
+        match &self.war.afield.as_ref()?.cause {
+            Cause::March(march) => Some(march),
+            Cause::Invasion(_) => None,
+        }
+    }
+
+    /// Those in the squads on the map, or on the battlefield for the town. Everyone
+    /// at home is there then.
     pub fn soldiers_afield(&self) -> Vec<i32> {
+        if let Some(afield) = &self.war.afield
+            && let Cause::Invasion(_) = afield.cause
+        {
+            return afield.field.sent(false).to_vec();
+        }
         let own = self.war.squads.iter().filter(|s| !s.foe);
         self.by_troop(own.map(|s| (s.troop, s.count)))
     }
@@ -314,7 +360,34 @@ impl Town {
         invasion.mode.or(usual).unwrap_or_default()
     }
 
+    /// The battle in a scene of its own, if there is one.
+    pub fn afield(&self) -> Option<&Afield> {
+        self.war.afield.as_deref()
+    }
+
+    /// How far the town is on its way to its next moment, of 100. `None` if it goes
+    /// on as ever.
+    pub fn lull(&self) -> Option<i32> {
+        self.afield().map(|a| a.owed)
+    }
+
     // ---- What the player asks for ----
+
+    pub(crate) fn check_battle(&self, command: &battle::field::Command) -> Result<(), Refusal> {
+        let adventure = &self.rules.adventure;
+        let sense = |a: &Afield| a.field.check(adventure, command);
+        match self.afield().is_some_and(sense) {
+            true => Ok(()),
+            false => Err(Refusal::NothingThere),
+        }
+    }
+
+    pub(crate) fn command_battle(&mut self, command: &battle::field::Command) {
+        let rules = self.rules.clone();
+        if let Some(afield) = &mut self.war.afield {
+            afield.field.command(&rules.adventure, command);
+        }
+    }
 
     fn has_war(&self) -> Result<(), Refusal> {
         let war = self.rules.adventure.war.as_ref();
@@ -373,7 +446,8 @@ impl Town {
         let about = self.rules.adventure.cities.get(city);
         let army = about.and_then(|c| c.army.as_ref());
         army.ok_or(Refusal::NothingThere)?;
-        if self.rules_city(city) || self.war.marches.iter().any(|m| m.city == city) {
+        let mut away = self.war.marches.iter().chain(self.stormers());
+        if self.rules_city(city) || away.any(|m| m.city == city) {
             return Err(Refusal::Already);
         }
         if !(1..=100).contains(&share) {
@@ -432,8 +506,53 @@ impl Town {
         self.happenings.tell(News::Invasion { invasion, does });
     }
 
+    /// A moment of the battle on a battlefield. Says whether one passes in the town.
+    pub(crate) fn fight_afield(&mut self) -> bool {
+        let rules = self.rules.clone();
+        let Some(mut afield) = self.war.afield.take() else {
+            return true;
+        };
+        let war = rules.adventure.war.as_ref();
+        let owed = afield.owed + war.map_or(0, |w| w.field.town);
+        afield.owed = owed % 100;
+        match (afield.field.step(&rules.adventure), afield.cause.clone()) {
+            (None, _) => self.war.afield = Some(afield),
+            (Some(report), Cause::Invasion(invasion)) => self.conclude(invasion, &report),
+            (Some(report), Cause::March(march)) => self.stormed(march, &report),
+        }
+        owed >= 100
+    }
+
+    /// Takes a battle to a battlefield. `false` if there is none, or if the player
+    /// has nobody to lead.
+    fn take_afield(&mut self, cause: Cause, battle: &Battle, field: Option<usize>) -> bool {
+        let attacking = matches!(cause, Cause::March(_));
+        let own = match attacking {
+            true => &battle.attackers,
+            false => &battle.defenders,
+        };
+        let Some(place) = field.filter(|_| own.iter().any(|&s| s > 0)) else {
+            return false;
+        };
+        let seed = u64::from(self.rng.next_u32());
+        let rules = self.rules.clone();
+        let field = Field::new(&rules.adventure, place, battle.clone(), attacking, seed);
+        let owed = 0;
+        let afield = field.map(|field| Afield { cause, field, owed });
+        self.war.afield = afield.map(Box::new);
+        if !attacking {
+            // Whoever stood guard in the town goes there too.
+            self.dismiss();
+        }
+        self.war.afield.is_some()
+    }
+
     /// Once a day: armies arrive.
     pub(crate) fn wage_war(&mut self) {
+        // One battle at a time.
+        if self.war.afield.is_some() {
+            return;
+        }
         let tick = self.tick;
         if let Some(at) = self.war.marches.iter().position(|m| m.arrives <= tick) {
             let march = self.war.marches.remove(at);
@@ -446,20 +565,33 @@ impl Town {
         }
         // One battle for the town at a time. The others wait at sea.
         if self.war.fight.is_none()
+            && self.war.afield.is_none()
             && let Some(at) = self.war.coming.iter().position(|c| c.lands <= tick)
         {
             let Coming { invasion, .. } = self.war.coming.remove(at);
             let rules = self.rules.clone();
             let about = &rules.adventure.invasions[invasion];
-            match self.mode_of(about) {
-                Mode::City => self.land(invasion),
-                Mode::Abstract => {
-                    let battle = self.describe(about);
-                    let report = self.reckon(&battle);
-                    self.conclude(invasion, &report);
-                }
+            let mode = self.mode_of(about);
+            if mode == Mode::City {
+                return self.land(invasion);
+            }
+            let battle = self.describe(about);
+            let field = self.field_for(about).filter(|_| mode == Mode::Field);
+            if !self.take_afield(Cause::Invasion(invasion), &battle, field) {
+                let report = self.reckon(&battle);
+                self.conclude(invasion, &report);
             }
         }
+    }
+
+    /// The battlefield this invasion names, or the one for where it lands.
+    fn field_for(&self, invasion: &Invasion) -> Option<usize> {
+        let adventure = &self.rules.adventure;
+        let landings = &adventure.map.landings;
+        let at = find(landings, &invasion.landing).map(|l| landings[l].at);
+        let terrain = at.and_then(|at| self.terrain(at));
+        let terrain = terrain.map(|t| adventure.terrain[t].id.as_str());
+        adventure.battlefield(invasion.field.as_deref(), terrain)
     }
 
     pub(crate) fn take_tribute(&mut self) {
@@ -495,6 +627,7 @@ impl Town {
                 id: Some(id),
                 toughness: defence.toughness,
                 strength: self.shot(id, b),
+                reach: defence.reach,
             })
         };
         Battle {
@@ -557,7 +690,7 @@ impl Town {
     }
 
     /// The town's soldiers have reached the other city.
-    fn storm(&mut self, mut march: March) {
+    fn storm(&mut self, march: March) {
         let rules = self.rules.clone();
         let about = &rules.adventure.cities[march.city];
         let Some(army) = &about.army else { return };
@@ -565,6 +698,7 @@ impl Town {
             id: None,
             toughness: army.walls,
             strength: 0,
+            reach: 0,
         };
         let battle = Battle {
             attackers: march.soldiers.clone(),
@@ -576,7 +710,22 @@ impl Town {
             targets: Vec::new(),
             wrecks: 0,
         };
-        let report = self.reckon(&battle);
+        let usual = rules.adventure.war.as_ref().map(|w| w.mode);
+        let afield = army.mode.or(usual) == Some(Mode::Field);
+        let field = rules.adventure.battlefield(army.field.as_deref(), None);
+        let cause = Cause::March(march.clone());
+        if !self.take_afield(cause, &battle, field.filter(|_| afield)) {
+            let report = self.reckon(&battle);
+            self.stormed(march, &report);
+        }
+    }
+
+    /// What follows from a battle at another city, whichever way it was fought.
+    fn stormed(&mut self, mut march: March, report: &Report) {
+        let rules = self.rules.clone();
+        let Some(army) = &rules.adventure.cities[march.city].army else {
+            return;
+        };
         self.bury(&report.fallen_attackers);
         for (soldiers, fell) in march.soldiers.iter_mut().zip(&report.fallen_attackers) {
             *soldiers -= fell;

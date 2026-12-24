@@ -3,18 +3,20 @@
 
 use bevy_egui::egui::Ui;
 use content::{
-    Adventure, Army, Building, City, Defence, Force, Invasion, Level, Levy, Mode, Troop, War,
-    limits,
+    Adventure, Army, Building, City, Defence, Fields, Force, Invasion, Level, Levy, Mode, Troop,
+    War, limits,
 };
 
+use super::field::everywhere;
 use super::{
     can, check, drag, effects, fields, first_id, long_text, number, part, pick, pick_optional,
     pick_row, text,
 };
 
-const MODES: [(&str, Mode); 2] = [
+const MODES: [(&str, Mode); 3] = [
     ("out of sight", Mode::Abstract),
     ("on the map of the town", Mode::City),
+    ("on a battlefield", Mode::Field),
 ];
 
 pub(super) fn war(ui: &mut Ui, a: &mut Adventure) {
@@ -24,6 +26,7 @@ pub(super) fn war(ui: &mut Ui, a: &mut Adventure) {
         mode: Mode::City,
         toughness: 400,
         rout: 70,
+        field: Fields::default(),
     };
     part(ui, "There are battles", &mut a.war, new, |ui, w| {
         fields(ui, "war", |ui| {
@@ -45,12 +48,14 @@ pub(super) fn war(ui: &mut Ui, a: &mut Adventure) {
             let rout = "of every 100 have fallen";
             number(ui, "An army gives up once", &mut w.rout, limits::NEED, rout);
         });
+        everywhere(ui, &mut w.field);
     });
     ui.add_space(8.0);
     ui.weak(
         "Out of sight, the numbers decide: who is at home, how strong they are, and what walls \
          and towers add. On the map, squads land and fight, and the player says where the town's \
-         own stand. Each invasion can be fought differently.",
+         own stand. On a battlefield, the player leads squads in a scene of its own. Each invasion \
+         and each march can be fought differently.",
     );
 }
 
@@ -161,11 +166,17 @@ pub(super) fn new_invasion(a: &Adventure, id: String) -> Invasion {
         landing: first_id(&a.map.landings),
         days: 60,
         mode: None,
+        field: None,
         wrecks: 5,
         tribute: None,
         won: Vec::new(),
         lost: Vec::new(),
     }
+}
+
+fn mode_of(own: Option<Mode>, a: &Adventure) -> Mode {
+    let usual = a.war.as_ref().map(|w| w.mode);
+    own.or(usual).unwrap_or_default()
 }
 
 pub(super) fn invasion(ui: &mut Ui, v: &mut Invasion, a: &Adventure) {
@@ -190,6 +201,10 @@ pub(super) fn invasion(ui: &mut Ui, v: &mut Invasion, a: &Adventure) {
             }
         });
         ui.end_row();
+        if mode_of(v.mode, a) == Mode::Field || v.field.is_some() {
+            let meant = "the one meant for where they land";
+            pick_optional(ui, "Battlefield", &mut v.field, &a.battlefields, meant);
+        }
         let enough = "buildings wrecked, and it has won";
         number(ui, "Enough is", &mut v.wrecks, limits::STRUCK, enough);
         let mut paid = v.tribute.is_some();
@@ -228,6 +243,8 @@ pub(super) fn army(ui: &mut Ui, c: &mut City, a: &Adventure) {
         walls: 0,
         days: 30,
         tribute: 50,
+        mode: None,
+        field: None,
         won: Vec::new(),
         lost: Vec::new(),
     };
@@ -240,6 +257,19 @@ pub(super) fn army(ui: &mut Ui, c: &mut City, a: &Adventure) {
             number(ui, "To march there", &mut army.days, limits::DAYS, days);
             let after = format!("{} a month, once the town rules it", a.rules.currency);
             number(ui, "It pays", &mut army.tribute, limits::COST, &after);
+            ui.label("Fought");
+            ui.horizontal(|ui| {
+                ui.radio_value(&mut army.mode, None, "like the others");
+                // The town's own map is not where they live.
+                for (name, mode) in MODES.into_iter().filter(|m| m.1 != Mode::City) {
+                    ui.radio_value(&mut army.mode, Some(mode), name);
+                }
+            });
+            ui.end_row();
+            if mode_of(army.mode, a) == Mode::Field || army.field.is_some() {
+                let first = "the first one";
+                pick_optional(ui, "Battlefield", &mut army.field, &a.battlefields, first);
+            }
         });
         ui.strong("Who guards it");
         forces(ui, &mut army.forces, a);

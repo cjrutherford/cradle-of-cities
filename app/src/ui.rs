@@ -2,6 +2,7 @@
 
 mod army;
 mod far;
+mod field;
 mod icons;
 mod shop;
 pub mod threats;
@@ -70,6 +71,7 @@ enum Line {
     TurnHere,
     /// What the selected store keeps of a good.
     Keep(usize),
+    Field(field::Tells),
 }
 
 /// Shows what tapping it does: stop, or go on.
@@ -79,6 +81,9 @@ struct PauseSign;
 /// Shown only when it has something to say or do.
 #[derive(Component, Clone, Copy)]
 enum Needs {
+    /// The town, and not a battlefield.
+    Town,
+    Field(field::Part),
     Aims,
     /// The goals, unless folded away.
     Goals,
@@ -178,6 +183,7 @@ pub fn plugin(app: &mut App) {
                 show_goals,
                 show_portrait,
                 far::show_dots,
+                field::show_box,
                 // Another game begins before, with a panel of its own.
                 shop::stock.after(crate::Look),
             )
@@ -379,14 +385,14 @@ fn setup(
             }),
         ))
         .with_children(|top| {
-            top.spawn(card(Node {
+            let totals = card(Node {
                 column_gap: px(6),
                 row_gap: px(2),
                 padding: UiRect::axes(px(8), px(5)),
                 justify_content: JustifyContent::FlexStart,
                 ..row()
-            }))
-            .with_children(|totals| {
+            });
+            top.spawn((Needs::Town, totals)).with_children(|totals| {
                 for (i, total) in words::totals(town).iter().enumerate() {
                     totals.spawn(column_of_two()).with_children(|c| {
                         c.spawn((Line::Total(i), kit.bold("", 16.0, TEXT)));
@@ -394,6 +400,7 @@ fn setup(
                     });
                 }
             });
+            field::sides(top, &kit, adventure);
             top.spawn(card(tray())).with_children(|r| {
                 r.spawn(kit.tool(Icon::Slower, "Slower", Action::Slower));
                 r.spawn((
@@ -407,18 +414,22 @@ fn setup(
                 r.spawn((Needs::Undo, kit.tool(Icon::Undo, "Undo", Action::Undo)));
                 r.spawn(kit.tool(Icon::Turn, "Turn", Action::Turn));
                 if Page::Work.is_in(adventure) {
-                    r.spawn(kit.tool(Icon::Work, "Work", Action::Page(Page::Work)));
+                    let press = kit.tool(Icon::Work, "Work", Action::Page(Page::Work));
+                    r.spawn((Needs::Town, press));
                 }
                 if Page::Army.is_in(adventure) {
-                    r.spawn(kit.tool(Icon::Army, "Army", Action::Page(Page::Army)));
+                    let press = kit.tool(Icon::Army, "Army", Action::Page(Page::Army));
+                    r.spawn((Needs::Town, press));
                 }
                 if Page::Gods.is_in(adventure) {
-                    r.spawn(kit.tool(Icon::Gods, "Gods", Action::Page(Page::Gods)));
+                    let press = kit.tool(Icon::Gods, "Gods", Action::Page(Page::Gods));
+                    r.spawn((Needs::Town, press));
                 }
                 if Page::World.is_in(adventure) {
-                    r.spawn(kit.tool(Icon::World, "World", Action::Page(Page::World)));
+                    let press = kit.tool(Icon::World, "World", Action::Page(Page::World));
+                    r.spawn((Needs::Town, press));
                 }
-                r.spawn(kit.tool(Icon::Games, "Games", Action::Games));
+                r.spawn((Needs::Town, kit.tool(Icon::Games, "Games", Action::Games)));
             });
             // Takes a line of its own, so that what follows is below the others.
             top.spawn(Node {
@@ -431,6 +442,7 @@ fn setup(
             })
             .with_children(|below| {
                 aims(below, &kit, adventure, games.next());
+                field::alert(below, &kit, adventure);
                 below
                     .spawn((
                         Needs::News,
@@ -533,6 +545,7 @@ fn setup(
                 far::asks(c, &kit, adventure);
             });
             far::pages(bottom, &kit, adventure);
+            field::orders(bottom, &kit, adventure);
             threats::levels(bottom, &kit, adventure);
             bottom
                 .spawn((Needs::Games, card(tray())))
@@ -731,7 +744,7 @@ fn write_lines(
     play: Res<Play>,
     mut lines: Query<(&Line, &mut Text, &mut TextColor)>,
 ) {
-    let World::Game(town) = &*world else { return };
+    let Some(town) = world.town() else { return };
     let totals = words::totals(town);
     let goals = words::goals(town);
     let news = town
@@ -769,6 +782,7 @@ fn write_lines(
             Line::Turn(kind) => work::turn(town, *kind).into(),
             Line::TurnHere => work::turn_here(town, play.inspected()),
             Line::Keep(good) => work::kept(town, play.inspected(), *good),
+            Line::Field(what) => field::says(*what, &world, town, &play),
             Line::Price(kind) => {
                 let price = town.price(*kind);
                 let short = i64::from(price) > i64::from(town.money());
@@ -789,7 +803,8 @@ fn show_state(
     mut parts: Query<(&Needs, &mut Node)>,
     mut buttons: Query<(&Act, &mut BackgroundColor)>,
 ) {
-    let World::Game(town) = &*world else { return };
+    let Some(town) = world.town() else { return };
+    let afield = matches!(*world, World::Field(_));
     let news = town.news();
     let asks = news.is_some_and(|n| n.asks().is_some());
     let kinds = &town.rules().adventure.buildings;
@@ -811,6 +826,10 @@ fn show_state(
     let refused = play.plan.as_ref().is_some_and(|p| town.check(p).is_err());
     for (needs, mut node) in &mut parts {
         let show = match needs {
+            Needs::Field(part) => field::shows(*part, &world, town, &play),
+            // What the town has to say waits until the player is back there.
+            _ if afield => false,
+            Needs::Town => true,
             Needs::Aims => !crowded && (goals > 0 || remark || hint || warning),
             Needs::Goals => !play.goals_folded,
             Needs::Goal(i) => *i < goals,
@@ -873,6 +892,7 @@ fn show_state(
             Action::Page(page) => play.page == Some(page),
             Action::Staff(kind) => town.staffing(kind) == content::Staffing::First,
             // On the map of the world it has no button to colour.
+            Action::Lead(lead) => field::is_on(lead, town, &play.fight),
             Action::Goals | Action::Workshop(_) | Action::About(Who::City(_)) => continue,
             Action::About(who) => play.who == Some(who),
             Action::Errand(errand) => {

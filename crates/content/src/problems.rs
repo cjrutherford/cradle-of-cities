@@ -1,9 +1,10 @@
 use crate::{
-    Adventure, Building, Effect, Goal, Hint, Look, Named, Need, OWN_PICTURE, Service, When, find,
-    limits,
+    Adventure, Building, Effect, Goal, Hint, Look, Map, Named, Need, OWN_PICTURE, Service, When,
+    find, limits,
 };
 
 mod dangers;
+mod field;
 mod legends;
 mod war;
 
@@ -30,6 +31,8 @@ pub enum Place {
     War,
     Troop(usize),
     Invasion(usize),
+    Battlefield(usize),
+    Formation(usize),
     Goals,
     Hints,
     Chapter(usize),
@@ -728,10 +731,11 @@ impl<'a> Report<'a> {
         self.range(at, what, count, limits::COUNT);
     }
 
-    fn map(&mut self) {
-        let (at, map) = (Entry(Place::Map, ""), &self.adventure.map);
+    /// What every map needs. Says whether it can be looked at any further.
+    fn drawn(&mut self, at: Entry, map: &Map) -> bool {
         if let Err(text) = map.check_shape() {
-            return self.error(at, text);
+            self.error(at, text);
+            return false;
         }
         let symbol = |c: char| self.adventure.terrain.iter().any(|t| t.symbol == c);
         if let Some(c) = map
@@ -748,6 +752,14 @@ impl<'a> Report<'a> {
             .any(|r| r.contains(|c| c != '#' && c != '.'))
         {
             self.error(at, "Roads are drawn with # and everything else with a dot.");
+        }
+        true
+    }
+
+    fn map(&mut self) {
+        let (at, map) = (Entry(Place::Map, ""), &self.adventure.map);
+        if !self.drawn(at, map) {
+            return;
         }
         let ((x, y), last) = (map.entrance, map.size() - 1);
         let edge = x == 0 || y == 0 || x == last || y == last;
@@ -887,6 +899,7 @@ impl Adventure {
         report.legends();
         report.dangers();
         report.war();
+        report.fields();
         report.list(&self.pictures, Place::Picture);
         report.pictures();
         report.goals();

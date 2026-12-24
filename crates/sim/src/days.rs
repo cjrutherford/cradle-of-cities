@@ -29,7 +29,11 @@ impl Building {
 }
 
 impl Town {
+    /// A moment passes: in the town, or in a battle that it waits for.
     pub fn step(&mut self) {
+        if !self.fight_afield() {
+            return;
+        }
         self.tick += 1;
         if self.tick.is_multiple_of(self.rules.month as u64) {
             let Books { tax, wages } = self.books();
