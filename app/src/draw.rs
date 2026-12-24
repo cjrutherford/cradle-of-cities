@@ -458,9 +458,9 @@ fn draw_things(
         things.push(building(&world, b, i, colour, &art, &turns));
     }
     // Clock time runs on while the town is paused.
-    let t = match play.speed {
-        0 => 1.0,
-        _ => fixed.overstep_fraction(),
+    let t = match play.paused {
+        true => 1.0,
+        false => fixed.overstep_fraction(),
     };
     walkers(&world, &art, &turns, view, t, &mut things);
     if let (World::Game(town), Some(plan)) = (&*world, &play.plan)

@@ -38,8 +38,10 @@ impl Town {
         let day = TICKS_PER_DAY as u64;
         if self.tick.is_multiple_of(day) {
             self.share_workers();
-            self.send_settlers();
             self.review_houses();
+            // Before anyone new takes the room that is left.
+            self.move_out();
+            self.send_settlers();
             self.send_heroes();
             self.send_traders();
         }
@@ -136,6 +138,30 @@ impl Town {
         (level.room * month * 2 + 99) / 100
     }
 
+    /// What all homes use of a good in a month.
+    pub fn eaten(&self, good: GoodId) -> i32 {
+        let homes = self.buildings.values().filter(|b| self.room(b, good) > 0);
+        let homes = homes.filter(|b| self.kind(b).is_home());
+        let people: i32 = homes.map(|b| b.people).sum();
+        let each = i64::from(self.rules.adventure.goods[good].monthly_use);
+        (i64::from(people) * each / 100) as i32
+    }
+
+    /// What comes of a good in a month with the workers there are now, as long
+    /// as nothing runs out and there is room for it.
+    pub fn harvest(&self, good: GoodId) -> i32 {
+        let all = self.buildings.iter().filter_map(|(&id, b)| {
+            let kind = self.kind(b);
+            let makes = kind.makes.as_ref().filter(|m| m.good == good)?;
+            let worth = i64::from(b.pace(kind.jobs) * b.ground) * i64::from(self.output(b.kind));
+            let done = worth * i64::from(self.rules.month) * i64::from(makes.amount);
+            let batch = kind.jobs.max(1) * kind.size * kind.size * makes.ticks;
+            // In hundredths, so that small makers add up.
+            self.is_built(id).then(|| done / i64::from(batch))
+        });
+        (all.sum::<i64>() / 100) as i32
+    }
+
     /// What would come in and go out if the month ended now.
     pub fn books(&self) -> Books {
         let mut tax = 0;
@@ -228,9 +254,51 @@ impl Town {
             } else if b.trend <= -rules.adventure.rules.days_to_shrink {
                 b.level -= 1;
                 b.trend = 0;
-                b.people = b.people.min(rules.kinds[b.kind].levels[b.level].room);
             }
         }
+    }
+
+    /// Those a home has no room for since it shrank move to another, one group a
+    /// day, or out of town if every home is full.
+    pub(crate) fn move_out(&mut self) {
+        let crowded: Vec<(u32, i32)> = (self.buildings.keys())
+            .map(|&id| (id, self.crowded_out(id)))
+            .filter(|&(_, people)| people > 0)
+            .collect();
+        for (id, too_many) in crowded {
+            let mut people = too_many.min(self.rules.adventure.rules.settlers_at_once);
+            let door = self.doors(&self.buildings[&id]).first().copied();
+            let job = door.map(|door| match self.vacancy(door) {
+                Some((house, free)) => {
+                    people = people.min(free);
+                    Job::Settle { house, people }
+                }
+                None => Job::Leave { people },
+            });
+            if let Some(b) = self.buildings.get_mut(&id) {
+                b.people -= people;
+            }
+            if let (Some(door), Some(job)) = (door, job) {
+                self.send(door, self.rules.settler, job);
+            }
+        }
+    }
+
+    /// The nearest home by road with room for more, and how much.
+    fn vacancy(&self, from: Tile) -> Option<(u32, i32)> {
+        let homes = self.buildings.keys().copied();
+        let free: Vec<u32> = homes.filter(|&id| self.beds(id) > 0).collect();
+        let house = self.nearest(from, &free)?;
+        Some((house, self.beds(house)))
+    }
+
+    /// How many people this home no longer has room for.
+    pub fn crowded_out(&self, id: u32) -> i32 {
+        let over = |b: &Building| {
+            let level = self.kind(b).levels.get(b.level);
+            level.map_or(0, |level| (b.people - level.room).max(0))
+        };
+        self.buildings.get(&id).map_or(0, over)
     }
 
     /// Uses up what is in the larder.
@@ -408,7 +476,7 @@ impl Town {
         );
     }
 
-    fn send_fetcher(&mut self, id: u32) {
+    pub(crate) fn send_fetcher(&mut self, id: u32) {
         let rules = self.rules.clone();
         let b = &self.buildings[&id];
         let Some(fetches) = &rules.kinds[b.kind].fetches else {
@@ -421,9 +489,13 @@ impl Town {
         if self.walkers.iter().any(away) {
             return;
         }
-        // What there is least of comes first.
+        // What runs out soonest comes first, not what there is least of: people
+        // go through far more food than oil.
         let mut goods = fetches.goods.clone();
-        goods.sort_by_key(|&g| b.stock[g]);
+        goods.sort_by_key(|&g| {
+            let eaten = rules.adventure.goods[g].monthly_use.max(1);
+            i64::from(b.stock[g]) * 1_000 / i64::from(eaten)
+        });
         for good in goods {
             if !self.wanted(good) || !self.worthwhile(id, good, fetches.load) {
                 continue;
@@ -529,7 +601,18 @@ impl Town {
                     && let Some(b) = self.buildings.get_mut(&house)
                 {
                     let room = rules.kinds[b.kind].levels[b.level].room;
-                    b.people = (b.people + people).min(room);
+                    let stay = people.min(room - b.people).max(0);
+                    b.people += stay;
+                    if stay < people {
+                        // It shrank while they were on their way.
+                        let people = people - stay;
+                        walker.job = match self.vacancy(here) {
+                            // Should they be too many there, some go on again.
+                            Some((house, _)) => Job::Settle { house, people },
+                            None => Job::Leave { people },
+                        };
+                        return self.direct(walker);
+                    }
                 }
                 way.ok().flatten()
             }
@@ -615,6 +698,7 @@ impl Town {
                 }
                 way
             }
+            Job::Leave { .. } => self.way_to(here, &[self.entrance()]).ok().flatten(),
             Job::Hero { .. } | Job::Monster { .. } | Job::Trader { .. } => None,
         }
     }

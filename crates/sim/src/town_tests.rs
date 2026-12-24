@@ -122,6 +122,147 @@ fn hungry_houses_shrink_and_say_why() {
 }
 
 #[test]
+fn a_home_says_what_it_lacks_and_when_it_shrinks_for_it() {
+    let mut town = reference_town(Roaming::Patrol);
+    run(&mut town, 16_000);
+    let market = find(&town, "market");
+    for id in market {
+        let b = town.building(id).unwrap();
+        let at = (b.x, b.y);
+        order(&mut town, Command::Remove(vec![at]));
+    }
+    let shrink = town.rules().adventure.rules.days_to_shrink;
+    let homes = find(&town, "house");
+    let mut warned = 0;
+    for _ in 0..200 {
+        let before: Vec<_> = (homes.iter())
+            .map(|&id| (town.building(id).unwrap().level, town.status(id)))
+            .collect();
+        let soon: Vec<u32> = town.homes_about_to_shrink().collect();
+        run(&mut town, content::TICKS_PER_DAY as u32);
+        for (&id, (level, status)) in homes.iter().zip(before) {
+            if town.building(id).unwrap().level < level {
+                assert!(
+                    matches!(status, Some(Status::Slipping { days: 1, .. })),
+                    "{status:?}"
+                );
+                assert!(shrink < 2 || soon.contains(&id));
+                warned += 1;
+            }
+        }
+    }
+    assert!(warned > 5, "{warned}");
+}
+
+#[test]
+fn people_move_to_another_home_when_theirs_shrinks_or_out_of_town() {
+    let mut town = reference_town(Roaming::Patrol);
+    run(&mut town, 16_000);
+    let homes = find(&town, "house");
+    let home = homes[0];
+    let kinds = town.rules.clone();
+    for id in &homes {
+        let b = town.buildings.get_mut(id).unwrap();
+        b.people = kinds.kinds[b.kind].levels[b.level].room;
+    }
+    let level = town.building(home).unwrap().level;
+    let room = town.rules().kinds[kind("house")].levels[level - 1].room;
+    // Nobody else moves, so that everyone out there is from this home.
+    town.walkers.clear();
+    let b = town.buildings.get_mut(&home).unwrap();
+    b.level -= 1;
+    b.people = room + 6;
+    let leaving = |town: &Town| -> i32 {
+        let people = town.walkers().iter().map(|w| match w.job {
+            Job::Leave { people } => people,
+            _ => 0,
+        });
+        people.sum()
+    };
+    let most = town.rules().adventure.rules.settlers_at_once;
+    assert_eq!((most, town.crowded_out(home)), (4, 6));
+    town.move_out();
+    assert_eq!((town.crowded_out(home), leaving(&town)), (2, 4));
+    town.move_out();
+    town.move_out();
+    assert_eq!((town.crowded_out(home), leaving(&town)), (0, 6));
+    let (id, start) = (town.walkers[0].id, (town.walkers[0].x, town.walkers[0].y));
+    let mut last = start;
+    for _ in 0..4_000 {
+        town.step();
+        match town.walkers().iter().find(|w| w.id == id) {
+            Some(w) => last = (w.x, w.y),
+            None => break,
+        }
+    }
+    assert!(town.walkers().iter().all(|w| w.id != id), "they are gone");
+    assert_ne!(last, start);
+    assert_eq!((last.0 / TILE, last.1 / TILE), town.entrance());
+
+    // With 3 places free elsewhere, 3 go there first.
+    town.walkers.clear();
+    for id in &homes {
+        let b = town.buildings.get_mut(id).unwrap();
+        b.people = kinds.kinds[b.kind].levels[b.level].room;
+    }
+    town.buildings.get_mut(&home).unwrap().people += 5;
+    town.buildings.get_mut(&homes[5]).unwrap().people -= 3;
+    town.move_out();
+    let to = Job::Settle {
+        house: homes[5],
+        people: 3,
+    };
+    assert_eq!((town.walkers.len(), &town.walkers[0].job), (1, &to));
+    town.move_out();
+    assert_eq!((town.crowded_out(home), leaving(&town)), (0, 2));
+}
+
+#[test]
+fn a_porter_brings_what_runs_out_soonest() {
+    // A month of food is 10 times a month of oil.
+    let brought = |food: i32, oil: i32| {
+        let mut town = reference_town(Roaming::Patrol);
+        run(&mut town, 16_000);
+        let (market, goods) = (find(&town, "market")[0], adventure().goods);
+        let oil_id = content::find(&goods, "oil").unwrap();
+        town.walkers.clear();
+        let granary = find(&town, "granary")[0];
+        let store = find(&town, "storehouse")[0];
+        town.buildings.get_mut(&granary).unwrap().stock[FOOD] = 200;
+        town.buildings.get_mut(&store).unwrap().stock[oil_id] = 200;
+        let b = town.buildings.get_mut(&market).unwrap();
+        (b.stock[FOOD], b.stock[oil_id]) = (food, oil);
+        town.send_fetcher(market);
+        let good = town.walkers.iter().find_map(|w| match w.job {
+            Job::Fetch { good, .. } => Some(good),
+            _ => None,
+        });
+        good.map(|g| goods[g].id.clone())
+    };
+    assert_eq!(brought(100, 50).as_deref(), Some("food"));
+    assert_eq!(brought(200, 5).as_deref(), Some("oil"));
+}
+
+#[test]
+fn what_is_made_and_eaten_a_month_comes_true() {
+    let mut town = reference_town(Roaming::Patrol);
+    run(&mut town, 16_000);
+    let (made, eaten) = (town.harvest(FOOD), town.eaten(FOOD));
+    let before = town.totals(FOOD);
+    let months = town.rules().month as u32 * 5;
+    run(&mut town, months);
+    let after = town.totals(FOOD);
+    let near = |told: i32, was: i64| (i64::from(told) * 5 - was).abs() * 4 <= was;
+    assert!(near(eaten, after.used - before.used), "{eaten}: {after:?}");
+    // Farms also stand full for a while.
+    assert!(
+        i64::from(made) * 5 + 100 >= after.made - before.made,
+        "{made}: {after:?}"
+    );
+    assert!(made > 0);
+}
+
+#[test]
 fn makers_come_before_stores_and_stop_without_ingredients() {
     let mut town = reference_town(Roaming::Patrol);
     run(&mut town, 8_000);
@@ -384,8 +525,10 @@ fn survives_a_careless_player() {
             for (_, b) in town.buildings() {
                 let stocked = b.stock.iter().all(|&s| s >= 0);
                 assert!(stocked && b.people >= 0 && b.workers >= 0, "{b:?}");
-                let level = town.kind(b).levels.get(b.level);
-                assert!(level.is_none_or(|l| b.people <= l.room));
+                // More only while they move out of a home that shrank.
+                let levels = &town.kind(b).levels;
+                let room = levels.get(b.level + 1).or(levels.last());
+                assert!(room.is_none_or(|l| b.people <= l.room), "{b:?}");
             }
         }
         town.checksum()

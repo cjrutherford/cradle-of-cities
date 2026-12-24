@@ -345,6 +345,17 @@ pub enum Speed {
     Fast,
 }
 
+impl Speed {
+    /// Tiles walked in 100 days.
+    pub fn tiles(self) -> i32 {
+        match self {
+            Speed::Slow => 62,
+            Speed::Normal => 125,
+            Speed::Fast => 250,
+        }
+    }
+}
+
 /// A square building. What it does is any mix of the optional parts.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

@@ -141,7 +141,7 @@ impl Town {
         };
         let walker = |w: &Walker| {
             let job = match &w.job {
-                Job::Settle { .. } => true,
+                Job::Settle { .. } | Job::Leave { .. } => true,
                 Job::Hero { hero, .. } => *hero < adventure.heroes.len(),
                 Job::Monster { monster, .. } => *monster < adventure.monsters.len(),
                 Job::Trader { city, .. } => *city < adventure.cities.len(),

@@ -56,13 +56,35 @@ pub fn totals(town: &Town) -> Vec<Total> {
             all.push(total(
                 &capital(&g.name),
                 town.stored(good).to_string(),
-                false,
+                runs_short(town, good),
             ));
         }
     }
     let month = town.ticks() / rules.month as u64 + 1;
     all.push(total("Month", month.to_string(), false));
     all
+}
+
+/// Homes use more than is made, and less than a month of it is in store.
+fn runs_short(town: &Town, good: usize) -> bool {
+    let eaten = town.eaten(good);
+    eaten > town.harvest(good) && eaten > town.stored(good)
+}
+
+/// Of the goods this building deals in, how much homes use and how much is made.
+fn balance(town: &Town, b: &Building) -> String {
+    let (kind, adventure) = (town.kind(b), &town.rules().adventure);
+    let goods = adventure.goods.iter().enumerate();
+    let deals = goods.filter(|&(g, _)| !kind.is_home() && kind.room[g] > 0);
+    let each = deals.filter_map(|(g, about)| {
+        let (eaten, made) = (town.eaten(g), town.harvest(g));
+        (eaten > 0).then(|| format!("{eaten} {} ({made} made)", about.name))
+    });
+    let each: Vec<_> = each.collect();
+    match each.is_empty() {
+        true => String::new(),
+        false => format!("Homes use, a month: {}.", each.join(", ")),
+    }
 }
 
 /// What this many workers are paid each month, to the nearest whole.
@@ -251,21 +273,39 @@ pub fn standing(town: &Town) -> String {
     }
 }
 
-/// What to add under the goals: the chapter's name, the time left, or the end.
+/// What to add under the goals: the chapter's name, the time left, or the end,
+/// and any homes in trouble.
 pub fn remark(town: &Town) -> String {
-    match town.outcome() {
-        Outcome::Won => return "You have met every goal! Play on as long as you like.".into(),
+    let end = match town.outcome() {
+        Outcome::Won => Some("You have met every goal! Play on as long as you like"),
         Outcome::Lost => {
-            let text = "Time has run out. Play on as long as you like, or start again under Games.";
-            return text.into();
+            Some("Time has run out. Play on as long as you like, or start again under Games")
         }
-        _ => {}
+        Outcome::Open => None,
+    };
+    let going_on = end.is_none();
+    let name = town.later_chapter().filter(|_| going_on);
+    let left = town.months_left().filter(|_| going_on);
+    let slipping = match town.homes_about_to_shrink().count() {
+        0 => None,
+        1 => Some("1 home is about to shrink. Tap the red one to see why".to_string()),
+        n => Some(format!(
+            "{n} homes are about to shrink. Tap a red one to see why"
+        )),
+    };
+    let parts = [
+        end.map(String::from),
+        name.map(|c| c.name.clone()),
+        left.map(|m| format!("Months left: {m}")),
+        (town.money() < 0).then(|| "In debt: nothing can be bought".to_string()),
+        slipping,
+    ];
+    let mut parts: Vec<_> = parts.into_iter().flatten().collect();
+    // Whole sentences end like one.
+    if parts.iter().any(|p| p.contains(". ") || p.contains('!')) {
+        parts.push(String::new());
     }
-    let name = town.later_chapter().map(|c| c.name.clone());
-    let left = town.months_left().map(|m| format!("Months left: {m}"));
-    let debt = (town.money() < 0).then(|| "In debt: nothing can be bought".to_string());
-    let parts: Vec<_> = name.into_iter().chain(left).chain(debt).collect();
-    parts.join(". ")
+    parts.join(". ").trim_end().to_string()
 }
 
 /// Each goal in words, and how much of it is done, from 0 to 1.
@@ -487,6 +527,10 @@ fn describe(town: &Town, id: u32) -> Option<Said> {
     if level.is_some() {
         let room = kind.levels[b.level].room;
         facts.push(format!("{} of {room} people", b.people));
+        let leaving = town.crowded_out(id);
+        if leaving > 0 {
+            facts.push(format!("{leaving} moving out"));
+        }
     } else if kind.jobs > 0 {
         facts.push(format!("{} of {} workers", b.workers, kind.jobs));
         if wages(town, b.workers) > 0 {
@@ -517,7 +561,11 @@ fn describe(town: &Town, id: u32) -> Option<Said> {
     if let Some(appeal) = kind.appeal {
         facts.push(format!("gives {:+} appeal", appeal.amount));
     }
-    let mut lines = vec![capital(&facts.join(", ")), why(town, b, town.status(id)?)];
+    let mut lines = vec![
+        capital(&facts.join(", ")),
+        why(town, b, town.status(id)?),
+        balance(town, b),
+    ];
     lines.retain(|l| !l.is_empty());
     Some(Said::new(title, lines.join("\n")))
 }
@@ -559,6 +607,24 @@ fn why(town: &Town, b: &Building, status: Status) -> String {
                 "Needs an appeal of {needs} to grow. {}",
                 finer(adventure, has)
             );
+        }
+        Status::Slipping { need, days } => {
+            let what = match need {
+                Need::Good(id, _) if b.stock[id] > 0 => format!("more {}", good(id)),
+                Need::Good(id, _) => good(id).clone(),
+                Need::Service(service) => adventure.services[service].name.clone(),
+                Need::Appeal(_) => "more appeal".into(),
+            };
+            let from = bringers(adventure, need).join(" or ");
+            let from = match from.is_empty() {
+                true => String::new(),
+                false => format!(" The {from} has to come by in time."),
+            };
+            let days = match days {
+                1 => "a day".to_string(),
+                n => format!("{n} days"),
+            };
+            return format!("Needs {what}, or it shrinks in {days}.{from}");
         }
         Status::Low(id) => return format!("Needs more {} to grow.", good(id)),
         Status::Improving => "Has what it needs, and is about to grow.",

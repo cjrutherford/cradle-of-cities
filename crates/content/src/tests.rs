@@ -321,6 +321,28 @@ fn mistakes_are_found_and_placed() {
 }
 
 #[test]
+fn a_service_should_last_until_the_walker_comes_again() {
+    let round = |days: i32, speed: Speed| {
+        after(|a| {
+            a.services[0].days = days;
+            let id = a.services[0].id.clone();
+            let from = a.buildings.iter().filter_map(|b| b.round.as_ref());
+            let from = from.filter(|r| r.services.contains(&id));
+            let walkers: Vec<String> = from.map(|r| r.walker.clone()).collect();
+            for w in a.walkers.iter_mut().filter(|w| walkers.contains(&w.id)) {
+                w.speed = speed;
+            }
+        })
+    };
+    // 60 tiles at 1.25 a day, there and back, and 3 days of rest.
+    assert_eq!(round(99, Speed::Normal), []);
+    let found = round(98, Speed::Normal);
+    assert_eq!((found.len(), found[0].place), (1, Place::Service(0)));
+    assert!(!found[0].blocking && found[0].text.contains("take 99"));
+    assert_eq!(round(98, Speed::Fast), []);
+}
+
+#[test]
 fn ids_come_from_names_and_never_clash() {
     let goods = starter().goods;
     assert_eq!(new_id(&goods, "Goat's  cheese!"), "goat-s-cheese");

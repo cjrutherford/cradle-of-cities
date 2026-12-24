@@ -8,7 +8,8 @@ use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
 pub enum Icon {
     Pause,
     Play,
-    Fast,
+    Slower,
+    Faster,
     Turn,
     Undo,
     Games,
@@ -33,8 +34,8 @@ const SAMPLES: u32 = 4;
 pub fn sheet() -> (Image, TextureAtlasLayout) {
     use Icon::*;
     let all = [
-        Pause, Play, Fast, Turn, Undo, Games, Look, Road, Block, Clear, Gods, World, UpRight,
-        DownRight, DownLeft, UpLeft,
+        Pause, Play, Slower, Faster, Turn, Undo, Games, Look, Road, Block, Clear, Gods, World,
+        UpRight, DownRight, DownLeft, UpLeft,
     ];
     let (width, height) = (SIZE * all.len() as u32, SIZE);
     let mut pixels = Vec::with_capacity((width * height * 4) as usize);
@@ -89,7 +90,8 @@ fn covers(icon: Icon, p: Vec2) -> bool {
     match icon {
         Icon::Pause => boxed(6.0, 5.0, 4.0, 14.0) || boxed(14.0, 5.0, 4.0, 14.0),
         Icon::Play => arrow(7.0, 12.0, 12.0, 8.0),
-        Icon::Fast => arrow(3.0, 12.0, 9.0, 7.0) || arrow(12.0, 12.0, 9.0, 7.0),
+        Icon::Slower => boxed(5.0, 10.6, 14.0, 2.8),
+        Icon::Faster => boxed(5.0, 10.6, 14.0, 2.8) || boxed(10.6, 5.0, 2.8, 14.0),
         // Most of a circle, and an arrow at its open end.
         Icon::Turn => {
             let open = from_middle.x > 0.0 && from_middle.y < 0.0;

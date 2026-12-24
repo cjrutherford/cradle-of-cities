@@ -64,8 +64,9 @@ pub struct Play {
     /// Shown on the map, and done when the player confirms.
     pub plan: Option<Command>,
     pub selected: Option<u32>,
-    /// Times normal speed. 0 is paused.
-    pub speed: u32,
+    pub paused: bool,
+    /// How fast time passes when not paused: a place in [`SPEEDS`].
+    pub speed: usize,
     pub page: Option<Page>,
     /// Whom on that page.
     pub who: Option<Who>,
@@ -115,7 +116,8 @@ impl Default for Play {
             menu: None,
             plan: None,
             selected: None,
-            speed: 1,
+            paused: false,
+            speed: NORMAL,
             page: None,
             who: None,
             past: Vec::new(),
@@ -142,7 +144,10 @@ pub enum Action {
     Tool(Tool),
     /// Show or hide the buildings of a category.
     Menu(usize),
-    Speed(u32),
+    /// Stop time, or let it go on at the speed it had.
+    Pause,
+    Slower,
+    Faster,
     Undo,
     Turn,
     /// Move the planned building one tile, clockwise from up-right on screen.
@@ -216,7 +221,7 @@ pub fn plugin(app: &mut App) {
         .init_resource::<Hold>()
         .add_systems(
             Update,
-            (gesture, keyboard)
+            (gesture, keyboard, keep_pace)
                 .chain()
                 .before(Look)
                 .run_if(crate::playing),
@@ -224,10 +229,19 @@ pub fn plugin(app: &mut App) {
 }
 
 pub fn running(play: Res<Play>) -> bool {
-    play.speed > 0
+    !play.paused
 }
 
+/// Of the normal speed, in percent.
+pub const SPEEDS: [u32; 7] = [25, 50, 75, 100, 150, 200, 300];
+const NORMAL: usize = 3;
+
 impl Play {
+    /// "1x", "1.5x" and so on.
+    pub fn speed_in_words(&self) -> String {
+        format!("{}x", f64::from(SPEEDS[self.speed]) / 100.0)
+    }
+
     /// The game goes on with a town from before, of this adventure.
     pub fn welcome_back(town: &Town, adventure: &Adventure) -> Self {
         // A town keeps to the rules it was begun with.
@@ -240,7 +254,7 @@ impl Play {
         };
         let name = &adventure.name;
         Self {
-            speed: 0,
+            paused: true,
             notice: Some(format!(
                 "Welcome back to {name}.{changed} Tap Play to go on."
             )),
@@ -254,7 +268,7 @@ impl Play {
     }
 
     pub fn can_undo(&self) -> bool {
-        self.speed == 0 && !self.past.is_empty()
+        self.paused && !self.past.is_empty()
     }
 
     pub fn planned_building(&self) -> Option<(KindId, Tile)> {
@@ -344,7 +358,7 @@ impl Play {
         if town.check(plan).is_err() {
             return false;
         }
-        if self.speed == 0 {
+        if self.paused {
             self.past.push(town.clone());
         }
         let done = town.apply(plan).is_ok();
@@ -421,12 +435,14 @@ impl Play {
                 self.act(Action::Tool(Tool::Look), town);
                 self.menu = open.then_some(category);
             }
-            Action::Speed(speed) => {
-                self.speed = speed;
+            Action::Pause => {
+                self.paused = !self.paused;
                 self.past.clear();
             }
+            Action::Slower => self.speed = self.speed.saturating_sub(1),
+            Action::Faster => self.speed = (self.speed + 1).min(SPEEDS.len() - 1),
             Action::Undo => {
-                if let Some(before) = self.past.pop_if(|_| self.speed == 0) {
+                if let Some(before) = self.past.pop_if(|_| self.paused) {
                     *town = before;
                     return true;
                 }
@@ -457,6 +473,11 @@ impl Play {
                 marks.tiles.extend(appeal(town));
             }
         };
+        // At the back, so that whatever else marks a home shows instead.
+        let slipping = |town: &Town, marks: &mut Marks| {
+            let homes = town.homes_about_to_shrink();
+            marks.buildings.extend(homes.map(|id| (id, FADING)));
+        };
         let reach = |town: &Town, id: u32, marks: &mut Marks| {
             let mut route = town.reach(id);
             let houses = town.houses_along(&route).into_iter();
@@ -484,6 +505,7 @@ impl Play {
                 lay_appeal(town, kind, &mut marks);
             }
             lay_unlinked(town, &mut marks);
+            slipping(town, &mut marks);
             return marks;
         };
         // Try it on a copy, to show exactly what would happen.
@@ -546,6 +568,7 @@ impl Play {
         }
         // With the plan done, so that they change as a road reaches them.
         lay_unlinked(&after, &mut marks);
+        slipping(&after, &mut marks);
         marks
     }
 
@@ -656,6 +679,9 @@ pub fn unlinked(town: &Town) -> impl Iterator<Item = u32> {
     ids.filter(|&id| town.status(id) == Some(Status::NoRoad))
 }
 
+/// The colour of a home that is about to shrink.
+const FADING: Color = Color::srgb(1.0, 0.45, 0.4);
+
 fn footprint(town: &Town, kind: KindId, (x, y): Tile) -> impl Iterator<Item = Tile> + use<> {
     let n = town.rules().kinds[kind].size;
     (0..n * n).map(move |i| (x + i % n, y + i / n))
@@ -690,7 +716,6 @@ fn gesture(
     mouse: Res<ButtonInput<MouseButton>>,
     touches: Res<Touches>,
     ui: Query<(&ComputedNode, &UiGlobalTransform, Option<&Act>), With<Solid>>,
-    mut time: ResMut<Time<Fixed>>,
     art: Res<Art>,
 ) {
     if touches.any_just_canceled() {
@@ -730,7 +755,6 @@ fn gesture(
             *action,
             &mut play,
             &mut world,
-            &mut time,
             &mut edits,
             &mut camera,
             &mut turns,
@@ -788,7 +812,6 @@ fn keyboard(
     keys: Res<ButtonInput<KeyCode>>,
     mut play: ResMut<Play>,
     mut world: ResMut<World>,
-    mut time: ResMut<Time<Fixed>>,
     mut edits: ResMut<MapEdits>,
     mut camera: ResMut<Camera>,
     mut turns: ResMut<Turns>,
@@ -801,25 +824,33 @@ fn keyboard(
         Some(KeyCode::ArrowDown) => Action::Nudge(2),
         Some(KeyCode::ArrowLeft) => Action::Nudge(3),
         Some(KeyCode::KeyZ) => Action::Undo,
-        Some(KeyCode::Space) => Action::Speed(u32::from(play.speed == 0)),
+        Some(KeyCode::Space) => Action::Pause,
+        Some(KeyCode::Minus | KeyCode::NumpadSubtract) => Action::Slower,
+        Some(KeyCode::Equal | KeyCode::NumpadAdd) => Action::Faster,
         _ => return,
     };
     perform(
         action,
         &mut play,
         &mut world,
-        &mut time,
         &mut edits,
         &mut camera,
         &mut turns,
     );
 }
 
+/// More ticks a second, not more per tick, so that walkers stay smooth.
+fn keep_pace(play: Res<Play>, mut time: ResMut<Time<Fixed>>) {
+    let hz = f64::from(TICKS_PER_SECOND * SPEEDS[play.speed]) / 100.0;
+    if play.is_changed() {
+        time.set_timestep_hz(hz);
+    }
+}
+
 fn perform(
     action: Action,
     play: &mut Play,
     world: &mut World,
-    time: &mut Time<Fixed>,
     edits: &mut MapEdits,
     camera: &mut Camera,
     turns: &mut Turns,
@@ -834,10 +865,6 @@ fn perform(
             play.nudge(step, town);
         }
         return;
-    }
-    if let Action::Speed(speed @ 1..) = action {
-        // More ticks a second, not more per tick, so that walkers stay smooth.
-        time.set_timestep_hz(f64::from(TICKS_PER_SECOND * speed));
     }
     if let World::Game(town) = world
         && play.act(action, town)
@@ -1030,7 +1057,7 @@ mod tests {
     #[test]
     fn tap_to_place_tap_again_to_build_and_undo_while_paused() {
         let mut f = Finger::new(Tool::Build(kind("house")));
-        f.play.act(Action::Speed(0), &mut f.town);
+        f.play.act(Action::Pause, &mut f.town);
         let before = f.town.checksum();
         assert!(!f.tap((20, 20)), "the first tap only shows it");
         assert!(f.tap((21, 21)), "the second builds it");
@@ -1038,6 +1065,26 @@ mod tests {
         assert!(f.play.act(Action::Undo, &mut f.town));
         assert_eq!(f.town.checksum(), before);
         assert!(!f.play.act(Action::Undo, &mut f.town));
+    }
+
+    #[test]
+    fn speed_goes_a_step_at_a_time_and_is_kept_while_paused() {
+        let mut f = Finger::new(Tool::Look);
+        assert_eq!(f.play.speed_in_words(), "1x");
+        for (action, words) in [
+            (Action::Faster, "1.5x"),
+            (Action::Pause, "1.5x"),
+            (Action::Slower, "1x"),
+            (Action::Slower, "0.75x"),
+        ] {
+            f.play.act(action, &mut f.town);
+            assert_eq!(f.play.speed_in_words(), words);
+        }
+        assert!(f.play.paused);
+        (0..9).for_each(|_| _ = f.play.act(Action::Slower, &mut f.town));
+        assert_eq!(f.play.speed_in_words(), "0.25x");
+        (0..9).for_each(|_| _ = f.play.act(Action::Faster, &mut f.town));
+        assert_eq!(f.play.speed_in_words(), "3x");
     }
 
     #[test]

@@ -13,8 +13,8 @@
     "roaming": "patrol",
     "settler": "settler",
     "settlers_at_once": 4,
-    "days_to_grow": 8,
-    "days_to_shrink": 20,
+    "days_to_grow": 20,
+    "days_to_shrink": 60,
     "tax_service": "tax",
     "road_sprite": "road",
     "cliff_sprite": "cliff"
@@ -107,17 +107,17 @@
     {
       "id": "water",
       "name": "water",
-      "days": 30
+      "days": 120
     },
     {
       "id": "culture",
       "name": "plays",
-      "days": 60
+      "days": 120
     },
     {
       "id": "tax",
       "name": "tax collection",
-      "days": 60
+      "days": 120
     }
   ],
   "walkers": [
@@ -610,20 +610,20 @@
           "fleece",
           "oil"
         ],
-        "room": 400,
+        "room": 1000,
         "walker": "porter",
-        "load": 150
+        "load": 600
       },
       "round": {
         "walker": "seller",
-        "tiles": 40,
+        "tiles": 60,
         "rest_days": 3,
         "goods": [
           "food",
           "fleece",
           "oil"
         ],
-        "load": 300,
+        "load": 1000,
         "services": []
       }
     },
@@ -653,7 +653,7 @@
       },
       "round": {
         "walker": "water-carrier",
-        "tiles": 40,
+        "tiles": 60,
         "rest_days": 3,
         "goods": [],
         "load": 100,
@@ -688,7 +688,7 @@
       },
       "round": {
         "walker": "tax-collector",
-        "tiles": 40,
+        "tiles": 60,
         "rest_days": 8,
         "goods": [],
         "load": 100,
@@ -723,7 +723,7 @@
       },
       "round": {
         "walker": "actor",
-        "tiles": 40,
+        "tiles": 60,
         "rest_days": 6,
         "goods": [],
         "load": 100,

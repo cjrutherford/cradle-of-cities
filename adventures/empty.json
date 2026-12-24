@@ -12,8 +12,8 @@
     "roaming": "patrol",
     "settler": "settler",
     "settlers_at_once": 4,
-    "days_to_grow": 8,
-    "days_to_shrink": 20,
+    "days_to_grow": 20,
+    "days_to_shrink": 60,
     "tax_service": null
   },
   "terrain": [

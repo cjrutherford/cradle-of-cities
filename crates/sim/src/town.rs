@@ -96,6 +96,10 @@ pub enum Job {
         city: usize,
         to: Option<u32>,
     },
+    /// Out of town, from a home that has shrunk, with no room in any other.
+    Leave {
+        people: i32,
+    },
 }
 
 /// Position is in sub-tile units and measured to the walker's centre.
@@ -1010,7 +1014,7 @@ pub fn reference_checksum() -> u64 {
 }
 
 /// Expected value of [`reference_checksum`]. Changes whenever the rules do.
-pub const REFERENCE_CHECKSUM: u64 = 0x5c81_f364_22b1_8d41;
+pub const REFERENCE_CHECKSUM: u64 = 0xb348_7a77_6be7_80b5;
 
 #[cfg(test)]
 #[path = "town_tests.rs"]

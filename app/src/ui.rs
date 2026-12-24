@@ -37,6 +37,8 @@ enum Line {
     /// One of the numbers along the top.
     Total(usize),
     Standing,
+    /// How fast time passes, or that it does not.
+    Speed,
     Goal(usize),
     Remark,
     /// What the adventure suggests doing next.
@@ -48,6 +50,10 @@ enum Line {
     /// What a kind of building costs now.
     Price(usize),
 }
+
+/// Shows what tapping it does: stop, or go on.
+#[derive(Component)]
+struct PauseSign;
 
 /// Shown only when it has something to say or do.
 #[derive(Component, Clone, Copy)]
@@ -123,6 +129,7 @@ pub fn plugin(app: &mut App) {
             (
                 write_lines,
                 show_state,
+                show_pause,
                 show_goals,
                 show_portrait,
                 far::show_dots,
@@ -340,9 +347,15 @@ fn setup(
                 }
             });
             top.spawn(card(tray())).with_children(|r| {
-                r.spawn(kit.tool(Icon::Pause, "Pause", Action::Speed(0)));
-                r.spawn(kit.tool(Icon::Play, "Play", Action::Speed(1)));
-                r.spawn(kit.tool(Icon::Fast, "Fast", Action::Speed(3)));
+                r.spawn(kit.tool(Icon::Slower, "Slower", Action::Slower));
+                r.spawn((
+                    button(Action::Pause, UiRect::axes(px(3), px(4)), 54.0),
+                    children![
+                        (PauseSign, kit.icon(Icon::Pause)),
+                        (Line::Speed, kit.text("", 11.0, TEXT)),
+                    ],
+                ));
+                r.spawn(kit.tool(Icon::Faster, "Faster", Action::Faster));
                 r.spawn((Needs::Undo, kit.tool(Icon::Undo, "Undo", Action::Undo)));
                 r.spawn(kit.tool(Icon::Turn, "Turn", Action::Turn));
                 if Page::Gods.is_in(adventure) {
@@ -642,6 +655,8 @@ fn write_lines(
                 totals[*i].amount.clone()
             }
             Line::Standing => words::standing(town),
+            Line::Speed if play.paused => "Paused".into(),
+            Line::Speed => play.speed_in_words(),
             Line::Goal(i) => goals.get(*i).map_or_else(String::new, |g| g.0.clone()),
             Line::Remark => words::remark(town),
             Line::Hint => words::hint(town),
@@ -726,7 +741,7 @@ fn show_state(
             Action::Tool(tool) => tool == play.tool && (tool != Tool::Look || play.menu.is_none()),
             Action::Menu(category) => play.menu == Some(category),
             Action::Games => play.choosing,
-            Action::Speed(speed) => speed == play.speed,
+            Action::Pause => play.paused,
             Action::Confirm => !refused,
             Action::Page(page) => play.page == Some(page),
             // On the map of the world it has no button to colour.
@@ -739,6 +754,15 @@ fn show_state(
             _ => false,
         };
         colour.set_if_neq(BackgroundColor(if in_use { IN_USE } else { BUTTON }));
+    }
+}
+
+fn show_pause(play: Res<Play>, mut sign: Single<&mut ImageNode, With<PauseSign>>) {
+    let icon = if play.paused { Icon::Play } else { Icon::Pause };
+    if let Some(atlas) = &mut sign.texture_atlas
+        && atlas.index != icon as usize
+    {
+        atlas.index = icon as usize;
     }
 }
 

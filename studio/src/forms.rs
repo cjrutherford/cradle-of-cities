@@ -168,7 +168,7 @@ pub fn add(a: &mut Adventure, to: Place) -> Place {
             a.services.push(Service {
                 id: new_id(&a.services, "New service"),
                 name: "new service".into(),
-                days: 30,
+                days: 120,
             });
             Place::Service(a.services.len() - 1)
         }
@@ -764,7 +764,7 @@ fn building(ui: &mut Ui, b: &mut Building, a: &Adventure) {
     );
     let new = || Round {
         walker: whose.clone(),
-        tiles: 40,
+        tiles: 60,
         rest_days: 3,
         goods: Vec::new(),
         load: 100,

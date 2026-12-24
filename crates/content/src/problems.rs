@@ -1,5 +1,6 @@
 use crate::{
-    Adventure, Building, Effect, Goal, Hint, Look, Named, Need, OWN_PICTURE, When, find, limits,
+    Adventure, Building, Effect, Goal, Hint, Look, Named, Need, OWN_PICTURE, Service, When, find,
+    limits,
 };
 
 mod legends;
@@ -218,6 +219,36 @@ impl<'a> Report<'a> {
             && !self.adventure.gives(tax)
         {
             self.hint(at, "No building collects tax, so no house will pay any.");
+        }
+    }
+
+    /// A home loses what does not last until the same walker comes again.
+    fn lasts(&mut self, at: Entry, service: &Service) {
+        let adventure = self.adventure;
+        let mut longest: Option<(i32, &str)> = None;
+        for b in &adventure.buildings {
+            let round = b.round.as_ref();
+            let Some(round) = round.filter(|r| r.services.contains(&service.id)) else {
+                continue;
+            };
+            let walker = adventure.walkers.iter().find(|w| w.id == round.walker);
+            let Some(walker) = walker else { continue };
+            // There, and at most as far back.
+            let walk = i64::from(round.tiles) * 200 / i64::from(walker.speed.tiles());
+            let days = (walk + i64::from(round.rest_days)).min(i64::from(i32::MAX)) as i32;
+            if longest.is_none_or(|(most, _)| days > most) {
+                longest = Some((days, &b.name));
+            }
+        }
+        if let Some((days, from)) = longest.filter(|&(days, _)| days > service.days) {
+            self.hint(
+                at,
+                format!(
+                    "lasts {} days, but the walker from the {from} can take {days} to come \
+                     round again, so homes may lose it in between.",
+                    service.days
+                ),
+            );
         }
     }
 
@@ -732,6 +763,7 @@ impl Adventure {
         for (i, service) in self.services.iter().enumerate() {
             let at = Entry(Place::Service(i), &service.name);
             report.range(at, "How long a visit lasts", service.days, limits::DAYS);
+            report.lasts(at, service);
         }
         report.list(&self.walkers, Place::Walker);
         for (i, walker) in self.walkers.iter().enumerate() {

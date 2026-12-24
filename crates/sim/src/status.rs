@@ -40,6 +40,12 @@ pub enum Status {
         missing: i32,
         stored: bool,
     },
+    /// Has lost something this level needs, and shrinks in so many days
+    /// unless it comes back.
+    Slipping {
+        need: Need,
+        days: i32,
+    },
 }
 
 impl Town {
@@ -101,6 +107,9 @@ impl Town {
         if b.people == 0 {
             return Status::AwaitingSettlers;
         }
+        if let Some((need, days)) = self.slipping(b) {
+            return Status::Slipping { need, days };
+        }
         let deserved = self.deserved_level(b);
         let Some(next) = self.kind(b).levels.get(deserved + 1) else {
             return match b.level < deserved {
@@ -128,6 +137,28 @@ impl Town {
             },
             None => Status::Improving,
         }
+    }
+
+    /// What a home lacks to stay as grand as it is, and in how many days it
+    /// shrinks for want of it.
+    pub fn slipping(&self, b: &Building) -> Option<(Need, i32)> {
+        let deserved = self.deserved_level(b);
+        if b.people == 0 || b.level <= deserved {
+            return None;
+        }
+        let needs = &self.kind(b).levels[deserved + 1].needs;
+        let need = needs.iter().find(|&&n| !self.met(b, n))?;
+        let days = self.rules.adventure.rules.days_to_shrink + b.trend.min(0);
+        Some((*need, days.max(1)))
+    }
+
+    /// Homes past half the time that they do without. One that waits a little for
+    /// the next visit is not worth a warning.
+    pub fn homes_about_to_shrink(&self) -> impl Iterator<Item = u32> {
+        let half = self.rules.adventure.rules.days_to_shrink / 2;
+        let late = move |b: &Building| -b.trend > half && self.slipping(b).is_some();
+        let homes = self.buildings.iter().filter(move |(_, b)| late(b));
+        homes.map(|(&id, _)| id)
     }
 
     /// Whether a home pays tax, as far as collecting it goes.

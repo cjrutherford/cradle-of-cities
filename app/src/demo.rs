@@ -108,6 +108,11 @@ fn terraces(town: &Town) -> Vec<Command> {
     all.push(build("market", 23, 22));
     all.push(build("wheat-farm", 8, 46));
     all.extend(homes(25, 28, 4));
+    // Five farms do not feed them all and fill the granary too.
+    all.push(line((12, 45), (7, 45)));
+    all.push(line((7, 46), (7, 52)));
+    all.push(build("wheat-farm", 4, 47));
+    all.push(build("wheat-farm", 4, 50));
     // The theatre above them all.
     all.push(line((26, 23), (26, 19)));
     all.push(line((27, 19), (31, 19)));
@@ -340,6 +345,26 @@ pub fn show(part: &str, town: &mut Town, play: &mut Play) -> Result<(), String> 
                 play.tap_unlinked(town);
             }
         }
+        // The markets are gone, and people are moving out.
+        "shrinking" => {
+            let markets = town
+                .buildings()
+                .filter(|(_, b)| town.kind(b).fetches.is_some());
+            let at: Vec<Tile> = markets.map(|(_, b)| (b.x, b.y)).collect();
+            let _ = town.apply(&Command::Remove(at));
+            let leaving = |town: &Town| {
+                let out = |w: &sim::town::Walker| matches!(w.job, sim::town::Job::Leave { .. });
+                town.walkers().iter().filter(|w| out(w)).count() > 4
+            };
+            for _ in 0..20_000 {
+                if leaving(town) && town.homes_about_to_shrink().next().is_some() {
+                    break;
+                }
+                town.step();
+                while town.news().is_some() && town.apply(&Command::Answer(false)).is_ok() {}
+            }
+            play.selected = town.homes_about_to_shrink().last();
+        }
         // The id of a kind of building taps the last one built.
         _ => {
             let kind = content::find(&town.rules().adventure.buildings, part)
@@ -412,6 +437,15 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn farms_make_what_the_town_says_they_make_a_month() {
+        let mut town = played(0, 18);
+        let (told, before) = (i64::from(town.harvest(0)), town.totals(0).made);
+        (0..10 * 40 * TICKS_PER_DAY).for_each(|_| town.step());
+        let made = (town.totals(0).made - before) / 10;
+        assert!((told - made).abs() * 10 < made, "{told} told, {made} made");
     }
 
     #[test]
