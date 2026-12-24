@@ -59,19 +59,13 @@ pub fn totals(town: &Town) -> Vec<Total> {
             all.push(total(
                 &capital(&g.name),
                 town.stored(good).to_string(),
-                runs_short(town, good),
+                town.runs_short(good),
             ));
         }
     }
     let month = town.ticks() / rules.month as u64 + 1;
     all.push(total("Month", month.to_string(), false));
     all
-}
-
-/// Homes use more than is made, and less than a month of it is in store.
-fn runs_short(town: &Town, good: usize) -> bool {
-    let eaten = town.eaten(good);
-    eaten > town.harvest(good) && eaten > town.stored(good)
 }
 
 /// What this many workers are paid each month, to the nearest whole.
@@ -170,7 +164,15 @@ pub fn message(play: &Play, town: &Town) -> Said {
     }
     let squad = town.squads().iter().find(|s| Some(s.id) == play.squad);
     if let Some(squad) = squad {
-        return super::army::squad(town, squad);
+        let mut said = super::army::squad(town, squad);
+        if let Some(heard) = &play.heard {
+            said.text = format!("“{}”\n{}", heard.text, said.text);
+        }
+        return said;
+    }
+    if let Some(heard) = &play.heard {
+        let name = &adventure.walkers[heard.kind].name;
+        return Said::new(name, format!("“{}”", heard.text));
     }
     if let Some(state) = play.selected.and_then(|id| super::panel::state(town, id)) {
         return Said::new(state.title, state.text);

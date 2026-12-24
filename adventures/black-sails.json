@@ -205,6 +205,37 @@
         232,
         220,
         192
+      ],
+      "sayings": [
+        {
+          "when": "attack",
+          "text": "We came here for peace, and now this?"
+        },
+        {
+          "when": {
+            "idle": {
+              "above": 25
+            }
+          },
+          "text": "They say there is no work here. I hope they are wrong."
+        },
+        {
+          "when": {
+            "unhappy": {
+              "below": 40
+            }
+          },
+          "text": "I hear people leave this town. Did I choose badly?"
+        },
+        {
+          "text": "Is this the place? It looks smaller than they said."
+        },
+        {
+          "text": "All I own is on my back, and my back knows it."
+        },
+        {
+          "text": "A roof, a hearth and a good neighbour. I ask for no more."
+        }
       ]
     },
     {
@@ -216,6 +247,37 @@
         154,
         106,
         58
+      ],
+      "sayings": [
+        {
+          "when": "attack",
+          "text": "Let them come. The grain still has to be moved."
+        },
+        {
+          "when": {
+            "short": {
+              "good": "food"
+            }
+          },
+          "text": "This is all there was. Make it last."
+        },
+        {
+          "when": {
+            "unfilled": {
+              "below": 75
+            }
+          },
+          "text": "There should be three of us on this road."
+        },
+        {
+          "text": "Heavy? Try it uphill."
+        },
+        {
+          "text": "A good road is worth two strong arms."
+        },
+        {
+          "text": "Mind your toes, I cannot stop this quickly."
+        }
       ]
     },
     {
@@ -227,6 +289,45 @@
         201,
         139,
         47
+      ],
+      "sayings": [
+        {
+          "when": "attack",
+          "text": "I carry jars, not shields. Let me through!"
+        },
+        {
+          "when": {
+            "short": {
+              "good": "fleece"
+            }
+          },
+          "text": "The shelves for fleece are bare. I looked twice."
+        },
+        {
+          "when": {
+            "short": {
+              "good": "oil"
+            }
+          },
+          "text": "Not a drop of oil to fetch. I looked twice."
+        },
+        {
+          "when": {
+            "unfilled": {
+              "below": 75
+            }
+          },
+          "text": "Too many jars, too few hands."
+        },
+        {
+          "text": "From the storehouse to the market and back. My feet know the way."
+        },
+        {
+          "text": "Do not make me laugh. These jars break."
+        },
+        {
+          "text": "If you want it carried, build it closer."
+        }
       ]
     },
     {
@@ -238,6 +339,57 @@
         197,
         80,
         58
+      ],
+      "sayings": [
+        {
+          "when": "attack",
+          "text": "Buy now! Tomorrow the enemy may be in my stall."
+        },
+        {
+          "when": {
+            "short": {
+              "good": "food"
+            }
+          },
+          "text": "No bread left. Do not look at me like that."
+        },
+        {
+          "when": {
+            "short": {
+              "good": "fleece"
+            }
+          },
+          "text": "Fleece? Ask the sheep, I have none."
+        },
+        {
+          "when": {
+            "short": {
+              "good": "oil"
+            }
+          },
+          "text": "The last of the oil went this morning."
+        },
+        {
+          "when": "debt",
+          "text": "The town cannot pay me, and still I walk."
+        },
+        {
+          "when": {
+            "idle": {
+              "above": 25
+            }
+          },
+          "text": "Everyone looks, and nobody has a coin."
+        },
+        {
+          "text": "Fresh today! Well, fresh this week."
+        },
+        {
+          "text": "I know every door in this street, and who owes me."
+        },
+        {
+          "text": "Feel the weight of that. No, with both hands."
+        }
       ]
     },
     {
@@ -249,6 +401,25 @@
         63,
         127,
         181
+      ],
+      "sayings": [
+        {
+          "when": "struck",
+          "text": "For the fire, not for drinking! Out of my way!"
+        },
+        {
+          "when": "shrinking",
+          "text": "I pass empty houses. Some doors I never reach in time."
+        },
+        {
+          "text": "Cold water! Straight from the fountain!"
+        },
+        {
+          "text": "Everyone loves me at noon."
+        },
+        {
+          "text": "Half of it I carry, half of it I wear."
+        }
       ]
     },
     {
@@ -260,6 +431,41 @@
         109,
         74,
         143
+      ],
+      "sayings": [
+        {
+          "when": "attack",
+          "text": "Soldiers cost money. So, about your taxes."
+        },
+        {
+          "when": "debt",
+          "text": "The chest is empty. Yes, I looked under it."
+        },
+        {
+          "when": {
+            "unhappy": {
+              "below": 40
+            }
+          },
+          "text": "They closed the door on my foot today."
+        },
+        {
+          "when": {
+            "idle": {
+              "above": 25
+            }
+          },
+          "text": "No work, no wages, no taxes. It is all very sad."
+        },
+        {
+          "text": "It is not my money. I only carry it."
+        },
+        {
+          "text": "Strange how nobody is ever at home."
+        },
+        {
+          "text": "One for the town, one for the town, and one for the town."
+        }
       ]
     },
     {
@@ -271,6 +477,37 @@
         217,
         164,
         65
+      ],
+      "sayings": [
+        {
+          "when": "attack",
+          "text": "A tragedy, and in the open air!"
+        },
+        {
+          "when": {
+            "unhappy": {
+              "below": 40
+            }
+          },
+          "text": "I gave them a comedy. They wept."
+        },
+        {
+          "when": {
+            "idle": {
+              "above": 25
+            }
+          },
+          "text": "A full house every day. Has nobody any work?"
+        },
+        {
+          "text": "I die twice a day, and three times at festivals."
+        },
+        {
+          "text": "Do you know my face? No? Perhaps with the mask."
+        },
+        {
+          "text": "To be a king again tonight! The crown is wood, but still."
+        }
       ]
     },
     {
@@ -282,6 +519,41 @@
         176,
         58,
         46
+      ],
+      "sayings": [
+        {
+          "when": "attack",
+          "text": "To the walls! I watch the streets, you watch the sea."
+        },
+        {
+          "when": "struck",
+          "text": "Fire! Make way, make way!"
+        },
+        {
+          "when": {
+            "unhappy": {
+              "below": 40
+            }
+          },
+          "text": "People grumble when I pass. Better they grumble than burn."
+        },
+        {
+          "when": {
+            "unfilled": {
+              "below": 75
+            }
+          },
+          "text": "One of us for all these streets? Pray for rain."
+        },
+        {
+          "text": "No smoke today. That is how I like it."
+        },
+        {
+          "text": "Who left a lamp burning by the straw?"
+        },
+        {
+          "text": "You sleep well because I do not."
+        }
       ]
     },
     {
@@ -293,6 +565,25 @@
         70,
         110,
         150
+      ],
+      "sayings": [
+        {
+          "when": "attack",
+          "text": "I heard about the enemy. My prices just went up."
+        },
+        {
+          "when": "debt",
+          "text": "No money? Then we have nothing to talk about."
+        },
+        {
+          "text": "I buy low, I sell high, and I walk a great deal."
+        },
+        {
+          "text": "The road is long, but it pays."
+        },
+        {
+          "text": "In the next town they would thank me for this price."
+        }
       ]
     },
     {
@@ -304,6 +595,18 @@
         214,
         170,
         96
+      ],
+      "sayings": [
+        {
+          "when": "attack",
+          "text": "Yesterday I was ploughing. Today, this."
+        },
+        {
+          "text": "My spear is my father's. So is the helmet, and it shows."
+        },
+        {
+          "text": "Will we be home for the harvest?"
+        }
       ]
     },
     {
@@ -315,6 +618,18 @@
         96,
         150,
         84
+      ],
+      "sayings": [
+        {
+          "when": "attack",
+          "text": "Let them come closer. A little closer."
+        },
+        {
+          "text": "Keep them away from me, and I will do the rest."
+        },
+        {
+          "text": "Count the arrows. Then count the enemy."
+        }
       ]
     },
     {
@@ -326,6 +641,18 @@
         200,
         150,
         60
+      ],
+      "sayings": [
+        {
+          "when": "attack",
+          "text": "Shields together! Nobody steps back!"
+        },
+        {
+          "text": "My shield covers you. Yours had better cover me."
+        },
+        {
+          "text": "Bronze is cold in the morning and hot at noon."
+        }
       ]
     },
     {
@@ -337,6 +664,18 @@
         90,
         120,
         190
+      ],
+      "sayings": [
+        {
+          "when": "attack",
+          "text": "We strike, and we are gone."
+        },
+        {
+          "text": "The horse is braver than I am. Do not tell the horse."
+        },
+        {
+          "text": "Ask me again when you have a horse."
+        }
       ]
     },
     {
@@ -348,6 +687,14 @@
         60,
         60,
         72
+      ],
+      "sayings": [
+        {
+          "text": "Whatever is not nailed down is ours!"
+        },
+        {
+          "text": "Nice town. It will burn well."
+        }
       ]
     },
     {
@@ -359,6 +706,14 @@
         120,
         36,
         44
+      ],
+      "sayings": [
+        {
+          "text": "Black sails, light fingers!"
+        },
+        {
+          "text": "We only want everything."
+        }
       ]
     }
   ],

@@ -83,6 +83,7 @@ pub fn main() {
         Some("god") => editor.go(Place::God(0)),
         Some("city") => editor.go(Place::City(0)),
         Some("hazard") => editor.go(Place::Hazard(0)),
+        Some("walker") => editor.go(Place::Walker(2)),
         Some("mood") => editor.go(Place::Mood),
         Some("war") => editor.go(Place::War),
         Some("troop") => editor.go(Place::Troop(0)),

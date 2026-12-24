@@ -376,6 +376,10 @@ fn portrait(
     fits: Vec2,
 ) -> (TextureAtlas, [Val; 2]) {
     let (index, size) = art.0.building(kind, level).turn(turns);
+    pictured(index, size, fits)
+}
+
+fn pictured(index: usize, size: Vec2, fits: Vec2) -> (TextureAtlas, [Val; 2]) {
     let size = size * (fits / size).min_element();
     let atlas = TextureAtlas {
         layout: Handle::default(),
@@ -999,7 +1003,8 @@ fn show_state(
     let small = window.width() < NARROW || window.height() < LOW;
     let looks = play.page.is_some() || play.shopping || play.choosing || levels;
     // On a phone what the player does leaves room for no more than what is urgent.
-    let chosen = play.selected.is_some() || play.squad.is_some() || play.plan.is_some();
+    let tapped = play.selected.is_some() || play.squad.is_some() || play.heard.is_some();
+    let chosen = tapped || play.plan.is_some();
     let busy = small && (chosen || play.menu.is_some());
     let inspected = play.inspected();
     let tabs = inspected.map_or_else(Vec::new, |id| panel::tabs(town, id));
@@ -1024,12 +1029,7 @@ fn show_state(
             Needs::Sheet => message || looks,
             Needs::Tools => !play.levels && play.menu.is_none(),
             Needs::Categories => !play.levels && play.menu.is_some(),
-            Needs::Close => {
-                message
-                    && !looks
-                    && !play.asks()
-                    && (play.selected.is_some() || play.squad.is_some() || play.notice.is_some())
-            }
+            Needs::Close => message && !looks && !play.asks() && (tapped || play.notice.is_some()),
             Needs::Lost => town.outcome() == Outcome::Lost,
             Needs::Hint => hint,
             Needs::Won => town.outcome() == Outcome::Won,
@@ -1196,6 +1196,7 @@ fn show_portrait(
         return;
     };
     let selected = play.selected.and_then(|id| town.building(id));
+    let fits = Vec2::new(84.0, 72.0);
     let shown = match (play.tool, selected) {
         _ if play.choosing
             || play.shopping
@@ -1205,9 +1206,14 @@ fn show_portrait(
         {
             None
         }
-        (_, Some(b)) => Some((b.kind, b.level)),
-        (Tool::Build(kind), None) => Some((kind, 0)),
-        _ => None,
+        (_, Some(b)) => Some(portrait(&art, b.kind, b.level, turns.0, fits)),
+        (Tool::Build(kind), None) => Some(portrait(&art, kind, 0, turns.0, fits)),
+        _ => play.heard.as_ref().map(|heard| {
+            let look = art.0.walker(heard.kind);
+            // Towards the player, however the map is turned.
+            const FACING: usize = 0;
+            pictured(look.frame(FACING, 0.0), look.shape(FACING).0, fits)
+        }),
     };
     let (node, image) = &mut *part;
     let display = if shown.is_some() {
@@ -1218,8 +1224,9 @@ fn show_portrait(
     if node.display != display {
         node.display = display;
     }
-    let Some((kind, level)) = shown else { return };
-    let (new, [width, height]) = portrait(&art, kind, level, turns.0, Vec2::new(84.0, 72.0));
+    let Some((new, [width, height])) = shown else {
+        return;
+    };
     if image
         .texture_atlas
         .as_ref()

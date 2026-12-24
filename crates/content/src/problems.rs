@@ -1,6 +1,6 @@
 use crate::{
-    Adventure, Building, Effect, Goal, Hint, Look, Map, Named, Need, OWN_PICTURE, Service, When,
-    find, limits,
+    Adventure, Building, Effect, Fits, Goal, Hint, Look, Map, Named, Need, OWN_PICTURE, Saying,
+    Service, When, find, limits,
 };
 
 mod dangers;
@@ -529,6 +529,49 @@ impl<'a> Report<'a> {
         }
     }
 
+    fn sayings(&mut self, at: Entry, sayings: &[Saying]) {
+        if sayings.len() > limits::LIST {
+            self.error(at, format!("says more than {} things.", limits::LIST));
+        }
+        for saying in sayings {
+            if saying.text.trim().is_empty() {
+                self.hint(at, "one of the things it says is empty.");
+            }
+            if saying.text.chars().count() > limits::SAYING {
+                self.error(at, "one of the things it says is too long.");
+            }
+            let lacks = match &saying.when {
+                Some(Fits::Attack) if self.adventure.invasions.is_empty() => "invasions",
+                Some(Fits::Monster) if self.adventure.monsters.is_empty() => "monsters",
+                Some(Fits::Struck) if self.adventure.hazards.is_empty() => "hazards",
+                _ => "",
+            };
+            if !lacks.is_empty() {
+                let text = format!("speaks of {lacks}, and there are none.");
+                self.hint(at, text);
+            }
+            match &saying.when {
+                Some(Fits::Short { good }) => {
+                    self.known(at, &self.adventure.goods, good);
+                }
+                Some(Fits::Displeased { god, below }) => {
+                    self.known(at, &self.adventure.gods, god);
+                    self.range(at, "The favour", *below, limits::PERCENT);
+                }
+                Some(Fits::Unhappy { below }) => {
+                    self.range(at, "The mood", *below, limits::PERCENT);
+                    if self.adventure.mood.is_none() {
+                        self.hint(at, "speaks of the mood, and people here have none.");
+                    }
+                }
+                Some(Fits::Idle { above: percent } | Fits::Unfilled { below: percent }) => {
+                    self.range(at, "The part of 100", *percent, limits::PERCENT);
+                }
+                _ => {}
+            }
+        }
+    }
+
     fn events(&mut self) {
         for (i, event) in self.adventure.events.iter().enumerate() {
             let at = Entry(Place::Event(i), &event.name);
@@ -851,7 +894,9 @@ impl Adventure {
         }
         report.list(&self.walkers, Place::Walker);
         for (i, walker) in self.walkers.iter().enumerate() {
-            report.sprite(Entry(Place::Walker(i), &walker.name), &walker.sprite);
+            let at = Entry(Place::Walker(i), &walker.name);
+            report.sprite(at, &walker.sprite);
+            report.sayings(at, &walker.sayings);
         }
         report.list(&self.buildings, Place::Building);
         if !self.buildings.iter().any(|b| b.home.is_some()) {

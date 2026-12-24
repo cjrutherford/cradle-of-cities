@@ -493,7 +493,8 @@ fn draw_things(
         World::Game(town) => lulled(town, t),
         _ => t,
     };
-    walkers(&world, &art, &turns, view, t, &mut things);
+    let speaks = play.heard.as_ref().map(|h| h.id);
+    walkers(&world, &art, &turns, (view, t, speaks), &mut things);
     if let World::Game(town) = &*world {
         soldiers(
             &world,
@@ -595,8 +596,18 @@ fn building(
     }
 }
 
-/// `t` is how far walkers are between the last tick and the next.
-fn walkers(world: &World, art: &Art, turns: &Turns, view: View, t: f32, things: &mut Vec<Thing>) {
+/// Whoever the player tapped.
+const CHOSEN: Color = Color::srgb(1.0, 0.95, 0.45);
+
+/// `t` is how far walkers are between the last tick and the next, and `speaks`
+/// is who was tapped.
+fn walkers(
+    world: &World,
+    art: &Art,
+    turns: &Turns,
+    (view, t, speaks): (View, f32, Option<u32>),
+    things: &mut Vec<Thing>,
+) {
     let between = |a: i32, b: i32| (a as f32 + (b - a) as f32 * t) / TILE as f32;
     // Where from, where to, facing, its number, and its look.
     let mut add = |[x0, x1, y0, y1]: [i32; 4], dir: Dir, id: usize, look: &WalkerArt| {
@@ -614,9 +625,11 @@ fn walkers(world: &World, art: &Art, turns: &Turns, view: View, t: f32, things: 
             centre: world.place(view, x, y) + lift,
             size,
             index: look.frame(heading, along),
-            colour: look
-                .tint
-                .map_or(Color::WHITE, |[r, g, b]| Color::srgb_u8(r, g, b)),
+            colour: match look.tint {
+                _ if speaks == Some(id as u32) => CHOSEN,
+                Some([r, g, b]) => Color::srgb_u8(r, g, b),
+                None => Color::WHITE,
+            },
         });
     };
     match world {
@@ -736,7 +749,7 @@ fn soldiers(
                 size,
                 index: look.frame(heading, x * dx + y * dy),
                 colour: match (chosen, look.tint) {
-                    (true, _) => Color::srgb(1.0, 0.95, 0.45),
+                    (true, _) => CHOSEN,
                     (false, Some([r, g, b])) => Color::srgb_u8(r, g, b),
                     (false, None) => Color::WHITE,
                 },

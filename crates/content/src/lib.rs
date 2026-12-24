@@ -13,6 +13,7 @@ mod map;
 mod myth;
 mod problems;
 mod rng;
+mod sayings;
 mod war;
 mod world;
 
@@ -23,6 +24,7 @@ pub use map::Map;
 pub use myth::{God, Hero, Monster, Offering, Prayer};
 pub use problems::{Place, Problem};
 pub use rng::Rng;
+pub use sayings::{Fits, Saying};
 pub use war::{Army, Defence, Force, Invasion, Landing, Levy, Mode, Troop, War};
 pub use world::{City, Deal, Founding};
 
@@ -433,6 +435,9 @@ pub struct Walker {
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub sprite: String,
     pub colour: Colour,
+    /// What it says when the player taps it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub sayings: Vec<Saying>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]

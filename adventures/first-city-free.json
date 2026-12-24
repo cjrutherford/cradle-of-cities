@@ -150,6 +150,25 @@
         232,
         220,
         192
+      ],
+      "sayings": [
+        {
+          "when": {
+            "idle": {
+              "above": 25
+            }
+          },
+          "text": "They say there is no work here. I hope they are wrong."
+        },
+        {
+          "text": "Is this the place? It looks smaller than they said."
+        },
+        {
+          "text": "All I own is on my back, and my back knows it."
+        },
+        {
+          "text": "A roof, a hearth and a good neighbour. I ask for no more."
+        }
       ]
     },
     {
@@ -161,6 +180,33 @@
         154,
         106,
         58
+      ],
+      "sayings": [
+        {
+          "when": {
+            "short": {
+              "good": "food"
+            }
+          },
+          "text": "This is all there was. Make it last."
+        },
+        {
+          "when": {
+            "unfilled": {
+              "below": 75
+            }
+          },
+          "text": "There should be three of us on this road."
+        },
+        {
+          "text": "Heavy? Try it uphill."
+        },
+        {
+          "text": "A good road is worth two strong arms."
+        },
+        {
+          "text": "Mind your toes, I cannot stop this quickly."
+        }
       ]
     },
     {
@@ -172,6 +218,41 @@
         201,
         139,
         47
+      ],
+      "sayings": [
+        {
+          "when": {
+            "short": {
+              "good": "fleece"
+            }
+          },
+          "text": "The shelves for fleece are bare. I looked twice."
+        },
+        {
+          "when": {
+            "short": {
+              "good": "oil"
+            }
+          },
+          "text": "Not a drop of oil to fetch. I looked twice."
+        },
+        {
+          "when": {
+            "unfilled": {
+              "below": 75
+            }
+          },
+          "text": "Too many jars, too few hands."
+        },
+        {
+          "text": "From the storehouse to the market and back. My feet know the way."
+        },
+        {
+          "text": "Do not make me laugh. These jars break."
+        },
+        {
+          "text": "If you want it carried, build it closer."
+        }
       ]
     },
     {
@@ -183,6 +264,53 @@
         197,
         80,
         58
+      ],
+      "sayings": [
+        {
+          "when": {
+            "short": {
+              "good": "food"
+            }
+          },
+          "text": "No bread left. Do not look at me like that."
+        },
+        {
+          "when": {
+            "short": {
+              "good": "fleece"
+            }
+          },
+          "text": "Fleece? Ask the sheep, I have none."
+        },
+        {
+          "when": {
+            "short": {
+              "good": "oil"
+            }
+          },
+          "text": "The last of the oil went this morning."
+        },
+        {
+          "when": "debt",
+          "text": "The town cannot pay me, and still I walk."
+        },
+        {
+          "when": {
+            "idle": {
+              "above": 25
+            }
+          },
+          "text": "Everyone looks, and nobody has a coin."
+        },
+        {
+          "text": "Fresh today! Well, fresh this week."
+        },
+        {
+          "text": "I know every door in this street, and who owes me."
+        },
+        {
+          "text": "Feel the weight of that. No, with both hands."
+        }
       ]
     },
     {
@@ -194,6 +322,21 @@
         63,
         127,
         181
+      ],
+      "sayings": [
+        {
+          "when": "shrinking",
+          "text": "I pass empty houses. Some doors I never reach in time."
+        },
+        {
+          "text": "Cold water! Straight from the fountain!"
+        },
+        {
+          "text": "Everyone loves me at noon."
+        },
+        {
+          "text": "Half of it I carry, half of it I wear."
+        }
       ]
     },
     {
@@ -205,6 +348,29 @@
         109,
         74,
         143
+      ],
+      "sayings": [
+        {
+          "when": "debt",
+          "text": "The chest is empty. Yes, I looked under it."
+        },
+        {
+          "when": {
+            "idle": {
+              "above": 25
+            }
+          },
+          "text": "No work, no wages, no taxes. It is all very sad."
+        },
+        {
+          "text": "It is not my money. I only carry it."
+        },
+        {
+          "text": "Strange how nobody is ever at home."
+        },
+        {
+          "text": "One for the town, one for the town, and one for the town."
+        }
       ]
     },
     {
@@ -216,6 +382,25 @@
         217,
         164,
         65
+      ],
+      "sayings": [
+        {
+          "when": {
+            "idle": {
+              "above": 25
+            }
+          },
+          "text": "A full house every day. Has nobody any work?"
+        },
+        {
+          "text": "I die twice a day, and three times at festivals."
+        },
+        {
+          "text": "Do you know my face? No? Perhaps with the mask."
+        },
+        {
+          "text": "To be a king again tonight! The crown is wood, but still."
+        }
       ]
     }
   ],

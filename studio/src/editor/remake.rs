@@ -5,7 +5,8 @@
 
 use super::*;
 use content::{
-    Colour, Effect, Event as Happening, Feeling, Goal, Level, Look, Map, Peril, Shape as Form, When,
+    Colour, Effect, Event as Happening, Feeling, Fits, Goal, Level, Look, Map, Peril,
+    Shape as Form, When,
 };
 
 /// Finds what an entry of the original is called in the adventure being made:
@@ -435,6 +436,49 @@ fn hazards(screen: &mut Screen, same: &Same) {
             screen.click("Add a risk");
             screen.number_in(row, 0, risk.percent);
             assert_eq!(find(&same.0.hazards, &risk.hazard), Some(0), "the first");
+        }
+    }
+}
+
+/// Only once there is everything that they speak of.
+fn sayings(screen: &mut Screen, same: &Same) {
+    for (n, w) in same.0.walkers.iter().enumerate() {
+        if w.sayings.is_empty() {
+            continue;
+        }
+        screen.editor.go(Place::Walker(n));
+        screen.settle();
+        for (i, wanted) in w.sayings.iter().enumerate() {
+            screen.click("Add a line");
+            let row = format!("Line {}", i + 1);
+            screen.click_at(screen.beside(&row, 0, 60.0, 24.0));
+            screen.write(&wanted.text);
+            let kind = match &wanted.when {
+                None => continue,
+                Some(Fits::Attack) => "when enemies come",
+                Some(Fits::Monster) => "when a monster is about",
+                Some(Fits::Struck) => "when a building is struck",
+                Some(Fits::Shrinking) => "when homes will shrink",
+                Some(Fits::Short { .. }) => "when goods run short",
+                Some(Fits::Debt) => "when there is no money",
+                Some(Fits::Displeased { .. }) => "when a god is displeased",
+                Some(Fits::Unhappy { .. }) => "when people are unhappy",
+                Some(Fits::Idle { .. }) => "when many have no work",
+                Some(Fits::Unfilled { .. }) => "when workers are missing",
+            };
+            screen.pick(&row, 0, kind);
+            match &wanted.when {
+                Some(Fits::Short { good }) => {
+                    screen.pick(kind, screen.last(kind), name(&same.0.goods, good));
+                }
+                Some(Fits::Displeased { god, below }) => {
+                    screen.pick(kind, screen.last(kind), name(&same.0.gods, god));
+                    screen.number(&row, 0, *below);
+                }
+                Some(Fits::Unhappy { below: n } | Fits::Idle { above: n })
+                | Some(Fits::Unfilled { below: n }) => screen.number(&row, 0, *n),
+                _ => {}
+            }
         }
     }
 }
@@ -1186,6 +1230,7 @@ fn remake(original: Adventure) {
     ways_to_lose(&mut screen, &same);
     difficulties(&mut screen, &same);
     battles(&mut screen, &same);
+    sayings(&mut screen, &same);
     screen.click("Goals");
     for goal in &same.0.goals {
         screen.add_goal(same.goal(screen.a(), goal));

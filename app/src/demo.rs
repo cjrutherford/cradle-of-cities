@@ -363,6 +363,18 @@ pub fn show(part: &str, town: &mut Town, play: &mut Play) -> Result<(), String> 
         town.apply(&Command::Answer(false))
             .map_err(|_| "Some news stays.")?;
     }
+    // `walker` is anyone in the streets, `walker:carter` one of those.
+    if let Some(of) = part.strip_prefix("walker") {
+        let wanted = of.trim_start_matches(':');
+        let kinds = &town.rules().adventure.walkers;
+        let named = |w: &&sim::town::Walker| wanted.is_empty() || kinds[w.looks].id == wanted;
+        let one = town.walkers().iter().find(named);
+        let id = one.ok_or("nobody like that is about")?.id;
+        return match play.greet(id, town) {
+            true => Ok(()),
+            false => Err("they have nothing to say".into()),
+        };
+    }
     // `market:risks` is the market, with that tab open.
     if let Some((part, tab)) = part.split_once(':') {
         show(part, town, play)?;
@@ -570,6 +582,35 @@ mod tests {
         let mut town = crate::new_town(crate::games().remove(game)).unwrap();
         run(&mut town, months * 40 * TICKS_PER_DAY as u64);
         town
+    }
+
+    /// Whoever walks in a game we ship has something to say, and every line for
+    /// a quiet day is said on one.
+    #[test]
+    fn everybody_speaks_and_is_heard() {
+        let mut said = std::collections::BTreeSet::new();
+        for game in crate::games() {
+            let mut town = crate::new_town(game).unwrap();
+            for _ in 0..12 * 8 {
+                run(&mut town, 5 * TICKS_PER_DAY as u64);
+                for kind in 0..town.rules().adventure.walkers.len() {
+                    for turn in 0..9 {
+                        let saying = town.saying(kind, turn).expect("has a line");
+                        said.insert(saying.text.clone());
+                    }
+                }
+            }
+        }
+        for game in crate::games() {
+            for walker in &game.walkers {
+                for saying in &walker.sayings {
+                    if !said.contains(&saying.text) {
+                        println!("never: {}: {:?} {}", walker.id, saying.when, saying.text);
+                    }
+                    assert!(saying.when.is_some() || said.contains(&saying.text));
+                }
+            }
+        }
     }
 
     /// Month by month, for whoever sets the prices. Run it with

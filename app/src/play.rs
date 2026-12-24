@@ -105,6 +105,10 @@ pub struct Play {
     pub tab: Tab,
     /// Soldiers on the map, instead of a building.
     pub squad: Option<u32>,
+    /// Who was tapped last and spoke.
+    pub heard: Option<Heard>,
+    /// How often anyone was, so that they do not repeat themselves.
+    taps: usize,
     pub paused: bool,
     /// How fast time passes when not paused: a place in [`SPEEDS`].
     pub speed: usize,
@@ -174,6 +178,8 @@ impl Default for Play {
             selected: None,
             tab: Tab::Now,
             squad: None,
+            heard: None,
+            taps: 0,
             paused: false,
             speed: NORMAL,
             page: None,
@@ -283,6 +289,7 @@ pub enum Hold {
         spot: Vec2,
         on_plan: bool,
         grab: Option<Grab>,
+        walker: Option<u32>,
         before: Before,
     },
     Panning,
@@ -487,10 +494,39 @@ impl Play {
         }
     }
 
+    /// Lets a walker of this kind speak, if it has anything to say.
+    fn hear(&mut self, id: u32, kind: Option<usize>, town: &Town) -> bool {
+        let said = kind.and_then(|kind| {
+            self.taps += 1;
+            let saying = town.saying(kind, id as usize + self.taps)?;
+            let text = saying.text.clone();
+            Some(Heard { id, kind, text })
+        });
+        self.heard = said;
+        self.heard.is_some()
+    }
+
+    /// The player tapped someone in the streets.
+    pub fn greet(&mut self, id: u32, town: &Town) -> bool {
+        let walker = town.walkers().iter().find(|w| w.id == id);
+        if !self.hear(id, walker.map(|w| w.looks), town) {
+            return false;
+        }
+        (self.selected, self.squad) = (None, None);
+        true
+    }
+
     /// Tapping a plan a second time confirms it.
     fn tap(&mut self, tile: Tile, spot: Vec2, on_plan: bool, town: &mut Town) -> bool {
+        self.heard = None;
         if self.tool == Tool::Look {
             if let Some(squad) = squad_at(town, spot) {
+                let of = |s: &&sim::war::Squad| s.id == squad;
+                let looks = town.squads().iter().find(of).map(|s| {
+                    let troop = &town.rules().adventure.troops[s.troop];
+                    content::find(&town.rules().adventure.walkers, &troop.walker)
+                });
+                self.hear(squad, looks.flatten(), town);
                 self.squad = Some(squad);
                 self.selected = None;
                 (self.page, self.who) = (None, None);
@@ -672,6 +708,7 @@ impl Play {
                 }
                 self.selected = None;
                 self.squad = None;
+                self.heard = None;
                 (self.choosing, self.shopping) = (false, false);
                 (self.page, self.who) = (None, None);
             }
@@ -765,6 +802,7 @@ impl Play {
                 self.plan = None;
                 self.selected = None;
                 self.squad = None;
+                self.heard = None;
                 self.choosing = false;
             }
             Action::Pick => self.picks = true,
@@ -948,6 +986,7 @@ impl Play {
             on_plan,
             grab,
             before,
+            ..
         } = &mut *hold
             && at.distance(touch.at) > TAP_SLOP
         {
@@ -1019,10 +1058,16 @@ impl Play {
                 tile,
                 spot,
                 on_plan,
+                walker,
                 ..
             } = *hold
             {
-                changed = self.tap(tile, spot, on_plan, town);
+                // A squad that waits for its place may be sent where one walks.
+                let greets = self.tool == Tool::Look
+                    && self.squad.is_none()
+                    && squad_at(town, spot).is_none();
+                let greeted = walker.is_some_and(|w| greets && self.greet(w, town));
+                changed = !greeted && self.tap(tile, spot, on_plan, town);
             }
             self.let_go(hold, town);
         }
@@ -1040,6 +1085,8 @@ pub struct Touching {
     on_plan: bool,
     /// The part of the planned road that is near.
     grab: Option<Grab>,
+    /// Whoever walks there.
+    walker: Option<u32>,
     /// In seconds.
     now: f32,
     pub fingers: usize,
@@ -1056,6 +1103,7 @@ impl Touching {
             spot: self.spot,
             on_plan: self.on_plan,
             grab: self.grab,
+            walker: self.walker,
             before: Before::default(),
         }
     }
@@ -1068,6 +1116,7 @@ impl Touching {
             spot: Vec2::ZERO,
             on_plan: false,
             grab: None,
+            walker: None,
             now: 0.0,
             fingers: usize::from(!up),
             on_ui: false,
@@ -1102,6 +1151,14 @@ fn row(town: &Town, kind: KindId, mut tiles: Vec<Tile>, more: Vec<Tile>) -> Comm
         tiles.extend(last);
     }
     Command::Row(kind, tiles)
+}
+
+/// What someone in the streets said.
+pub struct Heard {
+    pub id: u32,
+    /// By position in the adventure's walkers.
+    pub kind: usize,
+    pub text: String,
 }
 
 /// The soldiers at or near a point of the map. They are smaller than a finger.
@@ -1265,12 +1322,31 @@ fn gesture(
             }
         })
     });
+    let walker = match &*world {
+        World::Game(town) if down => {
+            // In pixels of the screen. They are smaller than a finger.
+            const NEAR: f32 = 12.0;
+            let far = |w: &sim::town::Walker| {
+                let look = art.0.walker(w.looks);
+                let (size, lift) = look.shape(w.dir as usize + usize::from(turns.0));
+                let on_map = |v: i32| v as f32 / sim::TILE as f32;
+                let middle = world.place(view, on_map(w.x), on_map(w.y)) + lift;
+                let away = (camera.on_screen(middle, window.size()) - at).abs();
+                (away - size / 2.0 / camera.scale).max(Vec2::ZERO).length()
+            };
+            let near = town.walkers().iter().map(|w| (far(w), w.id));
+            let nearest = near.min_by(|a, b| a.0.total_cmp(&b.0));
+            nearest.filter(|w| w.0 <= NEAR).map(|w| w.1)
+        }
+        _ => None,
+    };
     let touch = Touching {
         at,
         tile: under_finger,
         spot: Vec2::new(x, y),
         on_plan,
         grab,
+        walker,
         now: time.elapsed_secs(),
         fingers: touches.iter().count(),
         on_ui: !touched.is_empty(),
@@ -1464,6 +1540,7 @@ mod tests {
         hold: Hold,
         town: Town,
         now: f32,
+        walker: Option<u32>,
     }
 
     impl Finger {
@@ -1476,6 +1553,7 @@ mod tests {
                 hold,
                 town,
                 now: 0.0,
+                walker: None,
             }
         }
 
@@ -1489,6 +1567,7 @@ mod tests {
                     .play
                     .draft()
                     .and_then(|road| road.grab(|t| middle_of(t).distance(middle_of(tile)) * 32.0)),
+                walker: self.walker,
                 now: self.now,
                 fingers,
                 on_ui: false,
@@ -1836,6 +1915,7 @@ mod tests {
                 tile,
                 spot: middle_of(tile),
                 on_plan: true,
+                walker: None,
                 grab: None,
                 now: 0.0,
                 fingers: 1,
@@ -1958,6 +2038,36 @@ mod tests {
         assert!(f.play.act(Action::Confirm, &mut f.town));
         assert_eq!(walls(&f.town), before + 5);
         assert_eq!(f.town.money(), money - 5 * 8);
+    }
+
+    #[test]
+    fn whoever_is_tapped_says_something_until_something_else_is() {
+        let mut f = Finger::new(Tool::Look);
+        crate::demo::run(&mut f.town, 4000);
+        let (id, kind) = f.town.walkers().first().map(|w| (w.id, w.looks)).unwrap();
+        let mut adventure = f.town.rules().adventure.clone();
+        adventure.walkers[kind].sayings = ["One.", "Two."]
+            .map(|text| content::Saying {
+                when: None,
+                text: text.into(),
+            })
+            .to_vec();
+        f.town = Town::new(adventure, crate::SEED).unwrap();
+        crate::demo::run(&mut f.town, 4000);
+        f.walker = Some(id);
+        let before = f.town.checksum();
+        f.tap((10, 10));
+        let first = f.play.heard.as_ref().unwrap().text.clone();
+        f.tap((10, 10));
+        assert_ne!(f.play.heard.as_ref().unwrap().text, first);
+        assert_eq!(f.play.selected, None);
+        f.walker = None;
+        let house = f.town.buildings().next().unwrap();
+        let (at, house) = ((house.1.x, house.1.y), house.0);
+        f.tap(at);
+        assert!(f.play.heard.is_none());
+        assert_eq!(f.play.selected, Some(house));
+        assert_eq!(f.town.checksum(), before);
     }
 
     #[test]

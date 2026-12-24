@@ -165,6 +165,29 @@
         232,
         220,
         192
+      ],
+      "sayings": [
+        {
+          "when": "monster",
+          "text": "Nobody said anything about a monster."
+        },
+        {
+          "when": {
+            "idle": {
+              "above": 25
+            }
+          },
+          "text": "They say there is no work here. I hope they are wrong."
+        },
+        {
+          "text": "Is this the place? It looks smaller than they said."
+        },
+        {
+          "text": "All I own is on my back, and my back knows it."
+        },
+        {
+          "text": "A roof, a hearth and a good neighbour. I ask for no more."
+        }
       ]
     },
     {
@@ -176,6 +199,37 @@
         154,
         106,
         58
+      ],
+      "sayings": [
+        {
+          "when": "monster",
+          "text": "If it eats the cart, I am not paying for it."
+        },
+        {
+          "when": {
+            "short": {
+              "good": "food"
+            }
+          },
+          "text": "This is all there was. Make it last."
+        },
+        {
+          "when": {
+            "unfilled": {
+              "below": 75
+            }
+          },
+          "text": "There should be three of us on this road."
+        },
+        {
+          "text": "Heavy? Try it uphill."
+        },
+        {
+          "text": "A good road is worth two strong arms."
+        },
+        {
+          "text": "Mind your toes, I cannot stop this quickly."
+        }
       ]
     },
     {
@@ -187,6 +241,41 @@
         201,
         139,
         47
+      ],
+      "sayings": [
+        {
+          "when": {
+            "short": {
+              "good": "fleece"
+            }
+          },
+          "text": "The shelves for fleece are bare. I looked twice."
+        },
+        {
+          "when": {
+            "short": {
+              "good": "oil"
+            }
+          },
+          "text": "Not a drop of oil to fetch. I looked twice."
+        },
+        {
+          "when": {
+            "unfilled": {
+              "below": 75
+            }
+          },
+          "text": "Too many jars, too few hands."
+        },
+        {
+          "text": "From the storehouse to the market and back. My feet know the way."
+        },
+        {
+          "text": "Do not make me laugh. These jars break."
+        },
+        {
+          "text": "If you want it carried, build it closer."
+        }
       ]
     },
     {
@@ -198,6 +287,53 @@
         197,
         80,
         58
+      ],
+      "sayings": [
+        {
+          "when": {
+            "short": {
+              "good": "food"
+            }
+          },
+          "text": "No bread left. Do not look at me like that."
+        },
+        {
+          "when": {
+            "short": {
+              "good": "fleece"
+            }
+          },
+          "text": "Fleece? Ask the sheep, I have none."
+        },
+        {
+          "when": {
+            "short": {
+              "good": "oil"
+            }
+          },
+          "text": "The last of the oil went this morning."
+        },
+        {
+          "when": "debt",
+          "text": "The town cannot pay me, and still I walk."
+        },
+        {
+          "when": {
+            "idle": {
+              "above": 25
+            }
+          },
+          "text": "Everyone looks, and nobody has a coin."
+        },
+        {
+          "text": "Fresh today! Well, fresh this week."
+        },
+        {
+          "text": "I know every door in this street, and who owes me."
+        },
+        {
+          "text": "Feel the weight of that. No, with both hands."
+        }
       ]
     },
     {
@@ -209,6 +345,25 @@
         63,
         127,
         181
+      ],
+      "sayings": [
+        {
+          "when": "struck",
+          "text": "For the fire, not for drinking! Out of my way!"
+        },
+        {
+          "when": "shrinking",
+          "text": "I pass empty houses. Some doors I never reach in time."
+        },
+        {
+          "text": "Cold water! Straight from the fountain!"
+        },
+        {
+          "text": "Everyone loves me at noon."
+        },
+        {
+          "text": "Half of it I carry, half of it I wear."
+        }
       ]
     },
     {
@@ -220,6 +375,29 @@
         109,
         74,
         143
+      ],
+      "sayings": [
+        {
+          "when": "debt",
+          "text": "The chest is empty. Yes, I looked under it."
+        },
+        {
+          "when": {
+            "idle": {
+              "above": 25
+            }
+          },
+          "text": "No work, no wages, no taxes. It is all very sad."
+        },
+        {
+          "text": "It is not my money. I only carry it."
+        },
+        {
+          "text": "Strange how nobody is ever at home."
+        },
+        {
+          "text": "One for the town, one for the town, and one for the town."
+        }
       ]
     },
     {
@@ -231,6 +409,38 @@
         240,
         220,
         120
+      ],
+      "sayings": [
+        {
+          "when": "monster",
+          "text": "The lion is no beast of hers. Pray, and send for a hero."
+        },
+        {
+          "when": {
+            "displeased": {
+              "god": "demeter",
+              "below": 40
+            }
+          },
+          "text": "The goddess is silent. Bring her more, and soon."
+        },
+        {
+          "when": {
+            "short": {
+              "good": "food"
+            }
+          },
+          "text": "She sees the empty granary. So do I."
+        },
+        {
+          "text": "Demeter gave us the grain. We give her thanks."
+        },
+        {
+          "text": "Walk softly. The fields are listening."
+        },
+        {
+          "text": "A good harvest begins at the altar."
+        }
       ]
     },
     {
@@ -242,6 +452,25 @@
         70,
         110,
         150
+      ],
+      "sayings": [
+        {
+          "when": "monster",
+          "text": "I have seen three seas, and never teeth like that."
+        },
+        {
+          "when": "debt",
+          "text": "No money? Then we have nothing to talk about."
+        },
+        {
+          "text": "I buy low, I sell high, and I walk a great deal."
+        },
+        {
+          "text": "The road is long, but it pays."
+        },
+        {
+          "text": "In the next town they would thank me for this price."
+        }
       ]
     },
     {
@@ -253,6 +482,21 @@
         214,
         150,
         60
+      ],
+      "sayings": [
+        {
+          "when": "monster",
+          "text": "Where is it? Point, and stand back."
+        },
+        {
+          "text": "A lion? I had hoped for something larger."
+        },
+        {
+          "text": "You keep a clean town. I know what a dirty stable costs."
+        },
+        {
+          "text": "Is there anything to eat? I mean, a lot of it."
+        }
       ]
     },
     {
@@ -264,6 +508,17 @@
         196,
         142,
         40
+      ],
+      "sayings": [
+        {
+          "text": "Rrrraaaargh!"
+        },
+        {
+          "text": "Hrrrm. Rrrrr?"
+        },
+        {
+          "text": "Grrrrr."
+        }
       ]
     },
     {
@@ -275,6 +530,33 @@
         176,
         58,
         46
+      ],
+      "sayings": [
+        {
+          "when": "monster",
+          "text": "I carry a bucket. Nobody told me about claws."
+        },
+        {
+          "when": "struck",
+          "text": "Fire! Make way, make way!"
+        },
+        {
+          "when": {
+            "unfilled": {
+              "below": 75
+            }
+          },
+          "text": "One of us for all these streets? Pray for rain."
+        },
+        {
+          "text": "No smoke today. That is how I like it."
+        },
+        {
+          "text": "Who left a lamp burning by the straw?"
+        },
+        {
+          "text": "You sleep well because I do not."
+        }
       ]
     }
   ],

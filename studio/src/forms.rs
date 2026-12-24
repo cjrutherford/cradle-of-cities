@@ -15,6 +15,7 @@ use package::Files;
 mod dangers;
 mod field;
 mod legends;
+mod sayings;
 mod war;
 
 use crate::editor::Want;
@@ -68,7 +69,11 @@ pub fn show(
         Place::Walker(i) => {
             let at = manage(ui, &mut a.walkers, i, 0, |t, id| t.id = id);
             return at.go(Place::Walker, |i| {
-                walker(ui, &mut a.walkers[i], &a.pictures)
+                walker(ui, &mut a.walkers[i], &a.pictures);
+                ui.add_space(12.0);
+                let mut lines = std::mem::take(&mut a.walkers[i].sayings);
+                sayings::sayings(ui, &mut lines, a);
+                a.walkers[i].sayings = lines;
             });
         }
         Place::Building(i) => {
@@ -238,6 +243,7 @@ pub fn add(a: &mut Adventure, to: Place) -> Place {
                 speed: Speed::Normal,
                 sprite: String::new(),
                 colour: [230, 220, 190],
+                sayings: Vec::new(),
             });
             Place::Walker(a.walkers.len() - 1)
         }

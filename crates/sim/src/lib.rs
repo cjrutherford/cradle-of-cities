@@ -15,6 +15,7 @@ pub mod history;
 pub mod orders;
 pub mod rules;
 mod status;
+mod talk;
 pub mod town;
 mod venture;
 pub mod war;
