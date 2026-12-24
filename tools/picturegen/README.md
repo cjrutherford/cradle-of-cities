@@ -60,9 +60,11 @@ says so if something else is using it.
 # Pictures of ground
 
 The shipped `pictures/ground.png` includes a later painted pass for grass,
-meadow, stony ground and road. These four 512 px squares came from an
-ImageGen texture atlas with opposite edges crossfaded for tiling. The original
-recipe below will replace them. Build into `dist/` first and copy only the
+meadow, stony ground, road, forest, water and wildflowers. These 512 px
+squares came from ImageGen texture atlases with opposite edges crossfaded
+for tiling. Wildflowers share the grass margins so the two can meet at any
+eight-tile patch boundary. Keep those margins identical when repainting.
+The original recipe below will replace them. Build into `dist/` first and copy only the
 cells you intend to change, using the coordinates in `pictures/ground.json`.
 The game shades these built-in surfaces at map corners in `app/src/draw.rs`.
 Custom terrain pictures keep their own colours.
@@ -73,7 +75,7 @@ them so that they repeat without a seam:
 
 ```sh
 tools/picturegen/run.sh tools/picturegen/grounds.json dist/ground-chosen
-python3 tools/picturegen/grounds.py tools/picturegen/grounds.json dist/ground-chosen pictures/ground
+python3 tools/picturegen/grounds.py tools/picturegen/grounds.json dist/ground-chosen dist/ground
 ```
 
 A picture covers 8 by 8 tiles and then repeats. `repeat` puts it in that space more

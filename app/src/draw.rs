@@ -144,9 +144,15 @@ fn street_light(town: &Town, kind: Kind, x: i32, y: i32, light: f32) -> [f32; 4]
         Kind::Road | Kind::Roadblock => &adventure.rules.road_sprite,
         _ => return neutral,
     };
-    if !matches!(surface, "grass" | "meadow" | "stony" | "road") {
+    if !matches!(
+        surface,
+        "grass" | "meadow" | "stony" | "road" | "forest" | "water" | "wildflowers"
+    ) {
         return neutral;
     }
+    let mut water = false;
+    let mut land = false;
+    let mut woods = false;
     let mut verge = false;
     let mut transition = false;
     for (dx, dy) in CORNERS {
@@ -157,13 +163,34 @@ fn street_light(town: &Town, kind: Kind, x: i32, y: i32, light: f32) -> [f32; 4]
             }
             Some(Cover::Road | Cover::Roadblock) => verge = true,
             Some(Cover::Empty) => {
+                let neighbour = town.terrain(at).map(sprite);
+                water |= neighbour == Some("water");
+                land |= neighbour != Some("water");
+                woods |= neighbour == Some("forest");
                 // Bring either side of a field edge towards the same dry olive.
                 transition |= matches!(
-                    (surface, town.terrain(at).map(sprite)),
+                    (surface, neighbour),
                     ("grass", Some("meadow" | "stony")) | ("meadow" | "stony", Some("grass"))
                 );
             }
             None => {}
+        }
+    }
+    // The river lightens at its banks. A narrow ochre margin on land
+    // keeps the water boundary readable at city scale.
+    if surface == "water" {
+        return if land {
+            [2.1 * light, 1.95 * light, 1.48 * light, 1.0]
+        } else {
+            neutral
+        };
+    }
+    if matches!(surface, "grass" | "wildflowers" | "meadow" | "stony") {
+        if water {
+            return [1.85 * light, 1.24 * light, 1.08 * light, 1.0];
+        }
+        if woods {
+            return [0.45 * light, 0.62 * light, 0.63 * light, 1.0];
         }
     }
     if transition {
@@ -188,6 +215,39 @@ fn street_light(town: &Town, kind: Kind, x: i32, y: i32, light: f32) -> [f32; 4]
         light * (1.16 - 0.13 * sun),
         1.0,
     ]
+}
+
+/// Round a bend towards the odd quadrant. All four faces use the same
+/// map-space point. Leave roads, occupied plots, imports and map edges square.
+fn bank_offset(town: &Town, x: i32, y: i32) -> Vec2 {
+    let mut wet = [false; 4];
+    for (i, (dx, dy)) in CORNERS.into_iter().enumerate() {
+        let at = (x - dx, y - dy);
+        if town.cover(at) != Some(Cover::Empty) {
+            return Vec2::ZERO;
+        }
+        let Some(index) = town.terrain(at) else {
+            return Vec2::ZERO;
+        };
+        wet[i] = match town.rules().adventure.terrain[index].sprite.as_str() {
+            "water" => true,
+            "grass" | "stony" | "meadow" | "forest" | "wildflowers" => false,
+            _ => return Vec2::ZERO,
+        };
+    }
+    bend(wet)
+}
+
+fn bend(wet: [bool; 4]) -> Vec2 {
+    let count = wet.iter().filter(|&&w| w).count();
+    if count == 1 || count == 3 {
+        for (water, (dx, dy)) in wet.into_iter().zip(CORNERS) {
+            if water == (count == 1) {
+                return Vec2::new(0.5 - dx as f32, 0.5 - dy as f32) * 0.46;
+            }
+        }
+    }
+    Vec2::ZERO
 }
 
 /// One mesh for the whole map.
@@ -223,13 +283,24 @@ fn draw_ground(
             },
             World::Field(_) => Kind::Terrain(terrain(&world, (x, y))),
         };
-        uvs.extend(CORNERS.map(|corner| art.uv(kind, on_picture((x, y), corner))));
+        uvs.extend(CORNERS.map(|corner| art.tile_uv(kind, (x, y), on_picture((x, y), corner))));
         ground.tile(&world, view, (x, y));
         if !ground.flat || matches!(&*world, World::Game(_)) {
             let corners = world.corners((x, y));
             let sloping = corners.iter().any(|c| *c != corners[0]);
             let light = 1.0 + 0.04 * corners[0] - if sloping { 0.08 } else { 0.0 };
             if let World::Game(town) = &*world {
+                if ground.flat {
+                    let start = ground.positions.len() - 4;
+                    for (i, (dx, dy)) in CORNERS.into_iter().enumerate() {
+                        let (cx, cy) = (x + dx, y + dy);
+                        let offset = bank_offset(town, cx, cy);
+                        if offset != Vec2::ZERO {
+                            let p = view.project(cx as f32 + offset.x, cy as f32 + offset.y);
+                            ground.positions[start + i] = [p.x, p.y, 0.0];
+                        }
+                    }
+                }
                 ground.colours.extend(
                     CORNERS.map(|(dx, dy)| street_light(town, kind, x + dx, y + dy, light)),
                 );
@@ -990,6 +1061,26 @@ fn things_mesh(things: &[Thing], sheet: &TextureAtlasLayout, hilly: bool) -> Mes
 #[cfg(test)]
 mod street_tests {
     use super::*;
+
+    #[test]
+    fn river_bends_round_in_both_directions_without_moving_straight_banks() {
+        for i in 0..4 {
+            let mut wet = [false; 4];
+            wet[i] = true;
+            let d = bend(wet);
+            assert_eq!(d, bend(wet.map(|w| !w)));
+            assert!(d.length() < 0.5);
+            assert_eq!(
+                d.signum(),
+                Vec2::new(
+                    1.0 - 2.0 * CORNERS[i].0 as f32,
+                    1.0 - 2.0 * CORNERS[i].1 as f32
+                )
+            );
+            wet[(i + 1) % 4] = true;
+            assert_eq!(bend(wet), Vec2::ZERO);
+        }
+    }
 
     #[test]
     fn ground_lighting_respects_imports_and_building_footprints() {

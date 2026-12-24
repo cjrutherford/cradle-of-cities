@@ -40,7 +40,7 @@ const BUTTON: Color = Color::srgb(0.22, 0.16, 0.125);
 const PRESSED: Color = Color::srgb(0.42, 0.27, 0.17);
 const IN_USE: Color = Color::srgb(0.70, 0.36, 0.16);
 const TEXT: Color = Color::srgb(0.96, 0.92, 0.84);
-const QUIET: Color = Color::srgb(0.74, 0.67, 0.57);
+const QUIET: Color = Color::srgb(0.84, 0.76, 0.64);
 const GOLD: Color = Color::srgb(1.0, 0.80, 0.42);
 const SHORT: Color = Color::srgb(1.0, 0.52, 0.38);
 const DONE: Color = Color::srgb(0.56, 0.72, 0.36);
@@ -281,7 +281,7 @@ impl Kit {
     fn tool(&self, icon: Icon, label: &str, action: Action) -> impl Bundle + use<> {
         (
             button(action, UiRect::axes(px(3), px(4)), LEAST),
-            children![self.icon(icon), self.text(label, 11.0, TEXT)],
+            children![self.icon(icon), self.text(label, 13.0, TEXT)],
         )
     }
 
@@ -456,16 +456,30 @@ fn setup(
                     let edge = UiRect::axes(px(10), px(3));
                     let mut open = button(Action::Page(Page::Books), edge, 0.0);
                     open.2.flex_direction = FlexDirection::Row;
-                    open.2.column_gap = px(16);
+                    open.2.column_gap = px(12);
                     totals.spawn(open).with_children(|totals| {
-                        for (i, total) in words::totals(town).iter().enumerate() {
+                        let values = words::totals(town);
+                        // Separate money, people, stores and the date. Mood is optional.
+                        let stores = 5 + usize::from(town.mood().is_some());
+                        for (i, total) in values.iter().enumerate() {
+                            if i == 2 || i == stores || i + 1 == values.len() {
+                                totals.spawn((
+                                    Node {
+                                        width: px(1),
+                                        height: px(28),
+                                        flex_shrink: 0.0,
+                                        ..default()
+                                    },
+                                    BackgroundColor(RIM),
+                                ));
+                            }
                             let two = Node {
                                 min_width: px(34),
                                 ..column(0.0)
                             };
                             totals.spawn(two).with_children(|c| {
                                 c.spawn((Line::Total(i), kit.bold("", 17.0, TEXT)));
-                                let name = kit.text(&total.name, 11.0, QUIET);
+                                let name = kit.text(&total.name, 13.0, QUIET);
                                 c.spawn((TextLayout::no_wrap(), name));
                             });
                         }
@@ -612,7 +626,7 @@ fn setup(
                             let press = button(Action::Menu(i), UiRect::axes(px(5), px(4)), LEAST);
                             r.spawn((Needs::KnownIn(i), press)).with_children(|c| {
                                 c.spawn(picture(shown.unwrap_or(0), Vec2::new(38.0, 24.0)));
-                                c.spawn(kit.text(category, 11.0, TEXT));
+                                c.spawn(kit.text(category, 13.0, TEXT));
                             });
                         }
                     });

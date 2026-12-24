@@ -39,6 +39,7 @@ pub struct Sheet {
     pub image: Image,
     terrains: usize,
     cliffs: bool,
+    grass_variant: Option<(usize, usize)>,
     /// Pixels along each side of a tile.
     tile: u32,
 }
@@ -160,6 +161,16 @@ impl Sheet {
             across * cell,
             (squares.len() as u32).div_ceil(across) * cell,
         );
+        // Use only an otherwise empty slot in the final row. Never enlarge
+        // the texture or reduce resolution for a decorative variation.
+        let mut grass_variant = None;
+        if !(squares.len() as u32).is_multiple_of(across)
+            && let Some(i) = terrains.iter().position(|(_, name)| *name == "grass")
+            && let Some(flowers) = pictured("wildflowers")?
+        {
+            grass_variant = Some((i, squares.len()));
+            squares.push(flowers);
+        }
         let mut canvas = Canvas::new(size);
         for (i, square) in squares.iter().enumerate() {
             let at = UVec2::new(i as u32 % across, i as u32 / across) * cell;
@@ -176,6 +187,7 @@ impl Sheet {
         Ok(Self {
             image,
             terrains: terrains.len(),
+            grass_variant,
             cliffs,
             tile,
         })
@@ -183,9 +195,30 @@ impl Sheet {
 
     /// Where on the texture a place in a picture is, counted in tiles from the
     /// picture's corner.
-    pub fn uv(&self, kind: Kind, [u, v]: [f32; 2]) -> [f32; 2] {
+    pub fn uv(&self, kind: Kind, at: [f32; 2]) -> [f32; 2] {
+        self.tile_uv(kind, (0, 0), at)
+    }
+
+    pub fn tile_uv(&self, kind: Kind, (x, y): (i32, i32), [u, v]: [f32; 2]) -> [f32; 2] {
         let cell = match kind {
-            Kind::Terrain(i) => i,
+            Kind::Terrain(i) => {
+                // Each complete patch has matching margins. Hash map coordinates,
+                // never the camera or simulation RNG.
+                if let Some((grass, other)) = self.grass_variant
+                    && i == grass
+                {
+                    let a = (x / TILES) as u32;
+                    let b = (y / TILES) as u32;
+                    let seed = a.wrapping_mul(0x9e3779b9) ^ b.wrapping_mul(0x85ebca6b);
+                    if (seed ^ (seed >> 16)).wrapping_mul(0x7feb352d) >> 31 == 1 {
+                        other
+                    } else {
+                        i
+                    }
+                } else {
+                    i
+                }
+            }
             Kind::Road => self.terrains,
             Kind::Roadblock => self.terrains + 1,
             Kind::Cliff(_) if self.cliffs => self.terrains + 2,
@@ -212,6 +245,28 @@ mod tests {
         let i = ((y * size.x + x) * 4) as usize;
         let data = sheet.image.data.as_ref().unwrap();
         [data[i], data[i + 1], data[i + 2]]
+    }
+
+    #[test]
+    fn grass_patches_share_margins_and_fit_the_existing_sheet() {
+        let game = crate::games().remove(0);
+        let sheet = Sheet::new(&game, &Files::new()).unwrap();
+        let (grass, _) = sheet.grass_variant.unwrap();
+        let tile = |x| sheet.tile_uv(Kind::Terrain(grass), (x, 0), [0.0, 0.0]);
+        assert_eq!(tile(0), tile(TILES - 1));
+        assert!((1..8).any(|x| tile(x * TILES) != tile(0)));
+        let base = known("grass").unwrap();
+        let flowers = known("wildflowers").unwrap();
+        for (x, y, pixel) in base.enumerate_pixels() {
+            if x == 0 || y == 0 || x + 1 == base.width() || y + 1 == base.height() {
+                assert_eq!(pixel, flowers.get_pixel(x, y));
+            }
+        }
+        let mut plain = game;
+        plain.terrain[grass].sprite.clear();
+        let other = Sheet::new(&plain, &Files::new()).unwrap();
+        assert_eq!(sheet.image.size(), other.image.size());
+        assert!(other.grass_variant.is_none());
     }
 
     #[test]
