@@ -32,7 +32,7 @@ pub use atlas;
 pub use package;
 
 use bevy::ecs::schedule::ScheduleLabel;
-use bevy::input::mouse::{AccumulatedMouseMotion, AccumulatedMouseScroll, MouseScrollUnit};
+use bevy::input::mouse::{AccumulatedMouseScroll, MouseScrollUnit};
 use bevy::input::touch::TouchInput;
 use bevy::input::touch::Touches;
 use bevy::platform::time::Instant;
@@ -645,13 +645,16 @@ fn control(
     mut turns: ResMut<Turns>,
     keys: Res<ButtonInput<KeyCode>>,
     mouse: Res<ButtonInput<MouseButton>>,
-    motion: Res<AccumulatedMouseMotion>,
+    mut pointer: MessageReader<CursorMoved>,
     scroll: Res<AccumulatedMouseScroll>,
     wheel: Res<ui::scroll::Wheel>,
     touches: Res<Touches>,
     mut touched: MessageReader<TouchInput>,
     play: Res<play::Play>,
 ) {
+    // What the pointer did on the screen. Pens and remote desktops report
+    // where they are as the movement of the device itself.
+    let moves = pointer.read().filter_map(|m| m.delta).sum::<Vec2>();
     if play.stage().is_some() {
         touched.clear();
         return;
@@ -665,7 +668,7 @@ fn control(
     if mouse.any_pressed([MouseButton::Right, MouseButton::Middle])
         || mouse.pressed(MouseButton::Left) && hold.pans()
     {
-        pan += motion.delta;
+        pan += moves;
     }
     let fingers: Vec<_> = touches.iter().collect();
     // Bevy keeps reporting a finger's last movement until the next touch event,
