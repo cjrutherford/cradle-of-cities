@@ -33,6 +33,8 @@ pub enum Want {
     Play,
     /// To show the window that publishes.
     Workshop,
+    /// To show the window that makes a game of its own.
+    Make,
     Quit,
 }
 
@@ -298,6 +300,9 @@ impl Editor {
             }
             if self.publishes && ui.button("Workshop").clicked() {
                 self.want = Some(Want::Workshop);
+            }
+            if ui.button("Make a game").clicked() {
+                self.want = Some(Want::Make);
             }
             ui.separator();
             if self.unsaved {

@@ -457,6 +457,19 @@ the final name. Optimistic Tanuki must also be told about it before anyone can s
 
 **M6: Standalone export.** In order: web, desktop, Android, iOS.
 
+*Built.* The Studio's "Make a game" window takes a name, an id, a version, an icon and up to
+12 adventures, and fills a prebuilt runtime with them (`crates/export`). `tools/build-runtimes.sh`
+makes the runtimes, and the workflow "Runtimes" makes those that need Windows or a Mac and
+tries each. Android apps are signed with a key that only the creator has. An exported game
+plays its own adventures and nothing else, never asks the internet for anything, and
+carries the licences of what it is made of.
+
+Rules on 23 December 2026: Apple rejects apps made from a template unless whoever provides
+their content submits them (guideline 4.2.6). Google asks for the id and the key of
+every Android app to be registered by a verified developer, in four countries since September 2026
+and everywhere in 2027, also outside its store. Google Play takes only `.aab` files, which the
+export does not make.
+
 **M7: Field combat.** Separate scene, both city-time settings, battlefield editor.
 
 ## 9. Main risks

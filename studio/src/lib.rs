@@ -5,6 +5,7 @@ mod document;
 mod editor;
 mod files;
 mod forms;
+mod make;
 mod map_view;
 mod pictures;
 mod publish;
@@ -19,6 +20,7 @@ use package::Package;
 
 use editor::{Editor, Want};
 use files::{Answer, Files};
+use make::Maker;
 use publish::Stand;
 
 const CANVAS: &str = "#studio";
@@ -95,6 +97,9 @@ pub fn main() {
     let mut stand = Stand::default();
     // Desktop only: `--publish` begins with that window.
     stand.open = args.iter().any(|a| a == "--publish");
+    let mut maker = Maker::default();
+    // And `--make` with this one.
+    maker.open = args.iter().any(|a| a == "--make");
 
     let window = Window {
         title: "Jank City Builder Studio".into(),
@@ -117,6 +122,7 @@ pub fn main() {
     .insert_resource(Open(editor))
     .insert_resource(files)
     .insert_resource(stand)
+    .insert_resource(maker)
     .add_systems(Startup, |mut commands: Commands| {
         commands.spawn(Camera2d);
     })
@@ -168,6 +174,7 @@ fn show(
     mut open: ResMut<Open>,
     mut files: ResMut<Files>,
     mut stand: ResMut<Stand>,
+    mut maker: ResMut<Maker>,
     mut closing: MessageReader<WindowCloseRequested>,
     mut exit: MessageWriter<AppExit>,
 ) -> Result {
@@ -204,6 +211,11 @@ fn show(
         let ready = editor.blocking() == 0;
         stand.show(ctx, ready, || editor.package());
     }
+    maker.tend();
+    if maker.open {
+        let ready = editor.blocking() == 0;
+        maker.show(ctx, ready, editor.adventure(), || editor.package());
+    }
     #[cfg(target_arch = "wasm32")]
     web::UNSAVED.store(editor.unsaved(), std::sync::atomic::Ordering::Relaxed);
 
@@ -220,12 +232,13 @@ fn show(
             }
         }
         Some(Want::Workshop) => stand.open = !stand.open,
+        Some(Want::Make) => maker.open = !maker.open,
         Some(Want::Quit) => {
             exit.write(AppExit::Success);
         }
         None => {}
     }
-    if files.busy || stand.waits() {
+    if files.busy || stand.waits() || maker.busy.is_some() {
         // The answer arrives without any event that would wake the window.
         ctx.request_repaint();
     }

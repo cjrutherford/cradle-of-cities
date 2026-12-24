@@ -4,6 +4,7 @@
 // Bevy systems take each thing they use as an argument.
 #![allow(clippy::too_many_arguments)]
 
+mod alone;
 #[cfg(target_os = "android")]
 mod android;
 mod art;
@@ -214,11 +215,19 @@ fn has(flag: &str) -> bool {
     std::env::args().any(|a| a == flag)
 }
 
+/// Where a project for Xcode begins, see `app/alone/iphone/main.m`.
+#[cfg(target_os = "ios")]
+#[unsafe(no_mangle)]
+extern "C" fn main_rs() {
+    main();
+}
+
 #[bevy_main]
 pub fn main() {
-    let all = match after("--adventure") {
-        None => games().into_iter().map(Package::from).collect(),
-        Some(path) => vec![or_exit(read_adventure(&path))],
+    let all = match (alone::game(), after("--adventure")) {
+        (Some(game), _) => or_exit(game).adventures,
+        (None, None) => games().into_iter().map(Package::from).collect(),
+        (None, Some(path)) => vec![or_exit(read_adventure(&path))],
     };
     run(all, "#game", Keep::Town);
 }
@@ -230,7 +239,9 @@ pub fn run(all: Vec<Package>, canvas: &str, keep: Keep) {
     let own = keep == Keep::Town && !has("--shot");
     let ours = all.len();
     let mut games = Games { all, now: 0, ours };
-    if own && !has("--adventure") {
+    // A creator's own game brings all it has, and takes nothing in.
+    let open = own && alone::name().is_none();
+    if open && !has("--adventure") {
         games.all.extend(saves::taken_in());
     }
     if own {
@@ -251,7 +262,10 @@ pub fn run(all: Vec<Package>, canvas: &str, keep: Keep) {
         Some((wide.parse::<u32>().ok()?, high.parse::<u32>().ok()?).into())
     });
     let window = Window {
-        title: format!("{} - Jank City Builder", adventure.name),
+        title: match alone::name() {
+            Some(name) => name.into(),
+            None => format!("{} - Jank City Builder", adventure.name),
+        },
         canvas: Some(canvas.into()),
         fit_canvas_to_parent: true,
         resolution: size.unwrap_or_default(),
@@ -338,7 +352,7 @@ pub fn run(all: Vec<Package>, canvas: &str, keep: Keep) {
     .add_systems(Update, change_town.run_if(play::leaves).before(Look))
     .add_systems(FixedUpdate, step_world.run_if(play::running))
     .add_systems(Update, (control, place_camera).chain().in_set(Look));
-    if own || has("--shop") {
+    if open || has("--shop") {
         app.add_plugins((opened::plugin, workshop::plugin));
     }
     if let Some(keeper) = keeper {
@@ -361,8 +375,17 @@ pub fn start() {
     wasm_bindgen_futures::spawn_local(async {
         // The game's own adventures can still be played, and opening another
         // one says that it cannot be kept.
-        if let Err(problem) = saves::store::begin().await {
-            web_sys::console::error_1(&format!("OPENED unreadable: {problem}").into());
+        match saves::store::own().await {
+            Ok(Some(bytes)) => {
+                let _ = alone::FETCHED.set(bytes);
+            }
+            Ok(None) => {
+                if let Err(problem) = saves::store::begin().await {
+                    let problem = format!("OPENED unreadable: {problem}");
+                    web_sys::console::error_1(&problem.into());
+                }
+            }
+            Err(problem) => wasm_bindgen::throw_str(&problem),
         }
         main();
     });

@@ -20,6 +20,8 @@ cargo test --release --workspace
 tools/build-web.sh                  # dist/web; SMALL=1 for a smaller download
 tools/build-web.sh studio           # dist/web-studio
 tools/build-android.sh arm64        # dist/jank-city-arm64-v8a.apk
+tools/build-runtimes.sh web linux android   # dist/runtimes; the Studio makes games from them
+                                # if JANK_RUNTIMES names that folder
 # The benchmark on a phone; its results are in the log as BENCH lines:
 adb shell am start -n dev.jankcity.m0/dev.jankcity.Game --ez bench true
 ```

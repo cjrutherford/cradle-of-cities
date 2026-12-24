@@ -1,0 +1,108 @@
+name: Runtimes
+
+# What the Studio makes creators' own games from. A tag builds them all, because Macs
+# are too costly for every push: git tag runtimes-1 && git push origin runtimes-1
+on:
+  push:
+    tags: ["runtimes-*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  RUSTUP_TOOLCHAIN: "1.98.1"
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+
+jobs:
+  build:
+    name: ${{ matrix.targets }}
+    runs-on: ${{ matrix.on }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - targets: web linux android
+            on: ubuntu-24.04
+            triples: wasm32-unknown-unknown aarch64-linux-android
+          - targets: windows
+            on: windows-2025
+            triples: x86_64-pc-windows-msvc
+          - targets: mac iphone
+            on: macos-26
+            triples: aarch64-apple-darwin x86_64-apple-darwin aarch64-apple-ios aarch64-apple-ios-sim
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -q && sudo apt-get install -qy libwayland-dev libxkbcommon-dev pkg-config
+          cargo install --locked wasm-pack
+      - run: |
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
+          rustup target add ${{ matrix.triples }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.targets }}
+          cache-directories: target/runtimes
+      - run: bash tools/build-runtimes.sh ${{ matrix.targets }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: runtimes ${{ matrix.targets }}
+          path: dist/runtimes
+          compression-level: 0
+          retention-days: 30
+      # The same way as the Studio makes a game, and then it has to work.
+      - name: Make a game of each
+        run: |
+          python tools/sample-game.py game || python3 tools/sample-game.py game
+          mkdir out
+          for t in ${{ matrix.targets }}; do cargo run --locked -q -p export -- $t dist/runtimes game out; done
+          ls -l out
+      - name: Android accepts the app
+        if: runner.os == 'Linux'
+        run: |
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$tools/apksigner" verify --verbose out/olive-sail.apk
+          "$tools/zipalign" -c -P 16 4 out/olive-sail.apk
+          "$tools/aapt2" dump badging out/olive-sail.apk | tee badging
+          grep "name='org.example.olives' versionCode='3'" badging
+      - name: The Windows game opens
+        if: runner.os == 'Windows'
+        timeout-minutes: 5
+        run: |
+          cd out && 7z x -bso0 olive-sail-windows.zip && cd "Olive Sail"
+          "./Olive Sail.exe" --size 1200x700 --shot "$(cygpath -w "$PWD/../windows.png")"
+          test -s ../windows.png
+      - name: The Mac game opens
+        if: runner.os == 'macOS'
+        timeout-minutes: 5
+        run: |
+          cd out && unzip -q olive-sail-mac.zip
+          plutil -lint "Olive Sail.app/Contents/Info.plist"
+          "Olive Sail.app/Contents/MacOS/game" --size 1200x700 --shot "$PWD/mac.png"
+          test -s mac.png
+      - name: Xcode builds the project, and the game opens
+        if: runner.os == 'macOS' && !cancelled()
+        timeout-minutes: 20
+        run: |
+          cd out && unzip -q olive-sail-iphone.zip && cd "Olive Sail"
+          xcodebuild -quiet -target Game -sdk iphoneos CODE_SIGNING_ALLOWED=NO SYMROOT=/tmp/phone build
+          xcodebuild -quiet -target Game -sdk iphonesimulator SYMROOT=/tmp/simulator build
+          phone=$(xcrun simctl list devices available | grep -m1 -oE 'iPhone.*' | grep -oE '[0-9A-F-]{36}')
+          xcrun simctl boot "$phone" && xcrun simctl bootstatus "$phone"
+          xcrun simctl install "$phone" /tmp/simulator/Release-iphonesimulator/Game.app
+          xcrun simctl launch "$phone" org.example.olives
+          sleep 45
+          xcrun simctl io "$phone" screenshot ../iphone.png
+          xcrun simctl spawn "$phone" launchctl list | grep org.example.olives
+      - uses: actions/upload-artifact@v7
+        if: "!cancelled()"
+        with:
+          name: pictures ${{ matrix.targets }}
+          path: out/*.png
+          if-no-files-found: ignore

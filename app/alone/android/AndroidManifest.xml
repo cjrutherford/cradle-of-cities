@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- For creators' own games. The export puts the id, name, version and icon in, see
+     crates/export. Such a game asks nothing of the internet and opens no files. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="dev.jankcity.made" android:versionCode="1" android:versionName="{{VERSION}}">
+  <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="36" />
+  <uses-feature android:glEsVersion="0x00030000" android:required="true" />
+  <application android:label="{{NAME}}" android:icon="@mipmap/icon" android:hasCode="true">
+    <activity android:name="dev.jankcity.Game" android:exported="true"
+        android:launchMode="singleTask"
+        android:configChanges="orientation|keyboardHidden|screenSize|screenLayout|smallestScreenSize|density|uiMode"
+        android:theme="@android:style/Theme.NoTitleBar.Fullscreen">
+      <meta-data android:name="android.app.lib_name" android:value="app" />
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity>
+  </application>
+</manifest>

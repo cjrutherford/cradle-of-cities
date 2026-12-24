@@ -1,0 +1,24 @@
+[package]
+name = "export"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+package = { path = "../package" }
+base64 = "0.22"
+editpe = "0.2.4"
+image = { version = "0.25", default-features = false, features = ["png"] }
+rsa = "0.9.10"
+sha2 = { version = "0.10", features = ["oid"] }
+serde_json = "1"
+zip = { version = "9.10.1", default-features = false, features = ["deflate-flate2"] }
+
+# Keys are made in the browser too. This is what `rsa` asks for randomness.
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+getrandom = { version = "0.2", features = ["js"] }
+
+[dev-dependencies]
+content = { path = "../content" }

@@ -92,7 +92,8 @@ impl Games {
     /// What everything kept for a game is called.
     pub fn slot(&self, game: usize) -> String {
         let adventure = &self.all[game].adventure;
-        match game < self.ours {
+        // Creators may name theirs in letters that would all become dashes.
+        match game < self.ours && crate::alone::name().is_none() {
             true => plain(&adventure.name),
             false => brought(adventure),
         }
@@ -228,13 +229,13 @@ pub(crate) mod store {
         let home = || from("HOME").map(PathBuf::from);
         let data = if cfg!(windows) {
             from("APPDATA").map(PathBuf::from)
-        } else if cfg!(target_os = "macos") {
+        } else if cfg!(any(target_os = "macos", target_os = "ios")) {
             home().map(|h| h.join("Library/Application Support"))
         } else {
             let set = from("XDG_DATA_HOME").map(PathBuf::from);
             set.or_else(|| home().map(|h| h.join(".local/share")))
         };
-        data.map(|d| d.join("jank-city-builder"))
+        data.map(|d| d.join(crate::alone::id().unwrap_or("jank-city-builder")))
     }
 
     pub fn read(name: &str) -> Option<String> {
@@ -301,6 +302,8 @@ pub(crate) mod store {
         async fn keep(files: Array) -> Result<(), JsValue>;
         #[wasm_bindgen(catch, js_name = remove)]
         async fn forget(name: String) -> Result<(), JsValue>;
+        #[wasm_bindgen(catch, js_name = own)]
+        async fn own_game() -> Result<JsValue, JsValue>;
         #[wasm_bindgen(catch)]
         async fn pick(largest: usize) -> Result<JsValue, JsValue>;
     }
@@ -320,6 +323,7 @@ pub(crate) mod store {
     }
 
     /// Must end before the game begins.
+    #[cfg_attr(not(feature = "web-start"), allow(dead_code))]
     pub async fn begin() -> Result<(), String> {
         let all = Array::from(&load().await.map_err(told)?).to_vec();
         let kept = all.chunks_exact(2).filter_map(|file| {
@@ -328,6 +332,21 @@ pub(crate) mod store {
         });
         files().extend(kept);
         Ok(())
+    }
+
+    /// The creator's own game that the page is for, if it is.
+    #[cfg_attr(not(feature = "web-start"), allow(dead_code))]
+    pub async fn own() -> Result<Option<Vec<u8>>, String> {
+        let file = own_game().await.map_err(told)?;
+        Ok(file.dyn_ref::<Uint8Array>().map(Uint8Array::to_vec))
+    }
+
+    /// Every page of a site shares one storage, and one site may have many games.
+    fn key(name: &str) -> String {
+        match crate::alone::id() {
+            Some(id) => format!("{id}/{name}"),
+            None => name.into(),
+        }
     }
 
     /// The bytes of a file that the player chooses, unless they change their mind.
@@ -366,7 +385,7 @@ pub(crate) mod store {
     pub fn remove(name: &str) {
         if files().remove(name).is_none() {
             // Then it is a town.
-            if let Some(Err(problem)) = storage().map(|s| s.remove_item(name)) {
+            if let Some(Err(problem)) = storage().map(|s| s.remove_item(&key(name))) {
                 error!("cannot remove {name}: {}", told(problem));
             }
             return;
@@ -384,12 +403,12 @@ pub(crate) mod store {
     }
 
     pub fn read(name: &str) -> Option<String> {
-        storage()?.get_item(name).ok()?
+        storage()?.get_item(&key(name)).ok()?
     }
 
     pub fn write(name: &str, text: &str) -> Result<(), String> {
         let storage = storage().ok_or("this browser keeps nothing")?;
         let full = |_| "this browser has no room left".to_string();
-        storage.set_item(name, text).map_err(full)
+        storage.set_item(&key(name), text).map_err(full)
     }
 }

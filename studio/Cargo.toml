@@ -13,6 +13,7 @@ crate-type = ["cdylib", "rlib"]
 [dependencies]
 app = { path = "../app", default-features = false }
 content = { path = "../crates/content" }
+export = { path = "../crates/export" }
 package = { path = "../crates/package" }
 rfd = "0.18.0"
 sha2 = "0.10"

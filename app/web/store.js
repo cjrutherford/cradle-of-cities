@@ -62,3 +62,12 @@ export async function pick(largest) {
   if (file.size > largest) throw new Error("It is too large.");
   return new Uint8Array(await file.arrayBuffer());
 }
+
+/** The creator's own game that this page is for, if its `<meta name="game">` names one. */
+export async function own() {
+  const file = document.querySelector('meta[name="game"]')?.content;
+  if (!file) return;
+  const reply = await fetch(file);
+  if (!reply.ok) throw new Error(`${file} is missing`);
+  return new Uint8Array(await reply.arrayBuffer());
+}

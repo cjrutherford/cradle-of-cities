@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<meta name="game" content="game.data">
+<title>{{NAME}}</title>
+<link rel="icon" href="icon.png">
+<style>
+  html, body { margin: 0; height: 100%; background: #33617a; overflow: hidden }
+  #game { width: 100%; height: 100%; touch-action: none; outline: none }
+  #note { position: fixed; inset: 45% 0 auto; text-align: center; color: #fff; font: 16px sans-serif }
+</style>
+<div id="note">Loading…</div>
+<canvas id="game"></canvas>
+<script type="module">
+  const note = document.getElementById("note");
+  // winit leaves its start function by throwing; that one is not a failure.
+  const harmless = (error) => String(error).includes("Using exceptions for control flow");
+  const failed = (error) => {
+    note.textContent = `Could not start: ${error}`;
+    document.body.append(note);
+  };
+  addEventListener("unhandledrejection", ({ reason }) => { if (!harmless(reason)) failed(reason); });
+  try {
+    const { default: init } = await import("./pkg/app.js");
+    await init();
+    note.remove();
+  } catch (error) {
+    if (harmless(error)) note.remove();
+    else failed(error);
+  }
+</script>
+<noscript>This game needs JavaScript.</noscript>
+</html>
