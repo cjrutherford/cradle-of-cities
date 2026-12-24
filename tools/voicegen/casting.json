@@ -1,0 +1,37 @@
+{
+  "sounds": {},
+  "roles": {
+    "narrator": {
+      "voices": ["bm_george", "bf_emma", "bm_fable"], "speed": 0.92,
+      "text": "A sheltered bay, deep water and a good road. In ten years nobody has tied up a ship here."
+    },
+    "nikias": {
+      "voices": ["bm_lewis", "am_santa", "am_onyx"], "speed": 0.9,
+      "text": "Fourteen sheep, two dogs and a gate. The gate was oak."
+    },
+    "myrto": {
+      "voices": ["af_bella", "bf_isabella", "af_sarah"],
+      "text": "Mine would have planted olives. They like to suffer. Give them a stony slope and a press, and there will be oil in every kitchen."
+    },
+    "kleon": {
+      "voices": ["bm_daniel", "am_michael", "am_eric"],
+      "text": "I counted the doors this morning. Then I counted them again, because I did not believe it."
+    },
+    "lykos": {
+      "voices": ["am_puck", "am_fenrir", "bm_fable"],
+      "text": "Build a trading post, and I will bring the ships. Paros has marble, and Paros is always hungry. That is what I call a good neighbour."
+    },
+    "theano": {
+      "voices": ["af_nicole", "af_kore", "bf_alice"], "speed": 0.92,
+      "text": "I slept on the bare ground and asked her. Demeter gives the wheat, and she can hold it back."
+    },
+    "heracles": {
+      "voices": ["am_fenrir", "am_onyx", "am_michael"],
+      "text": "It was a big one. Good claws. You should have a feast."
+    },
+    "street": {
+      "voices": ["am_eric", "bf_lily", "af_aoede"], "speed": 1.05,
+      "text": "If it eats the cart, I am not paying for it. No bread left. Do not look at me like that."
+    }
+  }
+}
