@@ -32,7 +32,7 @@ pub fn edge(town: &Town, kind: KindId, (left, top): Tile) -> Vec<(Tile, usize, B
         for (side, (tile, step)) in pieces.into_iter().enumerate() {
             let next = (tile.0 + step.0, tile.1 + step.1);
             let beside = match town.cover(next) {
-                Some(Cover::Building(id)) => Beside::Building(id),
+                Some(Cover::Building(id) | Cover::Gate(id)) => Beside::Building(id),
                 _ if !town.is_road(next) || !town.climbs((left, top), next) => Beside::Nothing,
                 _ if town.is_joined(next) => Beside::Road,
                 _ => Beside::LooseRoad,
@@ -64,6 +64,10 @@ pub fn snapped(town: &Town, kind: KindId, at: Vec2) -> Tile {
             .iter()
             .filter(|(_, _, beside)| matches!(beside, Beside::Building(_)));
         let away = at.distance_squared(Vec2::new(spot.0 as f32, spot.1 as f32));
+        // Any piece of road is as good for one as the next.
+        if town.rules().kinds[kind].is_gate() {
+            return ((false, false, 0), -away);
+        }
         // The joined road counts most. A distance is compared last.
         ((roads[1], roads[0], flush.count()), -away)
     };

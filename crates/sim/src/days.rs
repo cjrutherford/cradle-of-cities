@@ -90,8 +90,10 @@ impl Town {
             walker.y += dy * speed;
             self.walkers.push(walker);
         }
+        self.fight();
         if self.tick.is_multiple_of(day) {
             self.threaten();
+            self.wage_war();
             self.happen();
             self.judge();
         }

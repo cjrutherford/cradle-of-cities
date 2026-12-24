@@ -40,7 +40,7 @@ pub(super) fn levels(bottom: &mut ChildSpawnerCommands, kit: &Kit, adventure: &A
     });
 }
 
-fn days(n: i32) -> String {
+pub fn days(n: i32) -> String {
     match n {
         1 => "a day".into(),
         n => format!("{n} days"),
@@ -50,7 +50,7 @@ fn days(n: i32) -> String {
 /// The ways to lose that are going on, what has struck, and what is about to.
 pub fn warnings(town: &Town) -> String {
     let adventure = &town.rules().adventure;
-    let mut all = Vec::new();
+    let mut all = Vec::from_iter(Some(super::army::danger(town)).filter(|d| !d.is_empty()));
     for (ruin, left) in town.perils() {
         let ruin = &adventure.ruins[ruin];
         let money = &adventure.rules.currency;

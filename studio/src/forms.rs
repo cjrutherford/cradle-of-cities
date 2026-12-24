@@ -5,15 +5,16 @@ use bevy_egui::egui::{self, Color32, Pos2, RichText, Ui, vec2};
 use content::limits::{self, Range};
 use content::{
     Adventure, Amount, Appeal, Ask, Building, Chapter, City, Colour, Difficulty, Effect, Event,
-    Fetches, Goal, God, Good, Hero, Hint, Home, Level, Look, Makes, Monster, Named, Need,
+    Fetches, Goal, God, Good, Hero, Hint, Home, Invasion, Level, Look, Makes, Monster, Named, Need,
     OWN_PICTURE, Picture, Place, Roaming, Round, Service, Shape, Speed, Staffing, Stores, Terrain,
-    Walk, Walker, When, find, new_id,
+    Troop, Walk, Walker, When, find, new_id,
 };
 
 use package::Files;
 
 mod dangers;
 mod legends;
+mod war;
 
 use crate::editor::Want;
 use crate::files::Slot;
@@ -34,6 +35,7 @@ pub fn show(
         Place::Hints => hints(ui, a),
         Place::Map => {}
         Place::Mood => dangers::mood(ui, a),
+        Place::War => war::war(ui, a),
         Place::Terrain(i) => {
             // Its tiles must become something else when it goes.
             let gone = a.terrain.get(i).map(|t| t.symbol);
@@ -146,6 +148,22 @@ pub fn show(
                 a.hazards[i] = h;
             });
         }
+        Place::Troop(i) => {
+            let at = manage(ui, &mut a.troops, i, 0, |t, id| t.id = id);
+            return at.go(Place::Troop, |i| {
+                let mut t = a.troops[i].clone();
+                war::troop(ui, &mut t, a);
+                a.troops[i] = t;
+            });
+        }
+        Place::Invasion(i) => {
+            let at = manage(ui, &mut a.invasions, i, 0, |t, id| t.id = id);
+            return at.go(Place::Invasion, |i| {
+                let mut v = a.invasions[i].clone();
+                war::invasion(ui, &mut v, a);
+                a.invasions[i] = v;
+            });
+        }
         Place::Ruin(i) => {
             let at = manage(ui, &mut a.ruins, i, 0, |t, id| t.id = id);
             return at.go(Place::Ruin, |i| {
@@ -229,6 +247,7 @@ pub fn add(a: &mut Adventure, to: Place) -> Place {
                 site: None,
                 trades: false,
                 risks: Vec::new(),
+                defence: None,
             });
             Place::Building(a.buildings.len() - 1)
         }
@@ -284,6 +303,16 @@ pub fn add(a: &mut Adventure, to: Place) -> Place {
             let id = new_id(&a.hazards, "New hazard");
             a.hazards.push(dangers::new_hazard(id));
             Place::Hazard(a.hazards.len() - 1)
+        }
+        Place::Troop(_) => {
+            let id = new_id(&a.troops, "New soldiers");
+            a.troops.push(war::new_troop(a, id));
+            Place::Troop(a.troops.len() - 1)
+        }
+        Place::Invasion(_) => {
+            let id = new_id(&a.invasions, "New invasion");
+            a.invasions.push(war::new_invasion(a, id));
+            Place::Invasion(a.invasions.len() - 1)
         }
         Place::Ruin(_) => {
             let id = new_id(&a.ruins, "New way to lose");
@@ -885,6 +914,7 @@ fn building(ui: &mut Ui, b: &mut Building, a: &Adventure) {
         ui.weak("It works without a road or anyone at work.");
     });
     legends::site(ui, b, a);
+    war::defence(ui, b, a);
     dangers::risks(ui, b, a);
 }
 
@@ -965,6 +995,7 @@ fn new_home() -> Home {
             tax: 0,
             needs: Vec::new(),
             look: plain_look(),
+            levy: None,
         }],
         workers_per_100: None,
     }
@@ -1001,6 +1032,7 @@ fn home(ui: &mut Ui, h: &mut Home, a: &Adventure, size: i32) {
                         ui.end_row();
                     }
                 });
+                war::levy(ui, level, a);
                 look(ui, "level-look", &mut level.look, size, &a.pictures);
                 ui.horizontal(|ui| {
                     if count > 1 && ui.button("Delete level").clicked() {
@@ -1341,6 +1373,8 @@ struct Known<'a> {
     heroes: &'a [Hero],
     monsters: &'a [Monster],
     cities: &'a [City],
+    troops: &'a [Troop],
+    invasions: &'a [Invasion],
     currency: &'a str,
 }
 
@@ -1353,6 +1387,8 @@ impl<'a> Known<'a> {
             heroes: &a.heroes,
             monsters: &a.monsters,
             cities: &a.cities,
+            troops: &a.troops,
+            invasions: &a.invasions,
             currency: &a.rules.currency,
         }
     }
@@ -1564,6 +1600,14 @@ fn when(ui: &mut Ui, when: &mut When, a: &Adventure) {
                 percent: 20,
             },
         ),
+        (
+            "while a city is hostile",
+            When::Hostile {
+                city: first_id(&a.cities),
+                below: 30,
+                percent: 20,
+            },
+        ),
     ];
     choose(ui, "when", when, kinds);
     match when {
@@ -1600,6 +1644,18 @@ fn when(ui: &mut Ui, when: &mut When, a: &Adventure) {
             ui.label("below");
             drag(ui, below, limits::PERCENT);
             ui.label("favour,");
+            drag(ui, percent, limits::PERCENT);
+            ui.label("times out of 100 each month");
+        }
+        When::Hostile {
+            city,
+            below,
+            percent,
+        } => {
+            pick(ui, "whose", city, &a.cities);
+            ui.label("below");
+            drag(ui, below, limits::PERCENT);
+            ui.label("standing,");
             drag(ui, percent, limits::PERCENT);
             ui.label("times out of 100 each month");
         }
@@ -1700,6 +1756,13 @@ fn effect(ui: &mut Ui, effect: &mut Effect, a: &Adventure) {
                 buildings: 1,
             },
         ),
+        (
+            "Invasion",
+            Effect::Invasion {
+                invasion: first_id(&a.invasions),
+            },
+        ),
+        ("Buildings wrecked", Effect::Wreck { buildings: 1 }),
     ];
     choose(ui, "effect", effect, kinds);
     match effect {
@@ -1740,6 +1803,13 @@ fn effect(ui: &mut Ui, effect: &mut Effect, a: &Adventure) {
         Effect::Monster { monster } => {
             pick(ui, "monster", monster, &a.monsters);
             ui.label("comes to the town");
+        }
+        Effect::Invasion { invasion } => {
+            pick(ui, "invasion", invasion, &a.invasions);
+            ui.label("sets out");
+        }
+        Effect::Wreck { buildings } => {
+            drag(ui, buildings, limits::STRUCK);
         }
         Effect::Mood { change } => {
             drag(ui, change, limits::FAVOUR_CHANGE);
@@ -1792,6 +1862,8 @@ fn goal(ui: &mut Ui, salt: (&str, usize), goal: &mut Goal, known: &Known) {
         heroes,
         monsters,
         cities,
+        troops,
+        invasions,
         currency,
     } = known;
     let homes: Vec<Building> = buildings
@@ -1851,6 +1923,26 @@ fn goal(ui: &mut Ui, salt: (&str, usize), goal: &mut Goal, known: &Known) {
                 city: first_id(cities),
             },
         ),
+        (
+            "Soldiers",
+            Goal::Soldiers {
+                troop: first_id(troops),
+                count,
+            },
+        ),
+        (
+            "Invasions beaten",
+            Goal::Repelled {
+                invasion: first_id(invasions),
+                count: 1,
+            },
+        ),
+        (
+            "Rule over a city",
+            Goal::Ruled {
+                city: first_id(cities),
+            },
+        ),
     ];
     choose(ui, (salt, "kind"), goal, kinds);
     match goal {
@@ -1905,6 +1997,20 @@ fn goal(ui: &mut Ui, salt: (&str, usize), goal: &mut Goal, known: &Known) {
             drag(ui, count, limits::COUNT);
             pick(ui, (salt, "monster"), monster, monsters);
             ui.label("beaten");
+        }
+        Goal::Soldiers { troop, count } => {
+            drag(ui, count, limits::COUNT);
+            pick(ui, (salt, "troop"), troop, troops);
+            ui.label("to call on");
+        }
+        Goal::Repelled { invasion, count } => {
+            drag(ui, count, limits::COUNT);
+            pick(ui, (salt, "invasion"), invasion, invasions);
+            ui.label("beaten back");
+        }
+        Goal::Ruled { city } => {
+            pick(ui, (salt, "ruled"), city, cities);
+            ui.label("ruled by the town");
         }
         Goal::Joined { city } => {
             pick(ui, (salt, "city"), city, cities);

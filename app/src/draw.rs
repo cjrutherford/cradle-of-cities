@@ -157,7 +157,7 @@ fn draw_ground(
                 _ => Kind::Terrain(0),
             },
             World::Game(town) => match town.cover((x, y)) {
-                Some(Cover::Road) => Kind::Road,
+                Some(Cover::Road | Cover::Gate(_)) => Kind::Road,
                 Some(Cover::Roadblock) => Kind::Roadblock,
                 _ => Kind::Terrain(town.terrain((x, y)).unwrap_or(0)),
             },
@@ -466,6 +466,15 @@ fn draw_things(
     };
     walkers(&world, &art, &turns, view, t, &mut things);
     if let World::Game(town) = &*world {
+        soldiers(
+            &world,
+            town,
+            &art,
+            &turns,
+            (t, clock.elapsed_secs()),
+            &play,
+            &mut things,
+        );
         things.extend(flames(&world, town, &art, &turns, clock.elapsed_secs()));
         goods_on_the_way(
             &world,
@@ -599,6 +608,106 @@ fn walkers(world: &World, art: &Art, turns: &Turns, view: View, t: f32, things: 
             for (at, depth, good) in balls {
                 ball(town, art, good, at, depth, things);
             }
+        }
+    }
+}
+
+/// Each squad as a block of men, fewer as they fall, with a ball over them that
+/// tells whose they are. What is being broken has a bar for what still stands.
+fn soldiers(
+    world: &World,
+    town: &Town,
+    art: &Art,
+    turns: &Turns,
+    (t, seconds): (f32, f32),
+    play: &Play,
+    things: &mut Vec<Thing>,
+) {
+    const ROW: i32 = 3;
+    const APART: f32 = 0.27;
+    const FRONT: f32 = 0.3;
+    let view = world.view(turns);
+    let rules = town.rules();
+    let rim = Color::srgb(0.16, 0.1, 0.07);
+    let mut bar = |at: Vec2, depth: f32, wide: f32, left: f32, colour: Color| {
+        for (wide, high, colour) in [(wide + 4.0, 8.0, rim), (wide * left, 4.5, colour)] {
+            things.push(Thing {
+                depth,
+                front: [depth + FRONT; 2],
+                centre: at,
+                size: Vec2::new(wide, high),
+                index: art.0.ball(),
+                colour,
+            });
+        }
+    };
+    for (i, b) in buildings(world).iter().enumerate() {
+        let sound = town.soundness(b.id);
+        if sound < 100 {
+            let on = building(world, b, i, Color::WHITE, art, turns);
+            let at = on.centre + Vec2::Y * (on.size.y / 2.0 + 4.0);
+            let wide = 24.0 * b.size as f32;
+            bar(
+                at,
+                on.depth + 0.2,
+                wide,
+                sound as f32 / 100.0,
+                Color::srgb(1.0, 0.52, 0.38),
+            );
+        }
+    }
+    for squad in town.squads() {
+        let troop = &rules.adventure.troops[squad.troop];
+        let look = art.0.walker(rules.troops[squad.troop]);
+        let between = |a: i32, b: i32| (a as f32 + (b - a) as f32 * t) / TILE as f32;
+        let (x, y) = (
+            between(squad.prev_x, squad.x),
+            between(squad.prev_y, squad.y),
+        );
+        let (dx, dy) = squad.dir.delta();
+        let (dx, dy) = (dx as f32, dy as f32);
+        let heading = squad.dir as usize + usize::from(turns.0);
+        let (size, lift) = look.shape(heading);
+        let chosen = play.squad == Some(squad.id);
+        let most = troop.squad.min(ROW * ROW);
+        let men = (squad.count * most + troop.squad - 1) / troop.squad;
+        for i in 0..men.clamp(1, most) {
+            // Rows across the way they face, the first in front.
+            let across = (i % ROW - ROW / 2) as f32 * APART;
+            let mut along = (ROW / 2 - i / ROW) as f32 * APART;
+            if squad.strikes && !play.paused {
+                along += (seconds * 9.0 + i as f32 * 1.7).sin().max(0.0) * 0.16;
+            }
+            let (x, y) = (x + dx * along - dy * across, y + dy * along + dx * across);
+            let depth = view.depth(x, y);
+            things.push(Thing {
+                depth,
+                front: [depth + FRONT; 2],
+                centre: world.place(view, x, y) + lift,
+                size,
+                index: look.frame(heading, x * dx + y * dy),
+                colour: match (chosen, look.tint) {
+                    (true, _) => Color::srgb(1.0, 0.95, 0.45),
+                    (false, Some([r, g, b])) => Color::srgb_u8(r, g, b),
+                    (false, None) => Color::WHITE,
+                },
+            });
+        }
+        let over = world.place(view, x, y) + Vec2::Y * (lift.y + size.y / 2.0 + 9.0);
+        let side = match squad.foe {
+            true => Color::srgb(0.9, 0.2, 0.15),
+            false => Color::srgb(0.3, 0.6, 1.0),
+        };
+        let left = squad.count as f32 / troop.squad as f32;
+        for (wide, high, colour) in [(30.0, 8.0, rim), (26.0 * left.min(1.0), 4.5, side)] {
+            things.push(Thing {
+                depth: view.depth(x, y) + 0.5,
+                front: [view.depth(x, y) + 1.0; 2],
+                centre: over,
+                size: Vec2::new(wide, high),
+                index: art.0.ball(),
+                colour,
+            });
         }
     }
 }

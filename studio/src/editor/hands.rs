@@ -133,6 +133,9 @@ impl Screen {
             Goal::Hero { .. } => "A hero",
             Goal::Beaten { .. } => "Monsters beaten",
             Goal::Joined { .. } => "A city",
+            Goal::Soldiers { .. } => "Soldiers",
+            Goal::Repelled { .. } => "Invasions beaten",
+            Goal::Ruled { .. } => "Rule over a city",
         };
         if kind != now {
             self.choose(now, self.in_row(row, now), kind);
@@ -167,7 +170,19 @@ impl Screen {
                 let (all, to) = (names(monsters), find(monsters, &monster).unwrap());
                 named(self, all, to);
             }
-            Goal::Joined { city } => {
+            Goal::Soldiers { troop, count } => {
+                self.number(kind, self.in_row(row, kind), count);
+                let troops = &self.a().troops;
+                let (all, to) = (names(troops), find(troops, &troop).unwrap());
+                named(self, all, to);
+            }
+            Goal::Repelled { invasion, count } => {
+                self.number(kind, self.in_row(row, kind), count);
+                let invasions = &self.a().invasions;
+                let (all, to) = (names(invasions), find(invasions, &invasion).unwrap());
+                named(self, all, to);
+            }
+            Goal::Joined { city } | Goal::Ruled { city } => {
                 let cities = &self.a().cities;
                 let (all, to) = (names(cities), find(cities, &city).unwrap());
                 named(self, all, to);

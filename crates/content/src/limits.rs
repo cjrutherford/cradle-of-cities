@@ -58,6 +58,18 @@ pub const STRUCK: Range = 1..=100;
 pub const RUIN_MONTHS: Range = 0..=120;
 /// What a level of difficulty changes, in percent of what it was.
 pub const LEVEL: Range = 10..=1_000;
+/// Of one soldier.
+pub const MIGHT: Range = 1..=1_000;
+/// Of a building in the way of an enemy.
+pub const WALL: Range = 1..=100_000;
+/// Of the walls of another city.
+pub const WALLS: Range = 0..=1_000_000;
+/// The harm a building does.
+pub const SHOT: Range = 0..=10_000;
+/// Tiles.
+pub const REACH: Range = 1..=12;
+pub const SQUAD: Range = 1..=50;
+pub const SOLDIERS: Range = 1..=1_000;
 /// Goods on the building site of one building.
 pub const MATERIALS: usize = 6;
 /// Of 10 of a good.

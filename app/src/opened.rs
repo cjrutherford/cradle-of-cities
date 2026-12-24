@@ -174,7 +174,12 @@ mod tests {
             names.push(name.to_string());
             games.now = next;
         }
-        let order = ["The Terraces", "The Vine Road", "The Lion of the Hills"];
+        let order = [
+            "The Terraces",
+            "The Vine Road",
+            "The Lion of the Hills",
+            "The Black Sails",
+        ];
         assert_eq!(names, order);
     }
 

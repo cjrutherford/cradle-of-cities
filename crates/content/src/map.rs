@@ -1,4 +1,4 @@
-use crate::Rng;
+use crate::{Landing, Rng};
 use serde::{Deserialize, Serialize};
 
 /// A square map as rows of characters, so that it can be read and compared.
@@ -14,6 +14,9 @@ pub struct Map {
     pub heights: Vec<String>,
     /// The road tile at the map's edge that settlers arrive by.
     pub entrance: (i32, i32),
+    /// Where enemies can come from.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub landings: Vec<Landing>,
 }
 
 const ROAD: char = '#';
@@ -33,6 +36,7 @@ impl Map {
             roads: rows(NO_ROAD),
             heights: Vec::new(),
             entrance: (0, size / 2),
+            landings: Vec::new(),
         };
         for x in 0..size / 4 {
             map.set_road(x, size / 2, true);
@@ -141,6 +145,9 @@ impl Map {
             }
         }
         new.entrance = self.entrance;
+        new.landings.clone_from(&self.landings);
+        new.landings
+            .retain(|l| new.ground.len() as i32 > l.at.0.max(l.at.1));
         new
     }
 

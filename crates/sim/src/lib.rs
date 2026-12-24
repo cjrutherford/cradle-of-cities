@@ -6,6 +6,7 @@
 #![forbid(unsafe_code)]
 #![deny(clippy::float_arithmetic)]
 
+mod battle;
 mod days;
 pub use days::Books;
 mod dangers;
@@ -16,6 +17,7 @@ pub mod rules;
 mod status;
 pub mod town;
 mod venture;
+pub mod war;
 pub mod world;
 
 pub use content::Rng;

@@ -45,7 +45,13 @@ impl Same {
             Goal::Beaten { monster, .. } => {
                 *monster = twin(&self.0.monsters, &made.monsters, monster);
             }
-            Goal::Joined { city } => *city = twin(&self.0.cities, &made.cities, city),
+            Goal::Soldiers { troop, .. } => *troop = twin(&self.0.troops, &made.troops, troop),
+            Goal::Repelled { invasion, .. } => {
+                *invasion = twin(&self.0.invasions, &made.invasions, invasion);
+            }
+            Goal::Joined { city } | Goal::Ruled { city } => {
+                *city = twin(&self.0.cities, &made.cities, city)
+            }
         }
         goal
     }
@@ -95,6 +101,8 @@ pub(super) enum List {
     Hazards,
     Ruins,
     Difficulties,
+    Troops,
+    Invasions,
 }
 
 impl Screen {
@@ -478,9 +486,137 @@ fn difficulties(screen: &mut Screen, same: &Same) {
             ("Tax", d.tax),
             ("Needs", d.needs),
             ("Harm", d.harm),
+            ("Enemies", d.foes),
             ("Time", d.time),
         ] {
             screen.number(label, 0, percent);
+        }
+    }
+}
+
+fn forces(screen: &mut Screen, same: &Same, wanted: &[content::Force]) {
+    let all = &same.0.troops;
+    for (i, force) in wanted.iter().enumerate() {
+        let row = screen.label("Add soldiers");
+        screen.click("Add soldiers");
+        screen.number_in(row, 0, force.count);
+        // It begins with the first kind that is not there yet.
+        let used = |t: &&content::Troop| wanted[..i].iter().all(|f| f.troop != t.id);
+        let first = &all.iter().find(used).unwrap().name;
+        let troop = name(all, &force.troop);
+        if first != troop {
+            screen.choose(first, screen.in_row(row, first), troop);
+        }
+    }
+}
+
+/// The nth list of effects in the form.
+fn follows(screen: &mut Screen, same: &Same, n: usize, wanted: &[Effect]) {
+    for effect in wanted {
+        let button = screen.beside("Add an effect", n, 0.0, 0.0);
+        screen.click_at(button);
+        one_effect(screen, same, button.y, effect);
+    }
+}
+
+/// Battles, and everything that only matters where there are some.
+fn battles(screen: &mut Screen, same: &Same) {
+    let Some(war) = &same.0.war else { return };
+    let modes = [
+        (content::Mode::Abstract, "out of sight"),
+        (content::Mode::City, "on the map of the town"),
+    ];
+    let called = |mode| modes.iter().find(|m| m.0 == mode).unwrap().1;
+    screen.editor.go(Place::War);
+    screen.settle();
+    screen.click("There are battles");
+    screen.click(called(war.mode));
+    screen.number("A building bears", 0, war.toughness);
+    screen.number("An army gives up once", 0, war.rout);
+    for t in &same.0.troops {
+        screen.new_entry(List::Troops);
+        screen.fill("Name", &t.name);
+        screen.fill("Description", &t.text);
+        screen.pick("Looks like", 0, name(&same.0.walkers, &t.walker));
+        screen.number("Strength", 0, t.strength);
+        screen.number("Toughness", 0, t.toughness);
+        screen.number("Reaches", 0, t.reach);
+        screen.number("Together", 0, t.squad);
+    }
+    for landing in &same.0.map.landings {
+        screen.click("Map");
+        screen.click("Add a landing");
+        screen.click_at(screen.beside("Called", 0, 80.0, 0.0));
+        screen.write(&landing.name);
+    }
+    for v in &same.0.invasions {
+        screen.new_entry(List::Invasions);
+        screen.fill("Name", &v.name);
+        screen.fill("Told when it is seen", &v.text);
+        if let Some(city) = &v.city {
+            screen.pick("Sent by", 0, name(&same.0.cities, city));
+        }
+        let landing = name(&same.0.map.landings, &v.landing);
+        screen.pick("Lands at", 0, landing);
+        screen.number("Lands", 0, v.days);
+        if let Some(mode) = v.mode {
+            screen.click(called(mode));
+        }
+        screen.number("Enough is", 0, v.wrecks);
+        if let Some(tribute) = v.tribute {
+            screen.click("it can be paid to turn back");
+            screen.number("It asks for", 0, tribute);
+        }
+        forces(screen, same, &v.forces);
+        follows(screen, same, 0, &v.won);
+        follows(screen, same, 1, &v.lost);
+    }
+    for (i, c) in same.0.cities.iter().enumerate() {
+        let Some(army) = &c.army else { continue };
+        screen.editor.go(Place::City(i));
+        screen.settle();
+        screen.click("It has an army, and the town can march against it");
+        screen.number("Its walls bear", 0, army.walls);
+        screen.number("To march there", 0, army.days);
+        screen.number("It pays", 0, army.tribute);
+        forces(screen, same, &army.forces);
+        follows(screen, same, 0, &army.won);
+        follows(screen, same, 1, &army.lost);
+    }
+    for (i, b) in same.0.buildings.iter().enumerate() {
+        let levels = b.home.iter().flat_map(|h| &h.levels);
+        for (n, level) in levels.enumerate() {
+            let Some(levy) = &level.levy else { continue };
+            screen.editor.go(Place::Building(i));
+            screen.settle();
+            // The last level is still open since it was made.
+            if screen.sees("Soldiers live here") {
+                let levels = &b.home.as_ref().unwrap().levels;
+                let last = levels.last().unwrap();
+                screen.click(&format!("{}. {}", levels.len(), last.name));
+            }
+            let title = format!("{}. {}", n + 1, level.name);
+            screen.click(&title);
+            screen.click("Soldiers live here");
+            let row = screen.label("of 100 people are");
+            screen.number_in(row, 0, levy.percent);
+            let all = &same.0.troops;
+            let (first, wanted) = (&all[0].name, name(all, &levy.troop));
+            if first != wanted {
+                screen.choose(first, screen.in_row(row, first), wanted);
+            }
+            screen.click(&title);
+        }
+        if let Some(d) = b.defence {
+            screen.editor.go(Place::Building(i));
+            screen.settle();
+            screen.click("It is made for defence");
+            screen.number("Bears", 0, d.toughness);
+            screen.number("Shoots with", 0, d.strength);
+            screen.number("As far as", 0, d.reach);
+            if d.gate {
+                screen.click("it stands on a road, and only the town's own pass");
+            }
         }
     }
 }
@@ -674,6 +810,7 @@ fn event(screen: &mut Screen, same: &Same, wanted: &Happening) {
         When::Chance { .. } => "by chance",
         When::Displeased { .. } => "while a god is displeased",
         When::Unhappy { .. } => "while people are unhappy",
+        When::Hostile { .. } => "while a city is hostile",
     };
     screen.pick("Happens", 0, kind);
     let row = screen.label("Happens");
@@ -703,6 +840,19 @@ fn event(screen: &mut Screen, same: &Same, wanted: &Happening) {
             screen.number_in(row, 0, *below);
             screen.number_in(row, 1, *percent);
         }
+        When::Hostile {
+            city,
+            below,
+            percent,
+        } => {
+            screen.pick("Happens", 0, kind);
+            let (first, wanted) = (&same.0.cities[0].name, name(&same.0.cities, city));
+            if first != wanted {
+                screen.choose(first, screen.in_row(row, first), wanted);
+            }
+            screen.number_in(row, 0, *below);
+            screen.number_in(row, 1, *percent);
+        }
         When::Unhappy { below, percent } => {
             screen.number_in(row, 0, *below);
             screen.number_in(row, 1, *percent);
@@ -723,70 +873,86 @@ fn effects(screen: &mut Screen, same: &Same, wanted: &[Effect]) {
     for effect in wanted {
         let row = screen.label("Add an effect");
         screen.click_last("Add an effect");
-        let mut kind = |kind: &str| screen.choose("Money", screen.in_row(row, "Money"), kind);
-        match effect {
-            Effect::Money { amount } => screen.number_in(row, 0, *amount),
-            Effect::Goods { good, amount } => {
-                kind("Goods");
-                screen.number_in(row, 0, *amount);
-                let first = &same.0.goods[0].name;
-                let at = screen.in_row(row, first);
-                screen.choose(first, at, &same.0.goods[same.good(good)].name);
+        one_effect(screen, same, row, effect);
+    }
+}
+
+fn one_effect(screen: &mut Screen, same: &Same, row: f32, effect: &Effect) {
+    let mut kind = |kind: &str| screen.choose("Money", screen.in_row(row, "Money"), kind);
+    match effect {
+        Effect::Money { amount } => screen.number_in(row, 0, *amount),
+        Effect::Goods { good, amount } => {
+            kind("Goods");
+            screen.number_in(row, 0, *amount);
+            let first = &same.0.goods[0].name;
+            let at = screen.in_row(row, first);
+            screen.choose(first, at, &same.0.goods[same.good(good)].name);
+        }
+        Effect::Output {
+            buildings,
+            percent,
+            months,
+        } => {
+            kind("Speed of making goods");
+            screen.number_in(row, 0, *percent);
+            screen.number_in(row, 1, *months);
+            screen.tick("Of", &[], &same.buildings(buildings));
+        }
+        Effect::Price {
+            buildings,
+            percent,
+            months,
+        } => {
+            kind("Price of buildings");
+            screen.number_in(row, 0, *percent);
+            screen.number_in(row, 1, *months);
+            screen.tick("Of", &[], &same.buildings(buildings));
+        }
+        Effect::Settlers { people } => {
+            kind("Settlers");
+            screen.number_in(row, 0, *people);
+        }
+        Effect::Favour { god, change } => {
+            kind("Favour of a god");
+            screen.number_in(row, 0, *change);
+            assert_eq!(find(&same.0.gods, god), Some(0), "the one it begins with");
+        }
+        Effect::Standing { city, change } => {
+            kind("Standing with a city");
+            screen.number_in(row, 0, *change);
+            let (first, wanted) = (&same.0.cities[0].name, name(&same.0.cities, city));
+            if first != wanted {
+                screen.choose(first, screen.in_row(row, first), wanted);
             }
-            Effect::Output {
-                buildings,
-                percent,
-                months,
-            } => {
-                kind("Speed of making goods");
-                screen.number_in(row, 0, *percent);
-                screen.number_in(row, 1, *months);
-                screen.tick("Of", &[], &same.buildings(buildings));
+        }
+        Effect::Monster { monster } => {
+            kind("Monster");
+            assert_eq!(find(&same.0.monsters, monster), Some(0));
+        }
+        Effect::Invasion { invasion } => {
+            kind("Invasion");
+            let all = &same.0.invasions;
+            let (first, wanted) = (&all[0].name, name(all, invasion));
+            if first != wanted {
+                screen.choose(first, screen.in_row(row, first), wanted);
             }
-            Effect::Price {
-                buildings,
-                percent,
-                months,
-            } => {
-                kind("Price of buildings");
-                screen.number_in(row, 0, *percent);
-                screen.number_in(row, 1, *months);
-                screen.tick("Of", &[], &same.buildings(buildings));
-            }
-            Effect::Settlers { people } => {
-                kind("Settlers");
-                screen.number_in(row, 0, *people);
-            }
-            Effect::Favour { god, change } => {
-                kind("Favour of a god");
-                screen.number_in(row, 0, *change);
-                assert_eq!(find(&same.0.gods, god), Some(0), "the one it begins with");
-            }
-            Effect::Standing { city, change } => {
-                kind("Standing with a city");
-                screen.number_in(row, 0, *change);
-                let (first, wanted) = (&same.0.cities[0].name, name(&same.0.cities, city));
-                if first != wanted {
-                    screen.choose(first, screen.in_row(row, first), wanted);
-                }
-            }
-            Effect::Monster { monster } => {
-                kind("Monster");
-                assert_eq!(find(&same.0.monsters, monster), Some(0));
-            }
-            Effect::Mood { change } => {
-                kind("Mood");
-                screen.number_in(row, 0, *change);
-            }
-            Effect::Leave { percent } => {
-                kind("People move away");
-                screen.number_in(row, 0, *percent);
-            }
-            Effect::Strike { hazard, buildings } => {
-                kind("Hazard");
-                screen.number_in(row, 0, *buildings);
-                assert_eq!(find(&same.0.hazards, hazard), Some(0));
-            }
+        }
+        Effect::Wreck { buildings } => {
+            kind("Buildings wrecked");
+            screen.number_in(row, 0, *buildings);
+        }
+        Effect::Mood { change } => {
+            kind("Mood");
+            screen.number_in(row, 0, *change);
+        }
+        Effect::Leave { percent } => {
+            kind("People move away");
+            screen.number_in(row, 0, *percent);
+        }
+        Effect::Strike { hazard, buildings } => {
+            kind("Hazard");
+            screen.number_in(row, 0, *buildings);
+            assert_eq!(find(&same.0.hazards, hazard), Some(0));
         }
     }
 }
@@ -827,6 +993,10 @@ fn map(screen: &mut Screen, same: &Same) {
     });
     screen.tool("Entrance");
     screen.stroke(&[wanted.entrance]);
+    for landing in &wanted.landings {
+        screen.tool(&format!("Landing: {}", landing.name));
+        screen.stroke(&[landing.at]);
+    }
 }
 
 /// The Studio's symbols for terrain, in the order in which it was added.
@@ -858,6 +1028,9 @@ fn renamed(made: &Adventure, original: &Adventure) -> Adventure {
         pairs(&a.hazards, &b.hazards),
         pairs(&a.ruins, &b.ruins),
         pairs(&a.difficulties, &b.difficulties),
+        pairs(&a.troops, &b.troops),
+        pairs(&a.invasions, &b.invasions),
+        pairs(&a.map.landings, &b.map.landings),
     ]
     .concat();
     let mut text = made.write();
@@ -905,6 +1078,12 @@ fn all_of_the_lion_of_the_hills_can_be_made_in_the_window() {
     remake(Adventure::read(file).unwrap());
 }
 
+#[test]
+fn all_of_the_black_sails_can_be_made_in_the_window() {
+    let file = include_str!("../../../adventures/black-sails.json");
+    remake(Adventure::read(file).unwrap());
+}
+
 fn remake(original: Adventure) {
     let same = Same(original);
     let mut screen = Screen::new(crate::empty());
@@ -919,6 +1098,7 @@ fn remake(original: Adventure) {
     mood(&mut screen, &same);
     ways_to_lose(&mut screen, &same);
     difficulties(&mut screen, &same);
+    battles(&mut screen, &same);
     screen.click("Goals");
     for goal in &same.0.goals {
         screen.add_goal(same.goal(screen.a(), goal));
@@ -956,6 +1136,9 @@ fn remake(original: Adventure) {
     assert_eq!(made.mood, same.0.mood);
     assert_eq!(made.ruins, same.0.ruins);
     assert_eq!(made.difficulties, same.0.difficulties);
+    assert_eq!(made.war, same.0.war);
+    assert_eq!(made.troops, same.0.troops);
+    assert_eq!(made.invasions, same.0.invasions);
     assert_eq!(made.map, same.0.map);
     assert_eq!(made, same.0);
     assert_eq!(screen.a().problems().len(), same.0.problems().len());

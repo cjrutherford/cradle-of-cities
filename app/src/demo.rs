@@ -29,6 +29,9 @@ fn orders(town: &Town) -> Vec<Command> {
     if town.rules().adventure.name == "The Lion of the Hills" {
         return lion(town);
     }
+    if town.rules().adventure.name == "The Black Sails" {
+        return sails(town);
+    }
     let kinds = &town.rules().adventure.buildings;
     let build = |id: &str, at: Tile| {
         Command::Build(content::find(kinds, id).expect("a starter building"), at)
@@ -260,11 +263,83 @@ fn lion(town: &Town) -> Vec<Command> {
     all
 }
 
+/// A town that is raided, walls itself in, arms its old families and then goes
+/// where the raiders come from.
+fn sails(town: &Town) -> Vec<Command> {
+    let adventure = &town.rules().adventure;
+    let kind = |id: &str| content::find(&adventure.buildings, id).expect("one of its buildings");
+    let build = |id: &str, x: i32, y: i32| Command::Build(kind(id), (x, y));
+    let homes =
+        |x: i32, from: i32, count: i32| (0..count).map(move |i| build("house", x, from + i * 2));
+    let mut all = vec![line((32, 15), (32, 34)), line((31, 7), (21, 7))];
+    all.extend(homes(33, 18, 6));
+    all.push(build("wheat-farm", 25, 8));
+    all.push(build("wheat-farm", 25, 4));
+    all.push(build("granary", 28, 8));
+    all.push(build("market", 30, 16));
+    all.push(build("fountain", 31, 18));
+    all.push(build("tax-office", 30, 20));
+    all.push(build("watch-post", 31, 19));
+    all.push(build("wheat-farm", 22, 8));
+    all.extend(homes(33, 30, 2));
+    all.extend(homes(30, 22, 5));
+    all.push(build("storehouse", 33, 9));
+    all.push(build("sheep-pasture", 33, 3));
+    // Towers by the shore, and a wall with a gate between them.
+    all.push(line((32, 35), (32, 48)));
+    all.push(build("tower", 31, 46));
+    all.push(build("tower", 33, 46));
+    let row =
+        |from: i32, to: i32| Command::Row(kind("wall"), (from..=to).map(|x| (x, 47)).collect());
+    all.push(row(26, 31));
+    all.push(row(33, 37));
+    all.push(build("gate", 32, 47));
+    all.push(build("wheat-farm", 22, 4));
+    all.push(build("market", 30, 14));
+    all.push(build("sheep-pasture", 36, 5));
+    // The old families, with wine and arms.
+    all.push(line((33, 8), (52, 8)));
+    all.push(build("vineyard", 39, 9));
+    all.push(build("winery", 36, 9));
+    all.push(build("copper-mine", 42, 9));
+    all.push(build("smithy", 45, 9));
+    all.push(build("fountain", 31, 37));
+    all.push(build("market", 30, 34));
+    all.push(build("tax-office", 30, 32));
+    all.push(build("watch-post", 31, 38));
+    for y in [37, 41] {
+        all.push(build("statue", 33, y));
+        all.push(build("estate", 33, y + 1));
+        all.push(build("garden", 36, y + 1));
+        all.push(build("statue", 34, y));
+    }
+    all.push(build("estate", 29, 39));
+    all.push(build("garden", 29, 42));
+    all.push(build("statue", 31, 42));
+    all.push(build("wheat-farm", 19, 8));
+    all.push(Command::Errand(Errand::March {
+        city: content::find(&adventure.cities, "melaina").expect("one of its cities"),
+        share: 100,
+    }));
+    all
+}
+
+/// Nobody marches while raiders are expected at home.
+fn is_time(town: &Town, order: &Command) -> bool {
+    let marches = matches!(order, Command::Errand(Errand::March { .. }));
+    let quiet = || town.under_attack().is_none() && town.threats().next().is_none();
+    let last = || town.chapter() == town.rules().adventure.chapters.len();
+    !marches || last() && quiet() && town.soldiers_free().iter().sum::<i32>() >= 40
+}
+
 pub fn run(town: &mut Town, ticks: u64) {
     let mut orders = orders(town).into_iter().peekable();
     for tick in 0..ticks {
         if tick % TICKS_PER_DAY as u64 == 0 {
-            while orders.next_if(|order| town.apply(order).is_ok()).is_some() {}
+            let goes = |town: &mut Town, order: &Command| {
+                is_time(town, order) && town.apply(order).is_ok()
+            };
+            while orders.next_if(|order| goes(town, order)).is_some() {}
         }
         town.step();
     }
@@ -307,11 +382,27 @@ pub fn show(part: &str, town: &mut Town, play: &mut Play) -> Result<(), String> 
             }
             play.selected = burning(town);
         }
+        // The moment both sides stand face to face.
+        "battle" => {
+            for _ in 0..60_000 {
+                let met = |town: &Town| {
+                    let foes = town.squads().iter().filter(|s| s.foe && s.strikes).count();
+                    foes > 0 && town.under_attack().is_some()
+                };
+                if met(town) {
+                    break;
+                }
+                town.step();
+                while town.news().is_some() && town.apply(&Command::Answer(false)).is_ok() {}
+            }
+            play.squad = town.squads().iter().find(|s| !s.foe).map(|s| s.id);
+        }
         "games" => {
             act(play, town, Action::Games);
         }
-        "gods" | "world" | "work" => {
+        "gods" | "world" | "work" | "army" => {
             let page = match part {
+                "army" => Page::Army,
                 "gods" => Page::Gods,
                 "work" => Page::Work,
                 _ => Page::World,
@@ -461,7 +552,11 @@ mod tests {
                 let mut spent = 0;
                 for tick in 0..40 * TICKS_PER_DAY {
                     if tick % TICKS_PER_DAY == 0 {
-                        while let Some(cost) = orders.peek().and_then(|o| town.apply(o).ok()) {
+                        while let Some(cost) = orders
+                            .peek()
+                            .filter(|o| is_time(&town, o))
+                            .and_then(|o| town.apply(o).ok())
+                        {
                             spent += cost;
                             orders.next();
                         }
@@ -535,6 +630,14 @@ mod tests {
         let town = played(5, 40);
         assert!(town.outcome() == Outcome::Won, "{:?}", town.reached());
         assert_eq!((town.chapter(), town.hint()), (3, None));
+    }
+
+    #[test]
+    fn a_sensible_town_beats_the_black_sails_and_rules_their_rock() {
+        let town = played(6, 60);
+        assert!(town.outcome() == Outcome::Won, "{:?}", town.reached());
+        assert_eq!((town.chapter(), town.hint()), (3, None));
+        assert!(town.rules_city(0));
     }
 
     #[test]

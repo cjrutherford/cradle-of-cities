@@ -62,6 +62,8 @@ pub enum Page {
     World,
     /// Where people work, and who gets workers first.
     Work,
+    /// Soldiers, and who is on the way to attack.
+    Army,
 }
 
 impl Page {
@@ -71,6 +73,7 @@ impl Page {
             Page::Gods => !(a.gods.is_empty() && a.heroes.is_empty() && a.monsters.is_empty()),
             Page::World => !a.cities.is_empty(),
             Page::Work => a.buildings.iter().any(|b| b.jobs > 0),
+            Page::Army => a.war.is_some(),
         }
     }
 }
@@ -89,6 +92,8 @@ pub struct Play {
     /// Where the part of it that is held was led last.
     led: Option<Tile>,
     pub selected: Option<u32>,
+    /// Soldiers on the map, instead of a building.
+    pub squad: Option<u32>,
     pub paused: bool,
     /// How fast time passes when not paused: a place in [`SPEEDS`].
     pub speed: usize,
@@ -150,6 +155,7 @@ impl Default for Play {
             roads: Vec::new(),
             led: None,
             selected: None,
+            squad: None,
             paused: false,
             speed: NORMAL,
             page: None,
@@ -208,6 +214,8 @@ pub enum Action {
     Back,
     /// Asks it of a god, a hero or a city at once. A deal is turned on or off.
     Errand(Errand),
+    /// The chosen squad leaves its place and goes after any enemy.
+    Charge,
     /// Workers for this kind of building sooner, later or not at all.
     Staff(KindId),
     /// The same for the selected building's kind.
@@ -412,6 +420,7 @@ impl Play {
             Some(Command::Road(tiles) | Command::Remove(tiles)) => tiles.contains(&tile),
             Some(Command::Roadblock(at)) => *at == tile,
             Some(Command::Build(kind, at)) => footprint(town, *kind, *at).any(|t| t == tile),
+            Some(Command::Row(_, tiles)) => tiles.contains(&tile),
             _ => false,
         }
     }
@@ -424,6 +433,9 @@ impl Play {
             Tool::Road => return self.plan_road(Some(Draft::new(town, from, to))),
             Tool::Clear => Some(Command::Remove(route::corner_path(from, to))),
             Tool::Roadblock => Some(Command::Roadblock(to)),
+            Tool::Build(kind) if in_rows(town, kind) => {
+                Some(row(town, kind, Vec::new(), route::corner_path(from, to)))
+            }
             Tool::Build(kind) => {
                 let at = place::centred(town, kind, spot);
                 Some(Command::Build(kind, place::snapped(town, kind, at)))
@@ -443,8 +455,22 @@ impl Play {
     /// Tapping a plan a second time confirms it.
     fn tap(&mut self, tile: Tile, spot: Vec2, on_plan: bool, town: &mut Town) -> bool {
         if self.tool == Tool::Look {
+            if let Some(squad) = squad_at(town, spot) {
+                self.squad = Some(squad);
+                self.selected = None;
+                (self.page, self.who) = (None, None);
+                return false;
+            }
+            if let Some(squad) = self.squad {
+                let to = Some(tile);
+                let post = Command::Errand(Errand::Post { squad, to });
+                if town.check(&post).is_ok() {
+                    return self.decide(post, town);
+                }
+            }
+            self.squad = None;
             self.selected = match town.cover(tile) {
-                Some(Cover::Building(id)) => Some(id),
+                Some(Cover::Building(id) | Cover::Gate(id)) => Some(id),
                 _ => None,
             };
         } else if self.tool == Tool::Road {
@@ -459,6 +485,16 @@ impl Play {
                 }
             }
             self.keep_road(before, town);
+        } else if let (Some(Command::Row(kind, tiles)), false) = (&self.plan, on_plan) {
+            // One more of them, or one fewer.
+            let (kind, mut tiles) = (*kind, tiles.clone());
+            self.plan = match tiles.iter().position(|&t| t == tile) {
+                None => Some(row(town, kind, tiles, vec![tile])),
+                Some(at) => {
+                    tiles.remove(at);
+                    (!tiles.is_empty()).then_some(Command::Row(kind, tiles))
+                }
+            };
         } else if self.plan_covers(tile, town) {
             return self.confirm(town);
         } else if on_plan {
@@ -575,6 +611,7 @@ impl Play {
                     self.plan_road(road);
                 }
                 self.selected = None;
+                self.squad = None;
                 self.choosing = false;
                 (self.page, self.who) = (None, None);
             }
@@ -600,6 +637,12 @@ impl Play {
                 self.confirm(town);
                 self.plan = None;
                 self.notice = refused.map(|r| explain(r, &town.rules().adventure));
+            }
+            Action::Charge => {
+                if let Some(squad) = self.squad {
+                    let post = Errand::Post { squad, to: None };
+                    return self.decide(Command::Errand(post), town);
+                }
             }
             Action::Staff(kind) => return self.staff(kind, town),
             Action::StaffThis => {
@@ -642,6 +685,7 @@ impl Play {
                 }
                 self.plan = None;
                 self.selected = None;
+                self.squad = None;
                 self.choosing = false;
             }
             Action::Pick => self.picks = true,
@@ -693,6 +737,10 @@ impl Play {
             }
         };
         let Some(plan) = &self.plan else {
+            let squad = town.squads().iter().find(|s| Some(s.id) == self.squad);
+            if let Some(post) = squad.and_then(|s| s.post) {
+                marks.tiles.push((post, [1.0, 0.95, 0.45, 0.7]));
+            }
             if let Some(b) = self.selected.and_then(|id| town.building(id)) {
                 let id = self.selected.unwrap_or_default();
                 if town.kind(b).round.is_some() {
@@ -736,6 +784,11 @@ impl Play {
                     .tiles
                     .extend(tiles.iter().map(|&t| (t, colour(tiles, t))));
             }
+            Command::Row(_, tiles) => {
+                marks
+                    .tiles
+                    .extend(tiles.iter().map(|&t| (t, colour(tiles, t))));
+            }
             Command::Roadblock(tile) => {
                 marks.tiles.push((*tile, if allowed { GOOD } else { BAD }));
             }
@@ -758,7 +811,9 @@ impl Play {
             Command::Remove(tiles) => {
                 for &tile in tiles {
                     match town.cover(tile) {
-                        Some(Cover::Building(id)) => marks.buildings.push((id, doomed)),
+                        Some(Cover::Building(id) | Cover::Gate(id)) => {
+                            marks.buildings.push((id, doomed));
+                        }
                         _ => marks.tiles.push((tile, BAD)),
                     }
                 }
@@ -821,6 +876,13 @@ impl Play {
                 // Once there is a road, only from the road itself.
                 Tool::Road => self.road.is_none() || grab.is_some(),
                 Tool::Look => false,
+                // Once there are some, only from those.
+                Tool::Build(kind) if in_rows(town, kind) => match &self.plan {
+                    Some(Command::Row(_, tiles)) => tiles
+                        .iter()
+                        .any(|t| (t.0 - tile.0).abs().max((t.1 - tile.1).abs()) <= 1),
+                    _ => true,
+                },
                 // Drag the building itself to move it, or elsewhere to look around.
                 Tool::Build(_) => *on_plan || self.is_near_plan(*spot, town),
                 Tool::Roadblock => self.plan_covers(*tile, town),
@@ -858,6 +920,10 @@ impl Play {
                         self.plan_road(Some(road.moved(town, grab, to)));
                         self.led = Some(to);
                     }
+                }
+                (Tool::Build(_), Some(Command::Row(kind, tiles))) => {
+                    let more = route::corner_path(*from, touch.tile);
+                    self.plan = Some(row(town, *kind, tiles.clone(), more));
                 }
                 // It moves as far as the finger does, from wherever it is held.
                 (Tool::Build(_), Some(Command::Build(kind, at))) => {
@@ -905,6 +971,40 @@ struct Touching {
 /// The edge of a planned building where it touches a road, or a building.
 const ON_ROAD: [f32; 4] = [0.1, 0.45, 1.0, 1.0];
 const FLUSH: [f32; 4] = [1.0, 0.85, 0.1, 1.0];
+
+/// Whether many of these are laid at once, as walls are.
+pub fn in_rows(town: &Town, kind: KindId) -> bool {
+    let kind = &town.rules().kinds[kind];
+    kind.size == 1 && kind.defence.is_some() && !kind.is_gate()
+}
+
+/// With as many more as there is room for. If there is none for any, the last
+/// is in it all the same, to show why.
+fn row(town: &Town, kind: KindId, mut tiles: Vec<Tile>, more: Vec<Tile>) -> Command {
+    let last = more.last().copied();
+    for tile in more {
+        let answer = town.check(&Command::Build(kind, tile));
+        let fits = matches!(answer, Ok(_) | Err(Refusal::NoMoney));
+        if fits && !tiles.contains(&tile) {
+            tiles.push(tile);
+        }
+    }
+    if tiles.is_empty() {
+        tiles.extend(last);
+    }
+    Command::Row(kind, tiles)
+}
+
+/// The soldiers at or near a point of the map. They are smaller than a finger.
+fn squad_at(town: &Town, spot: Vec2) -> Option<u32> {
+    const NEAR: f32 = 1.2;
+    let far = |s: &sim::war::Squad| {
+        let at = Vec2::new(s.x as f32, s.y as f32) / sim::TILE as f32;
+        (at.distance(spot), s.id)
+    };
+    let near = town.squads().iter().map(far).filter(|s| s.0 <= NEAR);
+    near.min_by(|a, b| a.0.total_cmp(&b.0)).map(|s| s.1)
+}
 
 fn middle_of((x, y): Tile) -> Vec2 {
     Vec2::new(x as f32 + 0.5, y as f32 + 0.5)
@@ -1179,7 +1279,7 @@ pub fn explain(refusal: Refusal, adventure: &Adventure) -> String {
         }
         Refusal::Uneven => "The ground here is not level.",
         Refusal::TooSteep => "Too steep for a road.",
-        Refusal::NeedsRoad => "Roadblocks go on roads.",
+        Refusal::NeedsRoad => "This goes on a road.",
         Refusal::NoMoney => "Not enough money.",
         Refusal::NotEnough(good) => {
             return format!("Not enough {} in stores.", adventure.goods[good].name);
@@ -1196,6 +1296,7 @@ pub fn explain(refusal: Refusal, adventure: &Adventure) -> String {
         Refusal::OutOfFavour => "The town is not liked well enough for this.",
         Refusal::NotReady => "The town does not have all that this needs yet.",
         Refusal::Already => "This is done already.",
+        Refusal::NoSoldiers => "There are no soldiers to send.",
     };
     text.into()
 }
@@ -1674,5 +1775,60 @@ mod tests {
         assert!(f.play.asks() && !is_leaving(&f.play));
         f.play.act(Action::Confirm, &mut f.town);
         assert_eq!(f.play.leaving, Leaving::Remove);
+    }
+
+    /// The Black Sails, once its town has been told of walls and raiders.
+    fn at_war() -> Finger {
+        let mut f = Finger::new(Tool::Look);
+        f.town = crate::new_town(crate::games().remove(6)).unwrap();
+        crate::demo::run(&mut f.town, 6 * 40 * content::TICKS_PER_DAY as u64);
+        assert!(f.town.chapter() > 0);
+        while f.town.news().is_some() {
+            f.town.apply(&Command::Answer(false)).unwrap();
+        }
+        f
+    }
+
+    #[test]
+    fn a_wall_is_dragged_out_and_changed_before_it_is_built() {
+        let mut f = at_war();
+        let kinds = &f.town.rules().adventure.buildings;
+        let wall = content::find(kinds, "wall").unwrap();
+        let walls = |town: &Town| town.buildings().filter(|(_, b)| b.kind == wall).count();
+        let (money, before) = (f.town.money(), walls(&f.town));
+        f.play.act(Action::Tool(Tool::Build(wall)), &mut f.town);
+        f.drag((20, 26), (24, 26));
+        assert_eq!(walls(&f.town), before, "it waits");
+        f.tap((25, 26));
+        f.tap((20, 26));
+        let Some(Command::Row(_, mut tiles)) = f.play.plan.clone() else {
+            panic!("no wall is planned: {:?}", f.play.plan);
+        };
+        tiles.sort();
+        assert_eq!(tiles, [21, 22, 23, 24, 25].map(|x| (x, 26)));
+        assert!(f.play.act(Action::Confirm, &mut f.town));
+        assert_eq!(walls(&f.town), before + 5);
+        assert_eq!(f.town.money(), money - 5 * 8);
+    }
+
+    #[test]
+    fn a_squad_is_tapped_and_then_sent_to_its_post() {
+        let mut f = at_war();
+        f.play.act(Action::Tool(Tool::Look), &mut f.town);
+        // Those of the last battle may be on their way home.
+        let stays = |s: &&sim::war::Squad| !s.foe && !s.leaving;
+        if !f.town.squads().iter().any(|s| stays(&s)) {
+            let call = Command::Errand(Errand::Muster { on: true });
+            f.town.apply(&call).unwrap();
+        }
+        let own = f.town.squads().iter().find(stays).unwrap();
+        let (id, at) = (own.id, own.tile());
+        f.tap(at);
+        let chosen = f.play.squad.expect("a squad is chosen");
+        f.tap((24, 32));
+        let post = |town: &Town, id| town.squads().iter().find(|s| s.id == id).unwrap().post;
+        assert_eq!(post(&f.town, chosen), Some((24, 32)), "{id} was tapped");
+        f.play.act(Action::Charge, &mut f.town);
+        assert_eq!(post(&f.town, chosen), None);
     }
 }

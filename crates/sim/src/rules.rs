@@ -1,6 +1,6 @@
 //! An adventure made ready to run: names looked up once, days turned into ticks.
 
-use content::{Adventure, Amount, Appeal, Named, Problem, Roaming, Speed, TICKS_PER_DAY};
+use content::{Adventure, Amount, Appeal, Defence, Named, Problem, Roaming, Speed, TICKS_PER_DAY};
 
 /// Positions in the adventure's lists.
 pub type GoodId = usize;
@@ -22,6 +22,8 @@ pub struct Level {
     pub tax: i32,
     /// Everything needed to be at this level, the levels below included.
     pub needs: Vec<Need>,
+    /// Which soldiers it gives, and how many of every 100 people.
+    pub levy: Option<(usize, i32)>,
 }
 
 #[derive(Debug)]
@@ -83,6 +85,7 @@ pub struct Kind {
     /// Of 100 people who live here.
     pub workers: i32,
     pub appeal: Option<Appeal>,
+    pub defence: Option<Defence>,
     pub makes: Option<Makes>,
     pub fetches: Option<Fetches>,
     pub round: Option<Round>,
@@ -115,6 +118,11 @@ impl Kind {
             || self.takes.contains(&true)
     }
 
+    /// Whether it is built on a road.
+    pub fn is_gate(&self) -> bool {
+        self.defence.is_some_and(|d| d.gate)
+    }
+
     /// Whether appeal is anything to this building.
     pub fn minds_appeal(&self) -> bool {
         let needs = self.levels.iter().flat_map(|l| &l.needs);
@@ -129,6 +137,8 @@ pub struct Rules {
     pub kinds: Vec<Kind>,
     /// Sub-tile units per tick, by walker type.
     pub speeds: Vec<i32>,
+    /// What each kind of soldier looks like: positions in the walkers.
+    pub troops: Vec<usize>,
     pub service_ticks: Vec<u64>,
     pub month: i32,
     pub settler: usize,
@@ -198,6 +208,7 @@ impl Rules {
                     room: level.room,
                     tax: level.tax,
                     needs: needs.clone(),
+                    levy: (level.levy.as_ref()).map(|l| (at(&a.troops, &l.troop), l.percent)),
                 });
             }
             kinds.push(Kind {
@@ -215,6 +226,7 @@ impl Rules {
                     .and_then(|h| h.workers_per_100)
                     .unwrap_or(a.rules.workers_per_100),
                 appeal: b.appeal,
+                defence: b.defence,
                 makes: b.makes.as_ref().map(|m| Makes {
                     good: good(&m.good),
                     amount: m.amount,
@@ -266,6 +278,7 @@ impl Rules {
         Ok(Self {
             kinds,
             speeds: a.walkers.iter().map(speed).collect(),
+            troops: a.troops.iter().map(|t| walker(&t.walker)).collect(),
             service_ticks: a.services.iter().map(ticks).collect(),
             month: a.month_ticks(),
             settler: walker(&a.rules.settler),

@@ -9,6 +9,7 @@ use crate::dangers::Dangers;
 use crate::events::Happenings;
 use crate::orders::Orders;
 use crate::rules::{GoodId, Kind, KindId, Rules};
+use crate::war::WarState;
 use crate::world::{Errand, World};
 use crate::{Dir, Rng};
 use content::{Adventure, Goal, Hint, Problem, Roaming, Staffing};
@@ -132,6 +133,8 @@ pub enum Cover {
     /// A road that walkers on a round will not go past.
     Roadblock,
     Building(u32),
+    /// A building with a road through it, which only enemies cannot use.
+    Gate(u32),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -144,6 +147,8 @@ pub enum Command {
     Answer(bool),
     /// To do with gods, heroes and other cities.
     Errand(Errand),
+    /// Many of a kind that takes up one tile, such as a wall.
+    Row(KindId, Vec<Tile>),
     /// Decides when a kind of building gets workers.
     Staff(KindId, Staffing),
     /// Decides how much of its room for a good a store uses, in percent.
@@ -183,6 +188,8 @@ pub enum Refusal {
     NotReady,
     /// It is done already.
     Already,
+    /// Nobody can be called to arms, or everyone is away.
+    NoSoldiers,
 }
 
 /// All goods ever made are used, lost, or still somewhere in the town.
@@ -246,6 +253,7 @@ pub struct Town {
     pub(crate) world: World,
     pub(crate) orders: Orders,
     pub(crate) dangers: Dangers,
+    pub(crate) war: WarState,
 }
 
 impl Town {
@@ -302,6 +310,7 @@ impl Town {
             orders: Orders::default(),
             dangers: Dangers::new(&rules.adventure),
             world: World::new(&rules.adventure),
+            war: WarState::new(&rules.adventure),
             rules,
         };
         town.roads_changed();
@@ -352,8 +361,12 @@ impl Town {
     /// People able to work, and the jobs open to them.
     pub fn labour(&self) -> (i32, i32) {
         let jobs = self.buildings.iter().map(|(&id, b)| self.jobs(id, b)).sum();
-        let work = |b: &Building| i64::from(b.people) * i64::from(self.kind(b).workers);
-        let work: i64 = self.buildings.values().map(work).sum();
+        let armed = self.under_arms();
+        let work = |(id, b): (&u32, &Building)| {
+            let people = b.people - armed.get(id).copied().unwrap_or(0);
+            i64::from(people) * i64::from(self.kind(b).workers)
+        };
+        let work: i64 = self.buildings.iter().map(work).sum();
         ((work / 100) as i32, jobs)
     }
 
@@ -492,6 +505,18 @@ impl Town {
                 let city = content::find(&adventure.cities, city);
                 (city.is_some_and(|c| self.has_joined(c)).into(), 1)
             }
+            Goal::Soldiers { troop, count } => {
+                let troop = content::find(&adventure.troops, troop);
+                (troop.map_or(0, |t| self.soldiers()[t]), *count)
+            }
+            Goal::Repelled { invasion, count } => {
+                let invasion = content::find(&adventure.invasions, invasion);
+                (invasion.map_or(0, |i| self.repelled(i)), *count)
+            }
+            Goal::Ruled { city } => {
+                let city = content::find(&adventure.cities, city);
+                (city.is_some_and(|c| self.rules_city(c)).into(), 1)
+            }
         }
     }
 
@@ -559,7 +584,7 @@ impl Town {
         self.entrance
     }
 
-    fn inside(&self, (x, y): Tile) -> bool {
+    pub(crate) fn inside(&self, (x, y): Tile) -> bool {
         (0..self.size).contains(&x) && (0..self.size).contains(&y)
     }
 
@@ -589,7 +614,8 @@ impl Town {
     }
 
     pub fn is_road(&self, tile: Tile) -> bool {
-        matches!(self.cover(tile), Some(Cover::Road | Cover::Roadblock))
+        let cover = self.cover(tile);
+        matches!(cover, Some(Cover::Road | Cover::Roadblock | Cover::Gate(_)))
     }
 
     fn check_ground(&self, tile: Tile) -> Result<(), Refusal> {
@@ -637,6 +663,10 @@ impl Town {
                 }
                 for tile in square(at, kind.size) {
                     match self.cover(tile).ok_or(Refusal::OffMap)? {
+                        Cover::Road if kind.is_gate() && tile != self.entrance() => {}
+                        Cover::Road | Cover::Empty if kind.is_gate() => {
+                            return Err(Refusal::NeedsRoad);
+                        }
                         Cover::Empty => self.check_ground(tile)?,
                         _ => return Err(Refusal::Occupied),
                     }
@@ -650,6 +680,23 @@ impl Town {
                     return Err(Refusal::NeedsTerrain(terrain.into()));
                 }
                 self.price(id)
+            }
+            Command::Row(id, tiles) => {
+                let kind = self.rules.kinds.get(*id).ok_or(Refusal::NothingThere)?;
+                let twice = |(i, tile): (usize, &Tile)| tiles[..i].contains(tile);
+                if tiles.is_empty() || kind.size != 1 {
+                    return Err(Refusal::NothingThere);
+                }
+                if tiles.iter().enumerate().any(twice) {
+                    return Err(Refusal::Occupied);
+                }
+                for &tile in tiles {
+                    match self.check(&Command::Build(*id, tile)) {
+                        Ok(_) | Err(Refusal::NoMoney) => {}
+                        Err(refusal) => return Err(refusal),
+                    }
+                }
+                self.price(*id).saturating_mul(tiles.len() as i32)
             }
             &Command::Answer(yes) => {
                 self.check_answer(yes)?;
@@ -684,6 +731,12 @@ impl Town {
     /// Does the command and returns its cost, or changes nothing.
     pub fn apply(&mut self, command: &Command) -> Result<i32, Refusal> {
         let cost = self.check(command)?;
+        if let Command::Row(kind, tiles) = command {
+            for &tile in tiles {
+                self.apply(&Command::Build(*kind, tile))?;
+            }
+            return Ok(cost);
+        }
         self.money -= cost;
         match command {
             Command::Road(tiles) => {
@@ -703,7 +756,10 @@ impl Town {
                 let size = self.rules.kinds[kind].size;
                 for tile in square((x, y), size) {
                     let at = self.index(tile);
-                    self.cover[at] = Cover::Building(id);
+                    self.cover[at] = match self.rules.kinds[kind].is_gate() {
+                        true => Cover::Gate(id),
+                        false => Cover::Building(id),
+                    };
                 }
                 let rules = self.rules.clone();
                 let terrain = rules.kinds[kind].makes.as_ref().and_then(|m| m.terrain);
@@ -733,6 +789,8 @@ impl Town {
                     self.world.sites.insert(id, site.goods.clone());
                 }
             }
+            // Done above, one by one.
+            Command::Row(..) => {}
             &Command::Answer(yes) => {
                 self.answer(yes);
                 return Ok(0);
@@ -771,10 +829,11 @@ impl Town {
             Cover::Empty => {}
             Cover::Road => self.cover[at] = Cover::Empty,
             Cover::Roadblock => self.cover[at] = Cover::Road,
-            Cover::Building(id) => {
+            under @ (Cover::Building(id) | Cover::Gate(id)) => {
                 self.world.sites.remove(&id);
                 self.orders.forget(id);
                 self.dangers.forget(id);
+                self.war.forget(id);
                 if let Some(b) = self.buildings.remove(&id) {
                     for (total, stock) in self.totals.iter_mut().zip(&b.stock) {
                         total.lost += i64::from(*stock);
@@ -782,7 +841,10 @@ impl Town {
                     let size = self.rules.kinds[b.kind].size;
                     for tile in square((b.x, b.y), size) {
                         let at = self.index(tile);
-                        self.cover[at] = Cover::Empty;
+                        self.cover[at] = match under {
+                            Cover::Gate(_) => Cover::Road,
+                            _ => Cover::Empty,
+                        };
                     }
                 }
             }
@@ -821,7 +883,7 @@ impl Town {
             for dir in Dir::ALL {
                 let to = ahead(tile, dir);
                 let open = match self.cover(to) {
-                    Some(Cover::Road) => true,
+                    Some(Cover::Road | Cover::Gate(_)) => true,
                     Some(Cover::Roadblock) => past_roadblocks,
                     _ => false,
                 };
@@ -897,7 +959,7 @@ impl Town {
         let here = *trail.last()?;
         let open = |dir: &Dir| {
             let to = ahead(here, *dir);
-            self.cover(to) == Some(Cover::Road) && self.climbs(here, to)
+            matches!(self.cover(to), Some(Cover::Road | Cover::Gate(_))) && self.climbs(here, to)
         };
         // Straight on, right, left: the order that settles a tie.
         let ways = [0, 1, 3].map(|turn| Dir::ALL[(heading as usize + turn) % 4]);

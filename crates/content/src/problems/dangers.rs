@@ -86,6 +86,7 @@ impl Report<'_> {
                 ("The tax", level.tax),
                 ("What people use", level.needs),
                 ("The harm", level.harm),
+                ("The number of enemies", level.foes),
                 ("The time", level.time),
             ] {
                 self.range(at, what, percent, limits::LEVEL);

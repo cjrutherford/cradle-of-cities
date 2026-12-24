@@ -1,6 +1,6 @@
 //! The other cities.
 
-use crate::{Amount, Goal, Offering};
+use crate::{Amount, Army, Goal, Offering};
 use serde::{Deserialize, Serialize};
 
 /// Another city on the map of the world. What it thinks of the town goes from
@@ -35,6 +35,9 @@ pub struct City {
     /// sends for nothing is what it sells at no price.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub founding: Option<Founding>,
+    /// The town can march against a city that has one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub army: Option<Army>,
 }
 
 /// A good that a city buys or sells.

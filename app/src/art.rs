@@ -296,11 +296,11 @@ impl Sheet {
         place(UVec2::splat(BALL_PX));
         // The door shows on the left, on the right, or not at all.
         let mut to_draw = Vec::new();
-        let mut building = |tiles: i32, look: &Look| {
+        let mut building = |tiles: i32, look: &Look, doors: bool| {
             let size = block_px(tiles, look);
             let pictures = [Some(true), Some(false), None].map(|door| {
                 let index = place(size);
-                to_draw.push((index, look.clone(), door));
+                to_draw.push((index, look.clone(), door.filter(|_| doors)));
                 index
             });
             let [left, right, none] = pictures;
@@ -311,12 +311,16 @@ impl Sheet {
                 shifts: [Vec2::ZERO; 4],
             }
         };
-        let crowd = CROWD.map(|(tiles, look)| building(tiles, &look)).into();
+        let crowd = CROWD
+            .map(|(tiles, look)| building(tiles, &look, true))
+            .into();
         let mut kinds = Vec::new();
         for b in &adventure.buildings {
+            // Nobody goes into a wall.
+            let doors = b.jobs > 0 || b.defence.is_none_or(|d| d.gate);
             let looks = b.looks().map(|look| Pictured {
                 sprite: look.sprite.clone(),
-                art: building(b.size, look),
+                art: building(b.size, look, doors),
             });
             kinds.push(looks.collect());
         }
@@ -650,8 +654,17 @@ mod tests {
                 .with_baked(crate::PICTURE_LIST, crate::PICTURES)
                 .unwrap();
             for b in &adventure.buildings {
-                // Drawn as a plain block until it is painted.
-                if b.name == "Watch post" {
+                // Drawn as plain blocks until they are painted.
+                let plain = [
+                    "Watch post",
+                    "Copper mine",
+                    "Smithy",
+                    "Horse ranch",
+                    "Wall",
+                    "Gate",
+                    "Tower",
+                ];
+                if plain.contains(&b.name.as_str()) {
                     continue;
                 }
                 for look in b.looks() {

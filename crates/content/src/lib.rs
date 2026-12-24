@@ -12,6 +12,7 @@ mod map;
 mod myth;
 mod problems;
 mod rng;
+mod war;
 mod world;
 
 pub use dangers::{Cause, Feeling, Hazard, Mood, Peril, Risk, Ruin};
@@ -20,6 +21,7 @@ pub use map::Map;
 pub use myth::{God, Hero, Monster, Offering, Prayer};
 pub use problems::{Place, Problem};
 pub use rng::Rng;
+pub use war::{Army, Defence, Force, Invasion, Landing, Levy, Mode, Troop, War};
 pub use world::{City, Deal, Founding};
 
 use serde::{Deserialize, Serialize};
@@ -80,6 +82,13 @@ pub struct Adventure {
     /// Ways to lose, besides running out of time.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub ruins: Vec<Ruin>,
+    /// None is a town that nobody fights over.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub war: Option<War>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub troops: Vec<Troop>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub invasions: Vec<Invasion>,
     /// The player chooses one of them as a town begins. None is the adventure as
     /// it is written.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -205,6 +214,13 @@ pub enum When {
     },
     /// Each month that the mood is below this, with this chance.
     Unhappy { below: i32, percent: i32 },
+    /// Each month that a city thinks less of the town than this, with this
+    /// chance. Not once the town rules it.
+    Hostile {
+        city: String,
+        below: i32,
+        percent: i32,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -259,6 +275,14 @@ pub enum Effect {
     /// Strikes this many buildings at random.
     Strike {
         hazard: String,
+        buildings: i32,
+    },
+    /// It sets out for the town.
+    Invasion {
+        invasion: String,
+    },
+    /// Destroys this many buildings at random.
+    Wreck {
         buildings: i32,
     },
 }
@@ -451,6 +475,9 @@ pub struct Building {
     pub trades: bool,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub risks: Vec<Risk>,
+    /// It stands in the way of an enemy.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub defence: Option<Defence>,
 }
 
 /// When a kind of building gets workers. Whatever comes earlier here has to
@@ -539,6 +566,9 @@ pub struct Level {
     /// Needed on top of everything the levels below need.
     pub needs: Vec<Need>,
     pub look: Look,
+    /// Who fights for the town.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub levy: Option<Levy>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -673,6 +703,20 @@ pub enum Goal {
     Joined {
         city: String,
     },
+    /// Who can be called to fight.
+    Soldiers {
+        troop: String,
+        count: i32,
+    },
+    /// So many invasions of this kind, since the start.
+    Repelled {
+        invasion: String,
+        count: i32,
+    },
+    /// The town rules it.
+    Ruled {
+        city: String,
+    },
 }
 
 /// Things other parts of an adventure refer to by `id`.
@@ -696,7 +740,7 @@ macro_rules! named {
         }
     )*};
 }
-named!(Terrain "terrain", Good "good", Service "service", Walker "walker", Building "building", Event "event", Chapter "chapter", Picture "picture", God "god", Hero "hero", Monster "monster", City "city", Hazard "hazard", Ruin "ruin", Difficulty "difficulty");
+named!(Terrain "terrain", Good "good", Service "service", Walker "walker", Building "building", Event "event", Chapter "chapter", Picture "picture", God "god", Hero "hero", Monster "monster", City "city", Hazard "hazard", Ruin "ruin", Difficulty "difficulty", Troop "kind of soldier", Invasion "invasion", Landing "landing");
 
 pub fn find<T: Named>(list: &[T], id: &str) -> Option<usize> {
     list.iter().position(|item| item.id() == id)

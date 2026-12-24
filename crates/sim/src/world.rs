@@ -3,7 +3,7 @@
 //! does what the player asks of them.
 
 use crate::rules::{GoodId, KindId};
-use crate::town::{Building, Job, Refusal, Town};
+use crate::town::{Building, Job, Refusal, Tile, Town};
 use content::{Adventure, Goal, Offering, find};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -38,6 +38,24 @@ pub enum Errand {
         sells: bool,
         deal: usize,
         on: bool,
+    },
+    /// Calls everyone who can fight to arms, or sends them home.
+    Muster {
+        on: bool,
+    },
+    /// Where a squad is to stand. `None` lets it go after the enemy.
+    Post {
+        squad: u32,
+        to: Option<Tile>,
+    },
+    /// Sends this share of all soldiers, in percent, against a city.
+    March {
+        city: usize,
+        share: i32,
+    },
+    /// Pays an invasion that is on its way to turn back.
+    Tribute {
+        invasion: usize,
     },
 }
 
@@ -234,6 +252,7 @@ impl Town {
             };
             self.please(i, god.monthly + worship);
         }
+        self.take_tribute();
         self.feel();
     }
 
@@ -341,6 +360,10 @@ impl Town {
                 let deals = if sells { &about.sells } else { &about.buys };
                 deals.get(deal).ok_or(none)?;
             }
+            Errand::Muster { on } => self.check_muster(on)?,
+            Errand::Post { squad, to } => self.check_post(squad, to)?,
+            Errand::March { city, share } => self.check_march(city, share)?,
+            Errand::Tribute { invasion } => return self.check_tribute(invasion),
         }
         Ok(0)
     }
@@ -391,6 +414,10 @@ impl Town {
                 };
                 deals[deal] = on;
             }
+            Errand::Muster { on } => self.muster(on),
+            Errand::Post { squad, to } => self.post(squad, to),
+            Errand::March { city, share } => self.march(city, share),
+            Errand::Tribute { invasion } => self.buy_off(invasion),
         }
     }
 }

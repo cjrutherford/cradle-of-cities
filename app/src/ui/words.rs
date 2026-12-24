@@ -125,6 +125,20 @@ pub fn message(play: &Play, town: &Town) -> Said {
     if let Some(notice) = &play.notice {
         return Said::new("", notice);
     }
+    if let Some(Command::Row(kind, tiles)) = &play.plan {
+        let title = &adventure.buildings[*kind].name;
+        return match town.check(&Command::Row(*kind, tiles.clone())) {
+            Ok(cost) => Said::new(
+                title,
+                format!(
+                    "{}, for {cost} {currency}. Drag from them to add more, or tap a tile to \
+                     add it or leave it out. Roads stay open, for a gate.",
+                    tiles.len()
+                ),
+            ),
+            Err(refusal) => Said::new(title, explain(refusal, adventure)),
+        };
+    }
     if let Some(plan) = &play.plan {
         let built = play.planned_building().map(|(kind, _)| kind);
         let round = built.is_some_and(|kind| town.rules().kinds[kind].round.is_some());
@@ -166,6 +180,10 @@ pub fn message(play: &Play, town: &Town) -> Said {
     }
     if play.page.is_some() {
         return Said::default();
+    }
+    let squad = town.squads().iter().find(|s| Some(s.id) == play.squad);
+    if let Some(squad) = squad {
+        return super::army::squad(town, squad);
     }
     if let Some(mut said) = play.selected.and_then(|id| describe(town, id)) {
         let ways = crate::trips::words(town, &play.trips);
@@ -253,6 +271,10 @@ fn needs_ground(town: &Town, kind: usize) -> String {
     let id = makes.and_then(|m| m.terrain.as_ref());
     let terrain = id.and_then(|id| content::find(&adventure.terrain, id));
     match terrain {
+        _ if town.rules().kinds[kind].is_gate() => {
+            "Tap a road. Your people pass, and enemies have to break it.".into()
+        }
+        _ if crate::play::in_rows(town, kind) => "Drag to lay a row of them.".into(),
         Some(t) => format!("Tap some {} beside a road.", adventure.terrain[t].name),
         None if !needs_road => "Tap any free place.".into(),
         None => "Tap a place beside a road.".into(),
@@ -341,7 +363,7 @@ pub fn goal_lines(town: &Town, goals: &[Goal]) -> Vec<(String, f32)> {
     worded(town, goals, town.measure(goals))
 }
 
-fn name_of<'a, T: content::Named>(list: &'a [T], id: &str) -> &'a str {
+pub fn name_of<'a, T: content::Named>(list: &'a [T], id: &str) -> &'a str {
     content::find(list, id).map_or("", |i| list[i].name())
 }
 
@@ -377,6 +399,15 @@ fn worded(town: &Town, goals: &[Goal], reached: Vec<(i32, i32)>) -> Vec<(String,
             Goal::Beaten { monster, .. } => {
                 format!("{} beaten", name_of(&adventure.monsters, monster))
             }
+            Goal::Soldiers { troop, .. } => {
+                format!("{} to call on", name_of(&adventure.troops, troop))
+            }
+            Goal::Repelled { invasion, .. } => {
+                format!("{} beaten back", name_of(&adventure.invasions, invasion))
+            }
+            Goal::Ruled { city } => {
+                format!("{} ruled by the town", name_of(&adventure.cities, city))
+            }
             Goal::Joined { city } => {
                 let found = content::find(&adventure.cities, city);
                 let city = found.map(|c| &adventure.cities[c]);
@@ -401,6 +432,13 @@ pub fn news(town: &Town, news: News) -> Said {
         News::Event { event, what } => (&adventure.events[event], what),
         News::Chapter { chapter } => return begun(town, chapter),
         News::Hazard { hazard, kind } => return super::threats::news(town, hazard, kind),
+        News::Invasion { invasion, does } => return super::army::raid(town, invasion, does),
+        News::March {
+            city,
+            won,
+            ours,
+            theirs,
+        } => return super::army::march(town, city, won, ours, theirs),
         News::Monster { monster, does } => {
             let about = &adventure.monsters[monster];
             let text = match does {
@@ -473,6 +511,12 @@ pub fn beaten_by(adventure: &Adventure, monster: usize) -> String {
     }
 }
 
+/// What they do, one after the other.
+pub fn effects(town: &Town, effects: &[Effect]) -> String {
+    let all: Vec<_> = effects.iter().map(|e| effect(town, e)).collect();
+    all.join(". ")
+}
+
 fn effect(town: &Town, effect: &Effect) -> String {
     let adventure = &town.rules().adventure;
     let names = |ids: &[String]| {
@@ -533,6 +577,14 @@ fn effect(town: &Town, effect: &Effect) -> String {
                 name_of(&adventure.monsters, monster)
             )
         }
+        Effect::Invasion { invasion } => {
+            let name = name_of(&adventure.invasions, invasion);
+            format!("{name} sets out against the town")
+        }
+        Effect::Wreck { buildings } => match buildings {
+            1 => "1 building is wrecked".into(),
+            n => format!("{n} buildings are wrecked"),
+        },
         Effect::Mood { change } => signed(change, "mood"),
         Effect::Leave { percent } => format!("{percent} of 100 people move away"),
         Effect::Strike { hazard, buildings } => {
@@ -597,6 +649,7 @@ fn describe(town: &Town, id: u32) -> Option<Said> {
     let mut lines = vec![
         capital(&facts.join(", ")),
         why(town, b, town.status(id)?),
+        super::army::building(town, id),
         super::threats::risks(town, id),
         balance(town, b),
     ];

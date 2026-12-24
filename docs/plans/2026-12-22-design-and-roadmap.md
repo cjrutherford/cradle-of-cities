@@ -428,6 +428,20 @@ sheet.
 **M4: Abstract and City combat.** Troops, walls, invasions, campaigns, and the
 shared battle contract.
 
+*Built.* A **troop** comes from homes, at the level that says so, and needs goods there like
+anything else. A **wall, gate or tower** is any building marked for defence. An **invasion**
+is seen coming, may be paid to turn back, and lands where the map says. Each is fought out
+of sight or on the map of the town, as the adventure or the invasion says. A city with an
+army is a rival until soldiers sent there win; then it pays tribute. Every battle starts from
+the same description and ends in the same result (`crates/sim/src/battle.rs`), so field
+combat (M7) has a place to go. All of it has forms in the Studio. *The Black Sails* uses all
+of it in four chapters, played to the end by one test and made in the Studio's window by
+another.
+
+*Kept simple on purpose:* a rival's army is whole again for each battle; battles at another
+city are out of sight; friends are not asked for soldiers. *Still to do:* the wall, gate,
+tower, mine, smithy, ranch and soldiers have no paintings, and need a second sheet.
+
 **M5: Workshop.** Service, login, moderation, definition and asset editors.
 *Gate: three outside creators publish an adventure without developer help.*
 

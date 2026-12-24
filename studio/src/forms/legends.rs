@@ -257,6 +257,7 @@ pub(super) fn new_city(a: &Adventure, id: String) -> City {
         sells: Vec::new(),
         gift: None,
         founding: None,
+        army: None,
     }
 }
 
@@ -319,6 +320,7 @@ pub(super) fn city(ui: &mut Ui, c: &mut City, a: &Adventure) {
         ui.strong("What must be true before they leave");
         goal_rows(ui, &mut f.needs, &Known::of(a), "Add a need");
     });
+    super::war::army(ui, c, a);
 }
 
 fn deals(ui: &mut Ui, deals: &mut Vec<Deal>, a: &Adventure) {

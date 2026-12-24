@@ -331,7 +331,7 @@ impl Town {
     }
 
     /// Whoever lived there has to find another home, or leave.
-    fn destroy(&mut self, id: u32) {
+    pub(crate) fn destroy(&mut self, id: u32) {
         let Some(b) = self.buildings.get(&id) else {
             return;
         };

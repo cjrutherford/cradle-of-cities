@@ -41,6 +41,9 @@ struct Saved {
     /// Towns saved before there were dangers have none.
     #[serde(default)]
     dangers: Option<Dangers>,
+    /// Towns saved before there were battles have none.
+    #[serde(default)]
+    war: Option<WarState>,
     /// By id. The adventure's numbers are those of this level already.
     #[serde(default)]
     difficulty: Option<String>,
@@ -72,6 +75,7 @@ impl Town {
             world: self.world.clone(),
             orders: self.orders.clone(),
             dangers: Some(self.dangers.clone()),
+            war: Some(self.war.clone()),
             difficulty: self.rules.difficulty().map(|d| d.id.clone()),
         };
         // Plain structs with number keys always convert.
@@ -99,6 +103,9 @@ impl Town {
         let mut town = Self::begin(rules, 0).map_err(told)?;
         if let Some(dangers) = saved.dangers {
             town.dangers = dangers;
+        }
+        if let Some(war) = saved.war {
+            town.war = war;
         }
         town.money = saved.money;
         town.totals = saved.totals;
@@ -128,10 +135,15 @@ impl Town {
         all.extend(roads.iter().map(|&t| (t, Cover::Road)));
         all.extend(roadblocks.iter().map(|&t| (t, Cover::Roadblock)));
         for (&id, b) in &self.buildings {
-            let size = self.rules.kinds.get(b.kind)?.size;
+            let kind = self.rules.kinds.get(b.kind)?;
+            let (size, gate) = (kind.size, kind.is_gate());
             // First, because adding to a wild number would overflow.
             self.cover((b.x, b.y))?;
-            all.extend(square((b.x, b.y), size).map(|t| (t, Cover::Building(id))));
+            let cover = match gate {
+                true => Cover::Gate(id),
+                false => Cover::Building(id),
+            };
+            all.extend(square((b.x, b.y), size).map(|t| (t, cover)));
         }
         for (tile, cover) in all {
             if self.cover(tile)? != Cover::Empty {
@@ -190,6 +202,11 @@ impl Town {
             && self
                 .dangers
                 .is_sound(adventure, |id| self.buildings.contains_key(&id))
+            && self.war.is_sound(
+                adventure,
+                |tile| self.inside(tile),
+                |id| self.buildings.contains_key(&id),
+            )
             && self.buildings.iter().all(building)
             && self.walkers.iter().all(walker)
     }

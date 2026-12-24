@@ -10,6 +10,11 @@ use crate::play::{Action, Page, Who};
 
 const SEA: Color = Color::srgb(0.16, 0.27, 0.33);
 
+/// Some cities only fight.
+fn trades(city: &content::City) -> bool {
+    !city.buys.is_empty() || !city.sells.is_empty()
+}
+
 /// Everything the player can ask of someone, with what the button says.
 fn errands(adventure: &Adventure) -> Vec<(Who, Errand, String)> {
     let money = &adventure.rules.currency;
@@ -42,8 +47,10 @@ fn errands(adventure: &Adventure) -> Vec<(Who, Errand, String)> {
             Some(_) => "Found it",
             None => "Open the trade route",
         };
-        let text = format!("{what}: {} {money}", c.cost);
-        all.push((Who::City(city), Errand::Join { city }, text));
+        if c.founding.is_some() || trades(c) {
+            let text = format!("{what}: {} {money}", c.cost);
+            all.push((Who::City(city), Errand::Join { city }, text));
+        }
         for (sells, deals) in [(false, &c.buys), (true, &c.sells)] {
             // The town never says no to what is free.
             for (deal, d) in deals.iter().enumerate().filter(|(_, d)| d.price > 0) {
@@ -56,6 +63,12 @@ fn errands(adventure: &Adventure) -> Vec<(Who, Errand, String)> {
                     on: true,
                 };
                 all.push((Who::City(city), errand, text));
+            }
+        }
+        if c.army.is_some() {
+            for (share, text) in [(100, "March with everyone"), (50, "March with half")] {
+                let errand = Errand::March { city, share };
+                all.push((Who::City(city), errand, text.into()));
             }
         }
         if let Some(o) = &c.gift {
@@ -77,6 +90,11 @@ pub fn is_offered(town: &Town, errand: Errand) -> bool {
         Errand::Offer { .. } | Errand::Pray { .. } => true,
         Errand::Summon { hero } => !town.has_hero(hero),
         Errand::Join { city } => !town.has_joined(city),
+        Errand::March { city, .. } => {
+            !town.rules_city(city) && town.marches().iter().all(|m| m.city != city)
+        }
+        // These have buttons elsewhere.
+        Errand::Muster { .. } | Errand::Post { .. } | Errand::Tribute { .. } => false,
         Errand::Gift { city } | Errand::Deal { city, .. } => town.has_joined(city),
     }
 }
@@ -134,6 +152,9 @@ pub fn pages(bottom: &mut ChildSpawnerCommands, kit: &Kit, adventure: &Adventure
     }
     if Page::Work.is_in(adventure) {
         super::work::page(bottom, kit, adventure);
+    }
+    if Page::Army.is_in(adventure) {
+        super::army::page(bottom, kit, adventure);
     }
     if Page::World.is_in(adventure) {
         bottom
@@ -203,7 +224,7 @@ fn cities(sea: &mut ChildSpawnerCommands, kit: &Kit, adventure: &Adventure) {
     }
 }
 
-/// A city on the map: bright once the town deals with it.
+/// A city on the map: bright once the town deals with it, green once it rules it.
 #[derive(Component)]
 pub struct Dot(usize);
 
@@ -212,7 +233,11 @@ pub fn show_dots(world: Res<crate::World>, mut dots: Query<(&Dot, &mut Backgroun
         return;
     };
     for (dot, mut colour) in &mut dots {
-        let new = if town.has_joined(dot.0) { GOLD } else { QUIET };
+        let new = match (town.rules_city(dot.0), town.has_joined(dot.0)) {
+            (true, _) => super::DONE,
+            (false, true) => GOLD,
+            (false, false) => QUIET,
+        };
         colour.set_if_neq(BackgroundColor(new));
     }
 }
@@ -293,7 +318,7 @@ pub fn about(town: &Town, who: Who) -> words::Said {
             let city = &adventure.cities[i];
             lines.push(city.text.clone());
             let (standing, least) = (town.standing(i), city.trades_from);
-            lines.push(match standing < least {
+            lines.push(match standing < least && trades(city) {
                 true => format!("Likes the town: {standing} of 100. It trades from {least}."),
                 false => format!("Likes the town: {standing} of 100"),
             });
@@ -320,12 +345,15 @@ pub fn about(town: &Town, who: Who) -> words::Said {
             }
             if let Some(days) = town.days_to_visit(i) {
                 lines.push(format!("Days to its next visit: {days}"));
+                lines.extend(super::army::city(town, i));
                 if !town.kinds_that_trade().any(|k| town.has_working(k)) {
                     let mut posts = town.kinds_that_trade();
                     let post = posts.next().map(|k| adventure.buildings[k].name.as_str());
                     let post = post.unwrap_or("trading post").to_lowercase();
                     lines.push(format!("Its trader needs a working {post}."));
                 }
+            } else if city.army.is_some() {
+                lines.extend(super::army::city(town, i));
             } else if let Some(founding) = &city.founding {
                 for amount in &founding.goods {
                     let name = good(&amount.good);

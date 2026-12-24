@@ -22,6 +22,23 @@ pub enum News {
     Monster { monster: usize, does: Omen },
     /// By position in the adventure's hazards: it has struck such a building.
     Hazard { hazard: usize, kind: KindId },
+    /// By position in the adventure's invasions.
+    Invasion { invasion: usize, does: Raid },
+    /// The town's soldiers have fought at this city. How many fell on each side.
+    March {
+        city: usize,
+        won: bool,
+        ours: i32,
+        theirs: i32,
+    },
+}
+
+/// What an invasion does, with how many fell on each side.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum Raid {
+    Comes,
+    Beaten { ours: i32, theirs: i32 },
+    Wins { ours: i32, theirs: i32 },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -101,6 +118,8 @@ impl Happenings {
                 News::Chapter { chapter } => chapter < adventure.chapters.len(),
                 News::Monster { monster, .. } => monster < adventure.monsters.len(),
                 News::Hazard { hazard, kind } => hazard < adventure.hazards.len() && kind < kinds,
+                News::Invasion { invasion, .. } => invasion < adventure.invasions.len(),
+                News::March { city, .. } => city < adventure.cities.len(),
                 News::Event { event, .. } => events
                     .get(event)
                     .is_some_and(|e| n.asks().is_none() || e.ask.is_some()),
@@ -212,6 +231,16 @@ impl Town {
                     let god = find(&rules.adventure.gods, god);
                     new_month
                         && god.is_some_and(|g| self.favour(g) < *below)
+                        && self.rng.below(100) < *percent as u32
+                }
+                When::Hostile {
+                    city,
+                    below,
+                    percent,
+                } => {
+                    let city = find(&rules.adventure.cities, city);
+                    new_month
+                        && city.is_some_and(|c| self.standing(c) < *below && !self.rules_city(c))
                         && self.rng.below(100) < *percent as u32
                 }
                 &When::Unhappy { below, percent } => {
@@ -347,6 +376,8 @@ impl Town {
                 Effect::Mood { change } => self.cheer(*change),
                 Effect::Leave { percent } => self.drive_out(*percent),
                 Effect::Strike { hazard, buildings } => self.strike_some(hazard, *buildings),
+                Effect::Invasion { invasion } => self.send_invasion(invasion),
+                Effect::Wreck { buildings } => self.wreck_some(*buildings),
             }
         }
     }

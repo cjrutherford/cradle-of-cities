@@ -1,7 +1,7 @@
 //! The map painter. What is painted becomes ordinary tiles in the adventure.
 
 use bevy_egui::egui::{self, Color32, ColorImage, Pos2, Rect, Sense, Stroke, Ui, Vec2, vec2};
-use content::{Adventure, Map};
+use content::{Adventure, Landing, Map, limits, new_id};
 
 use crate::document::Step;
 
@@ -17,6 +17,8 @@ enum Tool {
     Road,
     NoRoad,
     Entrance,
+    /// A position in the list of landings.
+    Landing(usize),
 }
 
 pub struct MapView {
@@ -140,6 +142,7 @@ impl MapView {
             );
             ui.label("tiles");
         });
+        ui.horizontal_wrapped(|ui| self.landings(ui, a));
         ui.horizontal_wrapped(|ui| {
             ui.label("Size");
             let size = self.new_size.get_or_insert(a.map.size());
@@ -200,6 +203,38 @@ impl MapView {
                 a.map.heights.clear();
             }
         });
+    }
+
+    /// Where an enemy can come ashore. Clicking on the map moves the chosen one.
+    fn landings(&mut self, ui: &mut Ui, a: &mut Adventure) {
+        ui.label("Enemies land at");
+        for (i, landing) in a.map.landings.iter().enumerate() {
+            let name = format!("Landing: {}", landing.name);
+            ui.selectable_value(&mut self.tool, Tool::Landing(i), name);
+        }
+        let room = a.map.landings.len() < limits::LIST;
+        let add = ui.add_enabled(room, egui::Button::new("Add a landing"));
+        if add.clicked() {
+            a.map.landings.push(Landing {
+                id: new_id(&a.map.landings, "New landing"),
+                name: "New landing".into(),
+                at: a.map.entrance,
+            });
+            self.tool = Tool::Landing(a.map.landings.len() - 1);
+        }
+        let Tool::Landing(chosen) = self.tool else {
+            return;
+        };
+        let Some(landing) = a.map.landings.get_mut(chosen) else {
+            self.tool = Tool::Ground(0);
+            return;
+        };
+        ui.label("Called");
+        ui.add(egui::TextEdit::singleline(&mut landing.name).char_limit(limits::NAME));
+        if ui.button("Remove landing").clicked() {
+            a.map.landings.remove(chosen);
+            self.tool = Tool::Ground(0);
+        }
     }
 
     fn canvas(&mut self, ui: &mut Ui, a: &mut Adventure, version: u64) -> Option<Step> {
@@ -280,12 +315,19 @@ impl MapView {
         paint.add(mesh);
         let (x, y) = a.map.entrance;
         self.outline(ui, area, flat, (x, y, 1), Color32::from_rgb(230, 60, 40));
+        for landing in &a.map.landings {
+            let ((x, y), orange) = (landing.at, Color32::from_rgb(255, 160, 40));
+            self.outline(ui, area, flat, (x, y, 1), orange);
+            let at = flat.to_screen(x as f32 + 0.5, y as f32 - 0.5);
+            let font = egui::FontId::proportional(13.0);
+            paint.text(at, egui::Align2::CENTER_BOTTOM, &landing.name, font, orange);
+        }
     }
 
     /// The square of tiles that the tool changes: its corner and its width.
     fn covered(&self, x: i32, y: i32) -> (i32, i32, i32) {
         match self.tool {
-            Tool::Road | Tool::Entrance => (x, y, 1),
+            Tool::Road | Tool::Entrance | Tool::Landing(_) => (x, y, 1),
             Tool::Ground(_) | Tool::Height | Tool::NoRoad => {
                 (x - self.brush / 2, y - self.brush / 2, self.brush)
             }
@@ -347,7 +389,12 @@ impl MapView {
                 Tool::Road => a.map.set_road(x, y, true),
                 Tool::NoRoad => a.map.set_road(x, y, false),
                 Tool::Entrance if a.map.contains(x, y) => a.map.entrance = (x, y),
-                Tool::Entrance => {}
+                Tool::Landing(i) if a.map.contains(x, y) => {
+                    if let Some(landing) = a.map.landings.get_mut(i) {
+                        landing.at = (x, y);
+                    }
+                }
+                Tool::Entrance | Tool::Landing(_) => {}
             }
         }
     }

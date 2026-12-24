@@ -89,6 +89,7 @@ fn games() -> Vec<Adventure> {
         include_str!("../../adventures/first-city-lean.json"),
         include_str!("../../adventures/vine-road.json"),
         include_str!("../../adventures/lion-hills.json"),
+        include_str!("../../adventures/black-sails.json"),
     ];
     let read = |text| Adventure::read(text).expect("the game's own adventures are readable");
     texts.map(read).into()

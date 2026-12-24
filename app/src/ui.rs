@@ -1,5 +1,6 @@
 //! Buttons and text over the map. Sized for thumbs on a narrow phone.
 
+mod army;
 mod far;
 mod icons;
 pub mod threats;
@@ -56,6 +57,9 @@ enum Line {
     Message,
     /// What a kind of building costs now.
     Price(usize),
+    /// Soldiers, and whom they have to fear.
+    Army,
+    Danger,
     /// People who can work, and jobs.
     Labour,
     /// How a kind of building is staffed, and when it gets workers.
@@ -100,6 +104,13 @@ enum Needs {
     /// What can be asked of whoever the message is about.
     Asks,
     Errand(Who, Errand),
+    /// To call soldiers up, or send them home.
+    Muster(bool),
+    Danger,
+    /// This invasion can still be paid to turn back.
+    Tribute(usize),
+    /// Soldiers of the town are chosen.
+    Squad,
     Undo,
     /// Some of this kind stand in the town, and people work there.
     Staff(usize),
@@ -391,6 +402,9 @@ fn setup(
                 if Page::Work.is_in(adventure) {
                     r.spawn(kit.tool(Icon::Work, "Work", Action::Page(Page::Work)));
                 }
+                if Page::Army.is_in(adventure) {
+                    r.spawn(kit.tool(Icon::Army, "Army", Action::Page(Page::Army)));
+                }
                 if Page::Gods.is_in(adventure) {
                     r.spawn(kit.tool(Icon::Gods, "Gods", Action::Page(Page::Gods)));
                 }
@@ -504,6 +518,10 @@ fn setup(
                     r.spawn(kit.words("Cancel", Action::Cancel));
                     r.spawn(nudge(Icon::DownRight, 1));
                     r.spawn(nudge(Icon::UpRight, 0));
+                });
+                c.spawn((Needs::Squad, row())).with_children(|r| {
+                    r.spawn(kit.words("After any enemy", Action::Charge));
+                    r.spawn(kit.words("Done", Action::Cancel));
                 });
                 far::asks(c, &kit, adventure);
             });
@@ -726,6 +744,8 @@ fn write_lines(
             Line::News => news.text.clone(),
             Line::MessageTitle => message.title.clone(),
             Line::Message => message.text.clone(),
+            Line::Army => army::soldiers(town),
+            Line::Danger => army::danger(town),
             Line::Labour => work::labour(town),
             Line::Staff(kind) => {
                 let (staff, short) = work::staff(town, *kind);
@@ -800,6 +820,13 @@ fn show_state(
             }
             Needs::Asks => play.who.is_some(),
             Needs::Errand(who, errand) => play.who == Some(*who) && far::is_offered(town, *errand),
+            Needs::Muster(on) => town.is_mustered() != *on,
+            Needs::Danger => !army::danger(town).is_empty(),
+            Needs::Tribute(invasion) => town.threats().any(|(i, _)| i == *invasion),
+            Needs::Squad => {
+                let own = |s: &sim::war::Squad| Some(s.id) == play.squad && !s.foe && !s.leaving;
+                play.page.is_none() && !play.asks() && town.squads().iter().any(own)
+            }
             Needs::Plan => play.asks(),
             Needs::Nudge => play.planned_building().is_some(),
             Needs::Undo => play.can_undo(),

@@ -5,6 +5,7 @@ use crate::{
 
 mod dangers;
 mod legends;
+mod war;
 
 /// Where in the adventure to look. Numbers are positions in its lists.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -26,6 +27,9 @@ pub enum Place {
     Mood,
     Ruin(usize),
     Difficulty(usize),
+    War,
+    Troop(usize),
+    Invasion(usize),
     Goals,
     Hints,
     Chapter(usize),
@@ -555,6 +559,15 @@ impl<'a> Report<'a> {
                     self.range(at, "The chance", *percent, limits::PERCENT);
                     self.moody(at);
                 }
+                When::Hostile {
+                    city,
+                    below,
+                    percent,
+                } => {
+                    self.known(at, &self.adventure.cities, city);
+                    self.range(at, "The standing", *below, limits::PERCENT);
+                    self.range(at, "The chance", *percent, limits::PERCENT);
+                }
             }
             if let Some(chapter) = &event.chapter {
                 self.known(at, &self.adventure.chapters, chapter);
@@ -609,6 +622,12 @@ impl<'a> Report<'a> {
                 }
                 Effect::Strike { hazard, buildings } => {
                     self.known(at, &adventure.hazards, hazard);
+                    self.range(at, "The number of buildings", *buildings, limits::STRUCK);
+                }
+                Effect::Invasion { invasion } => {
+                    self.known(at, &adventure.invasions, invasion);
+                }
+                Effect::Wreck { buildings } => {
                     self.range(at, "The number of buildings", *buildings, limits::STRUCK);
                 }
                 Effect::Output {
@@ -686,6 +705,23 @@ impl<'a> Report<'a> {
             }
             Goal::Joined { city } => {
                 self.known(at, &self.adventure.cities, city);
+                1
+            }
+            Goal::Soldiers { troop, count } => {
+                self.known(at, &self.adventure.troops, troop);
+                *count
+            }
+            Goal::Repelled { invasion, count } => {
+                self.known(at, &self.adventure.invasions, invasion);
+                *count
+            }
+            Goal::Ruled { city } => {
+                let cities = &self.adventure.cities;
+                if self.known(at, cities, city)
+                    && cities.iter().any(|c| c.id == *city && c.army.is_none())
+                {
+                    self.error(at, "that city has no army to march against.");
+                }
                 1
             }
         };
@@ -834,12 +870,14 @@ impl Adventure {
             report.work(at, building);
             report.site(at, building);
             report.risks(at, building);
+            report.defence(at, building);
         }
         report.list(&self.events, Place::Event);
         report.events();
         report.list(&self.chapters, Place::Chapter);
         report.legends();
         report.dangers();
+        report.war();
         report.list(&self.pictures, Place::Picture);
         report.pictures();
         report.goals();

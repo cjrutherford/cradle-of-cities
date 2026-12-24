@@ -1,0 +1,2540 @@
+{
+  "format": 1,
+  "name": "The Black Sails",
+  "description": "A rich town on an open shore does not stay secret. Raiders come out of the east, and nobody will stand in their way but your own people. Build walls and towers, arm the old families, and find out where the black sails come from.",
+  "rules": {
+    "money": 2600,
+    "currency": "dr",
+    "road_cost": 4,
+    "roadblock_cost": 4,
+    "days_per_month": 40,
+    "workers_per_100": 40,
+    "wages": 6,
+    "roaming": "patrol",
+    "settler": "settler",
+    "settlers_at_once": 4,
+    "days_to_grow": 20,
+    "days_to_shrink": 60,
+    "tax_service": "tax",
+    "road_sprite": "road",
+    "cliff_sprite": "cliff"
+  },
+  "terrain": [
+    {
+      "id": "grass",
+      "name": "grass",
+      "symbol": ".",
+      "buildable": true,
+      "colour": [
+        143,
+        174,
+        93
+      ],
+      "sprite": "grass"
+    },
+    {
+      "id": "meadow",
+      "name": "meadow",
+      "symbol": "m",
+      "buildable": true,
+      "colour": [
+        195,
+        184,
+        98
+      ],
+      "sprite": "meadow"
+    },
+    {
+      "id": "stony",
+      "name": "stony ground",
+      "symbol": "s",
+      "buildable": true,
+      "colour": [
+        179,
+        166,
+        140
+      ],
+      "sprite": "stony"
+    },
+    {
+      "id": "forest",
+      "name": "forest",
+      "symbol": "f",
+      "buildable": false,
+      "colour": [
+        86,
+        118,
+        63
+      ],
+      "sprite": "forest"
+    },
+    {
+      "id": "water",
+      "name": "water",
+      "symbol": "w",
+      "buildable": false,
+      "colour": [
+        91,
+        147,
+        171
+      ],
+      "sprite": "water"
+    }
+  ],
+  "goods": [
+    {
+      "id": "food",
+      "name": "food",
+      "monthly_use": 100,
+      "colour": [
+        240,
+        196,
+        64
+      ]
+    },
+    {
+      "id": "fleece",
+      "name": "fleece",
+      "monthly_use": 20,
+      "colour": [
+        250,
+        248,
+        240
+      ]
+    },
+    {
+      "id": "olives",
+      "name": "olives",
+      "monthly_use": 10,
+      "colour": [
+        92,
+        128,
+        48
+      ]
+    },
+    {
+      "id": "oil",
+      "name": "oil",
+      "monthly_use": 10,
+      "colour": [
+        176,
+        214,
+        60
+      ]
+    },
+    {
+      "id": "grapes",
+      "name": "grapes",
+      "monthly_use": 10,
+      "colour": [
+        128,
+        64,
+        150
+      ]
+    },
+    {
+      "id": "wine",
+      "name": "wine",
+      "monthly_use": 50,
+      "colour": [
+        176,
+        32,
+        72
+      ]
+    },
+    {
+      "id": "copper",
+      "name": "copper",
+      "monthly_use": 20,
+      "colour": [
+        186,
+        104,
+        60
+      ]
+    },
+    {
+      "id": "arms",
+      "name": "arms",
+      "monthly_use": 10,
+      "colour": [
+        150,
+        156,
+        168
+      ]
+    },
+    {
+      "id": "horses",
+      "name": "horses",
+      "monthly_use": 10,
+      "colour": [
+        120,
+        82,
+        56
+      ]
+    }
+  ],
+  "services": [
+    {
+      "id": "water",
+      "name": "water",
+      "days": 120
+    },
+    {
+      "id": "culture",
+      "name": "plays",
+      "days": 120
+    },
+    {
+      "id": "tax",
+      "name": "tax collection",
+      "days": 120
+    },
+    {
+      "id": "watch",
+      "name": "fire watch",
+      "days": 120
+    }
+  ],
+  "walkers": [
+    {
+      "id": "settler",
+      "name": "Settler",
+      "speed": "normal",
+      "sprite": "settler",
+      "colour": [
+        232,
+        220,
+        192
+      ]
+    },
+    {
+      "id": "carter",
+      "name": "Carter",
+      "speed": "normal",
+      "sprite": "carter",
+      "colour": [
+        154,
+        106,
+        58
+      ]
+    },
+    {
+      "id": "porter",
+      "name": "Porter",
+      "speed": "normal",
+      "sprite": "porter",
+      "colour": [
+        201,
+        139,
+        47
+      ]
+    },
+    {
+      "id": "seller",
+      "name": "Market seller",
+      "speed": "normal",
+      "sprite": "seller",
+      "colour": [
+        197,
+        80,
+        58
+      ]
+    },
+    {
+      "id": "water-carrier",
+      "name": "Water carrier",
+      "speed": "normal",
+      "sprite": "water-carrier",
+      "colour": [
+        63,
+        127,
+        181
+      ]
+    },
+    {
+      "id": "tax-collector",
+      "name": "Tax collector",
+      "speed": "normal",
+      "sprite": "tax-collector",
+      "colour": [
+        109,
+        74,
+        143
+      ]
+    },
+    {
+      "id": "actor",
+      "name": "Actor",
+      "speed": "normal",
+      "sprite": "actor",
+      "colour": [
+        217,
+        164,
+        65
+      ]
+    },
+    {
+      "id": "watchman",
+      "name": "Watchman",
+      "speed": "fast",
+      "sprite": "trader",
+      "colour": [
+        176,
+        58,
+        46
+      ]
+    },
+    {
+      "id": "trader",
+      "name": "Trader",
+      "speed": "normal",
+      "sprite": "trader",
+      "colour": [
+        70,
+        110,
+        150
+      ]
+    },
+    {
+      "id": "militiaman",
+      "name": "Militiaman",
+      "speed": "normal",
+      "sprite": "settler",
+      "colour": [
+        214,
+        170,
+        96
+      ]
+    },
+    {
+      "id": "archer",
+      "name": "Archer",
+      "speed": "normal",
+      "sprite": "settler",
+      "colour": [
+        96,
+        150,
+        84
+      ]
+    },
+    {
+      "id": "hoplite",
+      "name": "Hoplite",
+      "speed": "normal",
+      "sprite": "heracles",
+      "colour": [
+        200,
+        150,
+        60
+      ]
+    },
+    {
+      "id": "rider",
+      "name": "Rider",
+      "speed": "fast",
+      "sprite": "heracles",
+      "colour": [
+        90,
+        120,
+        190
+      ]
+    },
+    {
+      "id": "raider",
+      "name": "Raider",
+      "speed": "normal",
+      "sprite": "settler",
+      "colour": [
+        60,
+        60,
+        72
+      ]
+    },
+    {
+      "id": "corsair",
+      "name": "Corsair",
+      "speed": "normal",
+      "sprite": "trader",
+      "colour": [
+        120,
+        36,
+        44
+      ]
+    }
+  ],
+  "buildings": [
+    {
+      "id": "house",
+      "name": "House",
+      "description": "Settlers move in by themselves. A house grows as it gets what it needs from walkers passing on nearby roads.",
+      "category": "Homes",
+      "size": 2,
+      "cost": 10,
+      "jobs": 0,
+      "road_reach": 2,
+      "look": {
+        "sprite": "house-1",
+        "shape": "block",
+        "walls": [
+          216,
+          195,
+          154
+        ],
+        "roof": [
+          185,
+          138,
+          85
+        ],
+        "height": 6
+      },
+      "home": {
+        "levels": [
+          {
+            "name": "Hut",
+            "room": 8,
+            "tax": 0,
+            "needs": [],
+            "look": {
+              "sprite": "house-1",
+              "shape": "block",
+              "walls": [
+                205,
+                178,
+                134
+              ],
+              "roof": [
+                169,
+                138,
+                82
+              ],
+              "height": 5
+            }
+          },
+          {
+            "name": "Cottage",
+            "room": 14,
+            "tax": 4,
+            "needs": [
+              {
+                "good": {
+                  "good": "food",
+                  "percent": 1
+                }
+              }
+            ],
+            "look": {
+              "sprite": "house-2",
+              "shape": "block",
+              "walls": [
+                224,
+                205,
+                166
+              ],
+              "roof": [
+                185,
+                118,
+                74
+              ],
+              "height": 7
+            },
+            "levy": {
+              "troop": "militia",
+              "percent": 15
+            }
+          },
+          {
+            "name": "Homestead",
+            "room": 20,
+            "tax": 9,
+            "needs": [
+              {
+                "service": {
+                  "service": "water"
+                }
+              },
+              {
+                "good": {
+                  "good": "food",
+                  "percent": 40
+                }
+              }
+            ],
+            "look": {
+              "sprite": "house-3",
+              "shape": "block",
+              "walls": [
+                236,
+                224,
+                196
+              ],
+              "roof": [
+                191,
+                104,
+                69
+              ],
+              "height": 9
+            },
+            "levy": {
+              "troop": "militia",
+              "percent": 15
+            }
+          },
+          {
+            "name": "Terrace house",
+            "room": 26,
+            "tax": 16,
+            "needs": [
+              {
+                "good": {
+                  "good": "fleece",
+                  "percent": 20
+                }
+              }
+            ],
+            "look": {
+              "sprite": "house-4",
+              "shape": "block",
+              "walls": [
+                242,
+                234,
+                214
+              ],
+              "roof": [
+                192,
+                95,
+                62
+              ],
+              "height": 12
+            },
+            "levy": {
+              "troop": "archers",
+              "percent": 16
+            }
+          }
+        ]
+      },
+      "risks": [
+        {
+          "hazard": "fire",
+          "percent": 4
+        }
+      ]
+    },
+    {
+      "id": "estate",
+      "name": "Estate",
+      "description": "A home for an old family. They do not work, but they pay well, and fight well once they have arms.",
+      "category": "Homes",
+      "size": 3,
+      "cost": 150,
+      "jobs": 0,
+      "road_reach": 2,
+      "look": {
+        "sprite": "estate-3",
+        "shape": "courtyard",
+        "walls": [
+          238,
+          232,
+          220
+        ],
+        "roof": [
+          176,
+          92,
+          64
+        ],
+        "height": 10
+      },
+      "home": {
+        "levels": [
+          {
+            "name": "Country house",
+            "room": 4,
+            "tax": 0,
+            "needs": [],
+            "look": {
+              "sprite": "estate-1",
+              "shape": "block",
+              "walls": [
+                226,
+                212,
+                184
+              ],
+              "roof": [
+                186,
+                128,
+                84
+              ],
+              "height": 7
+            }
+          },
+          {
+            "name": "Manor",
+            "room": 8,
+            "tax": 30,
+            "needs": [
+              {
+                "appeal": {
+                  "amount": 8
+                }
+              },
+              {
+                "service": {
+                  "service": "water"
+                }
+              },
+              {
+                "good": {
+                  "good": "food",
+                  "percent": 40
+                }
+              }
+            ],
+            "look": {
+              "sprite": "estate-2",
+              "shape": "courtyard",
+              "walls": [
+                232,
+                222,
+                200
+              ],
+              "roof": [
+                186,
+                110,
+                74
+              ],
+              "height": 8
+            }
+          },
+          {
+            "name": "Villa",
+            "room": 12,
+            "tax": 60,
+            "needs": [
+              {
+                "appeal": {
+                  "amount": 16
+                }
+              },
+              {
+                "good": {
+                  "good": "wine",
+                  "percent": 20
+                }
+              },
+              {
+                "good": {
+                  "good": "arms",
+                  "percent": 20
+                }
+              }
+            ],
+            "look": {
+              "sprite": "estate-3",
+              "shape": "courtyard",
+              "walls": [
+                238,
+                232,
+                220
+              ],
+              "roof": [
+                176,
+                92,
+                64
+              ],
+              "height": 10
+            },
+            "levy": {
+              "troop": "hoplites",
+              "percent": 50
+            }
+          },
+          {
+            "name": "Great house",
+            "room": 16,
+            "tax": 110,
+            "needs": [
+              {
+                "appeal": {
+                  "amount": 24
+                }
+              },
+              {
+                "service": {
+                  "service": "culture"
+                }
+              },
+              {
+                "good": {
+                  "good": "horses",
+                  "percent": 20
+                }
+              }
+            ],
+            "look": {
+              "sprite": "estate-4",
+              "shape": "courtyard",
+              "walls": [
+                246,
+                242,
+                234
+              ],
+              "roof": [
+                160,
+                76,
+                60
+              ],
+              "height": 13
+            },
+            "levy": {
+              "troop": "riders",
+              "percent": 50
+            }
+          }
+        ],
+        "workers_per_100": 0
+      },
+      "appeal": {
+        "amount": 3,
+        "reach": 3
+      },
+      "risks": [
+        {
+          "hazard": "fire",
+          "percent": 4
+        }
+      ]
+    },
+    {
+      "id": "wheat-farm",
+      "name": "Wheat farm",
+      "description": "Grows food on meadow. The more meadow it covers, the faster it grows.",
+      "category": "Food",
+      "size": 3,
+      "cost": 60,
+      "jobs": 10,
+      "road_reach": 1,
+      "look": {
+        "sprite": "wheat-farm",
+        "shape": "field",
+        "walls": [
+          217,
+          184,
+          74
+        ],
+        "roof": [
+          169,
+          132,
+          54
+        ],
+        "height": 3
+      },
+      "makes": {
+        "good": "food",
+        "amount": 50,
+        "days": 20,
+        "uses": [],
+        "terrain": "meadow",
+        "batches_kept": 2,
+        "walker": "carter",
+        "load": 50
+      },
+      "appeal": {
+        "amount": -4,
+        "reach": 3
+      }
+    },
+    {
+      "id": "granary",
+      "name": "Granary",
+      "description": "Keeps food until a market fetches it.",
+      "category": "Food",
+      "size": 4,
+      "cost": 100,
+      "jobs": 6,
+      "road_reach": 1,
+      "look": {
+        "sprite": "granary",
+        "shape": "block",
+        "walls": [
+          233,
+          220,
+          192
+        ],
+        "roof": [
+          181,
+          100,
+          63
+        ],
+        "height": 14
+      },
+      "stores": {
+        "goods": [
+          "food"
+        ],
+        "room": 800
+      },
+      "appeal": {
+        "amount": -6,
+        "reach": 3
+      },
+      "risks": [
+        {
+          "hazard": "fire",
+          "percent": 8
+        }
+      ]
+    },
+    {
+      "id": "sheep-pasture",
+      "name": "Sheep pasture",
+      "description": "Raises sheep for fleece, on any open ground.",
+      "category": "Industry",
+      "size": 3,
+      "cost": 90,
+      "jobs": 6,
+      "road_reach": 1,
+      "look": {
+        "sprite": "pasture",
+        "shape": "field",
+        "walls": [
+          238,
+          234,
+          223
+        ],
+        "roof": [
+          143,
+          174,
+          93
+        ],
+        "height": 3
+      },
+      "makes": {
+        "good": "fleece",
+        "amount": 20,
+        "days": 20,
+        "uses": [],
+        "terrain": null,
+        "batches_kept": 2,
+        "walker": "carter",
+        "load": 20
+      },
+      "appeal": {
+        "amount": -10,
+        "reach": 5
+      }
+    },
+    {
+      "id": "olive-grove",
+      "name": "Olive grove",
+      "description": "Grows olives on stony ground, for a press.",
+      "category": "Industry",
+      "size": 3,
+      "cost": 100,
+      "jobs": 6,
+      "road_reach": 1,
+      "look": {
+        "sprite": "olive-grove",
+        "shape": "field",
+        "walls": [
+          111,
+          133,
+          81
+        ],
+        "roof": [
+          138,
+          122,
+          85
+        ],
+        "height": 6
+      },
+      "makes": {
+        "good": "olives",
+        "amount": 20,
+        "days": 20,
+        "uses": [],
+        "terrain": "stony",
+        "batches_kept": 2,
+        "walker": "carter",
+        "load": 20
+      }
+    },
+    {
+      "id": "olive-press",
+      "name": "Olive press",
+      "description": "Presses olives into oil.",
+      "category": "Industry",
+      "size": 2,
+      "cost": 140,
+      "jobs": 6,
+      "road_reach": 1,
+      "look": {
+        "sprite": "olive-press",
+        "shape": "block",
+        "walls": [
+          226,
+          210,
+          174
+        ],
+        "roof": [
+          127,
+          138,
+          74
+        ],
+        "height": 9
+      },
+      "makes": {
+        "good": "oil",
+        "amount": 10,
+        "days": 20,
+        "uses": [
+          {
+            "good": "olives",
+            "amount": 20
+          }
+        ],
+        "terrain": null,
+        "batches_kept": 4,
+        "walker": "carter",
+        "load": 20
+      },
+      "appeal": {
+        "amount": -8,
+        "reach": 4
+      },
+      "risks": [
+        {
+          "hazard": "fire",
+          "percent": 12
+        }
+      ]
+    },
+    {
+      "id": "vineyard",
+      "name": "Vineyard",
+      "description": "Grows grapes on stony ground, for a winery.",
+      "category": "Industry",
+      "size": 3,
+      "cost": 100,
+      "jobs": 6,
+      "road_reach": 1,
+      "look": {
+        "sprite": "vineyard",
+        "shape": "field",
+        "walls": [
+          104,
+          128,
+          72
+        ],
+        "roof": [
+          146,
+          120,
+          88
+        ],
+        "height": 5
+      },
+      "makes": {
+        "good": "grapes",
+        "amount": 20,
+        "days": 20,
+        "uses": [],
+        "terrain": "stony",
+        "batches_kept": 2,
+        "walker": "carter",
+        "load": 20
+      }
+    },
+    {
+      "id": "winery",
+      "name": "Winery",
+      "description": "Presses grapes and keeps the wine until it is ready.",
+      "category": "Industry",
+      "size": 2,
+      "cost": 140,
+      "jobs": 6,
+      "road_reach": 1,
+      "look": {
+        "sprite": "winery",
+        "shape": "block",
+        "walls": [
+          222,
+          204,
+          176
+        ],
+        "roof": [
+          124,
+          62,
+          74
+        ],
+        "height": 9
+      },
+      "makes": {
+        "good": "wine",
+        "amount": 10,
+        "days": 20,
+        "uses": [
+          {
+            "good": "grapes",
+            "amount": 20
+          }
+        ],
+        "terrain": null,
+        "batches_kept": 4,
+        "walker": "carter",
+        "load": 20
+      },
+      "appeal": {
+        "amount": -5,
+        "reach": 3
+      },
+      "risks": [
+        {
+          "hazard": "fire",
+          "percent": 10
+        }
+      ]
+    },
+    {
+      "id": "copper-mine",
+      "name": "Copper mine",
+      "description": "Digs copper out of stony ground, for a smithy.",
+      "category": "Industry",
+      "size": 3,
+      "cost": 120,
+      "jobs": 8,
+      "road_reach": 1,
+      "look": {
+        "sprite": "",
+        "shape": "field",
+        "walls": [
+          150,
+          120,
+          96
+        ],
+        "roof": [
+          186,
+          104,
+          60
+        ],
+        "height": 5
+      },
+      "makes": {
+        "good": "copper",
+        "amount": 20,
+        "days": 20,
+        "uses": [],
+        "terrain": "stony",
+        "batches_kept": 2,
+        "walker": "carter",
+        "load": 20
+      },
+      "appeal": {
+        "amount": -6,
+        "reach": 3
+      }
+    },
+    {
+      "id": "smithy",
+      "name": "Smithy",
+      "description": "Beats copper into arms for the old families.",
+      "category": "Industry",
+      "size": 2,
+      "cost": 140,
+      "jobs": 6,
+      "road_reach": 1,
+      "look": {
+        "sprite": "",
+        "shape": "block",
+        "walls": [
+          176,
+          164,
+          150
+        ],
+        "roof": [
+          96,
+          88,
+          92
+        ],
+        "height": 9
+      },
+      "makes": {
+        "good": "arms",
+        "amount": 10,
+        "days": 20,
+        "uses": [
+          {
+            "good": "copper",
+            "amount": 20
+          }
+        ],
+        "terrain": null,
+        "batches_kept": 4,
+        "walker": "carter",
+        "load": 20
+      },
+      "appeal": {
+        "amount": -5,
+        "reach": 3
+      },
+      "risks": [
+        {
+          "hazard": "fire",
+          "percent": 10
+        }
+      ]
+    },
+    {
+      "id": "horse-ranch",
+      "name": "Horse ranch",
+      "description": "Raises horses on meadow. They are slow to grow up.",
+      "category": "Industry",
+      "size": 3,
+      "cost": 140,
+      "jobs": 6,
+      "road_reach": 1,
+      "look": {
+        "sprite": "",
+        "shape": "field",
+        "walls": [
+          156,
+          176,
+          92
+        ],
+        "roof": [
+          120,
+          82,
+          56
+        ],
+        "height": 3
+      },
+      "makes": {
+        "good": "horses",
+        "amount": 5,
+        "days": 20,
+        "uses": [],
+        "terrain": "meadow",
+        "batches_kept": 2,
+        "walker": "carter",
+        "load": 20
+      },
+      "appeal": {
+        "amount": -4,
+        "reach": 3
+      }
+    },
+    {
+      "id": "storehouse",
+      "name": "Storehouse",
+      "description": "Keeps goods until a market fetches them.",
+      "category": "Industry",
+      "size": 3,
+      "cost": 100,
+      "jobs": 6,
+      "road_reach": 1,
+      "look": {
+        "sprite": "storehouse",
+        "shape": "block",
+        "walls": [
+          217,
+          199,
+          160
+        ],
+        "roof": [
+          138,
+          91,
+          60
+        ],
+        "height": 11
+      },
+      "stores": {
+        "goods": [
+          "fleece",
+          "oil",
+          "wine",
+          "arms",
+          "horses"
+        ],
+        "room": 300
+      },
+      "appeal": {
+        "amount": -5,
+        "reach": 3
+      },
+      "risks": [
+        {
+          "hazard": "fire",
+          "percent": 8
+        }
+      ]
+    },
+    {
+      "id": "market",
+      "name": "Market",
+      "description": "Fetches food and goods, and sends a seller past the houses.",
+      "category": "Services",
+      "size": 2,
+      "cost": 60,
+      "jobs": 5,
+      "road_reach": 1,
+      "look": {
+        "sprite": "market",
+        "shape": "courtyard",
+        "walls": [
+          234,
+          217,
+          180
+        ],
+        "roof": [
+          197,
+          80,
+          58
+        ],
+        "height": 7
+      },
+      "fetches": {
+        "goods": [
+          "food",
+          "fleece",
+          "oil",
+          "wine",
+          "arms",
+          "horses"
+        ],
+        "room": 1000,
+        "walker": "porter",
+        "load": 600
+      },
+      "round": {
+        "walker": "seller",
+        "tiles": 60,
+        "rest_days": 3,
+        "goods": [
+          "food",
+          "fleece",
+          "oil",
+          "wine",
+          "arms",
+          "horses"
+        ],
+        "load": 1000,
+        "services": []
+      },
+      "appeal": {
+        "amount": -3,
+        "reach": 2
+      },
+      "risks": [
+        {
+          "hazard": "fire",
+          "percent": 6
+        }
+      ]
+    },
+    {
+      "id": "fountain",
+      "name": "Fountain",
+      "description": "Sends a water carrier past the houses.",
+      "category": "Services",
+      "size": 1,
+      "cost": 40,
+      "jobs": 3,
+      "road_reach": 1,
+      "look": {
+        "sprite": "fountain",
+        "shape": "block",
+        "walls": [
+          223,
+          229,
+          226
+        ],
+        "roof": [
+          91,
+          147,
+          171
+        ],
+        "height": 5
+      },
+      "round": {
+        "walker": "water-carrier",
+        "tiles": 60,
+        "rest_days": 3,
+        "goods": [],
+        "load": 100,
+        "services": [
+          "water"
+        ]
+      },
+      "appeal": {
+        "amount": 3,
+        "reach": 3
+      }
+    },
+    {
+      "id": "tax-office",
+      "name": "Tax office",
+      "description": "Houses pay only where the tax collector has called.",
+      "category": "Services",
+      "size": 2,
+      "cost": 50,
+      "jobs": 4,
+      "road_reach": 1,
+      "look": {
+        "sprite": "tax-office",
+        "shape": "block",
+        "walls": [
+          239,
+          230,
+          210
+        ],
+        "roof": [
+          109,
+          74,
+          143
+        ],
+        "height": 12
+      },
+      "round": {
+        "walker": "tax-collector",
+        "tiles": 60,
+        "rest_days": 8,
+        "goods": [],
+        "load": 100,
+        "services": [
+          "tax"
+        ]
+      }
+    },
+    {
+      "id": "watch-post",
+      "name": "Watch post",
+      "description": "Sends a watchman past the buildings, who keeps fire away and runs to put it out.",
+      "category": "Services",
+      "size": 1,
+      "cost": 40,
+      "jobs": 3,
+      "road_reach": 1,
+      "look": {
+        "sprite": "",
+        "shape": "block",
+        "walls": [
+          214,
+          190,
+          150
+        ],
+        "roof": [
+          176,
+          58,
+          46
+        ],
+        "height": 14
+      },
+      "round": {
+        "walker": "watchman",
+        "tiles": 60,
+        "rest_days": 3,
+        "goods": [],
+        "load": 100,
+        "services": [
+          "watch"
+        ]
+      }
+    },
+    {
+      "id": "theatre",
+      "name": "Theatre",
+      "description": "Sends actors out to bring people a play.",
+      "category": "Services",
+      "size": 4,
+      "cost": 250,
+      "jobs": 8,
+      "road_reach": 1,
+      "look": {
+        "sprite": "theatre",
+        "shape": "courtyard",
+        "walls": [
+          239,
+          232,
+          216
+        ],
+        "roof": [
+          217,
+          164,
+          65
+        ],
+        "height": 9
+      },
+      "round": {
+        "walker": "actor",
+        "tiles": 60,
+        "rest_days": 6,
+        "goods": [],
+        "load": 100,
+        "services": [
+          "culture"
+        ]
+      },
+      "appeal": {
+        "amount": 8,
+        "reach": 5
+      },
+      "risks": [
+        {
+          "hazard": "fire",
+          "percent": 8
+        }
+      ]
+    },
+    {
+      "id": "garden",
+      "name": "Garden",
+      "description": "Shade and flowers. Makes the places near it better to live in.",
+      "category": "Beauty",
+      "size": 1,
+      "cost": 15,
+      "jobs": 0,
+      "road_reach": 1,
+      "look": {
+        "sprite": "garden",
+        "shape": "field",
+        "walls": [
+          98,
+          152,
+          84
+        ],
+        "roof": [
+          142,
+          170,
+          104
+        ],
+        "height": 4
+      },
+      "appeal": {
+        "amount": 4,
+        "reach": 3
+      }
+    },
+    {
+      "id": "statue",
+      "name": "Statue",
+      "description": "Marble, on a high base. It is noticed from further away than a garden.",
+      "category": "Beauty",
+      "size": 1,
+      "cost": 50,
+      "jobs": 0,
+      "road_reach": 1,
+      "look": {
+        "sprite": "statue",
+        "shape": "block",
+        "walls": [
+          240,
+          238,
+          232
+        ],
+        "roof": [
+          226,
+          222,
+          212
+        ],
+        "height": 16
+      },
+      "appeal": {
+        "amount": 8,
+        "reach": 5
+      }
+    },
+    {
+      "id": "trading-post",
+      "name": "Trading post",
+      "description": "Traders come here to buy and to sell. It keeps what they bring, and what you have agreed to sell.",
+      "category": "Industry",
+      "size": 3,
+      "cost": 120,
+      "jobs": 8,
+      "road_reach": 1,
+      "look": {
+        "sprite": "trading-post",
+        "shape": "courtyard",
+        "walls": [
+          226,
+          206,
+          170
+        ],
+        "roof": [
+          70,
+          110,
+          150
+        ],
+        "height": 8
+      },
+      "stores": {
+        "goods": [
+          "fleece",
+          "oil",
+          "wine",
+          "arms"
+        ],
+        "room": 300
+      },
+      "trades": true,
+      "appeal": {
+        "amount": -3,
+        "reach": 2
+      },
+      "risks": [
+        {
+          "hazard": "fire",
+          "percent": 6
+        }
+      ]
+    },
+    {
+      "id": "wall",
+      "name": "Wall",
+      "description": "Stands in the way of raiders. Drag to lay a row of it.",
+      "category": "Defence",
+      "size": 1,
+      "cost": 8,
+      "jobs": 0,
+      "road_reach": 1,
+      "look": {
+        "sprite": "",
+        "shape": "block",
+        "walls": [
+          206,
+          196,
+          176
+        ],
+        "roof": [
+          188,
+          178,
+          158
+        ],
+        "height": 8
+      },
+      "defence": {
+        "toughness": 1500,
+        "strength": 0,
+        "reach": 1
+      }
+    },
+    {
+      "id": "gate",
+      "name": "Gate",
+      "description": "Stands on a road that crosses a wall. Only your own people get through.",
+      "category": "Defence",
+      "size": 1,
+      "cost": 60,
+      "jobs": 0,
+      "road_reach": 1,
+      "look": {
+        "sprite": "",
+        "shape": "block",
+        "walls": [
+          186,
+          170,
+          140
+        ],
+        "roof": [
+          120,
+          84,
+          56
+        ],
+        "height": 11
+      },
+      "defence": {
+        "toughness": 2000,
+        "strength": 0,
+        "reach": 1,
+        "gate": true
+      }
+    },
+    {
+      "id": "tower",
+      "name": "Tower",
+      "description": "Archers shoot from it at whoever comes near. It needs workers and a road.",
+      "category": "Defence",
+      "size": 1,
+      "cost": 120,
+      "jobs": 6,
+      "road_reach": 1,
+      "look": {
+        "sprite": "",
+        "shape": "block",
+        "walls": [
+          214,
+          204,
+          184
+        ],
+        "roof": [
+          160,
+          76,
+          60
+        ],
+        "height": 17
+      },
+      "defence": {
+        "toughness": 3000,
+        "strength": 90,
+        "reach": 6
+      },
+      "appeal": {
+        "amount": -3,
+        "reach": 2
+      }
+    }
+  ],
+  "goals": [
+    {
+      "people": {
+        "count": 150
+      }
+    },
+    {
+      "soldiers": {
+        "troop": "militia",
+        "count": 12
+      }
+    }
+  ],
+  "hints": [
+    {
+      "text": "This shore is good land. Begin along the road, with six houses beside it.",
+      "until": {
+        "buildings": {
+          "building": "house",
+          "count": 6
+        }
+      }
+    },
+    {
+      "text": "They need bread and water: a wheat farm on the meadow, a granary, a market and a fountain.",
+      "until": {
+        "buildings": {
+          "building": "market",
+          "count": 1
+        }
+      }
+    },
+    {
+      "text": "A tax office among the homes pays for the rest, and a watch post keeps fire away.",
+      "until": {
+        "buildings": {
+          "building": "watch-post",
+          "count": 1
+        }
+      }
+    },
+    {
+      "text": "Every home with bread sends someone to fight when you call. The shield at the edge of the screen shows how many.",
+      "until": {
+        "soldiers": {
+          "troop": "militia",
+          "count": 12
+        }
+      }
+    },
+    {
+      "text": "Make room for 150 people.",
+      "until": {
+        "people": {
+          "count": 150
+        }
+      }
+    }
+  ],
+  "events": [
+    {
+      "id": "good-rain",
+      "name": "Good rain",
+      "text": "It rained at just the right time. The wheat stands high.",
+      "when": {
+        "month": {
+          "month": 3,
+          "every": 12
+        }
+      },
+      "effects": [
+        {
+          "output": {
+            "buildings": [
+              "wheat-farm"
+            ],
+            "percent": 150,
+            "months": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "word-spreads",
+      "name": "Word spreads",
+      "text": "Travellers tell of a town with bread and water, and families set out to see it.",
+      "when": {
+        "reached": {
+          "goal": {
+            "people": {
+              "count": 100
+            }
+          }
+        }
+      },
+      "effects": [
+        {
+          "settlers": {
+            "people": 24
+          }
+        }
+      ]
+    },
+    {
+      "id": "help-from-home",
+      "name": "Help from home",
+      "text": "The chest is empty, and wages are due. The city you came from sends what it can, this once. Homes pay more tax as they improve.",
+      "when": {
+        "poor": {
+          "below": 0
+        }
+      },
+      "effects": [
+        {
+          "money": {
+            "amount": 250
+          }
+        }
+      ]
+    },
+    {
+      "id": "riot",
+      "name": "Torches in the night",
+      "text": "Angry people roam the streets with torches, and some families have seen enough.",
+      "when": {
+        "unhappy": {
+          "below": 25,
+          "percent": 30
+        }
+      },
+      "effects": [
+        {
+          "leave": {
+            "percent": 10
+          }
+        },
+        {
+          "strike": {
+            "hazard": "fire",
+            "buildings": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "feast",
+      "name": "A harvest feast",
+      "text": "The harvest is in. People ask for a feast at the town's cost.",
+      "when": {
+        "month": {
+          "month": 10,
+          "every": 12
+        }
+      },
+      "effects": [
+        {
+          "money": {
+            "amount": -150
+          }
+        },
+        {
+          "mood": {
+            "change": 10
+          }
+        }
+      ],
+      "ask": {
+        "days": 40,
+        "refused": [
+          {
+            "mood": {
+              "change": -5
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "ship-at-night",
+      "name": "Lights on the water",
+      "text": "Something is out there. Tell those who have a spear to keep it near.",
+      "when": {
+        "month": {
+          "month": 8
+        }
+      },
+      "effects": [
+        {
+          "invasion": {
+            "invasion": "scouts"
+          }
+        }
+      ]
+    },
+    {
+      "id": "sails-again",
+      "name": "They are back",
+      "text": "A beaten dog comes back once. So do they.",
+      "when": {
+        "hostile": {
+          "city": "melaina",
+          "below": 40,
+          "percent": 20
+        }
+      },
+      "effects": [
+        {
+          "invasion": {
+            "invasion": "raid"
+          }
+        }
+      ]
+    },
+    {
+      "id": "fleet-sails",
+      "name": "The sea is black",
+      "text": "Fishermen came home at noon with empty nets. They have never rowed so fast.",
+      "when": {
+        "chance": {
+          "percent": 20,
+          "from": 1
+        }
+      },
+      "chapter": "bronze",
+      "effects": [
+        {
+          "invasion": {
+            "invasion": "fleet"
+          }
+        }
+      ]
+    }
+  ],
+  "map": {
+    "ground": [
+      "...ffffffff...........................................ffff..wwww",
+      ".ffffffffff..........m.m............................fffffff..www",
+      ".fffffffffff........mmmmm............................ffffff..www",
+      "fffffffffffff......mmmmmmm.................s.........ffffff..www",
+      ".ffffffffffff.....mmmmmmmmm.............ssssss.......ffffff..www",
+      ".ffffffffffff.....mmmmmmmmm.............sssssss.....ffffff..wwww",
+      ".fffffffffff......mmmmmmmmm............sssssssss......ffff..wwww",
+      ".ffffffffff.......mmmmmmmmmm..........ssssssssss......fff..wwwww",
+      "..fffffffff.......mmmmmmmmmm..........sssssssssss......ff..wwwww",
+      "....ffffff........mmmmmmmmm...........ssssssssss...........wwwww",
+      "...f...f..........mmmmmmmmm...........ssssssssss............wwww",
+      "..fff.............mmmmmmmm..............sssssss.............wwww",
+      ".fffff..............mmmm.m...............sssss..............wwww",
+      ".fffff................m...................sss...............wwww",
+      ".fffff......................................................wwww",
+      "ffffff......................................................wwww",
+      ".fffff.....................................................wwwww",
+      "ffffff....................................................wwwwww",
+      ".ffffff..................................................wwwwwww",
+      "ffffff...mmmmm..........................................wwwwwwww",
+      ".fffff..mmmmmmm..............................mm........wwwwwwwww",
+      ".fffff..mmmmmmm............................mmmmm.......wwwwwwwww",
+      "..ffff..mmmmmmm...........................mmmmmmm.....wwwwwwwwww",
+      "..fff....mmmmm...........................mmmmmmmmm.....wwwwwwwww",
+      "..ff.....................................mmmmmmmm......wwwwwwwww",
+      "..............s..........................mmmmmmmmmm....wwwwwwwww",
+      "..........sssss..........................mmmmmmmmm.....wwwwwwwww",
+      "..........sssss..........................mmmmmmmmmm....wwwwwwwww",
+      "...........ssss.......f.f................mmmmmmmmm......wwwwwwww",
+      "...........s.s.......f.f.................mmmmmmmmm......wwwwwwww",
+      "......................ff.................mmmmmmmmm......wwwwwwww",
+      "...ff.....................................mmmmmmm......wwwwwwwww",
+      "..fffsssss................................mmmmmmm.......wwwwwwww",
+      ".ffffsssss......f..........................mmmmm........wwwwwwww",
+      ".fffsssssss......ff..........................mm..s......wwwwwwww",
+      "ffffsssssss.....f...............................sss......wwwwwww",
+      ".fffsssssss...................................sssssss.....wwwwww",
+      "ffffsssssss...................................sssssss......wwwww",
+      ".fffsssssss..m.m..............................sssssss......wwwww",
+      ".fffsssssss.mmmm..............................ssssssss.....wwwww",
+      ".fffsssssssmmmmmm............................sssssssss......wwww",
+      ".....sssss.mmmmmmm............................ssssssss......wwww",
+      ".....sssss.mmmmmmm............................sssssss......wwwww",
+      "..........mmmmmmmm............................sssssss......wwwww",
+      "..........mmmmmmmm............................ssssss......wwwwww",
+      "..........mmmmmmmmm.............................sss......wwwwwww",
+      "...........mmmmmmm.........................ww............wwwwwww",
+      "...........mmmmmmm......................wwwwwwww........wwwwwwww",
+      "............mmmmmm....................wwwwwwwwwwww......wwwwwwww",
+      "............mmmmm...................wwwwwwwwwwwwwww......wwwwwww",
+      "..............mm...................wwwwwwwwwwwwwwwww.....wwwwwww",
+      ".................................wwwwwwwwwwwwwwwwwwwww....wwwwww",
+      "w..............................wwwwwwwwwwwwwwwwwwwwwwww....wwwww",
+      "ww....................wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww...wwww",
+      "wwww.............wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+      "wwwwww........wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+      "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+      "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+      "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+      "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+      "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+      "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+      "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+      "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"
+    ],
+    "roads": [
+      "................................#...............................",
+      "................................#...............................",
+      "................................#...............................",
+      "................................#...............................",
+      "................................#...............................",
+      "................................#...............................",
+      "................................#...............................",
+      "................................#...............................",
+      "................................#...............................",
+      "................................#...............................",
+      "................................#...............................",
+      "................................#...............................",
+      "................................#...............................",
+      "................................#...............................",
+      "................................#...............................",
+      "................................#...............................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................"
+    ],
+    "entrance": [
+      32,
+      0
+    ],
+    "landings": [
+      {
+        "id": "shore",
+        "name": "The shore",
+        "at": [
+          28,
+          51
+        ]
+      },
+      {
+        "id": "bay",
+        "name": "The bay",
+        "at": [
+          51,
+          29
+        ]
+      }
+    ]
+  },
+  "difficulties": [
+    {
+      "id": "gentle",
+      "name": "Gentle",
+      "text": "More money, cheaper building, and little goes wrong.",
+      "money": 150,
+      "prices": 80,
+      "wages": 80,
+      "tax": 115,
+      "needs": 80,
+      "harm": 50,
+      "time": 150,
+      "foes": 60
+    },
+    {
+      "id": "standard",
+      "name": "Standard",
+      "text": "The adventure as it was made."
+    },
+    {
+      "id": "hard",
+      "name": "Hard",
+      "text": "Less to begin with, and everything costs more.",
+      "money": 80,
+      "prices": 125,
+      "wages": 125,
+      "tax": 90,
+      "needs": 115,
+      "harm": 150,
+      "foes": 130
+    },
+    {
+      "id": "harsh",
+      "name": "Harsh",
+      "text": "For people who have built many towns. Every coin counts.",
+      "money": 65,
+      "prices": 150,
+      "wages": 150,
+      "tax": 80,
+      "needs": 130,
+      "harm": 200,
+      "time": 80,
+      "foes": 160
+    }
+  ],
+  "ruins": [
+    {
+      "id": "bankruptcy",
+      "name": "Bankruptcy",
+      "text": "Nobody will lend the town another coin. Its people pack up and go.",
+      "when": {
+        "money": {
+          "below": 0
+        }
+      },
+      "months": 6
+    },
+    {
+      "id": "uprising",
+      "name": "Uprising",
+      "text": "The people have had enough, and throw their leader out of the town.",
+      "when": {
+        "mood": {
+          "below": 10
+        }
+      },
+      "months": 3
+    }
+  ],
+  "hazards": [
+    {
+      "id": "fire",
+      "name": "Fire",
+      "text": "Smoke over the roofs! A building burns.",
+      "service": "watch",
+      "days": 12,
+      "spreads": 2,
+      "colour": [
+        255,
+        122,
+        36
+      ]
+    }
+  ],
+  "mood": {
+    "start": 60,
+    "settlers_from": 30,
+    "causes": [
+      {
+        "text": "It is a good place to live",
+        "when": "always",
+        "change": 3
+      },
+      {
+        "text": "Too many of us have no work",
+        "when": {
+          "idle": {
+            "above": 25
+          }
+        },
+        "change": -5
+      },
+      {
+        "text": "Homes go without what they need",
+        "when": {
+          "wanting": {
+            "above": 15
+          }
+        },
+        "change": -6
+      },
+      {
+        "text": "The town is in debt",
+        "when": {
+          "poor": {
+            "below": 0
+          }
+        },
+        "change": -8
+      },
+      {
+        "text": "Fire took one of our buildings",
+        "when": "struck",
+        "change": -6
+      }
+    ]
+  },
+  "war": {
+    "mode": "city",
+    "toughness": 400,
+    "rout": 70
+  },
+  "troops": [
+    {
+      "id": "militia",
+      "name": "Militia",
+      "text": "Farmers and potters with a spear and a borrowed shield.",
+      "walker": "militiaman",
+      "strength": 8,
+      "toughness": 70,
+      "reach": 1,
+      "squad": 10
+    },
+    {
+      "id": "archers",
+      "name": "Archers",
+      "text": "They shoot from afar, and do badly up close.",
+      "walker": "archer",
+      "strength": 7,
+      "toughness": 50,
+      "reach": 5,
+      "squad": 10
+    },
+    {
+      "id": "hoplites",
+      "name": "Hoplites",
+      "text": "Old families in bronze. One is worth three of the militia.",
+      "walker": "hoplite",
+      "strength": 18,
+      "toughness": 200,
+      "reach": 1,
+      "squad": 10
+    },
+    {
+      "id": "riders",
+      "name": "Riders",
+      "text": "Fast, strong, and as costly as their horses.",
+      "walker": "rider",
+      "strength": 24,
+      "toughness": 180,
+      "reach": 1,
+      "squad": 8
+    },
+    {
+      "id": "raiders",
+      "name": "Raiders",
+      "text": "Hungry men from the islands, with axes and little else.",
+      "walker": "raider",
+      "strength": 9,
+      "toughness": 80,
+      "reach": 1,
+      "squad": 10
+    },
+    {
+      "id": "corsairs",
+      "name": "Corsairs",
+      "text": "Archers who have made war on sea and shore all their lives.",
+      "walker": "corsair",
+      "strength": 8,
+      "toughness": 60,
+      "reach": 5,
+      "squad": 8
+    }
+  ],
+  "invasions": [
+    {
+      "id": "scouts",
+      "name": "A landing at night",
+      "text": "Shepherds saw a ship without lights lie off the bay. Whoever is on it will be back, and not alone.",
+      "forces": [
+        {
+          "troop": "raiders",
+          "count": 6
+        }
+      ],
+      "landing": "bay",
+      "days": 40,
+      "mode": "abstract",
+      "wrecks": 1,
+      "won": [
+        {
+          "money": {
+            "amount": 100
+          }
+        }
+      ],
+      "lost": [
+        {
+          "money": {
+            "amount": -100
+          }
+        }
+      ]
+    },
+    {
+      "id": "raid",
+      "name": "Black sails",
+      "text": "Two ships with black sails were seen from the headland. They will land on the shore. Pay them, or be ready.",
+      "city": "melaina",
+      "forces": [
+        {
+          "troop": "raiders",
+          "count": 16
+        }
+      ],
+      "landing": "shore",
+      "days": 60,
+      "wrecks": 3,
+      "tribute": 500,
+      "won": [
+        {
+          "money": {
+            "amount": 150
+          }
+        },
+        {
+          "mood": {
+            "change": 10
+          }
+        }
+      ],
+      "lost": [
+        {
+          "money": {
+            "amount": -250
+          }
+        },
+        {
+          "mood": {
+            "change": -10
+          }
+        }
+      ]
+    },
+    {
+      "id": "fleet",
+      "name": "The whole fleet",
+      "text": "The sea in the east is black with sails. This is no raid. They have come for the town.",
+      "forces": [
+        {
+          "troop": "raiders",
+          "count": 26
+        },
+        {
+          "troop": "corsairs",
+          "count": 8
+        }
+      ],
+      "landing": "bay",
+      "days": 100,
+      "wrecks": 6,
+      "tribute": 1500,
+      "won": [
+        {
+          "money": {
+            "amount": 400
+          }
+        },
+        {
+          "mood": {
+            "change": 15
+          }
+        }
+      ],
+      "lost": [
+        {
+          "money": {
+            "amount": -500
+          }
+        },
+        {
+          "mood": {
+            "change": -15
+          }
+        },
+        {
+          "leave": {
+            "percent": 10
+          }
+        }
+      ]
+    }
+  ],
+  "cities": [
+    {
+      "id": "melaina",
+      "name": "Melaina",
+      "text": "A black rock with a harbour behind it. Every ship there has black sails.",
+      "x": 72,
+      "y": 44,
+      "standing": 10,
+      "trades_from": 80,
+      "cost": 1000,
+      "walker": "trader",
+      "months": 3,
+      "buys": [],
+      "sells": [],
+      "gift": {
+        "good": "wine",
+        "amount": 20,
+        "favour": 15
+      },
+      "army": {
+        "forces": [
+          {
+            "troop": "raiders",
+            "count": 14
+          },
+          {
+            "troop": "corsairs",
+            "count": 4
+          }
+        ],
+        "walls": 1500,
+        "days": 20,
+        "tribute": 120,
+        "won": [
+          {
+            "mood": {
+              "change": 20
+            }
+          }
+        ],
+        "lost": [
+          {
+            "mood": {
+              "change": -10
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "chalkis",
+      "name": "Chalkis",
+      "text": "Its smiths are known everywhere. They drink more than they grow.",
+      "x": 46,
+      "y": 36,
+      "standing": 45,
+      "trades_from": 30,
+      "cost": 200,
+      "walker": "trader",
+      "months": 2,
+      "buys": [
+        {
+          "good": "wine",
+          "amount": 20,
+          "price": 150
+        },
+        {
+          "good": "oil",
+          "amount": 30,
+          "price": 80
+        }
+      ],
+      "sells": [
+        {
+          "good": "arms",
+          "amount": 10,
+          "price": 160
+        }
+      ],
+      "gift": {
+        "good": "oil",
+        "amount": 10,
+        "favour": 10
+      }
+    }
+  ],
+  "chapters": [
+    {
+      "id": "sails",
+      "name": "Black sails",
+      "text": "It was one ship, and it has told the others. Masons come down from the hills and offer to build walls. The council says to begin on the side of the sea.",
+      "goals": [
+        {
+          "buildings": {
+            "building": "tower",
+            "count": 2
+          }
+        },
+        {
+          "repelled": {
+            "invasion": "raid",
+            "count": 1
+          }
+        }
+      ],
+      "hints": [
+        {
+          "text": "They land on the shore in the south. Place two towers beside the road there. Archers in them shoot at whoever comes near.",
+          "until": {
+            "buildings": {
+              "building": "tower",
+              "count": 2
+            }
+          }
+        },
+        {
+          "text": "Lay walls in rows to hold raiders where the towers reach them. Where a wall crosses a road, build a gate.",
+          "until": {
+            "buildings": {
+              "building": "wall",
+              "count": 8
+            }
+          }
+        },
+        {
+          "text": "When they land, your soldiers come out by themselves. Tap a squad, then tap where it should stand.",
+          "until": {
+            "repelled": {
+              "invasion": "raid",
+              "count": 1
+            }
+          }
+        }
+      ],
+      "effects": [
+        {
+          "invasion": {
+            "invasion": "raid"
+          }
+        }
+      ],
+      "buildings": [
+        "wall",
+        "gate",
+        "tower"
+      ]
+    },
+    {
+      "id": "bronze",
+      "name": "Men of bronze",
+      "text": "You beat a raid. The next will be larger. Old families offer to fight for the town, if it gives them a place to live, wine, and arms.",
+      "goals": [
+        {
+          "soldiers": {
+            "troop": "hoplites",
+            "count": 12
+          }
+        },
+        {
+          "repelled": {
+            "invasion": "fleet",
+            "count": 1
+          }
+        }
+      ],
+      "hints": [
+        {
+          "text": "Build estates where it is beautiful, with gardens and statues around them.",
+          "until": {
+            "buildings": {
+              "building": "estate",
+              "count": 2
+            }
+          }
+        },
+        {
+          "text": "Copper lies in stony ground. Mine it, and build a smithy. Chalkis also sells arms: open World to agree on it.",
+          "until": {
+            "buildings": {
+              "building": "smithy",
+              "count": 1
+            }
+          }
+        },
+        {
+          "text": "An estate with wine and arms is a villa, and each villa gives six hoplites.",
+          "until": {
+            "soldiers": {
+              "troop": "hoplites",
+              "count": 12
+            }
+          }
+        },
+        {
+          "text": "The fleet lands in the bay, in the east. Hold it there.",
+          "until": {
+            "repelled": {
+              "invasion": "fleet",
+              "count": 1
+            }
+          }
+        }
+      ],
+      "effects": [
+        {
+          "money": {
+            "amount": 400
+          }
+        }
+      ],
+      "buildings": [
+        "estate",
+        "copper-mine",
+        "smithy",
+        "horse-ranch"
+      ]
+    },
+    {
+      "id": "rock",
+      "name": "The black rock",
+      "text": "A prisoner has told where they come from: Melaina, a rock with a harbour behind it. Go there, and end this.",
+      "goals": [
+        {
+          "ruled": {
+            "city": "melaina"
+          }
+        },
+        {
+          "money": {
+            "amount": 1500
+          }
+        }
+      ],
+      "hints": [
+        {
+          "text": "Open World, choose Melaina, and look at who guards it. Send your army when it is stronger. The town is without it until it is back.",
+          "until": {
+            "ruled": {
+              "city": "melaina"
+            }
+          }
+        },
+        {
+          "text": "Melaina now pays you each month. Fill the chest.",
+          "until": {
+            "money": {
+              "amount": 1500
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

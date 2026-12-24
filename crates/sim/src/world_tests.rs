@@ -100,6 +100,7 @@ fn legend(change: impl FnOnce(&mut Adventure)) -> Town {
             sells: Vec::new(),
             gift: Some(offering("food", 20, 5)),
             founding: None,
+            army: None,
         };
         let colony = City {
             id: "cyrene".into(),

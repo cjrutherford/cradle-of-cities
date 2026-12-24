@@ -212,6 +212,7 @@ pub(super) fn difficulty(ui: &mut Ui, d: &mut Difficulty) {
                 &mut d.harm,
                 "% of what events take, hazards risk and bad moods cost",
             ),
+            ("Enemies", &mut d.foes, "% of the soldiers they have"),
             ("Time", &mut d.time, "% of the months there are for goals"),
         ] {
             number(ui, name, percent, limits::LEVEL, of);

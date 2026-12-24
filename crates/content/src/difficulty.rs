@@ -27,6 +27,9 @@ pub struct Difficulty {
     /// spoils the mood.
     #[serde(default = "same", skip_serializing_if = "is_same")]
     pub harm: i32,
+    /// How many soldiers its enemies have.
+    #[serde(default = "same", skip_serializing_if = "is_same")]
+    pub foes: i32,
     /// The time there is for goals that have a limit.
     #[serde(default = "same", skip_serializing_if = "is_same")]
     pub time: i32,
@@ -71,6 +74,7 @@ impl Difficulty {
             tax: 100,
             needs: 100,
             harm: 100,
+            foes: 100,
             time: 100,
         }
     }
@@ -100,8 +104,14 @@ impl Difficulty {
         }
         let chapters = adventure.chapters.iter_mut().flat_map(|c| &mut c.effects);
         let events = adventure.events.iter_mut().flat_map(|e| &mut e.effects);
-        for effect in chapters.chain(events) {
+        let lost = adventure.invasions.iter_mut().flat_map(|i| &mut i.lost);
+        for effect in chapters.chain(events).chain(lost) {
             self.worsen(effect);
+        }
+        let armies = adventure.cities.iter_mut().flat_map(|c| &mut c.army);
+        let marching = adventure.invasions.iter_mut().flat_map(|i| &mut i.forces);
+        for force in marching.chain(armies.flat_map(|a| &mut a.forces)) {
+            part(&mut force.count, self.foes, limits::SOLDIERS);
         }
         for cause in adventure.mood.iter_mut().flat_map(|m| &mut m.causes) {
             if cause.change < 0 {
@@ -127,6 +137,7 @@ impl Difficulty {
             {
                 part(change, self.harm, limits::FAVOUR_CHANGE);
             }
+            Effect::Wreck { buildings } => part(buildings, self.harm, limits::STRUCK),
             Effect::Leave { percent } => part(percent, self.harm, limits::PERCENT),
             Effect::Output { percent, .. } if *percent < 100 => {
                 let mut less = 100 - *percent;

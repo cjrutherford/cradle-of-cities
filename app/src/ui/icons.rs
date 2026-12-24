@@ -20,6 +20,7 @@ pub enum Icon {
     Gods,
     World,
     Work,
+    Army,
     UpRight,
     DownRight,
     DownLeft,
@@ -36,7 +37,7 @@ pub fn sheet() -> (Image, TextureAtlasLayout) {
     use Icon::*;
     let all = [
         Pause, Play, Slower, Faster, Turn, Undo, Games, Look, Road, Block, Clear, Gods, World,
-        Work, UpRight, DownRight, DownLeft, UpLeft,
+        Work, Army, UpRight, DownRight, DownLeft, UpLeft,
     ];
     let (width, height) = (SIZE * all.len() as u32, SIZE);
     let mut pixels = Vec::with_capacity((width * height * 4) as usize);
@@ -146,6 +147,15 @@ fn covers(icon: Icon, p: Vec2) -> bool {
         Icon::Work => {
             line(Vec2::new(5.5, 19.5), Vec2::new(14.0, 10.0), 3.2)
                 || line(Vec2::new(10.0, 4.5), Vec2::new(19.0, 13.0), 5.6)
+        }
+        // A shield with a band across.
+        Icon::Army => {
+            let half = match p.y {
+                y if (3.5..=11.0).contains(&y) => 7.5,
+                y if (11.0..=21.0).contains(&y) => 7.5 * (1.0 - ((y - 11.0) / 10.0).powi(2)),
+                _ => 0.0,
+            };
+            from_middle.x.abs() < half && !(9.0..=11.0).contains(&p.y)
         }
         // A globe.
         Icon::World => {
