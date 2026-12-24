@@ -1,5 +1,6 @@
 //! How much of the screen the system covers: clock, camera, taskbar, gestures.
 
+use bevy::ecs::system::NonSendMarker;
 use bevy::prelude::*;
 use bevy::time::common_conditions::on_timer;
 use bevy::window::PrimaryWindow;
@@ -36,12 +37,18 @@ pub fn plugin(app: &mut App) {
 }
 
 fn keep_clear(
-    window: Single<&Window, With<PrimaryWindow>>,
+    window: Single<(Entity, &Window), With<PrimaryWindow>>,
+    // What iOS says can only be asked where the windows live.
+    _main: NonSendMarker,
     mut panels: Query<(&Edge, &mut Node)>,
     new: Query<(), Added<Edge>>,
     mut last: Local<Option<Covered>>,
 ) {
-    let covered = covered();
+    let (id, window) = *window;
+    let covered = match cfg!(target_os = "ios") {
+        true => beside_safe_area(id),
+        false => covered(),
+    };
     if *last == Some(covered) && new.is_empty() {
         return;
     }
@@ -58,6 +65,25 @@ fn keep_clear(
         node.padding.left = clear(covered.left);
         node.padding.right = clear(covered.right);
     }
+}
+
+/// On iOS the inside of a window is what the notch, the clock and the bar at the
+/// bottom leave free, and its outside is the whole screen.
+fn beside_safe_area(window: Entity) -> Covered {
+    bevy::winit::WINIT_WINDOWS.with_borrow(|windows| {
+        let covered = windows.get_window(window).and_then(|w| {
+            let (from, all) = (w.outer_position().ok()?, w.outer_size());
+            let (at, free) = (w.inner_position().ok()?, w.inner_size());
+            let (left, top) = ((at.x - from.x) as f32, (at.y - from.y) as f32);
+            Some(Covered {
+                top,
+                left,
+                bottom: all.height as f32 - free.height as f32 - top,
+                right: all.width as f32 - free.width as f32 - left,
+            })
+        });
+        covered.unwrap_or_default()
+    })
 }
 
 #[cfg(not(target_os = "android"))]

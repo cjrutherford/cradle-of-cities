@@ -36,7 +36,7 @@ use bevy::input::touch::Touches;
 use bevy::platform::time::Instant;
 use bevy::prelude::*;
 use bevy::render::view::screenshot::{Screenshot, ScreenshotCaptured};
-use bevy::window::{PresentMode, PrimaryWindow};
+use bevy::window::{MonitorSelection, PresentMode, PrimaryWindow, WindowMode};
 use bevy::winit::WinitSettings;
 
 use bench::Bench;
@@ -290,6 +290,12 @@ pub fn run(all: Vec<Package>, canvas: &str, keep: Keep) {
         canvas: Some(canvas.into()),
         fit_canvas_to_parent: true,
         resolution: size.unwrap_or_default(),
+        // An iPhone shows a corner of a window that has a size of its own.
+        mode: match cfg!(target_os = "ios") {
+            true => WindowMode::BorderlessFullscreen(MonitorSelection::Current),
+            false => WindowMode::Windowed,
+        },
+        prefers_status_bar_hidden: true,
         // Uncapped shows how much room is left; phones and browsers cap anyway.
         present_mode: match has("--uncapped") {
             true => PresentMode::AutoNoVsync,

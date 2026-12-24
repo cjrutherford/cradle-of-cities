@@ -2,6 +2,7 @@ name: Runtimes
 
 # What the Studio makes creators' own games from. A tag builds them all, because Macs
 # are too costly for every push: git tag runtimes-1 && git push origin runtimes-1
+# A tag like runtimes-mac-2 builds only what needs a Mac.
 on:
   push:
     tags: ["runtimes-*"]
@@ -18,21 +19,12 @@ env:
 jobs:
   build:
     name: ${{ matrix.targets }}
-    runs-on: ${{ matrix.on }}
+    runs-on: ${{ matrix.targets == 'windows' && 'windows-2025' || matrix.targets == 'mac iphone' && 'macos-26' || 'ubuntu-24.04' }}
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - targets: web linux android
-            on: ubuntu-24.04
-            triples: wasm32-unknown-unknown aarch64-linux-android
-          - targets: windows
-            on: windows-2025
-            triples: x86_64-pc-windows-msvc
-          - targets: mac iphone
-            on: macos-26
-            triples: aarch64-apple-darwin x86_64-apple-darwin aarch64-apple-ios aarch64-apple-ios-sim
+        targets: ${{ fromJSON(startsWith(github.ref_name, 'runtimes-mac-') && '["mac iphone"]' || '["web linux android", "windows", "mac iphone"]') }}
     defaults:
       run:
         shell: bash
@@ -44,7 +36,11 @@ jobs:
           cargo install --locked wasm-pack
       - run: |
           rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
-          rustup target add ${{ matrix.triples }}
+          case "$RUNNER_OS" in
+            Linux) rustup target add wasm32-unknown-unknown aarch64-linux-android ;;
+            Windows) rustup target add x86_64-pc-windows-msvc ;;
+            macOS) rustup target add {aarch64,x86_64}-apple-darwin aarch64-apple-ios{,-sim} ;;
+          esac
       - uses: Swatinem/rust-cache@v2
         with:
           key: ${{ matrix.targets }}
