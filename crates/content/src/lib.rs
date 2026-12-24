@@ -26,7 +26,7 @@ pub use myth::{God, Hero, Monster, Offering, Prayer};
 pub use problems::{Place, Problem};
 pub use rng::Rng;
 pub use sayings::{Fits, Saying};
-pub use story::{Campaign, Page, Scene, Speaker};
+pub use story::{Campaign, Page, Scene, Speaker, Voice};
 pub use war::{Army, Defence, Force, Invasion, Landing, Levy, Mode, Troop, War};
 pub use world::{City, Deal, Founding};
 
@@ -161,6 +161,9 @@ pub struct Chapter {
     /// The scene shown as it begins.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scene: Option<String>,
+    /// Heard while the words are shown.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub voice: Option<Voice>,
 }
 
 /// A picture that a building, walker or terrain can name as its `sprite`. The image

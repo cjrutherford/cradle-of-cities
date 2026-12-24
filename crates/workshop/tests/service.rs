@@ -243,7 +243,10 @@ fn package(change: impl FnOnce(&mut Adventure)) -> Vec<u8> {
     let mut adventure: Adventure = serde_json::from_str(text).unwrap();
     adventure.licence = "CC BY 4.0".into();
     change(&mut adventure);
-    let files = Default::default();
+    let voices = concat!(env!("CARGO_MANIFEST_DIR"), "/../../adventures/voices/");
+    let voice = |name: &str| std::fs::read(format!("{voices}{name}")).unwrap().into();
+    let files = adventure.voices().map(|v| (v.file.clone(), voice(&v.file)));
+    let files = files.collect();
     Package::new(adventure, &files).write().unwrap()
 }
 

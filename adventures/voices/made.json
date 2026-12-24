@@ -1,0 +1,812 @@
+{
+ "08e9e9fae125836b.ogg": {
+  "says": "They came in the morning, without torches this time. They did not need them.",
+  "speed": 0.92,
+  "voice": "bm_george"
+ },
+ "0b05263bc93f76e8.ogg": {
+  "says": "Do you know my face? No? Perhaps with the mask.",
+  "speed": 1.05,
+  "voice": "bf_lily"
+ },
+ "0d8c8aae3e45ad7a.ogg": {
+  "says": "Nobody said anything about a monster.",
+  "speed": 1.05,
+  "voice": "bf_lily"
+ },
+ "11c18b7c37d7720d.ogg": {
+  "says": "Do not make me laugh. These jars break.",
+  "speed": 1.05,
+  "voice": "bf_lily"
+ },
+ "11d924c22f88e868.ogg": {
+  "says": "Is there anything to eat? I mean, a lot of it.",
+  "speed": 1.0,
+  "voice": "am_michael"
+ },
+ "14109750d73b2641.ogg": {
+  "says": "I counted the young people at the feast. There are more of them than there is land. I know that look. I had it, once, in another city, before we came down that road.",
+  "speed": 0.9,
+  "voice": "am_santa"
+ },
+ "152cf8b574e88e96.ogg": {
+  "says": "Build a trading post, and I will bring the ships. Paros has marble, and Paros is always hungry. That is what I call a good neighbour.",
+  "speed": 1.0,
+  "voice": "bm_fable"
+ },
+ "15d9d4de50898386.ogg": {
+  "says": "The town cannot pay me, and still I walk.",
+  "speed": 1.0,
+  "voice": "bf_isabella"
+ },
+ "16e61426d3ac2038.ogg": {
+  "says": "Here. Look at that grass. Where grass grows like that, wheat will too.",
+  "speed": 0.9,
+  "voice": "am_santa"
+ },
+ "18569adeecaf3cf6.ogg": {
+  "says": "Fresh today! Well, fresh this week.",
+  "speed": 1.0,
+  "voice": "bf_isabella"
+ },
+ "18d40343ac91c629.ogg": {
+  "says": "It is a good letter. I have read it to everybody twice.",
+  "speed": 0.9,
+  "voice": "am_santa"
+ },
+ "193bee5a1c14fa96.ogg": {
+  "says": "The last of the oil went this morning.",
+  "speed": 1.0,
+  "voice": "bf_isabella"
+ },
+ "195f8c1e1a334a45.ogg": {
+  "says": "To the walls! I watch the streets, you watch the sea.",
+  "speed": 1.05,
+  "voice": "bf_lily"
+ },
+ "1a79e0b4cc9fde7d.ogg": {
+  "says": "There is one good strip of earth by the water, and then the ground begins to climb. It goes up like stairs, as if somebody very large had meant to live here.",
+  "speed": 0.92,
+  "voice": "bm_george"
+ },
+ "1bec71df9ca841b1.ogg": {
+  "says": "There is a river for the sheep and stone for the oven. All that is missing is a town.",
+  "speed": 0.9,
+  "voice": "am_santa"
+ },
+ "1e1322e08a17c410.ogg": {
+  "says": "I hear people leave this town. Did I choose badly?",
+  "speed": 1.05,
+  "voice": "bf_lily"
+ },
+ "201b2d1affeb4754.ogg": {
+  "says": "Why is nobody here? Why did they leave the huts, and the nets still hanging?",
+  "speed": 0.9,
+  "voice": "am_santa"
+ },
+ "204836463ee1cfac.ogg": {
+  "says": "You can sit behind a wall for ever, or you can go there once. I am old. I should like to see it done.",
+  "speed": 0.9,
+  "voice": "am_santa"
+ },
+ "20a92cdb3368dd0c.ogg": {
+  "says": "The road is long, but it pays.",
+  "speed": 1.0,
+  "voice": "bm_fable"
+ },
+ "210e795482314da5.ogg": {
+  "says": "Now I will tell you what else came with that ship. The captain counted sails on the way, a long way off. He had never seen black ones before.",
+  "speed": 1.0,
+  "voice": "bm_fable"
+ },
+ "24ed2c11d505ff8e.ogg": {
+  "says": "Whatever is not nailed down is ours!",
+  "speed": 1.05,
+  "voice": "bf_lily"
+ },
+ "2609110bafb954ee.ogg": {
+  "says": "You beat a raid. The next will be larger. Old families offer to fight for the town, if it gives them a place to live, wine, and arms.",
+  "speed": 0.92,
+  "voice": "bm_george"
+ },
+ "283ebeb2811de9eb.ogg": {
+  "says": "Everyone looks, and nobody has a coin.",
+  "speed": 1.0,
+  "voice": "bf_isabella"
+ },
+ "28404a28ad4b5970.ogg": {
+  "says": "There was a road, and some grass, and a lot of stubborn people. I said that wheat would grow there. Do you remember?",
+  "speed": 0.9,
+  "voice": "am_santa"
+ },
+ "28afd4d70eca754d.ogg": {
+  "says": "The lion is no beast of hers. Pray, and send for a hero.",
+  "speed": 0.92,
+  "voice": "af_nicole"
+ },
+ "28b92ddc1fa35756.ogg": {
+  "says": "No work, no wages, no taxes. It is all very sad.",
+  "speed": 1.0,
+  "voice": "am_michael"
+ },
+ "28eaf6842c86b3ac.ogg": {
+  "says": "The old city had more people than bread. So it did what cities do. It chose some of its young and some of its stubborn, gave them seed and a little silver, and pointed down the road.",
+  "speed": 0.92,
+  "voice": "bm_george"
+ },
+ "2caec89e7785da77.ogg": {
+  "says": "Fire! Make way, make way!",
+  "speed": 1.05,
+  "voice": "bf_lily"
+ },
+ "2d1c955885b4fa20.ogg": {
+  "says": "We only want everything.",
+  "speed": 1.05,
+  "voice": "bf_lily"
+ },
+ "2fb9b2cfbd5801fe.ogg": {
+  "says": "Demeter gave us the grain. We give her thanks.",
+  "speed": 0.92,
+  "voice": "af_nicole"
+ },
+ "33e4a8d2945229bf.ogg": {
+  "says": "No bread left. Do not look at me like that.",
+  "speed": 1.0,
+  "voice": "bf_isabella"
+ },
+ "360d9fef84828650.ogg": {
+  "says": "A full house every day. Has nobody any work?",
+  "speed": 1.05,
+  "voice": "bf_lily"
+ },
+ "367a5f189b4a516e.ogg": {
+  "says": "From the headland you can walk along them with your eyes from one side of the bay to the other, and never see water.",
+  "speed": 0.92,
+  "voice": "bm_george"
+ },
+ "3939f427daf3cca2.ogg": {
+  "says": "And mind the chest. It is not deep.",
+  "speed": 1.0,
+  "voice": "am_michael"
+ },
+ "3953b2e375d1eeb8.ogg": {
+  "says": "First there were ten of them at the fountain. Then the whole street was there, and somebody had brought fire.",
+  "speed": 0.92,
+  "voice": "bm_george"
+ },
+ "3bc4c82a0f100485.ogg": {
+  "says": "To be a king again tonight! The crown is wood, but still.",
+  "speed": 1.05,
+  "voice": "bf_lily"
+ },
+ "3c237da52125de13.ogg": {
+  "says": "Too many jars, too few hands.",
+  "speed": 1.05,
+  "voice": "bf_lily"
+ },
+ "3ea9770ca77a38e1.ogg": {
+  "says": "Who left a lamp burning by the straw?",
+  "speed": 1.05,
+  "voice": "bf_lily"
+ },
+ "3ebc4b09f061b822.ogg": {
+  "says": "Mine would have planted olives. They like to suffer. Give them a stony slope and a press, and there will be oil in every kitchen.",
+  "speed": 1.0,
+  "voice": "bf_isabella"
+ },
+ "4238eed8ee774e12.ogg": {
+  "says": "Everyone loves me at noon.",
+  "speed": 1.05,
+  "voice": "bf_lily"
+ },
+ "42b3b09cc9760de8.ogg": {
+  "says": "Cold water! Straight from the fountain!",
+  "speed": 1.05,
+  "voice": "bf_lily"
+ },
+ "4372a838f069161c.ogg": {
+  "says": "The goddess is silent. Bring her more, and soon.",
+  "speed": 0.92,
+  "voice": "af_nicole"
+ },
+ "4562256efdfe4fd3.ogg": {
+  "says": "Heavy? Try it uphill.",
+  "speed": 1.05,
+  "voice": "bf_lily"
+ },
+ "497316c8a6e30f4b.ogg": {
+  "says": "A mild coast and a fair wind. Nobody could want a better place to land. That is the trouble with it.",
+  "speed": 0.92,
+  "voice": "bm_george"
+ },
+ "49a950ea759a295a.ogg": {
+  "says": "Bronze is cold in the morning and hot at noon.",
+  "speed": 1.05,
+  "voice": "bf_lily"
+ },
+ "4b3f01246d25aedf.ogg": {
+  "says": "The road comes out of the hills and ends at the sea. There has never been much here but fishermen and wind.",
+  "speed": 0.92,
+  "voice": "bm_george"
+ },
+ "4b813954a1feacf6.ogg": {
+  "says": "The rain is back, and so are the travellers. They ask where the plays are held. Masons offer to cut a theatre into the hill, at a good price.",
+  "speed": 0.92,
+  "voice": "bm_george"
+ },
+ "4c05b45250ad734e.ogg": {
+  "says": "I will tell you. There is a rock out there called Melaina, and a harbour behind it that you cannot see from the sea. Everything they took is on it.",
+  "speed": 0.92,
+  "voice": "bm_george"
+ },
+ "4cab4a0f3366eb2f.ogg": {
+  "says": "No rain since spring. The old people say it will get worse before it gets better. Sheep do well on dry slopes, so herders are moving in.",
+  "speed": 0.92,
+  "voice": "bm_george"
+ },
+ "4e0eee87ed234197.ogg": {
+  "says": "I have sold your wine in four harbours. In each of them somebody asked where it comes from, and I told them. I hope that was right.",
+  "speed": 1.0,
+  "voice": "bm_fable"
+ },
+ "5337f0e8074be0ee.ogg": {
+  "says": "Nice town. It will burn well.",
+  "speed": 1.05,
+  "voice": "bf_lily"
+ },
+ "53857f4ae726f99b.ogg": {
+  "says": "A roof, a hearth and a good neighbour. I ask for no more.",
+  "speed": 1.05,
+  "voice": "bf_lily"
+ },
+ "55bde89a97f4e626.ogg": {
+  "says": "Will we be home for the harvest?",
+  "speed": 1.05,
+  "voice": "bf_lily"
+ },
+ "569cb497e328ec17.ogg": {
+  "says": "\"We have wheat, and a well. The wind is always from the south. We named the first street after yours.\"",
+  "speed": 0.92,
+  "voice": "bm_george"
+ },
+ "5806db3eca028b6d.ogg": {
+  "says": "The harbour behind the rock was full of other people's things. It took three days to carry them out, and all summer to give them back.",
+  "speed": 0.92,
+  "voice": "bm_george"
+ },
+ "586b9e2b28d8d030.ogg": {
+  "says": "I gave them a comedy. They wept.",
+  "speed": 1.05,
+  "voice": "bf_lily"
+ },
+ "5a4228821a7e42ff.ogg": {
+  "says": "Let them come closer. A little closer.",
+  "speed": 1.05,
+  "voice": "bf_lily"
+ },
+ "5b895398e1ba7000.ogg": {
+  "says": "It was one ship, and it has told the others. Masons come down from the hills and offer to build walls. The council says to begin on the side of the sea.",
+  "speed": 0.92,
+  "voice": "bm_george"
+ },
+ "5e271d513397cbbc.ogg": {
+  "says": "Buy now! Tomorrow the enemy may be in my stall.",
+  "speed": 1.0,
+  "voice": "bf_isabella"
+ },
+ "5ea0aaeec8781be3.ogg": {
+  "says": "Close the gates. Everybody who has a spear goes to the wall, and everybody who has not carries water.",
+  "speed": 0.9,
+  "voice": "am_santa"
+ },
+ "60ed61fd38729534.ogg": {
+  "says": "Something without lights lay off the bay last night. In the morning it was gone.",
+  "speed": 1.0,
+  "voice": "bf_isabella"
+ },
+ "62a389d968ca2a4a.ogg": {
+  "says": "I heard about the enemy. My prices just went up.",
+  "speed": 1.0,
+  "voice": "bm_fable"
+ },
+ "63b79a701b166ff9.ogg": {
+  "says": "Spears slide off him. The herders have tried. There is one man who has done this before. He eats a great deal, and he does not come to a place without a hall.",
+  "speed": 0.92,
+  "voice": "af_nicole"
+ },
+ "6495df72c6d0d0e5.ogg": {
+  "says": "Fleece? Ask the sheep, I have none.",
+  "speed": 1.0,
+  "voice": "bf_isabella"
+ },
+ "67dafdff1032d039.ogg": {
+  "says": "If you want marble, I know a place. There is a harbour under the hills that nobody uses. People there say something about a lion. People always say something.",
+  "speed": 1.0,
+  "voice": "bm_fable"
+ },
+ "67f80f4bb51a94e5.ogg": {
+  "says": "The valley will be full before my grandchildren are grown. There is a hill behind it. I have been looking at that hill.",
+  "speed": 0.9,
+  "voice": "am_santa"
+ },
+ "6999e8f6f3aedcf8.ogg": {
+  "says": "I have hired masons from the hills. They want to know where the wall goes. I told them, between us and the sea.",
+  "speed": 1.0,
+  "voice": "am_michael"
+ },
+ "69ff1c2b6a32098c.ogg": {
+  "says": "A good road is worth two strong arms.",
+  "speed": 1.05,
+  "voice": "bf_lily"
+ },
+ "6b1cf02233b6faf1.ogg": {
+  "says": "The valley is full, and the ground above it is stony. Wheat will not grow there, but olives will. The elders send you up the hill.",
+  "speed": 0.92,
+  "voice": "bm_george"
+ },
+ "6bfbf2b4e41da0da.ogg": {
+  "says": "It is not my money. I only carry it.",
+  "speed": 1.0,
+  "voice": "am_michael"
+ },
+ "6c63d8a1b1f2f1dc.ogg": {
+  "says": "The old families saw it from their terraces. This morning they came to me, and they had their grandfathers' shields with them. They ask for houses, wine and bronze. In return they will stand in front.",
+  "speed": 1.0,
+  "voice": "am_michael"
+ },
+ "6e5ac9e2021ff784.ogg": {
+  "says": "One for the town, one for the town, and one for the town.",
+  "speed": 1.0,
+  "voice": "am_michael"
+ },
+ "6f0edd4ad6bdabbc.ogg": {
+  "says": "One of us for all these streets? Pray for rain.",
+  "speed": 1.05,
+  "voice": "bf_lily"
+ },
+ "708c1feeba9a1fcf.ogg": {
+  "says": "You sleep well because I do not.",
+  "speed": 1.05,
+  "voice": "bf_lily"
+ },
+ "7420812350b215fe.ogg": {
+  "says": "Let them come. The grain still has to be moved.",
+  "speed": 1.05,
+  "voice": "bf_lily"
+ },
+ "7443b10431c3fe9b.ogg": {
+  "says": "The potters held the line. There were three of them left standing at the end of it who had never hit a man before.",
+  "speed": 0.92,
+  "voice": "bm_george"
+ },
+ "788616c18220657c.ogg": {
+  "says": "This is all there was. Make it last.",
+  "speed": 1.05,
+  "voice": "bf_lily"
+ },
+ "7b76715a7b260ae6.ogg": {
+  "says": "I know every door in this street, and who owes me.",
+  "speed": 1.0,
+  "voice": "bf_isabella"
+ },
+ "7bbdee7c7dfa925d.ogg": {
+  "says": "Where is it? Point, and stand back.",
+  "speed": 1.0,
+  "voice": "am_michael"
+ },
+ "7bee34957fe200a1.ogg": {
+  "says": "A good harvest begins at the altar.",
+  "speed": 0.92,
+  "voice": "af_nicole"
+ },
+ "7bfaba8ff12466b0.ogg": {
+  "says": "There is a hollow in the hill that catches every word. Put the seats there, and the people in the last row will hear an actor breathe.",
+  "speed": 0.9,
+  "voice": "am_santa"
+ },
+ "7e3a44d1ce56b6d3.ogg": {
+  "says": "We have never had soldiers. We have potters and shepherds. Give them a muster ground and spears, and they will stand. They live here.",
+  "speed": 0.9,
+  "voice": "am_santa"
+ },
+ "7e4aeb650adbe41b.ogg": {
+  "says": "Traders have a name for this place now. They used to say \"the huts by the river\". Now they say \"the city\", and they do not smile when they say it.",
+  "speed": 1.0,
+  "voice": "bf_isabella"
+ },
+ "7e57f04db1b90137.ogg": {
+  "says": "Fourteen sheep, two dogs and a gate. The gate was oak.",
+  "speed": 0.9,
+  "voice": "am_santa"
+ },
+ "821e23349cc5254c.ogg": {
+  "says": "Three travellers have asked me this week where the plays are held. I told them, next year. So now we have to have a theatre by next year.",
+  "speed": 1.0,
+  "voice": "am_michael"
+ },
+ "83d8814a96945b0c.ogg": {
+  "says": "Ships have been seen, and so has a shadow on the hills. The old women say that Demeter should be on your side before it comes down. She has asked for a house of marble.",
+  "speed": 0.92,
+  "voice": "bm_george"
+ },
+ "849575516bf54e44.ogg": {
+  "says": "Keep them away from me, and I will do the rest.",
+  "speed": 1.05,
+  "voice": "bf_lily"
+ },
+ "883ee37008af41b3.ogg": {
+  "says": "If it eats the cart, I am not paying for it.",
+  "speed": 1.05,
+  "voice": "bf_lily"
+ },
+ "8aa77f2bdac5faff.ogg": {
+  "says": "Build the hall. I have sent word.",
+  "speed": 0.92,
+  "voice": "af_nicole"
+ },
+ "8ad13ee5a6c8e6c0.ogg": {
+  "says": "We carried you as long as we could. Take a cloak. It is cold on the road.",
+  "speed": 1.0,
+  "voice": "bf_isabella"
+ },
+ "8b2e1dc30cd77a9d.ogg": {
+  "says": "A sheltered bay, deep water and a good road. In ten years nobody has tied up a ship here.",
+  "speed": 0.92,
+  "voice": "bm_george"
+ },
+ "8b63a74af7714112.ogg": {
+  "says": "They say there is no work here. I hope they are wrong.",
+  "speed": 1.05,
+  "voice": "bf_lily"
+ },
+ "8ce90a86d37a9732.ogg": {
+  "says": "A lion? I had hoped for something larger.",
+  "speed": 1.0,
+  "voice": "am_michael"
+ },
+ "8f5f6a7d5105752f.ogg": {
+  "says": "My spear is my father's. So is the helmet, and it shows.",
+  "speed": 1.05,
+  "voice": "bf_lily"
+ },
+ "96ab5d4b39e2ca69.ogg": {
+  "says": "Sit down, old man. The bread is ready.",
+  "speed": 1.0,
+  "voice": "bf_isabella"
+ },
+ "98eb7780528c2462.ogg": {
+  "says": "Mind your toes, I cannot stop this quickly.",
+  "speed": 1.05,
+  "voice": "bf_lily"
+ },
+ "993e13c918560163.ogg": {
+  "says": "They took a few jars and a net. It was not the jars they came for. They were counting us.",
+  "speed": 0.9,
+  "voice": "am_santa"
+ },
+ "9a0f73d5d444f098.ogg": {
+  "says": "I pass empty houses. Some doors I never reach in time.",
+  "speed": 1.05,
+  "voice": "bf_lily"
+ },
+ "9cfa850b186015e5.ogg": {
+  "says": "No money? Then we have nothing to talk about.",
+  "speed": 1.0,
+  "voice": "bm_fable"
+ },
+ "9d5c1ab52923e34e.ogg": {
+  "says": "The hills have an owner. He has not come down yet.",
+  "speed": 0.92,
+  "voice": "af_nicole"
+ },
+ "a0318fe738a7abe6.ogg": {
+  "says": "They came in the morning, and they did not shout. The gates had been built to keep people out. They opened them to let one go.",
+  "speed": 0.92,
+  "voice": "bm_george"
+ },
+ "a07a52c5c596faa7.ogg": {
+  "says": "We came here for peace, and now this?",
+  "speed": 1.05,
+  "voice": "bf_lily"
+ },
+ "a32250cde56eb74f.ogg": {
+  "says": "Then somebody has to do the work for them. Build homes for those people first, and build them well away.",
+  "speed": 1.0,
+  "voice": "bf_isabella"
+ },
+ "a42759bbc9a6e684.ogg": {
+  "says": "Black sails, light fingers!",
+  "speed": 1.05,
+  "voice": "bf_lily"
+ },
+ "a5f0915b5f4aec8c.ogg": {
+  "says": "Count the arrows. Then count the enemy.",
+  "speed": 1.05,
+  "voice": "bf_lily"
+ },
+ "a6f93d2ff063c490.ogg": {
+  "says": "Everybody knows this town now. They know what is in the storehouse. I may have mentioned it myself.",
+  "speed": 1.0,
+  "voice": "bm_fable"
+ },
+ "a7ace3b494c80036.ogg": {
+  "says": "Not a drop of oil to fetch. I looked twice.",
+  "speed": 1.05,
+  "voice": "bf_lily"
+ },
+ "a95269188bc6ebed.ogg": {
+  "says": "A prisoner has told where they come from: Melaina, a rock with a harbour behind it. Go there, and end this.",
+  "speed": 0.92,
+  "voice": "bm_george"
+ },
+ "a9e39dd95c1e0dfb.ogg": {
+  "says": "Feel the weight of that. No, with both hands.",
+  "speed": 1.0,
+  "voice": "bf_isabella"
+ },
+ "aac46b6f0eecaed8.ogg": {
+  "says": "Build houses by the road, and people will come to live in them. Then keep them fed. A family that has bread and water stays, and builds a better house. One that has not packs up and goes.",
+  "speed": 1.0,
+  "voice": "bf_isabella"
+ },
+ "ae07d789d9510e4e.ogg": {
+  "says": "All I own is on my back, and my back knows it.",
+  "speed": 1.05,
+  "voice": "bf_lily"
+ },
+ "ae41f525e04dadf9.ogg": {
+  "says": "No smoke today. That is how I like it.",
+  "speed": 1.05,
+  "voice": "bf_lily"
+ },
+ "af1d3acf1a878c7f.ogg": {
+  "says": "I slept on the bare ground and asked her. Demeter gives the wheat, and she can hold it back. She is not angry. She is waiting to be asked in.",
+  "speed": 0.92,
+  "voice": "af_nicole"
+ },
+ "b1a3fe28ec7ba63e.ogg": {
+  "says": "Shields together! Nobody steps back!",
+  "speed": 1.05,
+  "voice": "bf_lily"
+ },
+ "b35423ceba6b8c66.ogg": {
+  "says": "Then look up. Roads can climb from one step to the next. Houses cannot. Choose the ground before you choose the building.",
+  "speed": 0.9,
+  "voice": "am_santa"
+ },
+ "b5521182a81d95d4.ogg": {
+  "says": "I counted the doors this morning. Then I counted them again, because I did not believe it.",
+  "speed": 1.0,
+  "voice": "am_michael"
+ },
+ "b6aeae9a0e3efcb2.ogg": {
+  "says": "Yesterday I was ploughing. Today, this.",
+  "speed": 1.05,
+  "voice": "bf_lily"
+ },
+ "b918a72732d468ba.ogg": {
+  "says": "The shelves for fleece are bare. I looked twice.",
+  "speed": 1.05,
+  "voice": "bf_lily"
+ },
+ "ba9b78c730d9bc88.ogg": {
+  "says": "The horse is braver than I am. Do not tell the horse.",
+  "speed": 1.05,
+  "voice": "bf_lily"
+ },
+ "bb2071328d1002d2.ogg": {
+  "says": "I closed the book on it this morning. We are owed nothing, and we owe nothing. I had to look twice.",
+  "speed": 1.0,
+  "voice": "am_michael"
+ },
+ "bb9f51a12200dd8d.ogg": {
+  "says": "Among the guests were some people in very clean cloaks. They asked me what land costs by the sea.",
+  "speed": 1.0,
+  "voice": "am_michael"
+ },
+ "bee5938062c53e10.ogg": {
+  "says": "For the fire, not for drinking! Out of my way!",
+  "speed": 1.05,
+  "voice": "bf_lily"
+ },
+ "bf9c169972c53c87.ogg": {
+  "says": "Build her a house of marble, and keep it with bread and oil. When the beast comes, you will want to have a friend.",
+  "speed": 0.92,
+  "voice": "af_nicole"
+ },
+ "c0e6445556d199bb.ogg": {
+  "says": "I carry jars, not shields. Let me through!",
+  "speed": 1.05,
+  "voice": "bf_lily"
+ },
+ "c590a5fc01ce9e64.ogg": {
+  "says": "Stones, thorns, and no water. My father would have wept.",
+  "speed": 0.9,
+  "voice": "am_santa"
+ },
+ "c7797618a2918fdf.ogg": {
+  "says": "Soldiers cost money. So, about your taxes.",
+  "speed": 1.0,
+  "voice": "am_michael"
+ },
+ "cad27457c15ee4fb.ogg": {
+  "says": "It was a big one. Good claws. You should have a feast.",
+  "speed": 1.0,
+  "voice": "am_michael"
+ },
+ "cdfdf31f4c58fe23.ogg": {
+  "says": "Walk softly. The fields are listening.",
+  "speed": 0.92,
+  "voice": "af_nicole"
+ },
+ "ce54287592f63a20.ogg": {
+  "says": "Wheat by the river and houses close to the road. It is what we did before, and we know how.",
+  "speed": 0.9,
+  "voice": "am_santa"
+ },
+ "ce823fd992d054fa.ogg": {
+  "says": "The old families have stopped talking of moving on. One of them has ordered a statue of himself.",
+  "speed": 0.92,
+  "voice": "bm_george"
+ },
+ "cf1709f71211bdd8.ogg": {
+  "says": "The river has gone down so far that children walk across it. The wheat is standing, but there is nothing in the ears.",
+  "speed": 0.92,
+  "voice": "bm_george"
+ },
+ "d1508ab8fdcada74.ogg": {
+  "says": "We strike, and we are gone.",
+  "speed": 1.05,
+  "voice": "bf_lily"
+ },
+ "d460851bccaf7ab7.ogg": {
+  "says": "They closed the door on my foot today.",
+  "speed": 1.0,
+  "voice": "am_michael"
+ },
+ "d5525b9eb860ac21.ogg": {
+  "says": "The herders say that sheep do not mind. They eat what the sun leaves. So let us have fleece, and wait for the rain.",
+  "speed": 1.0,
+  "voice": "bf_isabella"
+ },
+ "d62e859360a66a88.ogg": {
+  "says": "People grumble when I pass. Better they grumble than burn.",
+  "speed": 1.05,
+  "voice": "bf_lily"
+ },
+ "d7079f446c275478.ogg": {
+  "says": "She sees the empty granary. So do I.",
+  "speed": 0.92,
+  "voice": "af_nicole"
+ },
+ "d98256fd3758ff95.ogg": {
+  "says": "You keep a clean town. I know what a dirty stable costs.",
+  "speed": 1.0,
+  "voice": "am_michael"
+ },
+ "d9ea0ba061d03d00.ogg": {
+  "says": "They did not ask what work there is. I noticed that.",
+  "speed": 1.0,
+  "voice": "bf_isabella"
+ },
+ "da22775477561d93.ogg": {
+  "says": "A tragedy, and in the open air!",
+  "speed": 1.05,
+  "voice": "bf_lily"
+ },
+ "dd26600f54d320d8.ogg": {
+  "says": "There should be three of us on this road.",
+  "speed": 1.05,
+  "voice": "bf_lily"
+ },
+ "ddbc5b15b6dbaadd.ogg": {
+  "says": "It rained for nine days. Nobody complained once.",
+  "speed": 0.92,
+  "voice": "bm_george"
+ },
+ "de0529171867370e.ogg": {
+  "says": "My shield covers you. Yours had better cover me.",
+  "speed": 1.05,
+  "voice": "bf_lily"
+ },
+ "e0c2b2301a1f07d6.ogg": {
+  "says": "I have sailed past it a hundred times. I thought it was only a rock.",
+  "speed": 1.0,
+  "voice": "bm_fable"
+ },
+ "e1113255a7447449.ogg": {
+  "says": "Half of it I carry, half of it I wear.",
+  "speed": 1.05,
+  "voice": "bf_lily"
+ },
+ "e147ca659d4e94b3.ogg": {
+  "says": "And vines. I have seen what these people drink.",
+  "speed": 1.0,
+  "voice": "bf_isabella"
+ },
+ "e26d887c648dd978.ogg": {
+  "says": "If you want it carried, build it closer.",
+  "speed": 1.05,
+  "voice": "bf_lily"
+ },
+ "e5ed9f602859587d.ogg": {
+  "says": "I buy low, I sell high, and I walk a great deal.",
+  "speed": 1.0,
+  "voice": "bm_fable"
+ },
+ "e69bafff79f2d727.ogg": {
+  "says": "Is this the place? It looks smaller than they said.",
+  "speed": 1.05,
+  "voice": "bf_lily"
+ },
+ "e9bb49a4ab0b5a66.ogg": {
+  "says": "Old families want to live here. They pay more tax than a whole street of potters. They do not work, they do not carry, and they do not like the smell of sheep.",
+  "speed": 1.0,
+  "voice": "am_michael"
+ },
+ "eb48e6da1ee9b3be.ogg": {
+  "says": "They are not wicked people. They are tired and hungry, and they can see the lights of the estates from where they sleep. Listen to them while they still only shout.",
+  "speed": 1.0,
+  "voice": "bf_isabella"
+ },
+ "eda322449b261239.ogg": {
+  "says": "The skin hangs in the hall, and ships put in every month now. Some of the young people look at the water more than at the fields. South of the sea there is a green coast that nobody has built on.",
+  "speed": 0.92,
+  "voice": "bm_george"
+ },
+ "edb0bb0b0180530b.ogg": {
+  "says": "Strange how nobody is ever at home.",
+  "speed": 1.0,
+  "voice": "am_michael"
+ },
+ "efc45c2b295aec42.ogg": {
+  "says": "From the storehouse to the market and back. My feet know the way.",
+  "speed": 1.05,
+  "voice": "bf_lily"
+ },
+ "f0ecd921de47b69d.ogg": {
+  "says": "Ask me again when you have a horse.",
+  "speed": 1.05,
+  "voice": "bf_lily"
+ },
+ "f8ac7e7e910bf534.ogg": {
+  "says": "I have seen three seas, and never teeth like that.",
+  "speed": 1.0,
+  "voice": "bm_fable"
+ },
+ "f8d1bd89a52b306f.ogg": {
+  "says": "South of here there is a green coast, and nobody on it. Give them ships, bread and marble, and let them go.",
+  "speed": 1.0,
+  "voice": "bm_fable"
+ },
+ "f9f0327188caaaf7.ogg": {
+  "says": "The first play was about a king who would not listen. The whole town came. They looked at the council a good deal.",
+  "speed": 0.92,
+  "voice": "bm_george"
+ },
+ "fa53249f6118b6ad.ogg": {
+  "says": "It has begun. Herders found tracks as wide as shields. The lion will come by the road, and it will not stop at sheep. Only one man is known to have killed such a beast with his hands.",
+  "speed": 0.92,
+  "voice": "bm_george"
+ },
+ "fad97b32ae34972a.ogg": {
+  "says": "In the next town they would thank me for this price.",
+  "speed": 1.0,
+  "voice": "bm_fable"
+ },
+ "fb2fb530c1913dc8.ogg": {
+  "says": "The chest is empty. Yes, I looked under it.",
+  "speed": 1.0,
+  "voice": "am_michael"
+ },
+ "fcda54fe4d18df73.ogg": {
+  "says": "I carry a bucket. Nobody told me about claws.",
+  "speed": 1.05,
+  "voice": "bf_lily"
+ },
+ "ffdb06ae114bd5eb.ogg": {
+  "says": "I die twice a day, and three times at festivals.",
+  "speed": 1.05,
+  "voice": "bf_lily"
+ }
+}

@@ -37,7 +37,7 @@
 			INFOPLIST_FILE = Info.plist;
 			"LIBRARY_SEARCH_PATHS[sdk=iphoneos*]" = "$(SRCROOT)/iphoneos";
 			"LIBRARY_SEARCH_PATHS[sdk=iphonesimulator*]" = "$(SRCROOT)/iphonesimulator";
-			OTHER_LDFLAGS = ("-lapp", "-lc++", "-framework", UIKit, "-framework", Foundation, "-framework", CoreGraphics, "-framework", CoreFoundation, "-framework", QuartzCore, "-framework", Metal, "-framework", MetalKit, "-framework", Security, "-framework", SystemConfiguration);
+			OTHER_LDFLAGS = ("-lapp", "-lc++", "-framework", UIKit, "-framework", Foundation, "-framework", CoreGraphics, "-framework", CoreFoundation, "-framework", QuartzCore, "-framework", Metal, "-framework", MetalKit, "-framework", Security, "-framework", SystemConfiguration, "-framework", AudioToolbox, "-framework", AVFAudio, "-framework", CoreAudio);
 			PRODUCT_BUNDLE_IDENTIFIER = "{{ID}}";
 			PRODUCT_NAME = Game;
 		}; };

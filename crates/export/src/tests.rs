@@ -2,7 +2,7 @@ use super::*;
 use package::Package;
 
 fn game() -> Game {
-    let adventure = content::Adventure::read(include_str!("../../../adventures/first-city.json"));
+    let adventure = Package::read(include_bytes!("../../../adventures/first-city.json"));
     let about = About {
         name: "Ölive & <Sail>".into(),
         id: "org.example.olives".into(),
@@ -10,7 +10,7 @@ fn game() -> Game {
     };
     Game {
         about,
-        adventures: vec![Package::from(adventure.unwrap())],
+        adventures: vec![adventure.unwrap()],
     }
 }
 

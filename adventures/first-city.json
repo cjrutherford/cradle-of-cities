@@ -158,16 +158,32 @@
               "above": 25
             }
           },
-          "text": "They say there is no work here. I hope they are wrong."
+          "text": "They say there is no work here. I hope they are wrong.",
+          "voice": {
+            "file": "8b63a74af7714112.ogg",
+            "says": "They say there is no work here. I hope they are wrong."
+          }
         },
         {
-          "text": "Is this the place? It looks smaller than they said."
+          "text": "Is this the place? It looks smaller than they said.",
+          "voice": {
+            "file": "e69bafff79f2d727.ogg",
+            "says": "Is this the place? It looks smaller than they said."
+          }
         },
         {
-          "text": "All I own is on my back, and my back knows it."
+          "text": "All I own is on my back, and my back knows it.",
+          "voice": {
+            "file": "ae07d789d9510e4e.ogg",
+            "says": "All I own is on my back, and my back knows it."
+          }
         },
         {
-          "text": "A roof, a hearth and a good neighbour. I ask for no more."
+          "text": "A roof, a hearth and a good neighbour. I ask for no more.",
+          "voice": {
+            "file": "53857f4ae726f99b.ogg",
+            "says": "A roof, a hearth and a good neighbour. I ask for no more."
+          }
         }
       ]
     },
@@ -188,7 +204,11 @@
               "good": "food"
             }
           },
-          "text": "This is all there was. Make it last."
+          "text": "This is all there was. Make it last.",
+          "voice": {
+            "file": "788616c18220657c.ogg",
+            "says": "This is all there was. Make it last."
+          }
         },
         {
           "when": {
@@ -196,16 +216,32 @@
               "below": 75
             }
           },
-          "text": "There should be three of us on this road."
+          "text": "There should be three of us on this road.",
+          "voice": {
+            "file": "dd26600f54d320d8.ogg",
+            "says": "There should be three of us on this road."
+          }
         },
         {
-          "text": "Heavy? Try it uphill."
+          "text": "Heavy? Try it uphill.",
+          "voice": {
+            "file": "4562256efdfe4fd3.ogg",
+            "says": "Heavy? Try it uphill."
+          }
         },
         {
-          "text": "A good road is worth two strong arms."
+          "text": "A good road is worth two strong arms.",
+          "voice": {
+            "file": "69ff1c2b6a32098c.ogg",
+            "says": "A good road is worth two strong arms."
+          }
         },
         {
-          "text": "Mind your toes, I cannot stop this quickly."
+          "text": "Mind your toes, I cannot stop this quickly.",
+          "voice": {
+            "file": "98eb7780528c2462.ogg",
+            "says": "Mind your toes, I cannot stop this quickly."
+          }
         }
       ]
     },
@@ -226,7 +262,11 @@
               "good": "fleece"
             }
           },
-          "text": "The shelves for fleece are bare. I looked twice."
+          "text": "The shelves for fleece are bare. I looked twice.",
+          "voice": {
+            "file": "b918a72732d468ba.ogg",
+            "says": "The shelves for fleece are bare. I looked twice."
+          }
         },
         {
           "when": {
@@ -234,7 +274,11 @@
               "good": "oil"
             }
           },
-          "text": "Not a drop of oil to fetch. I looked twice."
+          "text": "Not a drop of oil to fetch. I looked twice.",
+          "voice": {
+            "file": "a7ace3b494c80036.ogg",
+            "says": "Not a drop of oil to fetch. I looked twice."
+          }
         },
         {
           "when": {
@@ -242,16 +286,32 @@
               "below": 75
             }
           },
-          "text": "Too many jars, too few hands."
+          "text": "Too many jars, too few hands.",
+          "voice": {
+            "file": "3c237da52125de13.ogg",
+            "says": "Too many jars, too few hands."
+          }
         },
         {
-          "text": "From the storehouse to the market and back. My feet know the way."
+          "text": "From the storehouse to the market and back. My feet know the way.",
+          "voice": {
+            "file": "efc45c2b295aec42.ogg",
+            "says": "From the storehouse to the market and back. My feet know the way."
+          }
         },
         {
-          "text": "Do not make me laugh. These jars break."
+          "text": "Do not make me laugh. These jars break.",
+          "voice": {
+            "file": "11c18b7c37d7720d.ogg",
+            "says": "Do not make me laugh. These jars break."
+          }
         },
         {
-          "text": "If you want it carried, build it closer."
+          "text": "If you want it carried, build it closer.",
+          "voice": {
+            "file": "e26d887c648dd978.ogg",
+            "says": "If you want it carried, build it closer."
+          }
         }
       ]
     },
@@ -272,7 +332,11 @@
               "good": "food"
             }
           },
-          "text": "No bread left. Do not look at me like that."
+          "text": "No bread left. Do not look at me like that.",
+          "voice": {
+            "file": "33e4a8d2945229bf.ogg",
+            "says": "No bread left. Do not look at me like that."
+          }
         },
         {
           "when": {
@@ -280,7 +344,11 @@
               "good": "fleece"
             }
           },
-          "text": "Fleece? Ask the sheep, I have none."
+          "text": "Fleece? Ask the sheep, I have none.",
+          "voice": {
+            "file": "6495df72c6d0d0e5.ogg",
+            "says": "Fleece? Ask the sheep, I have none."
+          }
         },
         {
           "when": {
@@ -288,11 +356,19 @@
               "good": "oil"
             }
           },
-          "text": "The last of the oil went this morning."
+          "text": "The last of the oil went this morning.",
+          "voice": {
+            "file": "193bee5a1c14fa96.ogg",
+            "says": "The last of the oil went this morning."
+          }
         },
         {
           "when": "debt",
-          "text": "The town cannot pay me, and still I walk."
+          "text": "The town cannot pay me, and still I walk.",
+          "voice": {
+            "file": "15d9d4de50898386.ogg",
+            "says": "The town cannot pay me, and still I walk."
+          }
         },
         {
           "when": {
@@ -300,16 +376,32 @@
               "above": 25
             }
           },
-          "text": "Everyone looks, and nobody has a coin."
+          "text": "Everyone looks, and nobody has a coin.",
+          "voice": {
+            "file": "283ebeb2811de9eb.ogg",
+            "says": "Everyone looks, and nobody has a coin."
+          }
         },
         {
-          "text": "Fresh today! Well, fresh this week."
+          "text": "Fresh today! Well, fresh this week.",
+          "voice": {
+            "file": "18569adeecaf3cf6.ogg",
+            "says": "Fresh today! Well, fresh this week."
+          }
         },
         {
-          "text": "I know every door in this street, and who owes me."
+          "text": "I know every door in this street, and who owes me.",
+          "voice": {
+            "file": "7b76715a7b260ae6.ogg",
+            "says": "I know every door in this street, and who owes me."
+          }
         },
         {
-          "text": "Feel the weight of that. No, with both hands."
+          "text": "Feel the weight of that. No, with both hands.",
+          "voice": {
+            "file": "a9e39dd95c1e0dfb.ogg",
+            "says": "Feel the weight of that. No, with both hands."
+          }
         }
       ]
     },
@@ -326,16 +418,32 @@
       "sayings": [
         {
           "when": "shrinking",
-          "text": "I pass empty houses. Some doors I never reach in time."
+          "text": "I pass empty houses. Some doors I never reach in time.",
+          "voice": {
+            "file": "9a0f73d5d444f098.ogg",
+            "says": "I pass empty houses. Some doors I never reach in time."
+          }
         },
         {
-          "text": "Cold water! Straight from the fountain!"
+          "text": "Cold water! Straight from the fountain!",
+          "voice": {
+            "file": "42b3b09cc9760de8.ogg",
+            "says": "Cold water! Straight from the fountain!"
+          }
         },
         {
-          "text": "Everyone loves me at noon."
+          "text": "Everyone loves me at noon.",
+          "voice": {
+            "file": "4238eed8ee774e12.ogg",
+            "says": "Everyone loves me at noon."
+          }
         },
         {
-          "text": "Half of it I carry, half of it I wear."
+          "text": "Half of it I carry, half of it I wear.",
+          "voice": {
+            "file": "e1113255a7447449.ogg",
+            "says": "Half of it I carry, half of it I wear."
+          }
         }
       ]
     },
@@ -352,7 +460,11 @@
       "sayings": [
         {
           "when": "debt",
-          "text": "The chest is empty. Yes, I looked under it."
+          "text": "The chest is empty. Yes, I looked under it.",
+          "voice": {
+            "file": "fb2fb530c1913dc8.ogg",
+            "says": "The chest is empty. Yes, I looked under it."
+          }
         },
         {
           "when": {
@@ -360,16 +472,32 @@
               "above": 25
             }
           },
-          "text": "No work, no wages, no taxes. It is all very sad."
+          "text": "No work, no wages, no taxes. It is all very sad.",
+          "voice": {
+            "file": "28b92ddc1fa35756.ogg",
+            "says": "No work, no wages, no taxes. It is all very sad."
+          }
         },
         {
-          "text": "It is not my money. I only carry it."
+          "text": "It is not my money. I only carry it.",
+          "voice": {
+            "file": "6bfbf2b4e41da0da.ogg",
+            "says": "It is not my money. I only carry it."
+          }
         },
         {
-          "text": "Strange how nobody is ever at home."
+          "text": "Strange how nobody is ever at home.",
+          "voice": {
+            "file": "edb0bb0b0180530b.ogg",
+            "says": "Strange how nobody is ever at home."
+          }
         },
         {
-          "text": "One for the town, one for the town, and one for the town."
+          "text": "One for the town, one for the town, and one for the town.",
+          "voice": {
+            "file": "6e5ac9e2021ff784.ogg",
+            "says": "One for the town, one for the town, and one for the town."
+          }
         }
       ]
     },
@@ -390,16 +518,32 @@
               "above": 25
             }
           },
-          "text": "A full house every day. Has nobody any work?"
+          "text": "A full house every day. Has nobody any work?",
+          "voice": {
+            "file": "360d9fef84828650.ogg",
+            "says": "A full house every day. Has nobody any work?"
+          }
         },
         {
-          "text": "I die twice a day, and three times at festivals."
+          "text": "I die twice a day, and three times at festivals.",
+          "voice": {
+            "file": "ffdb06ae114bd5eb.ogg",
+            "says": "I die twice a day, and three times at festivals."
+          }
         },
         {
-          "text": "Do you know my face? No? Perhaps with the mask."
+          "text": "Do you know my face? No? Perhaps with the mask.",
+          "voice": {
+            "file": "0b05263bc93f76e8.ogg",
+            "says": "Do you know my face? No? Perhaps with the mask."
+          }
         },
         {
-          "text": "To be a king again tonight! The crown is wood, but still."
+          "text": "To be a king again tonight! The crown is wood, but still.",
+          "voice": {
+            "file": "3bc4c82a0f100485.ogg",
+            "says": "To be a king again tonight! The crown is wood, but still."
+          }
         }
       ]
     }
@@ -1476,7 +1620,11 @@
           "look_at": [
             2,
             32
-          ]
+          ],
+          "voice": {
+            "file": "28eaf6842c86b3ac.ogg",
+            "says": "The old city had more people than bread. So it did what cities do. It chose some of its young and some of its stubborn, gave them seed and a little silver, and pointed down the road."
+          }
         },
         {
           "text": "Here. Look at that grass. Where grass grows like that, wheat will too.",
@@ -1484,7 +1632,11 @@
           "look_at": [
             8,
             22
-          ]
+          ],
+          "voice": {
+            "file": "16e61426d3ac2038.ogg",
+            "says": "Here. Look at that grass. Where grass grows like that, wheat will too."
+          }
         },
         {
           "text": "There is a river for the sheep and stone for the oven. All that is missing is a town.",
@@ -1492,7 +1644,11 @@
           "look_at": [
             50,
             25
-          ]
+          ],
+          "voice": {
+            "file": "1bec71df9ca841b1.ogg",
+            "says": "There is a river for the sheep and stone for the oven. All that is missing is a town."
+          }
         },
         {
           "text": "Build houses by the road, and people will come to live in them. Then keep them fed. A family that has bread and water stays, and builds a better house. One that has not packs up and goes.",
@@ -1500,11 +1656,19 @@
           "look_at": [
             10,
             32
-          ]
+          ],
+          "voice": {
+            "file": "aac46b6f0eecaed8.ogg",
+            "says": "Build houses by the road, and people will come to live in them. Then keep them fed. A family that has bread and water stays, and builds a better house. One that has not packs up and goes."
+          }
         },
         {
           "text": "And mind the chest. It is not deep.",
-          "speaker": "kleon"
+          "speaker": "kleon",
+          "voice": {
+            "file": "3939f427daf3cca2.ogg",
+            "says": "And mind the chest. It is not deep."
+          }
         }
       ]
     },
@@ -1514,15 +1678,27 @@
       "pages": [
         {
           "text": "I counted the doors this morning. Then I counted them again, because I did not believe it.",
-          "speaker": "kleon"
+          "speaker": "kleon",
+          "voice": {
+            "file": "b5521182a81d95d4.ogg",
+            "says": "I counted the doors this morning. Then I counted them again, because I did not believe it."
+          }
         },
         {
           "text": "Traders have a name for this place now. They used to say \"the huts by the river\". Now they say \"the city\", and they do not smile when they say it.",
-          "speaker": "myrto"
+          "speaker": "myrto",
+          "voice": {
+            "file": "7e4aeb650adbe41b.ogg",
+            "says": "Traders have a name for this place now. They used to say \"the huts by the river\". Now they say \"the city\", and they do not smile when they say it."
+          }
         },
         {
           "text": "The valley will be full before my grandchildren are grown. There is a hill behind it. I have been looking at that hill.",
-          "speaker": "nikias"
+          "speaker": "nikias",
+          "voice": {
+            "file": "67f80f4bb51a94e5.ogg",
+            "says": "The valley will be full before my grandchildren are grown. There is a hill behind it. I have been looking at that hill."
+          }
         }
       ]
     }

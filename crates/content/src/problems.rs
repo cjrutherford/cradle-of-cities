@@ -184,10 +184,8 @@ impl<'a> Report<'a> {
             if !sides.contains(&picture.files.len()) {
                 self.error(at, "has every step for one side, or for four.");
             }
-            let plain = |c: char| c.is_ascii_alphanumeric() || c == '-';
             for file in &picture.files {
-                let name = file.strip_suffix(".png").unwrap_or("");
-                if name.is_empty() || name.len() > limits::NAME || !name.chars().all(plain) {
+                if !story::is_file(file, ".png") {
                     self.error(at, format!("“{file}” is no name for a file here."));
                 }
             }
@@ -553,7 +551,9 @@ impl<'a> Report<'a> {
         if sayings.len() > limits::LIST {
             self.error(at, format!("says more than {} things.", limits::LIST));
         }
-        for saying in sayings {
+        for (i, saying) in sayings.iter().enumerate() {
+            let line = format!("line {}", i + 1);
+            self.voice(at, &line, &saying.voice, &saying.text);
             if saying.text.trim().is_empty() {
                 self.hint(at, "one of the things it says is empty.");
             }

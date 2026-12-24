@@ -2,7 +2,7 @@
 //! and the map.
 
 use super::*;
-use content::Goal;
+use content::{Goal, Voice};
 
 pub(super) type Tile = (i32, i32);
 
@@ -76,6 +76,21 @@ impl Screen {
 
     pub(super) fn click_last(&mut self, word: &str) {
         self.click_nth(word, self.all(word).len() - 1);
+    }
+
+    /// Brings in the voice for the words written last, if they have one.
+    pub(super) fn voice(&mut self, wanted: &Option<Voice>) {
+        let Some(wanted) = wanted else { return };
+        self.click_last("Bring in a voice");
+        let Some(Want::Voice(words, says)) = self.editor.want.take() else {
+            panic!("nothing asked for a voice");
+        };
+        assert_eq!(says, wanted.says);
+        let bytes = app::sound::voices()[&wanted.file].to_vec();
+        let recorded = ("voice.ogg".into(), package::sound::prepare(bytes));
+        self.editor.voice(&words, says, recorded);
+        self.settle();
+        assert_eq!(self.editor.notice, "");
     }
 
     /// Adds a hint. What it waits for is people, homes or a building.

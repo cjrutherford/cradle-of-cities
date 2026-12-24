@@ -44,6 +44,7 @@ fn chapter() -> Chapter {
         id: "test".into(),
         name: "Test".into(),
         text: String::new(),
+        voice: None,
         goals: Vec::new(),
         hints: Vec::new(),
         months: None,
@@ -597,4 +598,22 @@ fn a_story_is_told_by_what_is_there() {
         a.scenes[0].pages[0].picture = "own-shed".into();
     });
     assert_eq!(found, []);
+}
+
+#[test]
+fn a_voice_says_what_is_written() {
+    let mut a = starter();
+    let count = a.voices().count();
+    assert!(count > 20);
+    let told = |a: &Adventure, word: &str| a.problems().iter().any(|p| p.text.contains(word));
+    let changed = "changed since its voice was recorded";
+    assert!(!told(&a, changed));
+    a.scenes[0].pages[0].text.push('!');
+    assert!(told(&a, changed) && a.problems().iter().all(|p| !p.blocking));
+    let mut voice = a.scenes[0].pages[0].voice.clone().unwrap();
+    voice.file = "../voice.ogg".into();
+    a.scenes[0].pages[0].voice = Some(voice);
+    assert!(told(&a, "no name for a file"));
+    a.keep_voices(|v| !v.file.contains('/'));
+    assert_eq!(a.voices().count(), count - 1);
 }

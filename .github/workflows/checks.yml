@@ -85,7 +85,7 @@ jobs:
         package: [app, studio, baker]
     steps:
       - uses: actions/checkout@v7
-      - run: sudo apt-get update -q && sudo apt-get install -qy libwayland-dev libxkbcommon-dev pkg-config
+      - run: sudo apt-get update -q && sudo apt-get install -qy libwayland-dev libxkbcommon-dev libasound2-dev pkg-config
       - run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal -c clippy
       - uses: Swatinem/rust-cache@v2
         with:

@@ -1,7 +1,7 @@
 //! What can be wrong with how the adventure is told.
 
 use super::{Entry, Place, Report};
-use crate::{Adventure, limits};
+use crate::{Adventure, Voice, limits};
 
 /// Every scene that something plays.
 fn played(a: &Adventure) -> impl Iterator<Item = &String> {
@@ -10,6 +10,13 @@ fn played(a: &Adventure) -> impl Iterator<Item = &String> {
     let events = a.events.iter().map(|e| &e.scene);
     let ruins = a.ruins.iter().map(|r| &r.scene);
     ends.chain(chapters).chain(events).chain(ruins).flatten()
+}
+
+/// Whether this can be the name of a file in a package.
+pub(super) fn is_file(name: &str, ending: &str) -> bool {
+    let plain = |c: char| c.is_ascii_alphanumeric() || c == '-';
+    let name = name.strip_suffix(ending).unwrap_or("");
+    !name.is_empty() && name.len() <= limits::NAME && name.chars().all(plain)
 }
 
 impl Adventure {
@@ -25,7 +32,50 @@ impl Adventure {
     }
 }
 
+impl Adventure {
+    /// Every recording, wherever it is heard.
+    pub fn voices(&self) -> impl Iterator<Item = &Voice> {
+        let pages = self.scenes.iter().flat_map(|s| &s.pages);
+        let sayings = self.walkers.iter().flat_map(|w| &w.sayings);
+        let all = pages.map(|p| &p.voice).chain(sayings.map(|s| &s.voice));
+        let all = all.chain(self.chapters.iter().map(|c| &c.voice));
+        all.flatten()
+    }
+
+    /// Takes out the voices for which this is not so. The words stay.
+    pub fn keep_voices(&mut self, keeps: impl Fn(&Voice) -> bool) {
+        let pages = self.scenes.iter_mut().flat_map(|s| &mut s.pages);
+        let sayings = self.walkers.iter_mut().flat_map(|w| &mut w.sayings);
+        let all = pages
+            .map(|p| &mut p.voice)
+            .chain(sayings.map(|s| &mut s.voice));
+        for voice in all.chain(self.chapters.iter_mut().map(|c| &mut c.voice)) {
+            if voice.as_ref().is_some_and(|v| !keeps(v)) {
+                *voice = None;
+            }
+        }
+    }
+}
+
 impl Report<'_> {
+    /// `text` is what is written there now.
+    pub(super) fn voice(&mut self, at: Entry, what: &str, voice: &Option<Voice>, text: &str) {
+        let Some(voice) = voice else { return };
+        let file = &voice.file;
+        if !is_file(file, ".ogg") {
+            self.error(at, format!("“{file}” is no name for a file here."));
+        }
+        if voice.says.chars().count() > limits::DESCRIPTION {
+            self.error(at, format!("the voice of {what} says too much."));
+        }
+        if voice.says != text {
+            self.hint(
+                at,
+                format!("the words of {what} have changed since its voice was recorded."),
+            );
+        }
+    }
+
     pub(super) fn story(&mut self) {
         let adventure = self.adventure;
         let about = Entry(Place::About, "");
@@ -53,7 +103,9 @@ impl Report<'_> {
         self.scene(about, &adventure.opening);
         self.scene(about, &adventure.ending);
         for (i, chapter) in adventure.chapters.iter().enumerate() {
-            self.scene(Entry(Place::Chapter(i), &chapter.name), &chapter.scene);
+            let at = Entry(Place::Chapter(i), &chapter.name);
+            self.scene(at, &chapter.scene);
+            self.voice(at, "the chapter", &chapter.voice, &chapter.text);
         }
         for (i, event) in adventure.events.iter().enumerate() {
             self.scene(Entry(Place::Event(i), &event.name), &event.scene);
@@ -98,6 +150,7 @@ impl Report<'_> {
                     self.known(at, &adventure.speakers, speaker);
                 }
                 self.shown(at, &page.picture);
+                self.voice(at, &format!("page {n}"), &page.voice, &page.text);
                 let on = |n: i32| (0..size).contains(&n);
                 if page.look_at.is_some_and(|(x, y)| !on(x) || !on(y)) {
                     self.error(at, format!("page {n} looks at a place outside the map."));

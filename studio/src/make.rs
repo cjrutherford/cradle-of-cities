@@ -337,7 +337,8 @@ async fn pick_adventure() -> Reply {
     let Some((name, bytes)) = pick("Adventure", &[ENDING, "json"]).await else {
         return Ok(Answer::Cancelled);
     };
-    let package = Package::read(&bytes).map_err(|e| format!("{name}: {e}"))?;
+    let package =
+        Package::read_with(&bytes, app::sound::voices()).map_err(|e| format!("{name}: {e}"))?;
     Ok(Answer::Add(Box::new(package)))
 }
 
@@ -450,7 +451,7 @@ mod tests {
     fn named(name: &str) -> Package {
         let mut adventure = crate::starter();
         adventure.name = name.into();
-        Package::from(adventure)
+        Package::new(adventure, app::sound::voices())
     }
 
     fn icon() -> Vec<u8> {

@@ -2,6 +2,8 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::Voice;
+
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Saying {
@@ -10,6 +12,9 @@ pub struct Saying {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub when: Option<Fits>,
     pub text: String,
+    /// Heard while the words are shown.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub voice: Option<Voice>,
 }
 
 /// How the town is at the moment.

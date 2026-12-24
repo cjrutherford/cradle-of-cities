@@ -142,7 +142,7 @@ mod tests {
     use super::*;
 
     fn game() -> Game {
-        let read = |text| Package::from(content::Adventure::read(text).unwrap());
+        let read = |text: &str| Package::read(text.as_bytes()).unwrap();
         Game {
             about: About {
                 name: "Olive & Stone".into(),

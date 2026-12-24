@@ -14,6 +14,7 @@ use crate::draw::Drawn;
 use crate::edges::Edge;
 use crate::play::{Act, Action, Leaving, Play, Solid};
 use crate::saves::{self, Keeper};
+use crate::sound::Voices;
 use crate::story::{self, Stage};
 use crate::workshop::{Shelf, Stall};
 use crate::{Art, Begin, Games, World};
@@ -49,6 +50,7 @@ struct Key {
     notice: Option<String>,
     window: IVec2,
     games: (usize, usize),
+    voices: Voices,
 }
 
 #[derive(Resource, Default)]
@@ -105,12 +107,13 @@ type Known<'w> = (
     Res<'w, Games>,
     Res<'w, Art>,
     Res<'w, Drawn>,
+    Res<'w, Voices>,
 );
 
 fn show(
     mut commands: Commands,
     kit: Res<Kit>,
-    (world, play, games, art, drawn): Known,
+    (world, play, games, art, drawn, voices): Known,
     shops: Option<Res<Shelf>>,
     desk: Option<Res<crate::opened::Desk>>,
     keeper: Option<Res<Keeper>>,
@@ -135,6 +138,7 @@ fn show(
         notice: play.notice.clone(),
         window: window.size().as_ivec2(),
         games: (games.all.len(), games.now),
+        voices: *voices,
     });
     if shown.key == key {
         return;
@@ -152,6 +156,7 @@ fn show(
         games: &games,
         art: &art,
         drawn: &drawn,
+        voices: *voices,
         size: window.size(),
         shown: &mut shown,
         images: &mut images,
@@ -199,6 +204,7 @@ struct Teller<'a> {
     games: &'a Games,
     art: &'a Art,
     drawn: &'a Drawn,
+    voices: Voices,
     size: Vec2,
     shown: &'a mut Shown,
     images: &'a mut Assets<Image>,
@@ -236,7 +242,7 @@ impl<'a> Teller<'a> {
         };
         let images = &mut *self.images;
         let decoded = self.shown.own.entry(file.clone()).or_insert_with(|| {
-            let kept = || saves::picture(file);
+            let kept = || saves::file(file);
             let bytes = of.files.get(file).map(|b| b.to_vec()).or_else(kept)?;
             let image = package::picture::decode(&bytes).ok()?;
             let size = Vec2::new(image.width() as f32, image.height() as f32);
@@ -275,6 +281,11 @@ impl<'a> Teller<'a> {
         if let Some(notice) = &self.play.notice {
             c.spawn(self.kit.text(notice, 14.0, colour));
         }
+    }
+
+    fn loudness(&self, c: &mut ChildSpawnerCommands) {
+        let label = format!("Voices: {}", self.voices.name());
+        c.spawn(self.kit.words(&label, Action::Voices));
     }
 
     fn main(&self, c: &mut ChildSpawnerCommands, label: &str, action: Action) {
@@ -365,6 +376,7 @@ impl<'a> Teller<'a> {
                 if self.shops {
                     c.spawn(self.kit.words("Workshop", Action::Workshop(Stall::Open)));
                 }
+                self.loudness(c);
             });
         });
     }
@@ -573,10 +585,12 @@ impl<'a> Teller<'a> {
         let top = Node {
             width: percent(100),
             justify_content: JustifyContent::FlexEnd,
+            column_gap: px(8),
             flex_shrink: 0.0,
             ..default()
         };
         c.spawn(top).with_children(|r| {
+            self.loudness(r);
             r.spawn(self.kit.words("Skip", Action::Leave));
         });
         let middle = Node {
@@ -760,6 +774,7 @@ impl<'a> Teller<'a> {
                 let others = Action::Show(Stage::Adventures);
                 r.spawn(me.kit.words("Adventures", others));
             }
+            me.loudness(r);
         };
         self.paper(c, fill, foot);
     }

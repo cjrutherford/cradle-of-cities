@@ -145,16 +145,15 @@ impl Games {
 }
 
 /// The files that keep an adventure which the player brought in, itself last.
-/// Pictures never differ from older ones of the same name, as their names stand
+/// Pictures and voices never differ from older ones of the same name, as their names stand
 /// for what is in them; an older town may still need them.
 fn copies(package: &Package) -> Vec<(String, Vec<u8>)> {
-    let picture = |(name, bytes): (&String, &std::sync::Arc<[u8]>)| {
-        (format!("pictures/{name}"), bytes.to_vec())
-    };
+    let file =
+        |(name, bytes): (&String, &std::sync::Arc<[u8]>)| (package::path(name), bytes.to_vec());
     let name = brought(&package.adventure);
     let adventure = package.adventure.write().into_bytes();
-    let pictures = package.files.iter().map(picture);
-    pictures
+    let files = package.files.iter().map(file);
+    files
         .chain([(format!("opened/{name}.json"), adventure)])
         .collect()
 }
@@ -173,28 +172,28 @@ pub async fn take_in(package: &Package) -> Result<(), String> {
 
 impl Games {
     /// Removes a game that the player brought in, with its town, and with the
-    /// pictures that no other one needs.
+    /// pictures and voices that no other one needs.
     pub fn remove(&mut self, game: usize) {
         if game < self.ours || game >= self.all.len() {
             return;
         }
-        let pictures = |games: &Self, i: usize| {
+        let files = |games: &Self, i: usize| {
             let town = format!("{}.town", games.slot(i));
             let town = store::read(&town).and_then(|t| Town::load(&t).ok());
             let begun = town.map(|t| t.rules().adventure.clone());
             let all = std::iter::once(&games.all[i].adventure).chain(&begun);
             all.flat_map(package::needed).map(String::from).collect()
         };
-        let mut unused: BTreeSet<String> = pictures(self, game);
+        let mut unused: BTreeSet<String> = files(self, game);
         for other in (self.ours..self.all.len()).filter(|i| *i != game) {
-            let needed: BTreeSet<String> = pictures(self, other);
+            let needed: BTreeSet<String> = files(self, other);
             unused.retain(|name| !needed.contains(name));
         }
         let slot = self.slot(game);
         store::remove(&format!("opened/{slot}.json"));
         store::remove(&format!("{slot}.town"));
         for name in unused {
-            store::remove(&format!("pictures/{name}"));
+            store::remove(&package::path(&name));
         }
         let mut won = won();
         if won.contains(&slot) {
@@ -206,7 +205,7 @@ impl Games {
     }
 }
 
-/// The adventures brought in so far, without their pictures.
+/// The adventures brought in so far, without their pictures and voices.
 pub fn taken_in() -> Vec<Package> {
     let read = |text: String| Adventure::read(&text).map(Package::from);
     let adventures = store::texts("opened").into_iter().map(read);
@@ -215,16 +214,16 @@ pub fn taken_in() -> Vec<Package> {
     adventures.filter_map(readable).collect()
 }
 
-/// One of those that were kept.
-pub fn picture(file: &str) -> Option<Vec<u8>> {
-    store::read_bytes(&format!("pictures/{file}"))
+/// A picture or a voice that was kept.
+pub fn file(name: &str) -> Option<Vec<u8>> {
+    store::read_bytes(&package::path(name))
 }
 
 /// Adds the pictures that the adventure needs and that were kept.
 pub fn add_pictures(files: &mut package::Files, adventure: &Adventure) {
-    for name in package::needed(adventure) {
+    for name in package::images(adventure) {
         if !files.contains_key(name)
-            && let Some(bytes) = picture(name)
+            && let Some(bytes) = file(name)
         {
             files.insert(name.into(), bytes.into());
         }

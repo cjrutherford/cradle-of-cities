@@ -289,6 +289,7 @@ fn story(screen: &mut Screen, same: &Same) {
             }
             screen.click_at(screen.beside("Words", i, 150.0, 0.0));
             screen.write(&page.text);
+            screen.voice(&page.voice);
             if !page.picture.is_empty() {
                 screen.pick("Shows", i, &page.picture);
             }
@@ -515,6 +516,7 @@ fn sayings(screen: &mut Screen, same: &Same) {
             let row = format!("Line {}", i + 1);
             screen.click_at(screen.beside(&row, 0, 60.0, 24.0));
             screen.write(&wanted.text);
+            screen.voice(&wanted.voice);
             let kind = match &wanted.when {
                 None => continue,
                 Some(Fits::Attack) => "when enemies come",
@@ -908,6 +910,7 @@ fn chapter(screen: &mut Screen, same: &Same, c: &content::Chapter) {
     screen.new_entry(List::Chapters);
     screen.fill("Name", &c.name);
     screen.fill("What it says", &c.text);
+    screen.voice(&c.voice);
     screen.tick("New to build", &[], &same.buildings(&c.buildings));
     screen.told_by("Opens with", same, &c.scene);
     effects(screen, same, &c.effects);

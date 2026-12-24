@@ -769,6 +769,7 @@ fn chapter(id: &str, goals: Vec<content::Goal>) -> content::Chapter {
         id: id.into(),
         name: id.into(),
         text: String::new(),
+        voice: None,
         goals,
         hints: Vec::new(),
         months: None,

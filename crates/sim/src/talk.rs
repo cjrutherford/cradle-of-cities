@@ -62,7 +62,11 @@ mod tests {
 
     fn say(when: Option<Fits>, text: &str) -> Saying {
         let text = text.into();
-        Saying { when, text }
+        Saying {
+            when,
+            text,
+            voice: None,
+        }
     }
 
     #[test]

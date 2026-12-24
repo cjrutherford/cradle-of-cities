@@ -515,7 +515,7 @@ mod tests {
         let mut adventure = crate::starter();
         adventure.name = "Published by a test".into();
         adventure.licence = "CC BY 4.0".into();
-        let package = Package::from(adventure);
+        let package = Package::new(adventure, app::sound::voices());
         stand.publish(&package, None);
         until(&mut stand, |s| !s.busy);
         let id = stand.of("").unwrap_or_else(|| panic!("{:?}", stand.said));

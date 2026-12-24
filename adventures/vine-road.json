@@ -183,7 +183,11 @@
               "above": 25
             }
           },
-          "text": "They say there is no work here. I hope they are wrong."
+          "text": "They say there is no work here. I hope they are wrong.",
+          "voice": {
+            "file": "8b63a74af7714112.ogg",
+            "says": "They say there is no work here. I hope they are wrong."
+          }
         },
         {
           "when": {
@@ -191,16 +195,32 @@
               "below": 40
             }
           },
-          "text": "I hear people leave this town. Did I choose badly?"
+          "text": "I hear people leave this town. Did I choose badly?",
+          "voice": {
+            "file": "1e1322e08a17c410.ogg",
+            "says": "I hear people leave this town. Did I choose badly?"
+          }
         },
         {
-          "text": "Is this the place? It looks smaller than they said."
+          "text": "Is this the place? It looks smaller than they said.",
+          "voice": {
+            "file": "e69bafff79f2d727.ogg",
+            "says": "Is this the place? It looks smaller than they said."
+          }
         },
         {
-          "text": "All I own is on my back, and my back knows it."
+          "text": "All I own is on my back, and my back knows it.",
+          "voice": {
+            "file": "ae07d789d9510e4e.ogg",
+            "says": "All I own is on my back, and my back knows it."
+          }
         },
         {
-          "text": "A roof, a hearth and a good neighbour. I ask for no more."
+          "text": "A roof, a hearth and a good neighbour. I ask for no more.",
+          "voice": {
+            "file": "53857f4ae726f99b.ogg",
+            "says": "A roof, a hearth and a good neighbour. I ask for no more."
+          }
         }
       ]
     },
@@ -221,7 +241,11 @@
               "good": "food"
             }
           },
-          "text": "This is all there was. Make it last."
+          "text": "This is all there was. Make it last.",
+          "voice": {
+            "file": "788616c18220657c.ogg",
+            "says": "This is all there was. Make it last."
+          }
         },
         {
           "when": {
@@ -229,16 +253,32 @@
               "below": 75
             }
           },
-          "text": "There should be three of us on this road."
+          "text": "There should be three of us on this road.",
+          "voice": {
+            "file": "dd26600f54d320d8.ogg",
+            "says": "There should be three of us on this road."
+          }
         },
         {
-          "text": "Heavy? Try it uphill."
+          "text": "Heavy? Try it uphill.",
+          "voice": {
+            "file": "4562256efdfe4fd3.ogg",
+            "says": "Heavy? Try it uphill."
+          }
         },
         {
-          "text": "A good road is worth two strong arms."
+          "text": "A good road is worth two strong arms.",
+          "voice": {
+            "file": "69ff1c2b6a32098c.ogg",
+            "says": "A good road is worth two strong arms."
+          }
         },
         {
-          "text": "Mind your toes, I cannot stop this quickly."
+          "text": "Mind your toes, I cannot stop this quickly.",
+          "voice": {
+            "file": "98eb7780528c2462.ogg",
+            "says": "Mind your toes, I cannot stop this quickly."
+          }
         }
       ]
     },
@@ -259,7 +299,11 @@
               "good": "fleece"
             }
           },
-          "text": "The shelves for fleece are bare. I looked twice."
+          "text": "The shelves for fleece are bare. I looked twice.",
+          "voice": {
+            "file": "b918a72732d468ba.ogg",
+            "says": "The shelves for fleece are bare. I looked twice."
+          }
         },
         {
           "when": {
@@ -267,7 +311,11 @@
               "good": "oil"
             }
           },
-          "text": "Not a drop of oil to fetch. I looked twice."
+          "text": "Not a drop of oil to fetch. I looked twice.",
+          "voice": {
+            "file": "a7ace3b494c80036.ogg",
+            "says": "Not a drop of oil to fetch. I looked twice."
+          }
         },
         {
           "when": {
@@ -275,16 +323,32 @@
               "below": 75
             }
           },
-          "text": "Too many jars, too few hands."
+          "text": "Too many jars, too few hands.",
+          "voice": {
+            "file": "3c237da52125de13.ogg",
+            "says": "Too many jars, too few hands."
+          }
         },
         {
-          "text": "From the storehouse to the market and back. My feet know the way."
+          "text": "From the storehouse to the market and back. My feet know the way.",
+          "voice": {
+            "file": "efc45c2b295aec42.ogg",
+            "says": "From the storehouse to the market and back. My feet know the way."
+          }
         },
         {
-          "text": "Do not make me laugh. These jars break."
+          "text": "Do not make me laugh. These jars break.",
+          "voice": {
+            "file": "11c18b7c37d7720d.ogg",
+            "says": "Do not make me laugh. These jars break."
+          }
         },
         {
-          "text": "If you want it carried, build it closer."
+          "text": "If you want it carried, build it closer.",
+          "voice": {
+            "file": "e26d887c648dd978.ogg",
+            "says": "If you want it carried, build it closer."
+          }
         }
       ]
     },
@@ -305,7 +369,11 @@
               "good": "food"
             }
           },
-          "text": "No bread left. Do not look at me like that."
+          "text": "No bread left. Do not look at me like that.",
+          "voice": {
+            "file": "33e4a8d2945229bf.ogg",
+            "says": "No bread left. Do not look at me like that."
+          }
         },
         {
           "when": {
@@ -313,7 +381,11 @@
               "good": "fleece"
             }
           },
-          "text": "Fleece? Ask the sheep, I have none."
+          "text": "Fleece? Ask the sheep, I have none.",
+          "voice": {
+            "file": "6495df72c6d0d0e5.ogg",
+            "says": "Fleece? Ask the sheep, I have none."
+          }
         },
         {
           "when": {
@@ -321,11 +393,19 @@
               "good": "oil"
             }
           },
-          "text": "The last of the oil went this morning."
+          "text": "The last of the oil went this morning.",
+          "voice": {
+            "file": "193bee5a1c14fa96.ogg",
+            "says": "The last of the oil went this morning."
+          }
         },
         {
           "when": "debt",
-          "text": "The town cannot pay me, and still I walk."
+          "text": "The town cannot pay me, and still I walk.",
+          "voice": {
+            "file": "15d9d4de50898386.ogg",
+            "says": "The town cannot pay me, and still I walk."
+          }
         },
         {
           "when": {
@@ -333,16 +413,32 @@
               "above": 25
             }
           },
-          "text": "Everyone looks, and nobody has a coin."
+          "text": "Everyone looks, and nobody has a coin.",
+          "voice": {
+            "file": "283ebeb2811de9eb.ogg",
+            "says": "Everyone looks, and nobody has a coin."
+          }
         },
         {
-          "text": "Fresh today! Well, fresh this week."
+          "text": "Fresh today! Well, fresh this week.",
+          "voice": {
+            "file": "18569adeecaf3cf6.ogg",
+            "says": "Fresh today! Well, fresh this week."
+          }
         },
         {
-          "text": "I know every door in this street, and who owes me."
+          "text": "I know every door in this street, and who owes me.",
+          "voice": {
+            "file": "7b76715a7b260ae6.ogg",
+            "says": "I know every door in this street, and who owes me."
+          }
         },
         {
-          "text": "Feel the weight of that. No, with both hands."
+          "text": "Feel the weight of that. No, with both hands.",
+          "voice": {
+            "file": "a9e39dd95c1e0dfb.ogg",
+            "says": "Feel the weight of that. No, with both hands."
+          }
         }
       ]
     },
@@ -359,20 +455,40 @@
       "sayings": [
         {
           "when": "struck",
-          "text": "For the fire, not for drinking! Out of my way!"
+          "text": "For the fire, not for drinking! Out of my way!",
+          "voice": {
+            "file": "bee5938062c53e10.ogg",
+            "says": "For the fire, not for drinking! Out of my way!"
+          }
         },
         {
           "when": "shrinking",
-          "text": "I pass empty houses. Some doors I never reach in time."
+          "text": "I pass empty houses. Some doors I never reach in time.",
+          "voice": {
+            "file": "9a0f73d5d444f098.ogg",
+            "says": "I pass empty houses. Some doors I never reach in time."
+          }
         },
         {
-          "text": "Cold water! Straight from the fountain!"
+          "text": "Cold water! Straight from the fountain!",
+          "voice": {
+            "file": "42b3b09cc9760de8.ogg",
+            "says": "Cold water! Straight from the fountain!"
+          }
         },
         {
-          "text": "Everyone loves me at noon."
+          "text": "Everyone loves me at noon.",
+          "voice": {
+            "file": "4238eed8ee774e12.ogg",
+            "says": "Everyone loves me at noon."
+          }
         },
         {
-          "text": "Half of it I carry, half of it I wear."
+          "text": "Half of it I carry, half of it I wear.",
+          "voice": {
+            "file": "e1113255a7447449.ogg",
+            "says": "Half of it I carry, half of it I wear."
+          }
         }
       ]
     },
@@ -389,7 +505,11 @@
       "sayings": [
         {
           "when": "debt",
-          "text": "The chest is empty. Yes, I looked under it."
+          "text": "The chest is empty. Yes, I looked under it.",
+          "voice": {
+            "file": "fb2fb530c1913dc8.ogg",
+            "says": "The chest is empty. Yes, I looked under it."
+          }
         },
         {
           "when": {
@@ -397,7 +517,11 @@
               "below": 40
             }
           },
-          "text": "They closed the door on my foot today."
+          "text": "They closed the door on my foot today.",
+          "voice": {
+            "file": "d460851bccaf7ab7.ogg",
+            "says": "They closed the door on my foot today."
+          }
         },
         {
           "when": {
@@ -405,16 +529,32 @@
               "above": 25
             }
           },
-          "text": "No work, no wages, no taxes. It is all very sad."
+          "text": "No work, no wages, no taxes. It is all very sad.",
+          "voice": {
+            "file": "28b92ddc1fa35756.ogg",
+            "says": "No work, no wages, no taxes. It is all very sad."
+          }
         },
         {
-          "text": "It is not my money. I only carry it."
+          "text": "It is not my money. I only carry it.",
+          "voice": {
+            "file": "6bfbf2b4e41da0da.ogg",
+            "says": "It is not my money. I only carry it."
+          }
         },
         {
-          "text": "Strange how nobody is ever at home."
+          "text": "Strange how nobody is ever at home.",
+          "voice": {
+            "file": "edb0bb0b0180530b.ogg",
+            "says": "Strange how nobody is ever at home."
+          }
         },
         {
-          "text": "One for the town, one for the town, and one for the town."
+          "text": "One for the town, one for the town, and one for the town.",
+          "voice": {
+            "file": "6e5ac9e2021ff784.ogg",
+            "says": "One for the town, one for the town, and one for the town."
+          }
         }
       ]
     },
@@ -435,7 +575,11 @@
               "below": 40
             }
           },
-          "text": "I gave them a comedy. They wept."
+          "text": "I gave them a comedy. They wept.",
+          "voice": {
+            "file": "586b9e2b28d8d030.ogg",
+            "says": "I gave them a comedy. They wept."
+          }
         },
         {
           "when": {
@@ -443,16 +587,32 @@
               "above": 25
             }
           },
-          "text": "A full house every day. Has nobody any work?"
+          "text": "A full house every day. Has nobody any work?",
+          "voice": {
+            "file": "360d9fef84828650.ogg",
+            "says": "A full house every day. Has nobody any work?"
+          }
         },
         {
-          "text": "I die twice a day, and three times at festivals."
+          "text": "I die twice a day, and three times at festivals.",
+          "voice": {
+            "file": "ffdb06ae114bd5eb.ogg",
+            "says": "I die twice a day, and three times at festivals."
+          }
         },
         {
-          "text": "Do you know my face? No? Perhaps with the mask."
+          "text": "Do you know my face? No? Perhaps with the mask.",
+          "voice": {
+            "file": "0b05263bc93f76e8.ogg",
+            "says": "Do you know my face? No? Perhaps with the mask."
+          }
         },
         {
-          "text": "To be a king again tonight! The crown is wood, but still."
+          "text": "To be a king again tonight! The crown is wood, but still.",
+          "voice": {
+            "file": "3bc4c82a0f100485.ogg",
+            "says": "To be a king again tonight! The crown is wood, but still."
+          }
         }
       ]
     },
@@ -469,7 +629,11 @@
       "sayings": [
         {
           "when": "struck",
-          "text": "Fire! Make way, make way!"
+          "text": "Fire! Make way, make way!",
+          "voice": {
+            "file": "2caec89e7785da77.ogg",
+            "says": "Fire! Make way, make way!"
+          }
         },
         {
           "when": {
@@ -477,7 +641,11 @@
               "below": 40
             }
           },
-          "text": "People grumble when I pass. Better they grumble than burn."
+          "text": "People grumble when I pass. Better they grumble than burn.",
+          "voice": {
+            "file": "d62e859360a66a88.ogg",
+            "says": "People grumble when I pass. Better they grumble than burn."
+          }
         },
         {
           "when": {
@@ -485,16 +653,32 @@
               "below": 75
             }
           },
-          "text": "One of us for all these streets? Pray for rain."
+          "text": "One of us for all these streets? Pray for rain.",
+          "voice": {
+            "file": "6f0edd4ad6bdabbc.ogg",
+            "says": "One of us for all these streets? Pray for rain."
+          }
         },
         {
-          "text": "No smoke today. That is how I like it."
+          "text": "No smoke today. That is how I like it.",
+          "voice": {
+            "file": "ae41f525e04dadf9.ogg",
+            "says": "No smoke today. That is how I like it."
+          }
         },
         {
-          "text": "Who left a lamp burning by the straw?"
+          "text": "Who left a lamp burning by the straw?",
+          "voice": {
+            "file": "3ea9770ca77a38e1.ogg",
+            "says": "Who left a lamp burning by the straw?"
+          }
         },
         {
-          "text": "You sleep well because I do not."
+          "text": "You sleep well because I do not.",
+          "voice": {
+            "file": "708c1feeba9a1fcf.ogg",
+            "says": "You sleep well because I do not."
+          }
         }
       ]
     }
@@ -2029,7 +2213,11 @@
           "look_at": [
             32,
             4
-          ]
+          ],
+          "voice": {
+            "file": "4b3f01246d25aedf.ogg",
+            "says": "The road comes out of the hills and ends at the sea. There has never been much here but fishermen and wind."
+          }
         },
         {
           "text": "Old families want to live here. They pay more tax than a whole street of potters. They do not work, they do not carry, and they do not like the smell of sheep.",
@@ -2037,7 +2225,11 @@
           "look_at": [
             20,
             20
-          ]
+          ],
+          "voice": {
+            "file": "e9bb49a4ab0b5a66.ogg",
+            "says": "Old families want to live here. They pay more tax than a whole street of potters. They do not work, they do not carry, and they do not like the smell of sheep."
+          }
         },
         {
           "text": "Then somebody has to do the work for them. Build homes for those people first, and build them well away.",
@@ -2045,7 +2237,11 @@
           "look_at": [
             44,
             28
-          ]
+          ],
+          "voice": {
+            "file": "a32250cde56eb74f.ogg",
+            "says": "Then somebody has to do the work for them. Build homes for those people first, and build them well away."
+          }
         },
         {
           "text": "And vines. I have seen what these people drink.",
@@ -2053,7 +2249,11 @@
           "look_at": [
             24,
             10
-          ]
+          ],
+          "voice": {
+            "file": "e147ca659d4e94b3.ogg",
+            "says": "And vines. I have seen what these people drink."
+          }
         }
       ]
     },
@@ -2066,11 +2266,19 @@
           "look_at": [
             32,
             24
-          ]
+          ],
+          "voice": {
+            "file": "3953b2e375d1eeb8.ogg",
+            "says": "First there were ten of them at the fountain. Then the whole street was there, and somebody had brought fire."
+          }
         },
         {
           "text": "They are not wicked people. They are tired and hungry, and they can see the lights of the estates from where they sleep. Listen to them while they still only shout.",
-          "speaker": "myrto"
+          "speaker": "myrto",
+          "voice": {
+            "file": "eb48e6da1ee9b3be.ogg",
+            "says": "They are not wicked people. They are tired and hungry, and they can see the lights of the estates from where they sleep. Listen to them while they still only shout."
+          }
         }
       ]
     },
@@ -2083,11 +2291,19 @@
           "look_at": [
             32,
             24
-          ]
+          ],
+          "voice": {
+            "file": "08e9e9fae125836b.ogg",
+            "says": "They came in the morning, without torches this time. They did not need them."
+          }
         },
         {
           "text": "We carried you as long as we could. Take a cloak. It is cold on the road.",
-          "speaker": "myrto"
+          "speaker": "myrto",
+          "voice": {
+            "file": "8ad13ee5a6c8e6c0.ogg",
+            "says": "We carried you as long as we could. Take a cloak. It is cold on the road."
+          }
         }
       ]
     },
@@ -2097,15 +2313,27 @@
       "pages": [
         {
           "text": "The old families have stopped talking of moving on. One of them has ordered a statue of himself.",
-          "picture": "statue"
+          "picture": "statue",
+          "voice": {
+            "file": "ce823fd992d054fa.ogg",
+            "says": "The old families have stopped talking of moving on. One of them has ordered a statue of himself."
+          }
         },
         {
           "text": "I have sold your wine in four harbours. In each of them somebody asked where it comes from, and I told them. I hope that was right.",
-          "speaker": "lykos"
+          "speaker": "lykos",
+          "voice": {
+            "file": "4e0eee87ed234197.ogg",
+            "says": "I have sold your wine in four harbours. In each of them somebody asked where it comes from, and I told them. I hope that was right."
+          }
         },
         {
           "text": "If you want marble, I know a place. There is a harbour under the hills that nobody uses. People there say something about a lion. People always say something.",
-          "speaker": "lykos"
+          "speaker": "lykos",
+          "voice": {
+            "file": "67dafdff1032d039.ogg",
+            "says": "If you want marble, I know a place. There is a harbour under the hills that nobody uses. People there say something about a lion. People always say something."
+          }
         }
       ]
     }

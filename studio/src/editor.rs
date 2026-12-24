@@ -5,12 +5,15 @@
 //! difference becomes one change that can be undone. Files and windows are the
 //! caller's work; the editor only says what it `wants`.
 
+use std::sync::Arc;
+
 use bevy_egui::egui::{self, Key, KeyboardShortcut, Modifiers, RichText, Ui};
-use content::{Adventure, Named, OWN_PICTURE, Picture, Place, Problem, find, new_id};
+use content::{Adventure, Named, OWN_PICTURE, Picture, Place, Problem, Voice, find, new_id};
 use package::{Files, Package, picture};
 
 use crate::document::{Document, Step};
-use crate::files::{Brought, Slot};
+use crate::files::{Brought, Recorded, Slot};
+use crate::forms::voice::Words;
 use crate::map_view::{MapView, Sheet};
 use crate::{forms, pictures};
 
@@ -30,6 +33,10 @@ pub enum Want {
     SaveAs,
     /// Images from files, for `import`.
     Import(Slot),
+    /// A recording from a file for these words, which now read so.
+    Voice(Words, String),
+    /// To hear this recording.
+    Listen(String),
     Play,
     /// To play it with this scene as its opening.
     Show(String),
@@ -50,7 +57,7 @@ enum Leaving {
 
 pub struct Editor {
     document: Document,
-    /// The images of its pictures. None is taken out, so that undo finds them.
+    /// Its images and voices, and all voices of the game's own. None is taken out, so that undo finds them.
     files: Files,
     place: Place,
     map: MapView,
@@ -73,7 +80,7 @@ impl Editor {
     pub fn new(adventure: Adventure) -> Self {
         Self {
             document: Document::new(adventure.clone()),
-            files: Files::new(),
+            files: app::sound::voices().clone(),
             place: Place::About,
             map: MapView::default(),
             field: (0, MapView::default()),
@@ -89,10 +96,9 @@ impl Editor {
     }
 
     pub fn open(package: Package) -> Self {
-        Self {
-            files: package.files,
-            ..Self::new(package.adventure)
-        }
+        let mut new = Self::new(package.adventure);
+        new.files.extend(package.files);
+        new
     }
 
     pub fn package(&self) -> Package {
@@ -200,6 +206,30 @@ impl Editor {
             Err(problem) => notes = vec![format!("Not added: {problem}")],
         }
         self.notice = notes.join(" ");
+    }
+
+    /// Lets the voice that was brought in say these words.
+    pub fn voice(&mut self, words: &Words, says: String, recorded: Recorded) {
+        let (name, ready) = recorded;
+        let mut draft = self.adventure().clone();
+        self.notice = match (ready, words.find(&mut draft)) {
+            (Err(problem), _) => format!("{name}: {problem}"),
+            // They may have been moved or written anew in the meantime.
+            (Ok((file, bytes)), Some((voice, text))) if text == says => {
+                *voice = Some(Voice {
+                    file: file.clone(),
+                    says,
+                });
+                self.files.insert(file, bytes);
+                self.document.change(draft, Step::Single, 0.0);
+                String::new()
+            }
+            _ => format!("{name}: the words it was for have changed. Bring it in again."),
+        };
+    }
+
+    pub fn recording(&self, file: &str) -> Option<Arc<[u8]>> {
+        self.files.get(file).cloned()
     }
 
     pub fn ask_to_quit(&mut self) {
@@ -410,7 +440,7 @@ impl Editor {
         let mut draft = self.document.adventure().clone();
         let version = self.document.version;
         let mut step = None;
-        pictures::prepare(ui, package::needed(&draft), &self.files);
+        pictures::prepare(ui, package::images(&draft), &self.files);
         if self.place == Place::Map {
             step = self.map.show(ui, &mut Sheet::town(&mut draft), version);
         } else if let Place::Battlefield(i) = self.place {

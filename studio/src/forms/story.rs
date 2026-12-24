@@ -3,6 +3,7 @@
 use bevy_egui::egui::{self, Ui, vec2};
 use content::{Adventure, Campaign, Page, Picture, Scene, Speaker, limits};
 
+use super::voice::{Words, voice};
 use super::{
     can, drag, fields, length, long_text, part, pick_optional, picture_box, pictures, text,
 };
@@ -118,6 +119,10 @@ pub(super) fn scene(ui: &mut Ui, s: &mut Scene, a: &Adventure, want: &mut Option
                     );
                     length(ui, &page.text, limits::PAGE);
                 });
+                ui.end_row();
+                ui.label("Voice");
+                let words = Words::Page(s.id.clone(), i);
+                voice(ui, &mut page.voice, &page.text, words, want);
                 ui.end_row();
                 picture(ui, "Shows", &mut page.picture, &a.pictures, "the town");
                 ui.label("Looks at");

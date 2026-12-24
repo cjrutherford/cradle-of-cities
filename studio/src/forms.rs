@@ -17,11 +17,13 @@ mod field;
 mod legends;
 mod sayings;
 mod story;
+pub mod voice;
 mod war;
 
 use crate::editor::Want;
 use crate::files::Slot;
 use crate::pictures;
+use voice::Words;
 
 /// The form for one part. Returns where to go next, if that changed.
 pub fn show(
@@ -73,7 +75,7 @@ pub fn show(
                 walker(ui, &mut a.walkers[i], &a.pictures);
                 ui.add_space(12.0);
                 let mut lines = std::mem::take(&mut a.walkers[i].sayings);
-                sayings::sayings(ui, &mut lines, a);
+                sayings::sayings(ui, &mut lines, i, a, want);
                 a.walkers[i].sayings = lines;
             });
         }
@@ -98,7 +100,7 @@ pub fn show(
             let at = manage(ui, &mut a.chapters, i, 0, |t, id| t.id = id);
             return at.go(Place::Chapter, |i| {
                 let mut c = a.chapters[i].clone();
-                chapter(ui, &mut c, a);
+                chapter(ui, &mut c, a, want);
                 a.chapters[i] = c;
             });
         }
@@ -315,6 +317,7 @@ pub fn add(a: &mut Adventure, to: Place) -> Place {
                 effects: Vec::new(),
                 buildings: Vec::new(),
                 scene: None,
+                voice: None,
             });
             Place::Chapter(a.chapters.len() - 1)
         }
@@ -1631,11 +1634,15 @@ fn hint_list(ui: &mut Ui, hints: &mut Vec<Hint>, known: &Known) {
     }
 }
 
-fn chapter(ui: &mut Ui, c: &mut Chapter, a: &Adventure) {
+fn chapter(ui: &mut Ui, c: &mut Chapter, a: &Adventure, want: &mut Option<Want>) {
     ui.weak("Begins in the same town once the goals of the part before it are met.");
     fields(ui, "chapter", |ui| {
         text(ui, "Name", &mut c.name, limits::NAME);
         long_text(ui, "What it says", &mut c.text);
+        ui.label("Voice");
+        let words = Words::Chapter(c.id.clone());
+        voice::voice(ui, &mut c.voice, &c.text, words, want);
+        ui.end_row();
         pick_many(ui, "New to build", &mut c.buildings, &a.buildings);
         pick_optional(ui, "Opens with", &mut c.scene, &a.scenes, "no scene");
     });

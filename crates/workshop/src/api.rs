@@ -7,6 +7,7 @@ use axum::middleware::{Next, from_fn};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post, put};
 use axum::{Json, Router};
+use http_body_util::{BodyExt, Limited};
 use package::listing::{Claim, Listing, Me, Mine, Page, REASONS, Report, Session, State as Shown};
 use package::{ENDING, LARGEST};
 use serde::Deserialize;
@@ -270,14 +271,13 @@ struct Of {
     of: Option<i64>,
 }
 
-/// The file is checked and written anew, with its author and version in it, so
-/// that nothing is passed on that the game would not read.
-async fn publish(
-    State(shop): State<Shared>,
-    Query(Of { of }): Query<Of>,
-    request: Request<Body>,
-) -> Answer<Mine> {
-    let who = member(&shop, request.headers()).await?;
+/// Who publishes, and the version before, unless they may not.
+async fn may_publish(
+    shop: &Shop,
+    headers: &HeaderMap,
+    of: Option<i64>,
+) -> Result<(Account, Option<Entry>), Refused> {
+    let who = member(shop, headers).await?;
     let before = match of {
         None => None,
         Some(id) => Some(shop.seen(id, Some(&who)).await?),
@@ -290,6 +290,31 @@ async fn publish(
             "That is enough for one day. Go on tomorrow.",
         ));
     }
+    Ok((who, before))
+}
+
+/// Lets a file arrive without keeping it. Who still sends one does not hear why
+/// it is refused.
+async fn let_pass(body: Body) {
+    let mut body = Limited::new(body, LARGEST);
+    let all = async { while let Some(Ok(_)) = body.frame().await {} };
+    let _ = timeout(UPLOAD, all).await;
+}
+
+/// The file is checked and written anew, with its author and version in it, so
+/// that nothing is passed on that the game would not read.
+async fn publish(
+    State(shop): State<Shared>,
+    Query(Of { of }): Query<Of>,
+    request: Request<Body>,
+) -> Answer<Mine> {
+    let (who, before) = match may_publish(&shop, request.headers(), of).await {
+        Ok(may) => may,
+        Err(refused) => {
+            let_pass(request.into_body()).await;
+            return Err(refused);
+        }
+    };
     let bytes = timeout(UPLOAD, to_bytes(request.into_body(), LARGEST)).await;
     let bytes = bytes.ok().and_then(Result::ok);
     let bytes =

@@ -22,6 +22,7 @@ mod play;
 mod relief;
 mod route;
 mod saves;
+pub mod sound;
 mod story;
 mod trips;
 mod ui;
@@ -119,10 +120,14 @@ fn games() -> Vec<Adventure> {
     texts.map(read).into()
 }
 
+fn with_voices(adventure: Adventure) -> Package {
+    Package::new(adventure, sound::voices())
+}
+
 /// Desktop only: `--adventure FILE` plays another one.
 fn read_adventure(path: &str) -> Result<Package, String> {
     let bytes = std::fs::read(path).map_err(|e| format!("{path}: {e}"))?;
-    Package::read(&bytes).map_err(|e| format!("{path}: {e}"))
+    Package::read_with(&bytes, sound::voices()).map_err(|e| format!("{path}: {e}"))
 }
 
 /// Desktop only: `--town FILE` goes on with a saved town.
@@ -242,7 +247,7 @@ extern "C" fn main_rs() {
 pub fn main() {
     let all = match (alone::game(), after("--adventure")) {
         (Some(game), _) => or_exit(game).adventures,
-        (None, None) => games().into_iter().map(Package::from).collect(),
+        (None, None) => games().into_iter().map(with_voices).collect(),
         (None, Some(path)) => vec![or_exit(read_adventure(&path))],
     };
     run(all, "#game", Keep::Town);
@@ -368,6 +373,7 @@ pub fn run(all: Vec<Package>, canvas: &str, keep: Keep) {
         ui::plugin,
         edges::plugin,
         saves::plugin,
+        sound::plugin,
     ))
     .add_systems(
         Startup,

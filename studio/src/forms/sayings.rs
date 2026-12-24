@@ -4,9 +4,19 @@ use bevy_egui::egui::{self, Ui};
 use content::limits;
 use content::{Adventure, Fits, Saying};
 
+use crate::editor::Want;
+
+use super::voice::{Words, voice};
 use super::{can, drag, first_id, length, pick};
 
-pub(super) fn sayings(ui: &mut Ui, sayings: &mut Vec<Saying>, a: &Adventure) {
+/// Those of the walker at this position.
+pub(super) fn sayings(
+    ui: &mut Ui,
+    sayings: &mut Vec<Saying>,
+    walker: usize,
+    a: &Adventure,
+    want: &mut Option<Want>,
+) {
     ui.strong("What it says when tapped");
     ui.weak("The first line whose time has come is said, in turn with the others for the same time. The lines for \"any time\" are for when nothing else fits.");
     // What was clicked: the line, and where it goes. None removes it.
@@ -29,6 +39,10 @@ pub(super) fn sayings(ui: &mut Ui, sayings: &mut Vec<Saying>, a: &Adventure) {
         });
         ui.add(egui::TextEdit::singleline(&mut saying.text).desired_width(520.0));
         length(ui, &saying.text, limits::SAYING);
+        let words = Words::Line(a.walkers[walker].id.clone(), i);
+        ui.push_id(i, |ui| {
+            voice(ui, &mut saying.voice, &saying.text, words, want)
+        });
     }
     match moved {
         Some((i, Some(to))) => sayings.swap(i, to),

@@ -49,4 +49,17 @@ pub struct Page {
     /// The tile to look at. None leaves the view where it is.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub look_at: Option<(i32, i32)>,
+    /// Heard while the words are shown.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub voice: Option<Voice>,
+}
+
+/// A recording of somebody saying what is written.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Voice {
+    /// It travels beside the adventure, in the same package.
+    pub file: String,
+    /// The words it was recorded from, to notice when they have changed since.
+    pub says: String,
 }

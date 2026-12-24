@@ -34,7 +34,7 @@ jobs:
       - uses: actions/checkout@v7
       - if: runner.os == 'Linux'
         run: |
-          sudo apt-get update -q && sudo apt-get install -qy libwayland-dev libxkbcommon-dev pkg-config
+          sudo apt-get update -q && sudo apt-get install -qy libwayland-dev libxkbcommon-dev libasound2-dev pkg-config
           cargo install --locked wasm-pack
       - run: |
           rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal

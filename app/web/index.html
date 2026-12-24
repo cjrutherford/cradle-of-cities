@@ -10,6 +10,18 @@
 </style>
 <div id="note">Loading…</div>
 <canvas id="game"></canvas>
+<script>
+  // Browsers let a page be heard only once the player has touched it.
+  const Plain = window.AudioContext;
+  if (Plain) {
+    const all = [];
+    window.AudioContext = class extends Plain {
+      constructor(...how) { super(...how); all.push(this); }
+    };
+    const wake = () => all.forEach((c) => c.state === "suspended" && c.resume());
+    for (const touch of ["pointerdown", "touchend", "keydown"]) addEventListener(touch, wake, true);
+  }
+</script>
 <script type="module">
   import init from "./pkg/app.js";
   const note = document.getElementById("note");

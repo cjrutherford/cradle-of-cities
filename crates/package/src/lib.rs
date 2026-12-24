@@ -1,7 +1,7 @@
-//! An adventure and the pictures it brings along, in one file.
+//! An adventure, and the pictures and voices it brings along, in one file.
 //!
-//! The file is an ordinary zip with `adventure.json` and `pictures/*.png`, so
-//! that anyone can look inside. Packages come from strangers: nothing is
+//! The file is an ordinary zip with `adventure.json`, `pictures/*.png` and
+//! `sounds/*.ogg`, so that anyone can look inside. Packages come from strangers: nothing is
 //! unpacked that the adventure does not name, and everything has a limit.
 
 #![forbid(unsafe_code)]
@@ -9,6 +9,7 @@
 pub mod game;
 pub mod listing;
 pub mod picture;
+pub mod sound;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::{Cursor, Read, Write};
@@ -24,8 +25,8 @@ pub const ENDING: &str = "city";
 pub const LARGEST: usize = 32 * 1024 * 1024;
 const ADVENTURE: &str = "adventure.json";
 
-/// Images as PNG, by the names that the adventure gives them. A name stands for
-/// one image for ever, so these never change; copies share the bytes.
+/// Images as PNG and sounds as Ogg Vorbis, by the names that the adventure gives
+/// them. A name stands for one of them for ever, so these never change; copies share the bytes.
 pub type Files = BTreeMap<String, Arc<[u8]>>;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -43,8 +44,14 @@ impl From<Adventure> for Package {
     }
 }
 
-/// The names of all image files that the adventure needs.
+/// The names of all files that the adventure needs.
 pub fn needed(adventure: &Adventure) -> impl Iterator<Item = &str> {
+    let voices = adventure.voices().map(|v| v.file.as_str());
+    images(adventure).chain(voices)
+}
+
+/// The names of those that are images.
+pub fn images(adventure: &Adventure) -> impl Iterator<Item = &str> {
     let files = adventure.pictures.iter().flat_map(|p| &p.files);
     files.map(String::as_str)
 }
@@ -71,11 +78,25 @@ impl Package {
 
     /// Reads a package, or an adventure by itself.
     pub fn read(bytes: &[u8]) -> Result<Self, String> {
+        Self::read_with(bytes, &Files::new())
+    }
+
+    /// The same where some files are `known` already: an adventure by itself
+    /// takes its voices from those. Voices found nowhere are left out, as it can
+    /// be played without them.
+    pub fn read_with(bytes: &[u8], known: &Files) -> Result<Self, String> {
         if bytes.len() > LARGEST {
             return Err("The file is too large to be an adventure.".into());
         }
         let mut package = Self::from(match bytes.starts_with(b"PK") {
-            false => adventure(bytes)?,
+            false => {
+                let mut adventure = adventure(bytes)?;
+                adventure.keep_voices(|v| known.contains_key(&v.file));
+                if images(&adventure).next().is_some() {
+                    return Err("Its pictures are missing. They come with it in a package.".into());
+                }
+                return Ok(Self::new(adventure, known));
+            }
             true => {
                 let mut zip = open(bytes)?;
                 let bytes = entry(&mut zip, ADVENTURE, content::LARGEST_FILE)?;
@@ -86,13 +107,10 @@ impl Package {
         if names.is_empty() {
             return Ok(package);
         }
-        if !bytes.starts_with(b"PK") {
-            return Err("Its pictures are missing. They come with it in a package.".into());
-        }
         let mut zip = open(bytes)?;
         let mut left = LARGEST;
         for name in names {
-            let file = entry(&mut zip, &path(&name), left.min(picture::LARGEST))?;
+            let file = entry(&mut zip, &path(&name), left.min(largest(&name)))?;
             left -= file.len();
             package.files.insert(name, file.into());
         }
@@ -101,6 +119,10 @@ impl Package {
             return Err("Its pictures take more room than there is.".into());
         }
         for (name, file) in &package.files {
+            if is_sound(name) {
+                sound::check(file).map_err(|e| format!("{name}: {e}"))?;
+                continue;
+            }
             picture::size(file).map_err(|e| format!("{name}: {e}"))?;
             picture::decode(file).map_err(|e| format!("{name}: {e}"))?;
         }
@@ -110,7 +132,7 @@ impl Package {
     /// The same package always gives the same bytes.
     pub fn write(&self) -> Result<Vec<u8>, String> {
         let mut zip = ZipWriter::new(Cursor::new(Vec::new()));
-        // PNG is small already.
+        // PNG and Ogg are small already.
         let plain = SimpleFileOptions::default()
             .compression_method(CompressionMethod::Stored)
             .last_modified_time(zip::DateTime::default());
@@ -126,14 +148,29 @@ impl Package {
         }
         let bytes = zip.finish().map_err(|e| e.to_string())?.into_inner();
         match bytes.len() > LARGEST {
-            true => Err("the pictures are too large together.".into()),
+            true => Err("the pictures and voices are too large together.".into()),
             false => Ok(bytes),
         }
     }
 }
 
-fn path(name: &str) -> String {
-    format!("pictures/{name}")
+pub fn is_sound(name: &str) -> bool {
+    name.ends_with(".ogg")
+}
+
+fn largest(name: &str) -> usize {
+    match is_sound(name) {
+        true => sound::LARGEST,
+        false => picture::LARGEST,
+    }
+}
+
+/// Where a file lies in a package. The game keeps it under the same name.
+pub fn path(name: &str) -> String {
+    match is_sound(name) {
+        true => format!("sounds/{name}"),
+        false => format!("pictures/{name}"),
+    }
 }
 
 fn adventure(bytes: &[u8]) -> Result<Adventure, String> {

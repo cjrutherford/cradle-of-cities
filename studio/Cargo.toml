@@ -24,7 +24,7 @@ version = "0.20.1"
 default-features = false
 features = [
   "std", "png", "async_executor", "multi_threaded",
-  "bevy_asset", "bevy_log", "bevy_color", "bevy_image", "bevy_mesh",
+  "bevy_asset", "bevy_audio", "bevy_log", "bevy_color", "bevy_image", "bevy_mesh",
   "bevy_window", "bevy_winit", "bevy_camera", "bevy_shader", "bevy_material",
   "bevy_render", "bevy_core_pipeline", "bevy_sprite", "bevy_sprite_render",
   "x11", "wayland", "webgl2",

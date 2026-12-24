@@ -47,6 +47,11 @@ The game's own sheet is in `pictures/`; [tools/picturegen](tools/picturegen/READ
 tells how it was made. An adventure names the pictures it uses, and the Studio
 offers them in a list, together with the PNG images that the creator brought in.
 
+The voices are in `adventures/voices/`. They are synthetic speech, made with
+Kokoro-82M (Apache-2.0); [tools/voicegen](tools/voicegen/README.md) tells how. In the
+Studio a creator can bring in a recording (Ogg Vorbis) for every page, chapter and
+line that is spoken.
+
 ## Licence
 
 Code is under the [MIT licence](LICENSE).

@@ -423,7 +423,8 @@ fn a_creators_own_picture_is_brought_in_used_and_saved() {
     let bytes = screen.editor.package().write().unwrap();
     let opened = Editor::open(Package::read(&bytes).unwrap());
     assert_eq!(opened.adventure(), screen.a());
-    assert_eq!(opened.files.len(), 2);
+    assert_eq!(opened.package(), screen.editor.package());
+    assert_eq!(package::images(opened.adventure()).count(), 4);
 
     // A copy has an id of its own, and a deleted one is missed.
     screen.editor.go(Place::Picture(0));

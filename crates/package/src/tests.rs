@@ -23,6 +23,7 @@ fn block(side: u32, from: u32, to: u32) -> Vec<u8> {
 fn with_a_picture() -> Package {
     let text = include_str!("../../../adventures/first-city.json");
     let mut package = Package::from(Adventure::read(text).unwrap());
+    package.adventure.keep_voices(|_| false);
     let ready = picture::prepare(&block(64, 10, 50)).unwrap();
     package.adventure.pictures.push(Picture {
         id: "own-block".into(),
@@ -227,4 +228,83 @@ fn the_steps_of_a_walk_are_cut_alike() {
         let error = picture::prepare_steps(images, steps, sides).unwrap_err();
         assert!(error.contains(problem), "{error}");
     }
+}
+
+fn voices() -> (Adventure, Files) {
+    let text = include_str!("../../../adventures/first-city.json");
+    let adventure = Adventure::read(text).unwrap();
+    let from = concat!(env!("CARGO_MANIFEST_DIR"), "/../../adventures/voices/");
+    let file = |v: &content::Voice| {
+        let bytes = std::fs::read(format!("{from}{}", v.file)).unwrap();
+        (v.file.clone(), bytes.into())
+    };
+    let files = adventure.voices().map(file).collect();
+    (adventure, files)
+}
+
+#[test]
+fn voices_go_along_or_are_known() {
+    let (adventure, files) = voices();
+    assert!(files.len() > 20);
+    let package = Package::new(adventure.clone(), &files);
+    let bytes = package.write().unwrap();
+    assert_eq!(Package::read(&bytes).unwrap(), package);
+
+    // By itself it takes those that are known, and does without the others.
+    let text = adventure.write();
+    let read = Package::read_with(text.as_bytes(), &files).unwrap();
+    assert_eq!(read, package);
+    let silent = Package::read(text.as_bytes()).unwrap();
+    assert_eq!(silent.adventure.voices().count(), 0);
+    assert_eq!(silent.adventure.scenes.len(), adventure.scenes.len());
+    let (one, bytes) = files.first_key_value().unwrap();
+    let known = Files::from([(one.clone(), bytes.clone())]);
+    let read = Package::read_with(text.as_bytes(), &known).unwrap();
+    assert!(read.adventure.voices().all(|v| v.file == *one));
+    assert_eq!(read.files, known);
+
+    // A package has to bring all of its own.
+    let zip = zipped(&[("adventure.json", text.as_bytes())]);
+    assert!(Package::read_with(&zip, &files).is_err());
+}
+
+#[test]
+fn only_sounds_that_can_be_heard_are_taken() {
+    let (adventure, files) = voices();
+    let (name, good) = files.first_key_value().unwrap();
+    assert_eq!(
+        sound::prepare(good.to_vec()),
+        Ok((name.clone(), good.clone()))
+    );
+    let heard = sound::Sound::read(good).unwrap();
+    let rate = heard.rate as usize;
+    let count = heard.count();
+    assert!(count > rate / 2 && count < 60 * rate, "{count}");
+
+    // The last page says when it ends.
+    let last = good.windows(4).rposition(|w| w == b"OggS").unwrap();
+    let ends = |at: u64| {
+        let mut bytes = good.to_vec();
+        bytes[last + 6..last + 14].copy_from_slice(&at.to_le_bytes());
+        bytes
+    };
+    for (bytes, problem) in [
+        (b"hello".to_vec(), "not a sound"),
+        (vec![0; sound::LARGEST + 1], "too large"),
+        (ends(0), "nothing to hear"),
+        (ends(61 * rate as u64), "longer than"),
+    ] {
+        let error = sound::prepare(bytes).unwrap_err();
+        assert!(error.contains(problem), "{error}");
+    }
+    // Whatever is wrong further on only ends it.
+    let half: Arc<[u8]> = good[..good.len() / 2].into();
+    assert!(sound::Sound::read(&half).unwrap().count() < count);
+
+    let mut package = Package::new(adventure, &files);
+    package
+        .files
+        .insert(name.clone(), b"hello".as_slice().into());
+    let error = Package::read(&package.write().unwrap()).unwrap_err();
+    assert!(error.contains("not a sound"), "{error}");
 }

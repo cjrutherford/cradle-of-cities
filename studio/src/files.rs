@@ -3,15 +3,17 @@
 //! The system's own file dialogs answer later, so answers come through a
 //! channel. In a browser, opening asks for an upload and saving downloads.
 
-use std::sync::Mutex;
 use std::sync::mpsc::{Receiver, Sender, channel};
+use std::sync::{Arc, Mutex};
 
 use bevy::prelude::Resource;
 use bevy::tasks::IoTaskPool;
 use content::Adventure;
 use package::picture::{self, Ready};
-use package::{ENDING, Package};
+use package::{ENDING, Package, sound};
 use rfd::{AsyncFileDialog, FileHandle};
+
+use crate::forms::voice::Words;
 
 /// Kept so that Save can write where the file came from. Browsers never say.
 #[cfg(not(target_arch = "wasm32"))]
@@ -65,9 +67,14 @@ pub fn bring(slot: &Slot, mut images: Vec<(String, Vec<u8>)>) -> Vec<Brought> {
 /// An image's file name, and the image or what is wrong with it.
 pub type Brought = (String, Result<Ready, String>);
 
+/// A sound's file name, and what it is called from now on, or what is wrong with it.
+pub type Recorded = (String, Result<(String, Arc<[u8]>), String>);
+
 pub enum Answer {
     Opened(Box<Package>, String),
     Pictures(Slot, Vec<Brought>),
+    /// For these words, which read so when the file was asked for.
+    Voice(Words, String, Recorded),
     Saved(Box<Adventure>, String),
     Failed(String),
     Cancelled,
@@ -139,7 +146,7 @@ impl Files {
                 },
                 Some(file) => {
                     let bytes = file.read().await;
-                    match Package::read(&bytes) {
+                    match Package::read_with(&bytes, app::sound::voices()) {
                         Ok(package) => Reply {
                             answer: Answer::Opened(Box::new(package), file.file_name()),
                             origin: origin(&file),
@@ -175,6 +182,29 @@ impl Files {
             let answer = match brought.is_empty() {
                 true => Answer::Cancelled,
                 false => Answer::Pictures(slot, brought),
+            };
+            let _ = sender.send(Reply {
+                answer,
+                origin: None,
+            });
+        };
+        IoTaskPool::get().spawn(work).detach();
+    }
+
+    /// Asks for a recording of these words.
+    pub fn voice(&mut self, words: Words, says: String) {
+        if std::mem::replace(&mut self.busy, true) {
+            return;
+        }
+        let sender = self.sender.clone();
+        let work = async move {
+            let dialog = AsyncFileDialog::new().add_filter("Ogg Vorbis sound", &["ogg", "oga"]);
+            let answer = match dialog.pick_file().await {
+                None => Answer::Cancelled,
+                Some(file) => {
+                    let ready = sound::prepare(file.read().await);
+                    Answer::Voice(words, says, (file.file_name(), ready))
+                }
             };
             let _ = sender.send(Reply {
                 answer,
@@ -222,10 +252,12 @@ fn bytes(package: &Package, name: &str) -> Result<Vec<u8>, String> {
     if !name.to_lowercase().ends_with(".json") {
         return package.write();
     }
-    match package.adventure.pictures.is_empty() {
+    // Those that come with the game are found again.
+    let known = app::sound::voices();
+    match package::needed(&package.adventure).all(|f| known.contains_key(f)) {
         true => Ok(package.adventure.write().into_bytes()),
         false => Err(format!(
-            "a .json file cannot hold pictures. Use “Save as” and a name that ends in .{ENDING}."
+            "a .json file cannot hold pictures or voices. Use “Save as” and a name that ends in .{ENDING}."
         )),
     }
 }

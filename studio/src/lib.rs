@@ -1,6 +1,9 @@
 //! The Studio: makes everything an adventure consists of, on desktop and in the
 //! browser, and plays it.
 
+// Bevy systems take each thing they use as an argument.
+#![allow(clippy::too_many_arguments)]
+
 mod document;
 mod editor;
 mod files;
@@ -10,6 +13,7 @@ mod map_view;
 mod pictures;
 mod publish;
 
+use app::sound;
 use bevy::prelude::*;
 use bevy::render::view::screenshot::{Screenshot, save_to_disk};
 use bevy::window::WindowCloseRequested;
@@ -76,7 +80,7 @@ pub fn main() {
     #[cfg(not(target_arch = "wasm32"))]
     if let Some(path) = after("--open") {
         let bytes = std::fs::read(&path).map_err(|e| e.to_string());
-        match bytes.and_then(|b| Package::read(&b)) {
+        match bytes.and_then(|b| Package::read_with(&b, app::sound::voices())) {
             Ok(package) => (editor, files) = (Editor::open(package), Files::at(&path)),
             Err(problem) => return error_and_exit(&format!("{path}: {problem}")),
         }
@@ -140,6 +144,7 @@ pub fn main() {
         commands.spawn(Camera2d);
     })
     .add_systems(EguiPrimaryContextPass, show);
+    sound::player(&mut app);
     if let Some(path) = after("--shot") {
         app.insert_resource(Shot(path))
             .insert_resource(WinitSettings::continuous())
@@ -190,6 +195,9 @@ fn show(
     mut maker: ResMut<Maker>,
     mut closing: MessageReader<WindowCloseRequested>,
     mut exit: MessageWriter<AppExit>,
+    mut commands: Commands,
+    speaking: Query<Entity, With<sound::Speaks>>,
+    mut recordings: ResMut<Assets<sound::Recording>>,
 ) -> Result {
     let editor = &mut open.0;
     if closing.read().count() > 0 {
@@ -197,6 +205,7 @@ fn show(
     }
     match files.answer() {
         Some(Answer::Pictures(slot, brought)) => editor.import(slot, brought),
+        Some(Answer::Voice(words, says, recorded)) => editor.voice(&words, says, recorded),
         Some(Answer::Opened(package, name)) => {
             *editor = Editor::open(*package);
             editor.notice = format!("Opened {name}");
@@ -238,6 +247,13 @@ fn show(
         Some(Want::Save) => files.save(editor.package(), false),
         Some(Want::SaveAs) => files.save(editor.package(), true),
         Some(Want::Import(slot)) => files.import(slot),
+        Some(Want::Voice(words, says)) => files.voice(words, says),
+        Some(Want::Listen(file)) => {
+            let voice = editor.recording(&file);
+            sound::say(&mut commands, &speaking, &mut recordings, voice, 1.0);
+            // It begins with the next frame, which nothing else might ask for.
+            ctx.request_repaint();
+        }
         Some(Want::Play) => editor.notice = play_it(&editor.package()),
         Some(Want::Show(scene)) => {
             editor.notice = match editor.blocking() {

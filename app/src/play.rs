@@ -138,6 +138,8 @@ pub struct Play {
     pub stall: Option<Stall>,
     /// Asked to choose a file with an adventure.
     pub picks: bool,
+    /// The player chose the next loudness of voices.
+    pub hushes: bool,
     pub leaving: Leaving,
     /// The goals are out of the way, all but their heading.
     pub goals_folded: bool,
@@ -203,6 +205,7 @@ impl Default for Play {
             shopping: false,
             stall: None,
             picks: false,
+            hushes: false,
             leaving: Leaving::No,
             goals_folded: false,
             trips: Vec::new(),
@@ -283,6 +286,8 @@ pub enum Action {
     Cancel,
     /// To the news on show.
     Answer(bool),
+    /// Voices louder, quieter or not at all.
+    Voices,
 }
 
 /// A button on screen.
@@ -510,8 +515,13 @@ impl Play {
         let said = kind.and_then(|kind| {
             self.taps += 1;
             let saying = town.saying(kind, id as usize + self.taps)?;
-            let text = saying.text.clone();
-            Some(Heard { id, kind, text })
+            Some(Heard {
+                id,
+                kind,
+                text: saying.text.clone(),
+                voice: saying.voice.clone(),
+                tap: self.taps,
+            })
         });
         self.heard = said;
         self.heard.is_some()
@@ -819,6 +829,7 @@ impl Play {
                 self.heard = None;
             }
             Action::Pick => self.picks = true,
+            Action::Voices => self.hushes = true,
             Action::Turn
             | Action::Show(_)
             | Action::Next
@@ -1178,6 +1189,9 @@ pub struct Heard {
     /// By position in the adventure's walkers.
     pub kind: usize,
     pub text: String,
+    pub voice: Option<content::Voice>,
+    /// Tells this from the same line said again.
+    pub tap: usize,
 }
 
 /// The soldiers at or near a point of the map. They are smaller than a finger.
@@ -2044,6 +2058,7 @@ mod tests {
             .map(|text| content::Saying {
                 when: None,
                 text: text.into(),
+                voice: None,
             })
             .to_vec();
         f.town = Town::new(adventure, crate::SEED).unwrap();
