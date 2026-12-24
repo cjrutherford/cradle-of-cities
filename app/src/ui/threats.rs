@@ -5,34 +5,11 @@ use content::{Adventure, Feeling, Peril};
 use sim::rules::Need;
 use sim::town::Town;
 
-use super::{GOLD, Kit, Needs, QUIET, TEXT, choice, column, words};
-use crate::play::Action;
+use super::words;
 use words::Said;
 
 /// A hazard that has built up this far is worth a warning.
 pub const CLOSE: i32 = 75;
-
-/// Asked as a town begins, if there is anything to choose.
-pub(super) fn levels(bottom: &mut ChildSpawnerCommands, kit: &Kit, adventure: &Adventure) {
-    bottom
-        .spawn((Needs::Levels, column(8.0)))
-        .with_children(|c| {
-            c.spawn(kit.bold("How hard should it be?", 16.0, GOLD));
-            c.spawn(kit.text(
-                "This town keeps to it. To choose another later, start again.",
-                14.0,
-                TEXT,
-            ));
-            for (i, level) in adventure.difficulties.iter().enumerate() {
-                c.spawn(choice(Action::Level(i))).with_children(|b| {
-                    b.spawn(kit.bold(&level.name, 15.0, TEXT));
-                    if !level.text.is_empty() {
-                        b.spawn(kit.text(&level.text, 12.0, QUIET));
-                    }
-                });
-            }
-        });
-}
 
 pub fn days(n: i32) -> String {
     match n {

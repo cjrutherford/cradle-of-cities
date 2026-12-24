@@ -1684,7 +1684,8 @@
       ],
       "buildings": [
         "temple"
-      ]
+      ],
+      "scene": "house-of-marble"
     },
     {
       "id": "lion",
@@ -1728,7 +1729,8 @@
       ],
       "buildings": [
         "heros-hall"
-      ]
+      ],
+      "scene": "the-lion"
     },
     {
       "id": "colony",
@@ -1769,7 +1771,8 @@
             }
           }
         }
-      ]
+      ],
+      "scene": "across-the-sea"
     }
   ],
   "gods": [
@@ -2042,5 +2045,153 @@
       ]
     }
   ],
-  "next": "The Black Sails"
+  "next": "The Black Sails",
+  "picture": "trading-post",
+  "speakers": [
+    {
+      "id": "lykos",
+      "name": "Lykos, a trader",
+      "portrait": "trader"
+    },
+    {
+      "id": "nikias",
+      "name": "Nikias, the oldest settler",
+      "portrait": "settler"
+    },
+    {
+      "id": "theano",
+      "name": "Theano, priestess of Demeter",
+      "portrait": "priestess"
+    },
+    {
+      "id": "heracles",
+      "name": "Heracles",
+      "portrait": "heracles"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "empty-harbour",
+      "name": "The empty harbour",
+      "pages": [
+        {
+          "text": "A sheltered bay, deep water and a good road. In ten years nobody has tied up a ship here.",
+          "look_at": [
+            10,
+            34
+          ]
+        },
+        {
+          "text": "Build a trading post, and I will bring the ships. Paros has marble, and Paros is always hungry. That is what I call a good neighbour.",
+          "speaker": "lykos",
+          "look_at": [
+            14,
+            42
+          ]
+        },
+        {
+          "text": "Why is nobody here? Why did they leave the huts, and the nets still hanging?",
+          "speaker": "nikias"
+        },
+        {
+          "text": "The hills have an owner. He has not come down yet.",
+          "speaker": "theano",
+          "look_at": [
+            42,
+            10
+          ]
+        }
+      ]
+    },
+    {
+      "id": "house-of-marble",
+      "name": "The house of the goddess",
+      "pages": [
+        {
+          "text": "I slept on the bare ground and asked her. Demeter gives the wheat, and she can hold it back. She is not angry. She is waiting to be asked in.",
+          "speaker": "theano",
+          "look_at": [
+            38,
+            22
+          ]
+        },
+        {
+          "text": "Build her a house of marble, and keep it with bread and oil. When the beast comes, you will want to have a friend.",
+          "speaker": "theano",
+          "picture": "temple"
+        }
+      ]
+    },
+    {
+      "id": "the-lion",
+      "name": "The lion",
+      "pages": [
+        {
+          "text": "Fourteen sheep, two dogs and a gate. The gate was oak.",
+          "speaker": "nikias",
+          "look_at": [
+            56,
+            30
+          ]
+        },
+        {
+          "text": "Spears slide off him. The herders have tried. There is one man who has done this before. He eats a great deal, and he does not come to a place without a hall.",
+          "speaker": "theano",
+          "picture": "lion"
+        },
+        {
+          "text": "Build the hall. I have sent word.",
+          "speaker": "theano",
+          "picture": "heros-hall"
+        }
+      ]
+    },
+    {
+      "id": "across-the-sea",
+      "name": "Across the sea",
+      "pages": [
+        {
+          "text": "It was a big one. Good claws. You should have a feast.",
+          "speaker": "heracles",
+          "picture": "heros-hall"
+        },
+        {
+          "text": "I counted the young people at the feast. There are more of them than there is land. I know that look. I had it, once, in another city, before we came down that road.",
+          "speaker": "nikias"
+        },
+        {
+          "text": "South of here there is a green coast, and nobody on it. Give them ships, bread and marble, and let them go.",
+          "speaker": "lykos",
+          "look_at": [
+            8,
+            46
+          ]
+        }
+      ]
+    },
+    {
+      "id": "a-letter",
+      "name": "A letter from Kyrene",
+      "pages": [
+        {
+          "text": "\"We have wheat, and a well. The wind is always from the south. We named the first street after yours.\"",
+          "picture": "granary"
+        },
+        {
+          "text": "It is a good letter. I have read it to everybody twice.",
+          "speaker": "nikias"
+        },
+        {
+          "text": "Now I will tell you what else came with that ship. The captain counted sails on the way, a long way off. He had never seen black ones before.",
+          "speaker": "lykos",
+          "look_at": [
+            8,
+            34
+          ]
+        }
+      ]
+    }
+  ],
+  "opening": "empty-harbour",
+  "ending": "a-letter"
 }

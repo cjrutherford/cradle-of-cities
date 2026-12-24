@@ -45,6 +45,17 @@ pub fn strip(
     justify: JustifyContent,
     fill: impl FnOnce(&mut ChildSpawnerCommands),
 ) {
+    strip_on(parent, marks, justify, PANEL, fill);
+}
+
+/// The same, where it fades into another colour.
+pub fn strip_on(
+    parent: &mut ChildSpawnerCommands,
+    marks: impl Bundle,
+    justify: JustifyContent,
+    under: Color,
+    fill: impl FnOnce(&mut ChildSpawnerCommands),
+) {
     let inner = Node {
         column_gap: px(4),
         align_items: AlignItems::Center,
@@ -53,7 +64,7 @@ pub fn strip(
         flex_shrink: 0.0,
         ..default()
     };
-    scroller(parent, marks, Scrolls::Across, inner, fill);
+    scroller(parent, marks, Scrolls::Across, inner, under, fill);
 }
 
 /// The same, in what the others in a line leave.
@@ -80,13 +91,23 @@ pub fn page(
     marks: impl Bundle,
     fill: impl FnOnce(&mut ChildSpawnerCommands),
 ) {
+    page_on(parent, marks, PANEL, fill);
+}
+
+/// The same, where it fades into another colour.
+pub fn page_on(
+    parent: &mut ChildSpawnerCommands,
+    marks: impl Bundle,
+    under: Color,
+    fill: impl FnOnce(&mut ChildSpawnerCommands),
+) {
     let inner = Node {
         flex_direction: FlexDirection::Column,
         row_gap: px(8),
         flex_shrink: 0.0,
         ..default()
     };
-    scroller(parent, marks, Scrolls::Down, inner, fill);
+    scroller(parent, marks, Scrolls::Down, inner, under, fill);
 }
 
 fn scroller(
@@ -94,6 +115,7 @@ fn scroller(
     marks: impl Bundle,
     way: Scrolls,
     inner: Node,
+    under: Color,
     fill: impl FnOnce(&mut ChildSpawnerCommands),
 ) {
     let across = way == Scrolls::Across;
@@ -127,12 +149,12 @@ fn scroller(
         });
         let of = view.id();
         for at_end in [false, true] {
-            c.spawn((Fade { of, at_end }, fade(across, at_end)));
+            c.spawn((Fade { of, at_end }, fade(across, at_end, under)));
         }
     });
 }
 
-fn fade(across: bool, at_end: bool) -> impl Bundle {
+fn fade(across: bool, at_end: bool, under: Color) -> impl Bundle {
     const LONG: f32 = 26.0;
     let end = if at_end { px(0) } else { auto() };
     let start = if at_end { auto() } else { px(0) };
@@ -155,8 +177,8 @@ fn fade(across: bool, at_end: bool) -> impl Bundle {
         },
     };
     let stops = vec![
-        ColorStop::auto(PANEL.with_alpha(0.0)),
-        ColorStop::auto(PANEL.with_alpha(1.0)),
+        ColorStop::auto(under.with_alpha(0.0)),
+        ColorStop::auto(under.with_alpha(1.0)),
     ];
     let gradient = match (across, at_end) {
         (true, true) => LinearGradient::to_right(stops),

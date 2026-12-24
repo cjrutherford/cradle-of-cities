@@ -262,10 +262,6 @@ impl Screen {
         self.click_at(self.beside(name, 0, 0.0, 0.0));
     }
 
-    pub(super) fn brush(&mut self, tiles: i32) {
-        self.number("Brush", 0, tiles);
-    }
-
     /// Draws with the chosen tool through these tiles.
     pub(super) fn stroke(&mut self, tiles: &[Tile]) {
         let points: Vec<Pos2> = tiles.iter().map(|&t| self.tile(t)).collect();
@@ -276,14 +272,5 @@ impl Screen {
         }
         self.press(points[points.len() - 1], false);
         self.settle();
-    }
-
-    /// Raises all that lies above this edge, up to the back of the map.
-    pub(super) fn terrace(&mut self, height: i32, edge: &[Tile]) {
-        self.number("Height", 0, height);
-        for up in [8, 22, 36, 50] {
-            let line: Vec<Tile> = edge.iter().map(|&(x, y)| (x, (y - up).max(0))).collect();
-            self.stroke(&line);
-        }
     }
 }

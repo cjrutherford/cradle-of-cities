@@ -9,6 +9,7 @@ use sim::world::Errand;
 use crate::field::Lead;
 use crate::place::Beside;
 use crate::play::{Action, Page, Play, Tool, Who};
+use crate::story::Stage;
 use crate::ui::panel::Tab;
 use crate::workshop::Stall;
 
@@ -387,7 +388,12 @@ pub fn show(part: &str, town: &mut Town, play: &mut Play) -> Result<(), String> 
     match part {
         "news" | "goals" => {}
         // Meant for a town of zero ticks.
-        "levels" => *play = Play::welcome(town),
+        "scene" => play.stages = crate::story::beginning(town),
+        "briefing" | "levels" => play.stages = vec![Stage::Briefing],
+        "title" => play.stages = vec![Stage::Title],
+        "campaign" => play.stages = vec![Stage::Campaign(0)],
+        "chapter" => play.stages = vec![Stage::Chapter(0)],
+        "ending" => play.end(town),
         // Nobody keeps fires away any more.
         "fire" => {
             let kinds = &town.rules().adventure;
@@ -449,7 +455,7 @@ pub fn show(part: &str, town: &mut Town, play: &mut Play) -> Result<(), String> 
             play.fight.met |= part == "away";
         }
         "games" => {
-            act(play, town, Action::Games);
+            act(play, town, Action::Show(Stage::Adventures));
         }
         "workshop" => {
             act(play, town, Action::Workshop(Stall::Open));

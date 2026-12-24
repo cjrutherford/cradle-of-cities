@@ -14,6 +14,7 @@ mod myth;
 mod problems;
 mod rng;
 mod sayings;
+mod story;
 mod war;
 mod world;
 
@@ -25,6 +26,7 @@ pub use myth::{God, Hero, Monster, Offering, Prayer};
 pub use problems::{Place, Problem};
 pub use rng::Rng;
 pub use sayings::{Fits, Saying};
+pub use story::{Campaign, Page, Scene, Speaker};
 pub use war::{Army, Defence, Force, Invasion, Landing, Levy, Mode, Troop, War};
 pub use world::{City, Deal, Founding};
 
@@ -116,6 +118,22 @@ pub struct Adventure {
     /// Those that come with the adventure, besides the game's.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub pictures: Vec<Picture>,
+    /// Shown beside the description, and behind the first words of the game.
+    /// See [`Page::picture`].
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub picture: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub campaign: Option<Campaign>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub speakers: Vec<Speaker>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub scenes: Vec<Scene>,
+    /// The scene shown before the first word of the briefing.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub opening: Option<String>,
+    /// The scene shown once the last goals are met.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ending: Option<String>,
     pub map: Map,
 }
 
@@ -140,6 +158,9 @@ pub struct Chapter {
     /// These cannot be built before it begins.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub buildings: Vec<String>,
+    /// The scene shown as it begins.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scene: Option<String>,
 }
 
 /// A picture that a building, walker or terrain can name as its `sprite`. The image
@@ -158,6 +179,10 @@ pub struct Picture {
     pub size: i32,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub walk: Option<Walk>,
+    /// Only for telling the story: a whole image, not cut out, that is never
+    /// drawn in the town.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub story: bool,
 }
 
 /// How a picture of a walker moves.
@@ -200,6 +225,9 @@ pub struct Event {
     pub effects: Vec<Effect>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ask: Option<Ask>,
+    /// The scene shown before the player is told.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scene: Option<String>,
 }
 
 /// The player may agree or refuse. Saying nothing is refusing.
@@ -763,7 +791,7 @@ macro_rules! named {
         }
     )*};
 }
-named!(Terrain "terrain", Good "good", Service "service", Walker "walker", Building "building", Event "event", Chapter "chapter", Picture "picture", God "god", Hero "hero", Monster "monster", City "city", Hazard "hazard", Ruin "ruin", Difficulty "difficulty", Troop "kind of soldier", Invasion "invasion", Battlefield "battlefield", Formation "formation", Landing "landing");
+named!(Terrain "terrain", Good "good", Service "service", Walker "walker", Building "building", Event "event", Chapter "chapter", Picture "picture", God "god", Hero "hero", Monster "monster", City "city", Hazard "hazard", Ruin "ruin", Difficulty "difficulty", Troop "kind of soldier", Invasion "invasion", Battlefield "battlefield", Formation "formation", Landing "landing", Speaker "speaker", Scene "scene");
 
 pub fn find<T: Named>(list: &[T], id: &str) -> Option<usize> {
     list.iter().position(|item| item.id() == id)

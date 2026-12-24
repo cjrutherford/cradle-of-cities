@@ -57,6 +57,15 @@ impl Keeper {
         if self.written == now {
             return;
         }
+        // One whose briefing the player is still reading. An older one that was
+        // given up for it goes now.
+        if crate::story::is_unbegun(town) {
+            if store::read(&self.name).is_some() {
+                store::remove(&self.name);
+            }
+            self.written = now;
+            return;
+        }
         match store::write(&self.name, &town.save()) {
             Ok(()) => {
                 info!("SAVE ok at tick {}", town.ticks());
@@ -65,6 +74,34 @@ impl Keeper {
             Err(problem) => error!("SAVE failed: {problem}"),
         }
     }
+}
+
+/// Holds the slot of every adventure that the player has won, one on a line.
+const WON: &str = "won";
+
+pub fn won() -> Vec<String> {
+    let all = store::read(WON).unwrap_or_default();
+    all.lines().map(String::from).collect()
+}
+
+/// It stays won when the player begins it again.
+pub fn win(slot: &str) {
+    let mut all = won();
+    if !all.iter().any(|w| w == slot) {
+        all.push(slot.into());
+        write_won(&all);
+    }
+}
+
+fn write_won(all: &[String]) {
+    if let Err(problem) = store::write(WON, &all.join("\n")) {
+        error!("SAVE failed: {problem}");
+    }
+}
+
+/// Whether a town is kept for it.
+pub fn is_begun(slot: &str) -> bool {
+    store::read(&format!("{slot}.town")).is_some()
 }
 
 /// Names may hold anything; file names may not.
@@ -159,6 +196,11 @@ impl Games {
         for name in unused {
             store::remove(&format!("pictures/{name}"));
         }
+        let mut won = won();
+        if won.contains(&slot) {
+            won.retain(|w| *w != slot);
+            write_won(&won);
+        }
         self.all.remove(game);
         info!("REMOVED {slot}");
     }
@@ -173,11 +215,16 @@ pub fn taken_in() -> Vec<Package> {
     adventures.filter_map(readable).collect()
 }
 
+/// One of those that were kept.
+pub fn picture(file: &str) -> Option<Vec<u8>> {
+    store::read_bytes(&format!("pictures/{file}"))
+}
+
 /// Adds the pictures that the adventure needs and that were kept.
 pub fn add_pictures(files: &mut package::Files, adventure: &Adventure) {
     for name in package::needed(adventure) {
         if !files.contains_key(name)
-            && let Some(bytes) = store::read_bytes(&format!("pictures/{name}"))
+            && let Some(bytes) = picture(name)
         {
             files.insert(name.into(), bytes.into());
         }

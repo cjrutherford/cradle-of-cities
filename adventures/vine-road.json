@@ -1700,7 +1700,8 @@
             "buildings": 1
           }
         }
-      ]
+      ],
+      "scene": "torches"
     },
     {
       "id": "feast",
@@ -1938,7 +1939,8 @@
           "below": 10
         }
       },
-      "months": 3
+      "months": 3,
+      "scene": "thrown-out"
     }
   ],
   "hazards": [
@@ -1998,5 +2000,116 @@
         "change": -6
       }
     ]
-  }
+  },
+  "picture": "estate-3",
+  "speakers": [
+    {
+      "id": "kleon",
+      "name": "Kleon, keeper of the chest",
+      "portrait": "tax-collector"
+    },
+    {
+      "id": "myrto",
+      "name": "Myrto, who sells at the market",
+      "portrait": "seller"
+    },
+    {
+      "id": "lykos",
+      "name": "Lykos, a trader",
+      "portrait": "trader"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "clean-cloaks",
+      "name": "People in clean cloaks",
+      "pages": [
+        {
+          "text": "The road comes out of the hills and ends at the sea. There has never been much here but fishermen and wind.",
+          "look_at": [
+            32,
+            4
+          ]
+        },
+        {
+          "text": "Old families want to live here. They pay more tax than a whole street of potters. They do not work, they do not carry, and they do not like the smell of sheep.",
+          "speaker": "kleon",
+          "look_at": [
+            20,
+            20
+          ]
+        },
+        {
+          "text": "Then somebody has to do the work for them. Build homes for those people first, and build them well away.",
+          "speaker": "myrto",
+          "look_at": [
+            44,
+            28
+          ]
+        },
+        {
+          "text": "And vines. I have seen what these people drink.",
+          "speaker": "myrto",
+          "look_at": [
+            24,
+            10
+          ]
+        }
+      ]
+    },
+    {
+      "id": "torches",
+      "name": "Torches in the night",
+      "pages": [
+        {
+          "text": "First there were ten of them at the fountain. Then the whole street was there, and somebody had brought fire.",
+          "look_at": [
+            32,
+            24
+          ]
+        },
+        {
+          "text": "They are not wicked people. They are tired and hungry, and they can see the lights of the estates from where they sleep. Listen to them while they still only shout.",
+          "speaker": "myrto"
+        }
+      ]
+    },
+    {
+      "id": "thrown-out",
+      "name": "The end of patience",
+      "pages": [
+        {
+          "text": "They came in the morning, without torches this time. They did not need them.",
+          "look_at": [
+            32,
+            24
+          ]
+        },
+        {
+          "text": "We carried you as long as we could. Take a cloak. It is cold on the road.",
+          "speaker": "myrto"
+        }
+      ]
+    },
+    {
+      "id": "good-wine",
+      "name": "A good year for wine",
+      "pages": [
+        {
+          "text": "The old families have stopped talking of moving on. One of them has ordered a statue of himself.",
+          "picture": "statue"
+        },
+        {
+          "text": "I have sold your wine in four harbours. In each of them somebody asked where it comes from, and I told them. I hope that was right.",
+          "speaker": "lykos"
+        },
+        {
+          "text": "If you want marble, I know a place. There is a harbour under the hills that nobody uses. People there say something about a lion. People always say something.",
+          "speaker": "lykos"
+        }
+      ]
+    }
+  ],
+  "opening": "clean-cloaks",
+  "ending": "good-wine"
 }

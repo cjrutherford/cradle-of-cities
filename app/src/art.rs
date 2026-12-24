@@ -5,6 +5,7 @@ use bevy::image::{CompressedImageFormats, ImageSampler, ImageType};
 use bevy::math::{URect, UVec2, Vec2};
 use bevy::prelude::{Image, TextureAtlasLayout};
 use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
+use std::collections::HashMap;
 
 use content::{Adventure, Colour, Look, Picture, Shape};
 use package::{Files, picture};
@@ -71,6 +72,13 @@ impl Canvas {
             RenderAssetUsages::RENDER_WORLD,
         )
     }
+}
+
+/// A picture that is shown by itself, and not in the town.
+pub fn alone(picture: image::RgbaImage) -> Image {
+    let mut canvas = Canvas::new(picture.dimensions().into());
+    canvas.put_image(&picture, UVec2::ZERO);
+    canvas.into_image()
 }
 
 /// Adds copies at a half, a quarter and so on, for the graphics card to use when
@@ -244,6 +252,8 @@ pub struct Sheet {
     /// Looks for the benchmark's crowd scene.
     crowd: Vec<BuildingArt>,
     crowd_walkers: Vec<WalkerArt>,
+    /// Where the pictures that come with the game are, by name.
+    named: HashMap<String, usize>,
 }
 
 /// Art, and the name of the picture that should replace it, if any.
@@ -257,6 +267,11 @@ impl Sheet {
     pub fn building(&self, kind: usize, level: usize) -> &BuildingArt {
         let looks = &self.kinds[kind];
         &looks[level.min(looks.len() - 1)].art
+    }
+
+    /// One of the game's own pictures of a building or a walker, on the sheet.
+    pub fn named(&self, name: &str) -> Option<usize> {
+        self.named.get(name).copied()
     }
 
     /// The picture of a white ball.
@@ -360,6 +375,7 @@ impl Sheet {
             walkers: walkers.collect(),
             crowd,
             crowd_walkers: tunics.map(figure).into(),
+            named: HashMap::new(),
         }
     }
 
@@ -421,6 +437,7 @@ impl Sheet {
             for r in b.turns {
                 add(&mut layout, &r);
             }
+            self.named.insert(b.name.clone(), art.index[0]);
             self.use_for_buildings(&b.name, &art);
             self.crowd.push(art);
         }
@@ -451,6 +468,7 @@ impl Sheet {
             for r in w.headings.iter().flatten() {
                 add(&mut layout, r);
             }
+            self.named.insert(w.name.clone(), art.first[0]);
             self.use_for_walkers(&w.name, &art);
             crowd_walkers.push(art);
         }
@@ -483,7 +501,8 @@ impl Sheet {
     pub fn with_own(mut self, pictures: &[Picture], files: &Files) -> Result<Self, String> {
         let there =
             |p: &&Picture| !p.files.is_empty() && p.files.iter().all(|f| files.contains_key(f));
-        let pictures: Vec<&Picture> = pictures.iter().filter(there).collect();
+        let drawn = |p: &&Picture| !p.story && there(p);
+        let pictures: Vec<&Picture> = pictures.iter().filter(drawn).collect();
         let mut names: Vec<&String> = pictures.iter().flat_map(|p| &p.files).collect();
         names.sort();
         names.dedup();
@@ -721,6 +740,7 @@ mod tests {
             files,
             size,
             walk: None,
+            story: false,
         };
         adventure.pictures = vec![
             picture(
@@ -779,6 +799,7 @@ mod tests {
                 steps: 2,
                 stride: 50,
             }),
+            story: false,
         }];
         adventure.walkers[1].sprite = "own-a".into();
         let files = steps.into_iter().map(|s| (s.file, s.png)).collect();

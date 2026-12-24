@@ -60,6 +60,7 @@ fn ruin(when: Peril, months: i32) -> Ruin {
         text: "It is over.".into(),
         when,
         months,
+        scene: None,
     }
 }
 
@@ -72,6 +73,7 @@ fn event(when: When, effects: Vec<Effect>) -> Event {
         chapter: None,
         effects,
         ask: None,
+        scene: None,
     }
 }
 

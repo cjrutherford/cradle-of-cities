@@ -241,6 +241,7 @@ fn event(when: When, effects: Vec<Effect>) -> Event {
         chapter: None,
         effects,
         ask: None,
+        scene: None,
     }
 }
 

@@ -22,6 +22,7 @@ mod play;
 mod relief;
 mod route;
 mod saves;
+mod story;
 mod trips;
 mod ui;
 pub mod workshop;
@@ -165,16 +166,10 @@ pub struct Games {
 }
 
 impl Games {
-    /// The one to go on to after the one in play, and its name. The newest
-    /// version tells, so that towns begun with an older one can go on too.
+    /// The one to go on to after the one in play, and its name.
     fn next(&self) -> Option<(usize, &str)> {
-        let now = &self.all.get(self.now)?.adventure;
-        let mut named = self.all.iter().map(|g| &g.adventure).enumerate();
-        // Somebody else may have used the name too.
-        let same = |&(i, a): &(usize, &Adventure)| i != self.now && a.name == now.next;
-        let found = (named.clone().find(|f| same(f) && f.1.author == now.author))
-            .or_else(|| named.find(same))?;
-        Some((found.0, &found.1.name))
+        let next = self.after(self.now)?;
+        Some((next, &self.all[next].adventure.name))
     }
 }
 
@@ -330,6 +325,9 @@ pub fn run(all: Vec<Package>, canvas: &str, keep: Keep) {
         if old {
             play = play::Play::welcome_back(&town, adventure);
         }
+        if own && !has("--adventure") {
+            play = play.with_title();
+        }
         World::Game(town)
     };
     let turns = Turns(after("--turn").and_then(|t| t.parse().ok()).unwrap_or(0));
@@ -361,6 +359,7 @@ pub fn run(all: Vec<Package>, canvas: &str, keep: Keep) {
         show_all: false,
     })
     .init_resource::<SimCost>()
+    .init_resource::<story::Eye>()
     .init_resource::<Bench>()
     .init_schedule(Begin)
     .add_plugins((
@@ -386,7 +385,12 @@ pub fn run(all: Vec<Package>, canvas: &str, keep: Keep) {
             .before(Look),
     )
     .add_systems(FixedUpdate, step_world.run_if(play::running))
-    .add_systems(Update, (control, place_camera).chain().in_set(Look));
+    .add_systems(
+        Update,
+        (control, story::look_there, place_camera)
+            .chain()
+            .in_set(Look),
+    );
     if open || has("--shop") {
         app.add_plugins((opened::plugin, workshop::plugin));
     }
@@ -552,7 +556,7 @@ fn try_change_town(world: &mut bevy::ecs::world::World) -> Result<(), String> {
         }
         town
     };
-    if play.notice.is_none() {
+    if play.notice.is_none() && play.stages.is_empty() {
         play = play::Play::welcome(&town);
     }
     let town = World::Game(town);
@@ -573,6 +577,7 @@ fn try_change_town(world: &mut bevy::ecs::world::World) -> Result<(), String> {
     }
     games.now = now;
     world.resource_mut::<Camera>().centre = centre;
+    world.resource_mut::<story::Eye>().0 = None;
     world.resource_mut::<draw::MapEdits>().0 += 1;
     let mut time = world.resource_mut::<Time<Fixed>>();
     time.set_timestep_hz(f64::from(TICKS_PER_SECOND));
@@ -639,7 +644,12 @@ fn control(
     wheel: Res<ui::scroll::Wheel>,
     touches: Res<Touches>,
     mut touched: MessageReader<TouchInput>,
+    play: Res<play::Play>,
 ) {
+    if play.stage().is_some() {
+        touched.clear();
+        return;
+    }
     if keys.just_pressed(KeyCode::KeyR) {
         turn_view(&world, &mut turns, &mut camera);
     }

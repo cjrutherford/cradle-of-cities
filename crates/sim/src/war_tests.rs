@@ -139,6 +139,7 @@ fn at_war(mode: Mode, pirates: i32, change: impl FnOnce(&mut Adventure)) -> Town
                 invasion: "pirates".into(),
             }],
             ask: None,
+            scene: None,
         }];
         change(a);
     })

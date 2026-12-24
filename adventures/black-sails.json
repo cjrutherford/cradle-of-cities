@@ -2167,7 +2167,8 @@
             "invasion": "fleet"
           }
         }
-      ]
+      ],
+      "scene": "fleet"
     }
   ],
   "map": {
@@ -2392,7 +2393,8 @@
           "below": 10
         }
       },
-      "months": 3
+      "months": 3,
+      "scene": "thrown-out"
     }
   ],
   "hazards": [
@@ -3132,7 +3134,8 @@
         "wall",
         "gate",
         "tower"
-      ]
+      ],
+      "scene": "black-sails"
     },
     {
       "id": "bronze",
@@ -3202,7 +3205,8 @@
         "copper-mine",
         "smithy",
         "horse-ranch"
-      ]
+      ],
+      "scene": "men-of-bronze"
     },
     {
       "id": "rock",
@@ -3237,7 +3241,196 @@
             }
           }
         }
+      ],
+      "scene": "black-rock"
+    }
+  ],
+  "picture": "estate-4",
+  "speakers": [
+    {
+      "id": "lykos",
+      "name": "Lykos, a trader",
+      "portrait": "trader"
+    },
+    {
+      "id": "nikias",
+      "name": "Nikias, the oldest settler",
+      "portrait": "settler"
+    },
+    {
+      "id": "myrto",
+      "name": "Myrto, who sells at the market",
+      "portrait": "seller"
+    },
+    {
+      "id": "kleon",
+      "name": "Kleon, keeper of the chest",
+      "portrait": "tax-collector"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open-shore",
+      "name": "An open shore",
+      "pages": [
+        {
+          "text": "A mild coast and a fair wind. Nobody could want a better place to land. That is the trouble with it.",
+          "look_at": [
+            28,
+            50
+          ]
+        },
+        {
+          "text": "Everybody knows this town now. They know what is in the storehouse. I may have mentioned it myself.",
+          "speaker": "lykos",
+          "look_at": [
+            44,
+            30
+          ]
+        },
+        {
+          "text": "We have never had soldiers. We have potters and shepherds. Give them a muster ground and spears, and they will stand. They live here.",
+          "speaker": "nikias",
+          "look_at": [
+            32,
+            20
+          ]
+        },
+        {
+          "text": "Something without lights lay off the bay last night. In the morning it was gone.",
+          "speaker": "myrto",
+          "look_at": [
+            51,
+            29
+          ]
+        }
+      ]
+    },
+    {
+      "id": "black-sails",
+      "name": "Black sails",
+      "pages": [
+        {
+          "text": "They took a few jars and a net. It was not the jars they came for. They were counting us.",
+          "speaker": "nikias",
+          "look_at": [
+            51,
+            29
+          ]
+        },
+        {
+          "text": "I have hired masons from the hills. They want to know where the wall goes. I told them, between us and the sea.",
+          "speaker": "kleon",
+          "look_at": [
+            28,
+            46
+          ]
+        }
+      ]
+    },
+    {
+      "id": "men-of-bronze",
+      "name": "Men of bronze",
+      "pages": [
+        {
+          "text": "The potters held the line. There were three of them left standing at the end of it who had never hit a man before.",
+          "look_at": [
+            28,
+            46
+          ]
+        },
+        {
+          "text": "The old families saw it from their terraces. This morning they came to me, and they had their grandfathers' shields with them. They ask for houses, wine and bronze. In return they will stand in front.",
+          "speaker": "kleon"
+        }
+      ]
+    },
+    {
+      "id": "black-rock",
+      "name": "The black rock",
+      "pages": [
+        {
+          "text": "I will tell you. There is a rock out there called Melaina, and a harbour behind it that you cannot see from the sea. Everything they took is on it.",
+          "look_at": [
+            28,
+            54
+          ]
+        },
+        {
+          "text": "I have sailed past it a hundred times. I thought it was only a rock.",
+          "speaker": "lykos"
+        },
+        {
+          "text": "You can sit behind a wall for ever, or you can go there once. I am old. I should like to see it done.",
+          "speaker": "nikias"
+        }
+      ]
+    },
+    {
+      "id": "fleet",
+      "name": "The sea is black",
+      "pages": [
+        {
+          "text": "From the headland you can walk along them with your eyes from one side of the bay to the other, and never see water.",
+          "look_at": [
+            36,
+            54
+          ]
+        },
+        {
+          "text": "Close the gates. Everybody who has a spear goes to the wall, and everybody who has not carries water.",
+          "speaker": "nikias",
+          "look_at": [
+            28,
+            46
+          ]
+        }
+      ]
+    },
+    {
+      "id": "thrown-out",
+      "name": "The end of patience",
+      "pages": [
+        {
+          "text": "They came in the morning, and they did not shout. The gates had been built to keep people out. They opened them to let one go.",
+          "look_at": [
+            32,
+            20
+          ]
+        },
+        {
+          "text": "We carried you as long as we could. Take a cloak. It is cold on the road.",
+          "speaker": "myrto"
+        }
+      ]
+    },
+    {
+      "id": "quiet-sea",
+      "name": "A quiet sea",
+      "pages": [
+        {
+          "text": "The harbour behind the rock was full of other people's things. It took three days to carry them out, and all summer to give them back.",
+          "look_at": [
+            28,
+            54
+          ]
+        },
+        {
+          "text": "I closed the book on it this morning. We are owed nothing, and we owe nothing. I had to look twice.",
+          "speaker": "kleon"
+        },
+        {
+          "text": "There was a road, and some grass, and a lot of stubborn people. I said that wheat would grow there. Do you remember?",
+          "speaker": "nikias"
+        },
+        {
+          "text": "Sit down, old man. The bread is ready.",
+          "speaker": "myrto",
+          "picture": "temple"
+        }
       ]
     }
-  ]
+  ],
+  "opening": "open-shore",
+  "ending": "quiet-sea"
 }

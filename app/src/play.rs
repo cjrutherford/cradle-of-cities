@@ -7,8 +7,9 @@ use bevy::window::PrimaryWindow;
 use content::{Adventure, Staffing};
 use sim::Status;
 use sim::TICKS_PER_SECOND;
+use sim::events::News;
 use sim::rules::{GoodId, KindId};
-use sim::town::{Command, Cover, Outcome, Refusal, Tile, Town};
+use sim::town::{Command, Cover, Refusal, Tile, Town};
 use sim::world::Errand;
 
 use crate::draft::{self, Draft, Grab};
@@ -16,11 +17,12 @@ use crate::draw::MapEdits;
 use crate::field::{self, Fight, Lead};
 use crate::iso::TILE_H;
 use crate::place::{self, Beside};
+use crate::story::{self, Stage};
 use crate::ui::panel::Tab;
 use crate::ui::scroll::{Pages, Press, Seen, is_under};
 use crate::ui::threats::endangered;
 use crate::workshop::Stall;
-use crate::{Art, Camera, Games, Look, Turns, World, route, turn_view};
+use crate::{Art, Camera, Look, Turns, World, route, turn_view};
 
 /// Moving less than this, in logical pixels, is a tap.
 pub const TAP_SLOP: f32 = 10.0;
@@ -32,6 +34,10 @@ const MEANT: f32 = 0.3;
 /// How much of its room for a good a store may use, in percent, as tapping
 /// goes through them.
 const SHARES: [i32; 4] = [100, 50, 25, 0];
+
+/// Said once, as such a town is opened.
+pub const CHANGED: &str = "The adventure has changed since you began this town, which stays \
+     as it was. To play the new one, start again under Games.";
 
 /// The one that follows, and the first after the last.
 fn after<T: Copy + PartialEq>(all: &[T], now: &T) -> T {
@@ -119,15 +125,19 @@ pub struct Play {
     past: Vec<Town>,
     /// Something to tell the player until they do something.
     pub notice: Option<String>,
-    /// Showing the other games there are.
-    pub choosing: bool,
+    /// What is shown instead of the town, the one that the player sees last.
+    pub stages: Vec<Stage>,
+    /// How hard the new town should be, once the player has chosen.
+    pub level: Option<usize>,
+    /// The news that a scene or a chapter's page has told of.
+    pub told: Option<News>,
+    /// The town was begun with another version of its adventure.
+    pub stale: bool,
     /// Showing what the workshop has, and what to do there next.
     pub shopping: bool,
     pub stall: Option<Stall>,
     /// Asked to choose a file with an adventure.
     pub picks: bool,
-    /// Asked how hard the new town should be, and nothing happens until then.
-    pub levels: bool,
     pub leaving: Leaving,
     /// The goals are out of the way, all but their heading.
     pub goals_folded: bool,
@@ -186,11 +196,13 @@ impl Default for Play {
             who: None,
             past: Vec::new(),
             notice: None,
-            choosing: false,
+            stages: Vec::new(),
+            level: None,
+            told: None,
+            stale: false,
             shopping: false,
             stall: None,
             picks: false,
-            levels: false,
             leaving: Leaving::No,
             goals_folded: false,
             trips: Vec::new(),
@@ -225,8 +237,18 @@ pub enum Action {
     Nudge(usize),
     /// Fold the goals away, or show them again.
     Goals,
-    /// Show or hide the games there are.
-    Games,
+    /// Fill the screen with this.
+    Show(Stage),
+    /// The next page of the scene, or on after the last one.
+    Next,
+    /// How hard the new town should be.
+    Choose(usize),
+    /// Go on from what fills the screen, into the town if it is a briefing.
+    Begin,
+    /// Put away what fills the screen.
+    Leave,
+    /// Back to the town that is being played.
+    Stay,
     /// Bring in another one from a file.
     Pick,
     /// Look for others in the workshop.
@@ -235,8 +257,6 @@ pub enum Action {
     Open(usize),
     /// Give up this town for a new one, once confirmed.
     Restart,
-    /// Begin at one of the levels of difficulty.
-    Level(usize),
     /// Remove a game that the player brought in, once confirmed.
     Remove,
     /// Show or hide it.
@@ -330,7 +350,8 @@ pub fn plugin(app: &mut App) {
                 gesture,
                 keyboard,
                 keep_pace,
-                tell_of_the_end,
+                story::tell_of_the_end,
+                story::tell,
                 crate::trips::follow,
             )
                 .chain()
@@ -347,7 +368,7 @@ pub fn plugin(app: &mut App) {
 }
 
 pub fn running(play: Res<Play>) -> bool {
-    !play.paused
+    !play.paused && play.stages.is_empty()
 }
 
 /// Of the normal speed, in percent.
@@ -360,43 +381,33 @@ impl Play {
         format!("{}x", f64::from(SPEEDS[self.speed]) / 100.0)
     }
 
-    /// The player chooses how hard this new town is, if there is a choice.
+    /// A new town begins with its story.
     pub fn welcome(town: &Town) -> Self {
-        let rules = town.rules();
-        let asks = town.ticks() == 0
-            && rules.difficulty().is_none()
-            && !rules.adventure.difficulties.is_empty();
         Self {
-            paused: asks,
-            levels: asks,
+            stages: story::beginning(town),
             ..Self::default()
         }
     }
 
     /// The game goes on with a town from before, of this adventure.
     pub fn welcome_back(town: &Town, adventure: &Adventure) -> Self {
-        let asks = Self::welcome(town);
-        if asks.levels {
-            return asks;
+        let new = Self::welcome(town);
+        if !new.stages.is_empty() {
+            return new;
         }
         // A town keeps to the rules it was begun with.
         let same = match town.rules().difficulty() {
             None => town.rules().adventure == *adventure,
             Some(level) => adventure.at(&level.id).as_ref() == Some(&town.rules().adventure),
         };
-        let changed = match same {
-            true => "",
-            false => {
-                " The adventure has changed since you began this town, which stays \
-                 as it was. To play the new one, start again under Games."
-            }
-        };
+        let changed = if same { "" } else { CHANGED };
         let name = &adventure.name;
         Self {
             paused: true,
             notice: Some(format!(
-                "Welcome back to {name}.{changed} Tap Play to go on."
+                "Welcome back to {name}. {changed} Tap Play to go on."
             )),
+            stale: !same,
             ..Self::default()
         }
     }
@@ -617,7 +628,6 @@ impl Play {
         let busy = self.plan.is_some()
             || self.notice.is_some()
             || self.page.is_some()
-            || self.choosing
             || self.leaving != Leaving::No;
         self.selected.filter(|_| !busy)
     }
@@ -645,6 +655,28 @@ impl Play {
         town.apply(&command).is_ok()
     }
 
+    /// Puts away whatever is open, and takes this tool in hand.
+    fn take(&mut self, tool: Tool, town: &Town) {
+        self.tool = tool;
+        if !matches!(tool, Tool::Build(_)) {
+            self.menu = None;
+        }
+        self.plan = None;
+        if tool == Tool::Road {
+            let road = self.road.take().map(|r| r.checked(town));
+            self.plan_road(road);
+        }
+        self.selected = None;
+        self.squad = None;
+        self.heard = None;
+        self.shopping = false;
+        (self.page, self.who) = (None, None);
+    }
+
+    pub(crate) fn put_away(&mut self, town: &Town) {
+        self.take(Tool::Look, town);
+    }
+
     /// Whether the town changed.
     pub fn act(&mut self, action: Action, town: &mut Town) -> bool {
         if let Action::Lead(lead) = action {
@@ -668,50 +700,32 @@ impl Play {
             action,
             Action::Tool(_) | Action::Menu(_) | Action::Build | Action::Page(_)
         );
-        if self.levels && (builds || action == Action::Pause) {
+        if self.stage().is_some() && (builds || action == Action::Pause) {
             return false;
         }
         self.notice = None;
         let asked = std::mem::replace(&mut self.leaving, Leaving::No);
+        if self.act_on_stage(action, town) {
+            return false;
+        }
         match action {
             Action::Confirm if asked == Leaving::Asked => self.leaving = Leaving::Again,
             Action::Confirm if asked == Leaving::AskedRemove => self.leaving = Leaving::Remove,
             Action::Open(game) => self.leaving = Leaving::To(game),
-            Action::Level(level) => self.leaving = Leaving::At(level),
-            Action::Games => {
-                let open = !self.choosing;
-                self.act(Action::Tool(Tool::Look), town);
-                self.choosing = open;
-            }
             Action::Workshop(stall) => {
-                self.act(Action::Tool(Tool::Look), town);
+                self.put_away(town);
                 self.shopping = stall != Stall::Close;
                 self.stall = Some(stall);
             }
             Action::Restart => {
-                self.act(Action::Tool(Tool::Look), town);
+                self.put_away(town);
                 self.leaving = Leaving::Asked;
             }
             Action::Remove => {
-                self.act(Action::Tool(Tool::Look), town);
+                self.put_away(town);
                 self.leaving = Leaving::AskedRemove;
             }
-            Action::Tool(tool) => {
-                self.tool = tool;
-                if !matches!(tool, Tool::Build(_)) {
-                    self.menu = None;
-                }
-                self.plan = None;
-                if tool == Tool::Road {
-                    let road = self.road.take().map(|r| r.checked(town));
-                    self.plan_road(road);
-                }
-                self.selected = None;
-                self.squad = None;
-                self.heard = None;
-                (self.choosing, self.shopping) = (false, false);
-                (self.page, self.who) = (None, None);
-            }
+            Action::Tool(tool) => self.take(tool, town),
             Action::Page(page) => {
                 let open = self.page != Some(page);
                 self.act(Action::Tool(Tool::Look), town);
@@ -803,10 +817,15 @@ impl Play {
                 self.selected = None;
                 self.squad = None;
                 self.heard = None;
-                self.choosing = false;
             }
             Action::Pick => self.picks = true,
             Action::Turn
+            | Action::Show(_)
+            | Action::Next
+            | Action::Choose(_)
+            | Action::Begin
+            | Action::Leave
+            | Action::Stay
             | Action::Nudge(_)
             | Action::Goals
             | Action::Answer(_)
@@ -1384,7 +1403,12 @@ fn keyboard(
     mut camera: ResMut<Camera>,
     mut turns: ResMut<Turns>,
 ) {
-    let action = match keys.get_just_pressed().next() {
+    let pressed = keys.get_just_pressed().next();
+    let action = match pressed {
+        Some(&key) if play.stage().is_some() => match play.key(key) {
+            Some(action) => action,
+            None => return,
+        },
         Some(KeyCode::Escape) => Action::Cancel,
         Some(KeyCode::Enter) => Action::Confirm,
         Some(KeyCode::ArrowUp) => Action::Nudge(0),
@@ -1414,47 +1438,6 @@ fn keep_pace(play: Res<Play>, mut time: ResMut<Time<Fixed>>) {
     if play.is_changed() {
         time.set_timestep_hz(hz);
     }
-}
-
-/// In the middle of building it is easy to miss.
-fn tell_of_the_end(
-    world: Res<World>,
-    games: Res<Games>,
-    mut play: ResMut<Play>,
-    mut last: Local<Option<(u64, Outcome)>>,
-) {
-    let Some(town) = world.town() else { return };
-    let now = (town.ticks(), town.outcome());
-    let before = last.replace(now);
-    // Not when a town that was won before is opened.
-    let same = before.is_some_and(|(tick, _)| (tick..tick + 100).contains(&now.0));
-    if !same || now.1 == Outcome::Open || before.is_some_and(|b| b.1 == now.1) {
-        return;
-    }
-    if let World::Field(_) = &*world {
-        play.fight.leave();
-    }
-    if now.1 == Outcome::Lost {
-        play.goals_folded = false;
-        play.paused = true;
-        let (name, why) = match town.ruin() {
-            Some(ruin) => (ruin.name.as_str(), ruin.text.as_str()),
-            None => ("The town has failed", "Time has run out."),
-        };
-        play.notice = Some(format!(
-            "{name}. {why} Start again with the button by the goals, or tap Play to go on here."
-        ));
-        return;
-    }
-    let name = &town.rules().adventure.name;
-    play.goals_folded = false;
-    play.notice = Some(match games.next() {
-        Some((_, next)) => format!(
-            "You have won {name}! Go on to {next} with the button by the goals, or play on \
-             here. Your town is kept."
-        ),
-        None => format!("You have won {name}! There are more under Games, or play on here."),
-    });
 }
 
 fn perform(
@@ -1966,19 +1949,26 @@ mod tests {
         let game = crate::games().swap_remove(0);
         let mut town = Town::new(game.clone(), 1).unwrap();
         let mut play = Play::welcome(&town);
-        assert!(play.levels && play.paused);
-        play.act(Action::Pause, &mut town);
-        play.act(Action::Menu(0), &mut town);
-        assert!(play.paused && play.menu.is_none());
-        play.act(Action::Level(2), &mut town);
+        while matches!(play.stage(), Some(Stage::Scene { .. })) {
+            play.act(Action::Next, &mut town);
+        }
+        assert_eq!(play.stage(), Some(Stage::Briefing));
+        for no in [Action::Pause, Action::Menu(0), Action::Leave] {
+            play.act(no, &mut town);
+        }
+        assert_eq!(play.stage(), Some(Stage::Briefing));
+        assert!(!play.paused && play.menu.is_none() && !running_now(&play));
+        play.act(Action::Choose(2), &mut town);
+        assert_eq!(play.leaving, Leaving::No);
+        play.act(Action::Begin, &mut town);
         assert_eq!(play.leaving, Leaving::At(2));
 
         let level = &game.difficulties[2].id;
         let mut town = Town::at(&game, level, 1).unwrap();
-        assert!(!Play::welcome(&town).levels);
+        assert!(Play::welcome(&town).stages.is_empty());
         town.step();
         let same = Play::welcome_back(&town, &game);
-        assert!(!same.levels && !same.notice.unwrap().contains("changed"));
+        assert!(same.stages.is_empty() && !same.notice.unwrap().contains("changed"));
         let mut other = game.clone();
         other.difficulties[2].prices += 10;
         let changed = Play::welcome_back(&town, &other);
@@ -1986,7 +1976,11 @@ mod tests {
         // One that was begun before there were levels is not asked again.
         let mut old = Town::new(game.clone(), 1).unwrap();
         old.step();
-        assert!(!Play::welcome_back(&old, &game).levels);
+        assert!(Play::welcome_back(&old, &game).stages.is_empty());
+    }
+
+    fn running_now(play: &Play) -> bool {
+        !play.paused && play.stages.is_empty()
     }
 
     #[test]

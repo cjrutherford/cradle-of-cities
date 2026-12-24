@@ -454,6 +454,7 @@ mod tests {
             chapter: None,
             effects,
             ask: None,
+            scene: None,
         }
     }
 

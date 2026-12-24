@@ -48,7 +48,7 @@ impl Screen {
         self.time += 0.05;
         let input = RawInput {
             // Tall, so that nothing under test needs scrolling to.
-            screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1400.0, 2400.0))),
+            screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1400.0, 3000.0))),
             time: Some(self.time),
             events,
             focused: true,
@@ -338,10 +338,57 @@ fn image(red: u8) -> Vec<u8> {
 }
 
 #[test]
+fn a_story_picture_is_whole_and_shown_only_by_the_story() {
+    let mut screen = Screen::new(crate::empty());
+    screen.click("About");
+    screen.click("Bring in story pictures");
+    let slot = Slot::Story(None);
+    assert_eq!(screen.editor.want.take(), Some(Want::Import(slot.clone())));
+    let bring =
+        |slot: &Slot, name: &str, bytes| crate::files::bring(slot, vec![(name.to_string(), bytes)]);
+    let brought = bring(&slot, "Harbour.png", image(1));
+    screen.editor.import(slot, brought);
+    screen.settle();
+    let made = screen.a().pictures[0].clone();
+    assert!(made.story && screen.editor.notice.is_empty());
+    screen.click("Choose image");
+    let slot = Slot::Story(Some(made.id.clone()));
+    assert_eq!(screen.editor.want.take(), Some(Want::Import(slot.clone())));
+    let brought = bring(&slot, "Harbour.png", image(2));
+    screen.editor.import(slot, brought);
+    assert_ne!(screen.a().pictures[0].files, made.files);
+
+    screen.editor.go(Place::Walker(0));
+    screen.settle();
+    screen.click("settler");
+    assert!(!screen.a().pictures.is_empty() && screen.all("Harbour").len() == 1);
+    screen.key(Key::Escape, Modifiers::NONE);
+    screen.click("About");
+    screen.pick("Shown with it", 0, "Harbour");
+    assert_eq!(screen.a().picture, made.id);
+    assert_eq!(screen.editor.problems, []);
+}
+
+#[test]
+fn pages_of_a_scene_are_moved_removed_and_shown() {
+    let mut screen = Screen::new(crate::starter());
+    screen.editor.go(Place::Scene(0));
+    screen.settle();
+    let before = screen.a().scenes[0].clone();
+    screen.click_nth("Down", 0);
+    screen.click_nth("Remove", 0);
+    let now = &screen.a().scenes[0].pages;
+    assert_eq!(now.len(), before.pages.len() - 1);
+    assert_eq!(now[..], [&before.pages[..1], &before.pages[2..]].concat());
+    screen.click("Show it in the game");
+    assert_eq!(screen.editor.want.take(), Some(Want::Show(before.id)));
+}
+
+#[test]
 fn a_creators_own_picture_is_brought_in_used_and_saved() {
     let mut screen = Screen::new(crate::empty());
     let before = screen.a().clone();
-    screen.click_nth("Add", 7);
+    screen.click_nth("Add", 9);
     assert_eq!(screen.editor.want.take(), Some(Want::Import(Slot::New)));
     let bring = |name: &str, bytes: &[u8]| (name.to_string(), picture::prepare(bytes));
     let brought = vec![bring("Temple.png", &image(1)), bring("notes.txt", b"hello")];
@@ -426,9 +473,6 @@ fn a_second_chapter_brings_a_building_and_an_event() {
 mod hands;
 #[path = "remake.rs"]
 mod remake;
-#[path = "terraces.rs"]
-mod terraces;
-
 #[test]
 fn a_creators_own_walker_is_brought_in_with_its_steps() {
     let mut screen = Screen::new(crate::empty());

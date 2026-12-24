@@ -45,6 +45,14 @@ fn empty() -> Adventure {
 }
 
 /// The Studio's second role: the game, with this adventure alone.
+/// Returns what to tell about it.
+fn play_it(package: &Package) -> String {
+    match files::play(package) {
+        Ok(()) => "The game opens in its own window".into(),
+        Err(problem) => format!("Could not start the game: {problem}"),
+    }
+}
+
 fn play(package: Result<Package, String>) {
     match package {
         Ok(package) => app::run(vec![package], CANVAS, app::Keep::Nothing),
@@ -74,6 +82,8 @@ pub fn main() {
         }
     }
     match after("--at").as_deref() {
+        Some("scene") => editor.go(Place::Scene(0)),
+        Some("speaker") => editor.go(Place::Speaker(0)),
         Some("map") => editor.go(Place::Map),
         Some("rules") => editor.go(Place::Rules),
         Some("goals") => editor.go(Place::Goals),
@@ -228,10 +238,15 @@ fn show(
         Some(Want::Save) => files.save(editor.package(), false),
         Some(Want::SaveAs) => files.save(editor.package(), true),
         Some(Want::Import(slot)) => files.import(slot),
-        Some(Want::Play) => {
-            editor.notice = match files::play(&editor.package()) {
-                Ok(()) => "The game opens in its own window".into(),
-                Err(problem) => format!("Could not start the game: {problem}"),
+        Some(Want::Play) => editor.notice = play_it(&editor.package()),
+        Some(Want::Show(scene)) => {
+            editor.notice = match editor.blocking() {
+                0 => {
+                    let mut package = editor.package();
+                    package.adventure.opening = Some(scene);
+                    play_it(&package)
+                }
+                _ => "Fix the errors below first".into(),
             }
         }
         Some(Want::Workshop) => stand.open = !stand.open,

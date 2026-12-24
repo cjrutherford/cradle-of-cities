@@ -49,9 +49,11 @@ pub fn needed(adventure: &Adventure) -> impl Iterator<Item = &str> {
     files.map(String::as_str)
 }
 
-/// How far down a sheet the adventure's pictures reach, of `picture::ROOM`.
+/// How far down a sheet the adventure's pictures reach, of `picture::ROOM`. Those
+/// of the story are shown one at a time, so they are not on the sheet.
 pub fn room(adventure: &Adventure, files: &Files) -> Result<u32, String> {
-    let names: BTreeSet<&str> = needed(adventure).collect();
+    let on_sheet = adventure.pictures.iter().filter(|p| !p.story);
+    let names: BTreeSet<&str> = on_sheet.flat_map(|p| &p.files).map(|f| &**f).collect();
     let files = names.into_iter().filter_map(|n| Some((n, files.get(n)?)));
     let size =
         |(name, file): (&str, &Arc<[u8]>)| picture::size(file).map_err(|e| format!("{name}: {e}"));
@@ -99,6 +101,7 @@ impl Package {
             return Err("Its pictures take more room than there is.".into());
         }
         for (name, file) in &package.files {
+            picture::size(file).map_err(|e| format!("{name}: {e}"))?;
             picture::decode(file).map_err(|e| format!("{name}: {e}"))?;
         }
         Ok(package)

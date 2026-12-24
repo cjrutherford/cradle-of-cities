@@ -258,6 +258,7 @@ mod tests {
             files: vec![ready.file.clone()],
             size: 100,
             walk: None,
+            story: false,
         }];
         let files = Files::from([(ready.file, ready.png)]);
         let sheet = Sheet::new(&adventure, &files).unwrap();

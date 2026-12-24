@@ -95,7 +95,9 @@ pub(super) enum List {
     Buildings,
     Events,
     Chapters,
-    Gods = 8,
+    Scenes,
+    Speakers,
+    Gods = 10,
     Heroes,
     Monsters,
     Cities,
@@ -219,6 +221,13 @@ impl Screen {
         assert!(!self.sees("R "), "still choosing");
     }
 
+    /// Chooses a scene of the original, if it has one there.
+    fn told_by(&mut self, label: &str, same: &Same, scene: &Option<String>) {
+        if let Some(scene) = scene {
+            self.pick(label, 0, name(&same.0.scenes, scene));
+        }
+    }
+
     pub(super) fn set(&mut self, label: &str, now: i32, wanted: i32) {
         if now != wanted {
             self.number(label, self.last(label), wanted);
@@ -254,6 +263,59 @@ fn general(screen: &mut Screen, same: &Same) {
     screen.fill("Author", &wanted.author);
     screen.fill("Licence", &wanted.licence);
     screen.fill("Next adventure", &wanted.next);
+}
+
+/// Who speaks, every scene, and what the player sees before playing.
+fn story(screen: &mut Screen, same: &Same) {
+    let wanted = &same.0;
+    // A page looks only at what is on the map.
+    screen.click("Map");
+    screen.number("Size", 0, wanted.map.size());
+    screen.click("Resize");
+    for s in &wanted.speakers {
+        screen.new_entry(List::Speakers);
+        screen.fill("Name", &s.name);
+        screen.pick("Portrait", 0, &s.portrait);
+    }
+    for s in &wanted.scenes {
+        screen.new_entry(List::Scenes);
+        screen.fill("Name", &s.name);
+        for (i, page) in s.pages.iter().enumerate() {
+            if i > 0 {
+                screen.click("Add a page");
+            }
+            if let Some(speaker) = &page.speaker {
+                screen.pick("Said by", i, name(&wanted.speakers, speaker));
+            }
+            screen.click_at(screen.beside("Words", i, 150.0, 0.0));
+            screen.write(&page.text);
+            if !page.picture.is_empty() {
+                screen.pick("Shows", i, &page.picture);
+            }
+            if let Some((x, y)) = page.look_at {
+                let row = screen.beside("Looks at", i, 0.0, 0.0).y;
+                screen.click_in(row, "a place in the town");
+                screen.number_in(row, 0, x);
+                screen.number_in(row, 1, y);
+            }
+        }
+    }
+    screen.click("About");
+    if !wanted.picture.is_empty() {
+        screen.pick("Shown with it", 0, &wanted.picture);
+    }
+    for (label, scene) in [
+        ("Opens with", &wanted.opening),
+        ("Ends with", &wanted.ending),
+    ] {
+        screen.told_by(label, same, scene);
+    }
+    if let Some(campaign) = &wanted.campaign {
+        screen.click("Begins a campaign");
+        screen.fill("Campaign", &campaign.name);
+        screen.fill("About it", &campaign.text);
+        screen.pick("Its first page shows", 0, &campaign.picture);
+    }
 }
 
 /// These choose from the services, so they come after them.
@@ -525,6 +587,7 @@ fn ways_to_lose(screen: &mut Screen, same: &Same) {
         screen.pick("The town is lost", 0, kind);
         screen.number_in(screen.label("The town is lost"), 0, below);
         screen.number("After", 0, r.months);
+        screen.told_by("Told by", same, &r.scene);
     }
 }
 
@@ -846,6 +909,7 @@ fn chapter(screen: &mut Screen, same: &Same, c: &content::Chapter) {
     screen.fill("Name", &c.name);
     screen.fill("What it says", &c.text);
     screen.tick("New to build", &[], &same.buildings(&c.buildings));
+    screen.told_by("Opens with", same, &c.scene);
     effects(screen, same, &c.effects);
     for goal in &c.goals {
         screen.add_goal(same.goal(screen.a(), goal));
@@ -965,6 +1029,7 @@ fn event(screen: &mut Screen, same: &Same, wanted: &Happening) {
     if let Some(chapter) = &wanted.chapter {
         screen.pick("During", 0, name(&same.0.chapters, chapter));
     }
+    screen.told_by("Told by", same, &wanted.scene);
     effects(screen, same, &wanted.effects);
     if let Some(ask) = &wanted.ask {
         screen.click("Ask the player first");
@@ -1139,6 +1204,8 @@ fn renamed(made: &Adventure, original: &Adventure) -> Adventure {
         pairs(&a.buildings, &b.buildings),
         pairs(&a.events, &b.events),
         pairs(&a.chapters, &b.chapters),
+        pairs(&a.scenes, &b.scenes),
+        pairs(&a.speakers, &b.speakers),
         pairs(&a.gods, &b.gods),
         pairs(&a.heroes, &b.heroes),
         pairs(&a.monsters, &b.monsters),
@@ -1198,6 +1265,12 @@ fn all_of_first_city_can_be_made_in_the_window() {
 }
 
 #[test]
+fn all_of_the_terraces_can_be_made_in_the_window() {
+    let file = include_str!("../../../adventures/terraces.json");
+    remake(Adventure::read(file).unwrap());
+}
+
+#[test]
 fn all_of_the_vine_road_can_be_made_in_the_window() {
     let file = include_str!("../../../adventures/vine-road.json");
     remake(Adventure::read(file).unwrap());
@@ -1219,6 +1292,7 @@ fn remake(original: Adventure) {
     let same = Same(original);
     let mut screen = Screen::new(crate::empty());
     general(&mut screen, &same);
+    story(&mut screen, &same);
     small_parts(&mut screen, &same);
     rules(&mut screen, &same);
     for i in 0..same.0.buildings.len() {
@@ -1260,6 +1334,14 @@ fn remake(original: Adventure) {
     assert_eq!(made.hints, same.0.hints);
     assert_eq!(made.events, same.0.events);
     assert_eq!(made.chapters, same.0.chapters);
+    assert_eq!(made.speakers, same.0.speakers);
+    for (made, wanted) in made.scenes.iter().zip(&same.0.scenes) {
+        for (made, wanted) in made.pages.iter().zip(&wanted.pages) {
+            assert_eq!(made, wanted);
+        }
+        assert_eq!(made, wanted);
+    }
+    assert_eq!(made.campaign, same.0.campaign);
     assert_eq!(made.gods, same.0.gods);
     assert_eq!(made.heroes, same.0.heroes);
     assert_eq!(made.monsters, same.0.monsters);

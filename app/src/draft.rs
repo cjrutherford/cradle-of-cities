@@ -174,7 +174,8 @@ pub fn show_handles(
     window: Single<&Window, With<PrimaryWindow>>,
     mut handles: Query<(Entity, &mut Node), With<Handle>>,
 ) {
-    let stops = play.draft().map_or(&[][..], |d| &d.stops);
+    let draft = play.draft().filter(|_| play.stage().is_none());
+    let stops = draft.map_or(&[][..], |d| &d.stops);
     let mut old = handles.iter_mut();
     for (i, &(x, y)) in stops.iter().enumerate() {
         let is_end = i == 0 || i + 1 == stops.len();

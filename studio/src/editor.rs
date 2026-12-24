@@ -31,6 +31,8 @@ pub enum Want {
     /// Images from files, for `import`.
     Import(Slot),
     Play,
+    /// To play it with this scene as its opening.
+    Show(String),
     /// To show the window that publishes.
     Workshop,
     /// To show the window that makes a game of its own.
@@ -133,11 +135,11 @@ impl Editor {
             };
             let list = &mut draft.pictures;
             match &slot {
-                Slot::New if list.len() >= content::limits::LIST => {
+                Slot::New | Slot::Story(None) if list.len() >= content::limits::LIST => {
                     notes.push(format!("{name}: there is no room for more pictures."));
                     continue;
                 }
-                Slot::New => {
+                Slot::New | Slot::Story(None) => {
                     let stem = name.rsplit_once('.').map_or(&*name, |(stem, _)| stem);
                     let title: String = stem.trim().chars().take(content::limits::NAME).collect();
                     list.push(Picture {
@@ -149,10 +151,16 @@ impl Editor {
                         files: vec![ready.file.clone()],
                         size: 100,
                         walk: None,
+                        story: slot != Slot::New,
                     });
                     place = Some(Place::Picture(list.len() - 1));
                 }
-                Slot::Side(id, side) => {
+                Slot::Side(..) | Slot::Story(Some(_)) => {
+                    let (id, side) = match &slot {
+                        Slot::Side(id, side) => (id.as_str(), side),
+                        Slot::Story(Some(id)) => (id.as_str(), &0),
+                        _ => continue,
+                    };
                     let at = find(list, id);
                     let Some(file) = at.and_then(|i| list[i].files.get_mut(*side)) else {
                         notes.push(format!("{name}: the picture it was for is gone."));
@@ -175,7 +183,7 @@ impl Editor {
                 }
             }
             let full = format!("{name} has no see-through parts, so it shows as a full rectangle.");
-            if !ready.cut_out && !notes.contains(&full) {
+            if !matches!(slot, Slot::Story(_)) && !ready.cut_out && !notes.contains(&full) {
                 notes.push(full);
             }
             files.insert(ready.file, ready.png);
@@ -348,7 +356,7 @@ impl Editor {
             list.iter().map(|t| t.name().to_string()).collect()
         }
         type Make = fn(usize) -> Place;
-        let lists: [(&str, Vec<String>, Make); 19] = [
+        let lists: [(&str, Vec<String>, Make); 21] = [
             ("Terrain", names(&a.terrain), Place::Terrain),
             ("Goods", names(&a.goods), Place::Good),
             ("Services", names(&a.services), Place::Service),
@@ -356,6 +364,8 @@ impl Editor {
             ("Buildings", names(&a.buildings), Place::Building),
             ("Events", names(&a.events), Place::Event),
             ("Chapters", names(&a.chapters), Place::Chapter),
+            ("Scenes", names(&a.scenes), Place::Scene),
+            ("Speakers", names(&a.speakers), Place::Speaker),
             ("Pictures", names(&a.pictures), Place::Picture),
             ("Gods", names(&a.gods), Place::God),
             ("Heroes", names(&a.heroes), Place::Hero),

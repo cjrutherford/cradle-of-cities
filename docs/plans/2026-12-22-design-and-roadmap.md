@@ -385,9 +385,9 @@ and steep hillsides have painted pictures too, chosen in the Studio from the gam
 the creator's. An adventure can go on in chapters, which follow one city: when the goals
 are met, the next chapter tells its story, and brings its own goals, hints, effects,
 events and new buildings to the same town. *The Terraces* is the first such campaign, a
-hillside town in four chapters. `studio/src/editor/terraces.rs` makes it by drawing,
-clicking and typing in the Studio's own window, starting from a copy of First City, so
-nothing in it is out of a creator's reach. A test plays it to the end. An adventure can also
+hillside town in four chapters. A test in `studio/src/editor/remake.rs` makes it by
+drawing, clicking and typing in the Studio's own window, so nothing in it is out of a
+creator's reach. A test plays it to the end. An adventure can also
 name the one that comes next, and winning it then offers that one. The web
 game opens files from its Games list too, and keeps adventures and pictures in the
 browser's database. Browsers may clear that; some do so after days without a visit.

@@ -6,6 +6,7 @@ use crate::{
 mod dangers;
 mod field;
 mod legends;
+mod story;
 mod war;
 
 /// Where in the adventure to look. Numbers are positions in its lists.
@@ -36,6 +37,8 @@ pub enum Place {
     Goals,
     Hints,
     Chapter(usize),
+    Speaker(usize),
+    Scene(usize),
     Map,
 }
 
@@ -148,10 +151,20 @@ impl<'a> Report<'a> {
 
     /// Only the game knows its own pictures, so only the others are checked.
     fn sprite(&mut self, at: Entry, sprite: &str) {
-        let gone = find(&self.adventure.pictures, sprite).is_none();
-        if sprite.starts_with(OWN_PICTURE) && gone {
+        if self.gone(sprite) {
             self.hint(at, "its picture is gone, so it is drawn as a plain shape.");
         }
+        let own = &self.adventure.pictures;
+        if find(own, sprite).is_some_and(|i| own[i].story) {
+            self.hint(
+                at,
+                "its picture is only for the story, so it is drawn as a plain shape.",
+            );
+        }
+    }
+
+    fn gone(&self, picture: &str) -> bool {
+        picture.starts_with(OWN_PICTURE) && find(&self.adventure.pictures, picture).is_none()
     }
 
     fn pictures(&mut self) {
@@ -185,7 +198,14 @@ impl<'a> Report<'a> {
             let ground = adventure.terrain.iter().map(|t| &t.sprite);
             let rules = [&adventure.rules.road_sprite, &adventure.rules.cliff_sprite];
             let mut used = looks.map(|l| &l.sprite).chain(walkers).chain(ground);
-            if !used.any(|s| *s == picture.id) && !rules.contains(&&picture.id) {
+            let told = adventure.told_with().any(|name| name == picture.id);
+            if picture.story && (picture.files.len() != 1 || picture.walk.is_some()) {
+                self.error(
+                    at,
+                    "is for the story, so it has one image and does not walk.",
+                );
+            }
+            if !told && !used.any(|s| *s == picture.id) && !rules.contains(&&picture.id) {
                 self.hint(at, "nothing uses this picture.");
             }
         }
@@ -945,6 +965,7 @@ impl Adventure {
         report.dangers();
         report.war();
         report.fields();
+        report.story();
         report.list(&self.pictures, Place::Picture);
         report.pictures();
         report.goals();

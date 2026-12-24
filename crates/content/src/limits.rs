@@ -53,6 +53,9 @@ pub const PICTURE_SIZE: Range = 10..=400;
 pub const STEPS: Range = 2..=16;
 /// Percent of a tile.
 pub const STRIDE: Range = 10..=400;
+/// Letters on one page of a scene, so that it fits a phone.
+pub const PAGE: usize = 320;
+pub const PAGES: usize = 20;
 /// Of what a god or a city thinks of the town, which goes from 0 to 100.
 pub const FAVOUR_CHANGE: Range = -100..=100;
 /// How much a hazard builds up in a month.

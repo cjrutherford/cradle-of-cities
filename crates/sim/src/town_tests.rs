@@ -774,6 +774,7 @@ fn chapter(id: &str, goals: Vec<content::Goal>) -> content::Chapter {
         months: None,
         effects: Vec::new(),
         buildings: Vec::new(),
+        scene: None,
     }
 }
 
@@ -811,6 +812,7 @@ fn chapters() -> Town {
             chapter: Some("second".into()),
             effects: vec![content::Effect::Money { amount: 50 }],
             ask: None,
+            scene: None,
         }];
     });
     let (x, y) = town.entrance();

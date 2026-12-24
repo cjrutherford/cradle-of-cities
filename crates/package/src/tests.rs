@@ -30,6 +30,7 @@ fn with_a_picture() -> Package {
         files: vec![ready.file.clone()],
         size: 100,
         walk: None,
+        story: false,
     });
     package.adventure.buildings[0].look.sprite = "own-block".into();
     package.files.insert(ready.file, ready.png);
@@ -151,6 +152,31 @@ fn a_picture_is_cut_and_made_smaller() {
         let error = picture::prepare(&bytes).unwrap_err();
         assert!(error.contains(reason), "{error}");
     }
+}
+
+#[test]
+fn a_picture_of_the_story_stays_whole_and_off_the_sheet() {
+    let ready = picture::prepare_story(&block(64, 10, 50)).unwrap();
+    assert_eq!(picture::size(&ready.png), Ok((64, 64)));
+    let wide = png(&RgbaImage::from_pixel(3000, 1500, Rgba([9, 9, 9, 255])));
+    let ready = picture::prepare_story(&wide).unwrap();
+    assert_eq!(picture::size(&ready.png), Ok((1024, 512)));
+    assert!(picture::prepare_story(b"GIF89a").is_err());
+
+    let mut package = with_a_picture();
+    let before = room(&package.adventure, &package.files).unwrap();
+    package.adventure.pictures.push(Picture {
+        id: "own-harbour".into(),
+        name: "Harbour".into(),
+        files: vec![ready.file.clone()],
+        size: 100,
+        walk: None,
+        story: true,
+    });
+    package.files.insert(ready.file, ready.png);
+    assert_eq!(room(&package.adventure, &package.files), Ok(before));
+    let read = Package::read(&package.write().unwrap()).unwrap();
+    assert_eq!(read, package);
 }
 
 #[test]

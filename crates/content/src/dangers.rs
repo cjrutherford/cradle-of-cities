@@ -80,6 +80,9 @@ pub struct Ruin {
     pub when: Peril,
     /// How long it has to last. 0 is at once.
     pub months: i32,
+    /// The scene shown once it is too late.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scene: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

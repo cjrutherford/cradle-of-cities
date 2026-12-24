@@ -26,6 +26,8 @@ pub enum Slot {
     New,
     /// One side of the picture with this id.
     Side(String, usize),
+    /// Each one becomes a new picture of the story, or the picture with this id.
+    Story(Option<String>),
     /// The steps of the picture with this id, from this side on.
     Steps {
         id: String,
@@ -38,7 +40,11 @@ pub enum Slot {
 /// Makes chosen files ready for where they go.
 pub fn bring(slot: &Slot, mut images: Vec<(String, Vec<u8>)>) -> Vec<Brought> {
     let &Slot::Steps { sides, steps, .. } = slot else {
-        let ready = |(name, bytes): (String, Vec<u8>)| (name, picture::prepare(&bytes));
+        let prepare = match slot {
+            Slot::Story(_) => picture::prepare_story,
+            _ => picture::prepare,
+        };
+        let ready = |(name, bytes): (String, Vec<u8>)| (name, prepare(&bytes));
         return images.into_iter().map(ready).collect();
     };
     if images.is_empty() {
@@ -158,8 +164,8 @@ impl Files {
         let work = async move {
             let dialog = AsyncFileDialog::new().add_filter("PNG image", &["png"]);
             let picked = match slot {
-                Slot::New | Slot::Steps { .. } => dialog.pick_files().await,
-                Slot::Side(..) => dialog.pick_file().await.map(|f| vec![f]),
+                Slot::New | Slot::Steps { .. } | Slot::Story(None) => dialog.pick_files().await,
+                Slot::Side(..) | Slot::Story(Some(_)) => dialog.pick_file().await.map(|f| vec![f]),
             };
             let mut images = Vec::new();
             for file in picked.unwrap_or_default() {
@@ -396,6 +402,7 @@ mod tests {
             files: vec!["a.png".into()],
             size: 100,
             walk: None,
+            story: false,
         });
         let path = folder.join("a.json");
         let before = std::fs::read(&path).unwrap();

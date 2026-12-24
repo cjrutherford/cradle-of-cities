@@ -160,6 +160,7 @@ pub(super) fn new_ruin(id: String) -> Ruin {
         text: String::new(),
         when: Peril::Money { below: 0 },
         months: 6,
+        scene: None,
     }
 }
 
@@ -192,6 +193,7 @@ pub(super) fn ruin(ui: &mut Ui, r: &mut Ruin, a: &Adventure) {
         ui.end_row();
         let after = "months of that, or 0 for at once";
         number(ui, "After", &mut r.months, limits::RUIN_MONTHS, after);
+        pick_optional(ui, "Told by", &mut r.scene, &a.scenes, "no scene");
     });
     ui.add_space(8.0);
     ui.weak("The player is warned, and told how many days are left.");

@@ -1442,5 +1442,91 @@
       },
       "months": 6
     }
-  ]
+  ],
+  "picture": "granary",
+  "campaign": {
+    "name": "Bread, Wine and Bronze",
+    "picture": "temple",
+    "text": "Five adventures, and the story of one people. They come down a road with what they can carry. They will need bread first, then wine, then marble, and in the end they will need walls. Play them in order, or begin wherever you like."
+  },
+  "speakers": [
+    {
+      "id": "nikias",
+      "name": "Nikias, the oldest settler",
+      "portrait": "settler"
+    },
+    {
+      "id": "myrto",
+      "name": "Myrto, who sells at the market",
+      "portrait": "seller"
+    },
+    {
+      "id": "kleon",
+      "name": "Kleon, keeper of the chest",
+      "portrait": "tax-collector"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "arrival",
+      "name": "The arrival",
+      "pages": [
+        {
+          "text": "The old city had more people than bread. So it did what cities do. It chose some of its young and some of its stubborn, gave them seed and a little silver, and pointed down the road.",
+          "look_at": [
+            2,
+            32
+          ]
+        },
+        {
+          "text": "Here. Look at that grass. Where grass grows like that, wheat will too.",
+          "speaker": "nikias",
+          "look_at": [
+            8,
+            22
+          ]
+        },
+        {
+          "text": "There is a river for the sheep and stone for the oven. All that is missing is a town.",
+          "speaker": "nikias",
+          "look_at": [
+            50,
+            25
+          ]
+        },
+        {
+          "text": "Build houses by the road, and people will come to live in them. Then keep them fed. A family that has bread and water stays, and builds a better house. One that has not packs up and goes.",
+          "speaker": "myrto",
+          "look_at": [
+            10,
+            32
+          ]
+        },
+        {
+          "text": "And mind the chest. It is not deep.",
+          "speaker": "kleon"
+        }
+      ]
+    },
+    {
+      "id": "harvest-home",
+      "name": "A town with a name",
+      "pages": [
+        {
+          "text": "I counted the doors this morning. Then I counted them again, because I did not believe it.",
+          "speaker": "kleon"
+        },
+        {
+          "text": "Traders have a name for this place now. They used to say \"the huts by the river\". Now they say \"the city\", and they do not smile when they say it.",
+          "speaker": "myrto"
+        },
+        {
+          "text": "The valley will be full before my grandchildren are grown. There is a hill behind it. I have been looking at that hill.",
+          "speaker": "nikias"
+        }
+      ]
+    }
+  ],
+  "opening": "arrival",
+  "ending": "harvest-home"
 }

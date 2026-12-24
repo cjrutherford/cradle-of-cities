@@ -99,10 +99,6 @@ pub fn message(play: &Play, town: &Town) -> Said {
     if play.shopping {
         return Said::new("", "");
     }
-    if play.choosing {
-        let about = format!("{}\nEvery game keeps its own town.", adventure.description);
-        return Said::new(name, about);
-    }
     if let Some(notice) = &play.notice {
         return Said::new("", notice);
     }
@@ -340,19 +336,38 @@ pub fn remark(town: &Town) -> String {
 
 /// Each goal in words, and how much of it is done, from 0 to 1.
 pub fn goals(town: &Town) -> Vec<(String, f32)> {
-    worded(town, town.goals(), town.reached())
+    counted(worded(town, town.goals(), town.reached()))
 }
 
 /// The same for any others.
 pub fn goal_lines(town: &Town, goals: &[Goal]) -> Vec<(String, f32)> {
-    worded(town, goals, town.measure(goals))
+    counted(worded(town, goals, town.measure(goals)))
+}
+
+/// Goals before anything is done for them.
+pub fn wanted(town: &Town, goals: &[Goal]) -> Vec<String> {
+    let all = worded(town, goals, town.measure(goals)).into_iter();
+    let line = |(_, want, what): (i32, i32, String)| match want {
+        1 => capital(&what),
+        want => format!("{want} {what}"),
+    };
+    all.map(line).collect()
+}
+
+/// How far each has come, in words and as a part of one.
+fn counted(all: Vec<(i32, i32, String)>) -> Vec<(String, f32)> {
+    let line = |(have, want, what): (i32, i32, String)| {
+        let done = (have as f32 / want.max(1) as f32).clamp(0.0, 1.0);
+        (format!("{have} of {want} {what}"), done)
+    };
+    all.into_iter().map(line).collect()
 }
 
 pub fn name_of<'a, T: content::Named>(list: &'a [T], id: &str) -> &'a str {
     content::find(list, id).map_or("", |i| list[i].name())
 }
 
-fn worded(town: &Town, goals: &[Goal], reached: Vec<(i32, i32)>) -> Vec<(String, f32)> {
+fn worded(town: &Town, goals: &[Goal], reached: Vec<(i32, i32)>) -> Vec<(i32, i32, String)> {
     let adventure = &town.rules().adventure;
     let parts = goals.iter().zip(reached);
     let parts = parts.map(|(goal, (have, want))| {
@@ -365,7 +380,7 @@ fn worded(town: &Town, goals: &[Goal], reached: Vec<(i32, i32)>) -> Vec<(String,
                 let found = content::find(&adventure.buildings, building);
                 let home = found.and_then(|b| adventure.buildings[b].home.as_ref());
                 let level = home.and_then(|h| h.levels.get(*level));
-                format!("at {} or better", level.map_or("", |l| &l.name))
+                format!("homes at {} or better", level.map_or("", |l| &l.name))
             }
             Goal::Stored { good, .. } => {
                 let good = content::find(&adventure.goods, good);
@@ -403,8 +418,7 @@ fn worded(town: &Town, goals: &[Goal], reached: Vec<(i32, i32)>) -> Vec<(String,
                 format!("{} {does}", city.map_or("", |c| &c.name))
             }
         };
-        let done = (have as f32 / want.max(1) as f32).clamp(0.0, 1.0);
-        (format!("{have} of {want} {what}"), done)
+        (have, want, what)
     });
     parts.collect()
 }
@@ -735,7 +749,7 @@ mod tests {
             homes
                 .unwrap()
                 .0
-                .ends_with("of 5 at Courtyard house or better")
+                .ends_with("of 5 homes at Courtyard house or better")
         );
         assert!(goals.iter().all(|(_, done)| (0.0..=1.0).contains(done)));
     }

@@ -155,8 +155,8 @@ fn answer(desk: Res<Desk>, mut games: ResMut<Games>, mut play: ResMut<Play>, wor
         }
         Some(Err(problem)) => {
             error!("NOT OPENED: {problem}");
-            // The list of games would hide the notice.
-            (play.choosing, play.shopping) = (false, false);
+            // The workshop would hide the notice.
+            play.shopping = false;
             play.notice = Some(format!("The adventure was not opened. {problem}"));
         }
     }
@@ -266,6 +266,7 @@ mod tests {
                 files: vec![image],
                 size: 100,
                 walk: None,
+                story: false,
             }
         };
         for (name, own) in [("One", ["shared", "one"]), ("Two", ["shared", "two"])] {

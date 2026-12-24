@@ -75,6 +75,17 @@ pub fn prepare(bytes: &[u8]) -> Result<Ready, String> {
     ready(&shrink(image, (WIDE, TALL)))
 }
 
+/// The same for a picture of the story, which is shown whole and much larger.
+pub fn prepare_story(bytes: &[u8]) -> Result<Ready, String> {
+    if !bytes.starts_with(b"\x89PNG") {
+        return Err("this is not a PNG image.".into());
+    }
+    if bytes.len() > BROUGHT_LARGEST {
+        return Err("the file is too large.".into());
+    }
+    ready(&shrink(read(bytes, BROUGHT_SIDE)?, (SIDE, SIDE)))
+}
+
 /// The steps of a walk, side after side. They come as one image with a row for
 /// each side and a column for each step, or, for one side, as an image for each
 /// step. All are cut alike, so that the figure stays in place between them.

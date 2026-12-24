@@ -22,6 +22,8 @@ pub enum Edge {
     Bottom,
     /// Between those two.
     Sides,
+    /// Over the whole screen.
+    All,
 }
 
 pub fn plugin(app: &mut App) {
@@ -63,6 +65,10 @@ fn keep_clear(
             Edge::Top => node.padding.top = clear(covered.top),
             Edge::Bottom => node.padding.bottom = clear(covered.bottom),
             Edge::Sides => {}
+            Edge::All => {
+                node.padding.top = clear(covered.top);
+                node.padding.bottom = clear(covered.bottom);
+            }
         }
         // A phone on its side has its camera there.
         node.padding.left = clear(covered.left);

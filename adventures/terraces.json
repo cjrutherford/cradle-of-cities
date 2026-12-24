@@ -1355,7 +1355,8 @@
         "olive-grove",
         "olive-press",
         "storehouse"
-      ]
+      ],
+      "scene": "up-the-slope"
     },
     {
       "id": "new-chapter-2",
@@ -1420,7 +1421,8 @@
       ],
       "buildings": [
         "sheep-pasture"
-      ]
+      ],
+      "scene": "dry-summer"
     },
     {
       "id": "new-chapter-3",
@@ -1480,7 +1482,8 @@
       ],
       "buildings": [
         "theatre"
-      ]
+      ],
+      "scene": "theatre-hill"
     }
   ],
   "next": "The Vine Road",
@@ -1757,5 +1760,142 @@
       0,
       45
     ]
-  }
+  },
+  "picture": "theatre",
+  "speakers": [
+    {
+      "id": "nikias",
+      "name": "Nikias, the oldest settler",
+      "portrait": "settler"
+    },
+    {
+      "id": "myrto",
+      "name": "Myrto, who sells at the market",
+      "portrait": "seller"
+    },
+    {
+      "id": "kleon",
+      "name": "Kleon, keeper of the chest",
+      "portrait": "tax-collector"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "foot-of-the-hill",
+      "name": "At the foot of the hill",
+      "pages": [
+        {
+          "text": "There is one good strip of earth by the water, and then the ground begins to climb. It goes up like stairs, as if somebody very large had meant to live here.",
+          "look_at": [
+            30,
+            50
+          ]
+        },
+        {
+          "text": "Wheat by the river and houses close to the road. It is what we did before, and we know how.",
+          "speaker": "nikias",
+          "look_at": [
+            12,
+            50
+          ]
+        },
+        {
+          "text": "Then look up. Roads can climb from one step to the next. Houses cannot. Choose the ground before you choose the building.",
+          "speaker": "nikias",
+          "look_at": [
+            24,
+            38
+          ]
+        }
+      ]
+    },
+    {
+      "id": "up-the-slope",
+      "name": "Up the slope",
+      "pages": [
+        {
+          "text": "Stones, thorns, and no water. My father would have wept.",
+          "speaker": "nikias",
+          "look_at": [
+            16,
+            30
+          ]
+        },
+        {
+          "text": "Mine would have planted olives. They like to suffer. Give them a stony slope and a press, and there will be oil in every kitchen.",
+          "speaker": "myrto",
+          "look_at": [
+            36,
+            30
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dry-summer",
+      "name": "The dry summer",
+      "pages": [
+        {
+          "text": "The river has gone down so far that children walk across it. The wheat is standing, but there is nothing in the ears.",
+          "look_at": [
+            20,
+            58
+          ]
+        },
+        {
+          "text": "The herders say that sheep do not mind. They eat what the sun leaves. So let us have fleece, and wait for the rain.",
+          "speaker": "myrto",
+          "look_at": [
+            30,
+            40
+          ]
+        }
+      ]
+    },
+    {
+      "id": "theatre-hill",
+      "name": "The theatre on the hill",
+      "pages": [
+        {
+          "text": "It rained for nine days. Nobody complained once.",
+          "look_at": [
+            20,
+            58
+          ]
+        },
+        {
+          "text": "Three travellers have asked me this week where the plays are held. I told them, next year. So now we have to have a theatre by next year.",
+          "speaker": "kleon"
+        },
+        {
+          "text": "There is a hollow in the hill that catches every word. Put the seats there, and the people in the last row will hear an actor breathe.",
+          "speaker": "nikias",
+          "look_at": [
+            40,
+            22
+          ]
+        }
+      ]
+    },
+    {
+      "id": "first-play",
+      "name": "The first play",
+      "pages": [
+        {
+          "text": "The first play was about a king who would not listen. The whole town came. They looked at the council a good deal.",
+          "picture": "theatre"
+        },
+        {
+          "text": "Among the guests were some people in very clean cloaks. They asked me what land costs by the sea.",
+          "speaker": "kleon"
+        },
+        {
+          "text": "They did not ask what work there is. I noticed that.",
+          "speaker": "myrto"
+        }
+      ]
+    }
+  ],
+  "opening": "foot-of-the-hill",
+  "ending": "first-play"
 }

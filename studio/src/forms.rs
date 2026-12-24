@@ -6,8 +6,8 @@ use content::limits::{self, Range};
 use content::{
     Adventure, Amount, Appeal, Ask, Building, Chapter, City, Colour, Difficulty, Effect, Event,
     Fetches, Goal, God, Good, Hero, Hint, Home, Invasion, Level, Look, Makes, Monster, Named, Need,
-    OWN_PICTURE, Picture, Place, Roaming, Round, Service, Shape, Speed, Staffing, Stores, Terrain,
-    Troop, Walk, Walker, When, find, new_id,
+    OWN_PICTURE, Page, Picture, Place, Roaming, Round, Scene, Service, Shape, Speaker, Speed,
+    Staffing, Stores, Terrain, Troop, Walk, Walker, When, find, new_id,
 };
 
 use package::Files;
@@ -16,6 +16,7 @@ mod dangers;
 mod field;
 mod legends;
 mod sayings;
+mod story;
 mod war;
 
 use crate::editor::Want;
@@ -31,7 +32,7 @@ pub fn show(
     want: &mut Option<Want>,
 ) -> Option<Place> {
     match place {
-        Place::About => about(ui, a),
+        Place::About => about(ui, a, want),
         Place::Rules => rules(ui, a),
         Place::Goals => goals(ui, a),
         Place::Hints => hints(ui, a),
@@ -193,6 +194,20 @@ pub fn show(
                 a.ruins[i] = r;
             });
         }
+        Place::Speaker(i) => {
+            let at = manage(ui, &mut a.speakers, i, 0, |t, id| t.id = id);
+            return at.go(Place::Speaker, |i| {
+                story::speaker(ui, &mut a.speakers[i], &a.pictures);
+            });
+        }
+        Place::Scene(i) => {
+            let at = manage(ui, &mut a.scenes, i, 0, |t, id| t.id = id);
+            return at.go(Place::Scene, |i| {
+                let mut s = a.scenes[i].clone();
+                story::scene(ui, &mut s, a, want);
+                a.scenes[i] = s;
+            });
+        }
         Place::Difficulty(i) => {
             let at = manage(ui, &mut a.difficulties, i, 0, |t, id| t.id = id);
             return at.go(Place::Difficulty, |i| {
@@ -285,6 +300,7 @@ pub fn add(a: &mut Adventure, to: Place) -> Place {
                 chapter: None,
                 effects: Vec::new(),
                 ask: None,
+                scene: None,
             });
             Place::Event(a.events.len() - 1)
         }
@@ -298,6 +314,7 @@ pub fn add(a: &mut Adventure, to: Place) -> Place {
                 months: None,
                 effects: Vec::new(),
                 buildings: Vec::new(),
+                scene: None,
             });
             Place::Chapter(a.chapters.len() - 1)
         }
@@ -350,6 +367,22 @@ pub fn add(a: &mut Adventure, to: Place) -> Place {
             let id = new_id(&a.ruins, "New way to lose");
             a.ruins.push(dangers::new_ruin(id));
             Place::Ruin(a.ruins.len() - 1)
+        }
+        Place::Speaker(_) => {
+            a.speakers.push(Speaker {
+                id: new_id(&a.speakers, "New speaker"),
+                name: "New speaker".into(),
+                portrait: String::new(),
+            });
+            Place::Speaker(a.speakers.len() - 1)
+        }
+        Place::Scene(_) => {
+            a.scenes.push(Scene {
+                id: new_id(&a.scenes, "New scene"),
+                name: "New scene".into(),
+                pages: vec![Page::default()],
+            });
+            Place::Scene(a.scenes.len() - 1)
         }
         Place::Difficulty(_) => {
             let id = new_id(&a.difficulties, "New level");
@@ -600,7 +633,7 @@ fn first_id<T: Named>(list: &[T]) -> String {
 
 // ---- The forms ----
 
-fn about(ui: &mut Ui, a: &mut Adventure) {
+fn about(ui: &mut Ui, a: &mut Adventure, want: &mut Option<Want>) {
     ui.heading("About");
     fields(ui, "about", |ui| {
         text(ui, "Name", &mut a.name, limits::NAME);
@@ -617,6 +650,8 @@ fn about(ui: &mut Ui, a: &mut Adventure) {
         text(ui, "Next adventure", &mut a.next, limits::NAME);
     });
     ui.weak("Players who win are offered the adventure of that name, if they have it.");
+    ui.add_space(12.0);
+    story::introduction(ui, a, want);
 }
 
 /// Its short name and what it lets others do.
@@ -1242,11 +1277,25 @@ fn picture(
     own: &[Picture],
     known: impl Iterator<Item = &'static str>,
 ) {
-    const NONE: &str = "none, a plain shape";
     ui.label(label);
+    // A picture of the story is not cut out to stand in a town.
+    let stands = |p: &Picture| !p.story;
+    picture_box(ui, label, sprite, own, stands, known, "none, a plain shape");
+    ui.end_row();
+}
+
+fn picture_box(
+    ui: &mut Ui,
+    label: &str,
+    sprite: &mut String,
+    own: &[Picture],
+    fits: impl Fn(&Picture) -> bool,
+    known: impl Iterator<Item = &'static str>,
+    none: &str,
+) {
     let known: Vec<_> = known.collect();
     let now = match sprite.as_str() {
-        "" => NONE.into(),
+        "" => none.into(),
         name if known.contains(&name) => name.into(),
         id if let Some(i) = find(own, id) => own[i].name.clone(),
         id if id.starts_with(OWN_PICTURE) => "(missing)".into(),
@@ -1255,8 +1304,8 @@ fn picture(
     egui::ComboBox::from_id_salt(label)
         .selected_text(now)
         .show_ui(ui, |ui| {
-            ui.selectable_value(sprite, String::new(), NONE);
-            for p in own {
+            ui.selectable_value(sprite, String::new(), none);
+            for p in own.iter().filter(|p| fits(p)) {
                 ui.selectable_value(sprite, p.id.clone(), &p.name);
             }
             if !own.is_empty() {
@@ -1266,7 +1315,6 @@ fn picture(
                 ui.selectable_value(sprite, name.into(), name);
             }
         });
-    ui.end_row();
 }
 
 /// Gives a picture as many images as its sides and steps need, from those it has.
@@ -1284,6 +1332,22 @@ fn arrange(p: &mut Picture, sides: bool, walk: Option<Walk>) {
 }
 
 fn own_picture(ui: &mut Ui, p: &mut Picture, want: &mut Option<Want>) {
+    if p.story {
+        fields(ui, "own", |ui| text(ui, "Name", &mut p.name, limits::NAME));
+        ui.add_space(8.0);
+        let texture = p.files.first().and_then(|f| pictures::file(ui, f));
+        match texture {
+            Some(t) => ui.add(egui::Image::new(&t).fit_to_exact_size(vec2(560.0, 400.0))),
+            None => ui.label("(missing)"),
+        };
+        if ui.button("Choose image").clicked() {
+            *want = Some(Want::Import(Slot::Story(Some(p.id.clone()))));
+        }
+        ui.weak(
+            "A picture of the story. Choose it in About, for a speaker, or on a page of a scene.",
+        );
+        return;
+    }
     fields(ui, "own", |ui| {
         text(ui, "Name", &mut p.name, limits::NAME);
         let after = "% of the width of the building, or of the height of a plain walker. Ground has no size";
@@ -1573,6 +1637,7 @@ fn chapter(ui: &mut Ui, c: &mut Chapter, a: &Adventure) {
         text(ui, "Name", &mut c.name, limits::NAME);
         long_text(ui, "What it says", &mut c.text);
         pick_many(ui, "New to build", &mut c.buildings, &a.buildings);
+        pick_optional(ui, "Opens with", &mut c.scene, &a.scenes, "no scene");
     });
     ui.weak("Buildings ticked here cannot be built before this chapter.");
     ui.add_space(12.0);
@@ -1609,6 +1674,7 @@ fn event(ui: &mut Ui, e: &mut Event, a: &Adventure) {
                 }
             });
         ui.end_row();
+        pick_optional(ui, "Told by", &mut e.scene, &a.scenes, "no scene");
     });
     ui.add_space(8.0);
     ui.strong(match e.ask {

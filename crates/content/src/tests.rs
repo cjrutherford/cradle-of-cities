@@ -18,6 +18,7 @@ fn picture(id: &str, files: &[&str]) -> Picture {
         files: files.iter().map(|f| f.to_string()).collect(),
         size: 100,
         walk: None,
+        story: false,
     }
 }
 
@@ -34,6 +35,7 @@ fn event(effects: Vec<Effect>) -> Event {
         chapter: None,
         effects,
         ask: None,
+        scene: None,
     }
 }
 
@@ -47,6 +49,7 @@ fn chapter() -> Chapter {
         months: None,
         effects: Vec::new(),
         buildings: Vec::new(),
+        scene: None,
     }
 }
 
@@ -312,6 +315,9 @@ fn mistakes_are_found_and_placed() {
         // They name buildings and goods that are taken away here.
         changed.hints.clear();
         changed.events.clear();
+        // One change makes the map smaller.
+        let pages = changed.scenes.iter_mut().flat_map(|s| &mut s.pages);
+        pages.for_each(|p| p.look_at = None);
         change(&mut changed);
         let found = changed.problems();
         let hit = |p: &Problem| !p.blocking && p.text.contains(text);
@@ -474,4 +480,121 @@ fn a_building_site_needs_goods_and_no_homes() {
         found.iter().filter(|p| p.blocking).count()
     };
     assert_eq!((broken(false), broken(true)), (3, 4));
+}
+
+#[test]
+fn a_story_is_told_by_what_is_there() {
+    type Change = fn(&mut Adventure);
+    let cases: [(Change, Place, bool, &str); 14] = [
+        (
+            |a| a.scenes[0].pages[0].text = "a".repeat(321),
+            Place::Scene(0),
+            true,
+            "too long",
+        ),
+        (
+            |a| a.scenes[0].pages[0].look_at = Some((64, 0)),
+            Place::Scene(0),
+            true,
+            "outside",
+        ),
+        (
+            |a| {
+                a.scenes[0].pages = vec![
+                    Page {
+                        text: "a".into(),
+                        ..Page::default()
+                    };
+                    21
+                ]
+            },
+            Place::Scene(0),
+            true,
+            "more than 20",
+        ),
+        (
+            |a| a.scenes[0].pages[0].speaker = Some("nobody".into()),
+            Place::Scene(0),
+            true,
+            "nobody",
+        ),
+        (
+            |a| a.opening = Some("nothing".into()),
+            Place::About,
+            true,
+            "nothing",
+        ),
+        (
+            |a| a.campaign.as_mut().unwrap().name.clear(),
+            Place::About,
+            true,
+            "needs a name",
+        ),
+        (
+            |a| a.campaign.as_mut().unwrap().text = "a".repeat(501),
+            Place::About,
+            true,
+            "too long",
+        ),
+        (|a| a.next.clear(), Place::About, false, "alone"),
+        (
+            |a| a.opening = None,
+            Place::Scene(0),
+            false,
+            "nothing shows",
+        ),
+        (
+            |a| a.scenes[0].pages.push(Page::default()),
+            Place::Scene(0),
+            false,
+            "is empty",
+        ),
+        (
+            |a| a.scenes[1].pages.clear(),
+            Place::Scene(1),
+            false,
+            "no pages",
+        ),
+        (
+            |a| a.picture = "own-gone".into(),
+            Place::About,
+            false,
+            "picture is gone",
+        ),
+        (
+            |a| a.speakers[0].portrait = "own-gone".into(),
+            Place::Speaker(0),
+            false,
+            "picture is gone",
+        ),
+        (
+            |a| {
+                let new = Speaker {
+                    id: "new".into(),
+                    name: "New".into(),
+                    portrait: String::new(),
+                };
+                a.speakers.insert(0, new);
+            },
+            Place::Speaker(0),
+            false,
+            "never says",
+        ),
+    ];
+    for (change, place, blocking, text) in cases {
+        let found = after(change);
+        let hit = |p: &Problem| p.blocking == blocking && p.place == place && p.text.contains(text);
+        assert!(found.iter().any(hit), "{text:?} not in {found:#?}");
+        assert!(blocking || found.iter().all(|p| !p.blocking), "{found:#?}");
+    }
+    // What the story shows is used.
+    let found = after(|a| {
+        let shed = picture("own-shed", &["a.png"]);
+        a.pictures.push(Picture {
+            story: true,
+            ..shed
+        });
+        a.scenes[0].pages[0].picture = "own-shed".into();
+    });
+    assert_eq!(found, []);
 }

@@ -9,6 +9,7 @@ pub mod panel;
 mod rows;
 pub mod scroll;
 mod shop;
+mod story;
 pub mod threats;
 mod words;
 mod work;
@@ -23,7 +24,8 @@ use crate::bench::Bench;
 use crate::draw::Drawn;
 use crate::edges::Edge;
 use crate::play::{Act, Action, Hold, Leaving, Page, Play, Solid, Tool, Who};
-use crate::workshop::{Shelf, Stall};
+use crate::story::Stage;
+use crate::workshop::Shelf;
 use crate::{Art, BENCH_WALKERS, Begin, Games, World};
 use icons::Icon;
 use panel::Tab;
@@ -123,8 +125,6 @@ enum Needs {
     Remark,
     Warning,
     Mood,
-    /// The town begins once the player has chosen how hard it is.
-    Levels,
     /// Whatever the player is doing, or looking at.
     Sheet,
     /// The bar: what is in hand, or the kinds of buildings there are.
@@ -143,7 +143,6 @@ enum Needs {
     Plan,
     /// A building that is planned, and can be moved.
     Nudge,
-    Games,
     /// What the workshop has.
     Shop,
     Page(Page),
@@ -220,7 +219,7 @@ pub fn plugin(app: &mut App) {
         icon_layout,
         band,
     })
-    .add_plugins(scroll::plugin)
+    .add_plugins((scroll::plugin, story::plugin))
     .add_systems(Begin, setup.after(crate::draw::setup))
     .add_systems(
         Update,
@@ -392,7 +391,6 @@ fn setup(
     mut commands: Commands,
     world: Res<World>,
     games: Res<Games>,
-    desk: Option<Res<crate::opened::Desk>>,
     shelf: Option<Res<Shelf>>,
     kit: Res<Kit>,
     art: Res<Art>,
@@ -525,10 +523,6 @@ fn setup(
                             });
                             far::asks(c, &kit, adventure);
                             far::pages(c, &kit, adventure);
-                            threats::levels(c, &kit, adventure);
-                            c.spawn((Needs::Games, column(4.0))).with_children(|c| {
-                                list_games(c, &kit, &games, desk.is_some(), shelf.is_some());
-                            });
                             if shelf.is_some() {
                                 c.spawn((Needs::Shop, shop::panel()));
                             }
@@ -649,7 +643,7 @@ fn tools(r: &mut ChildSpawnerCommands, kit: &Kit, adventure: &Adventure) {
             r.spawn(kit.tool(icon, label, Action::Page(page)));
         }
     }
-    r.spawn(kit.tool(Icon::Games, "Games", Action::Games));
+    r.spawn(kit.tool(Icon::Games, "Games", Action::Show(Stage::Adventures)));
 }
 
 fn time_controls(top: &mut ChildSpawnerCommands, kit: &Kit) {
@@ -793,19 +787,29 @@ fn aims(
         }),
     ));
     aims.with_children(|c| {
-        c.spawn((
-            Solid,
-            Act(Action::Goals),
-            Node {
+        let head = Node {
+            flex_shrink: 0.0,
+            column_gap: px(4),
+            ..default()
+        };
+        c.spawn(head).with_children(|r| {
+            let fold = Node {
                 min_height: px(36),
-                flex_shrink: 0.0,
+                flex_grow: 1.0,
+                flex_basis: px(0),
                 padding: UiRect::horizontal(px(6)),
                 align_items: AlignItems::Center,
                 ..default()
-            },
-        ))
-        .with_children(|r| {
-            r.spawn((Line::Standing, kit.bold("", 14.0, GOLD)));
+            };
+            r.spawn((Solid, Act(Action::Goals), fold))
+                .with_child((Line::Standing, kit.bold("", 14.0, GOLD)));
+            let mut story = button(
+                Action::Show(Stage::Briefing),
+                UiRect::axes(px(9), px(4)),
+                0.0,
+            );
+            story.2.min_height = px(36);
+            r.spawn(story).with_child(kit.text("Story", 12.0, TEXT));
         });
         // Above the goals: seen when they are folded away, and on a phone.
         if let Some((game, name)) = next {
@@ -862,31 +866,6 @@ fn aim() -> Node {
     Node {
         padding: UiRect::horizontal(px(6)),
         ..column(4.0)
-    }
-}
-
-fn list_games(r: &mut ChildSpawnerCommands, kit: &Kit, games: &Games, opens: bool, shops: bool) {
-    for (i, game) in games.all.iter().enumerate() {
-        if i != games.now {
-            let content::Adventure { name, author, .. } = &game.adventure;
-            // It may be called the same as another.
-            let name = match (i < games.ours, author.is_empty()) {
-                (true, _) => name.clone(),
-                (false, true) => format!("{name} (opened)"),
-                (false, false) => format!("{name}, by {author}"),
-            };
-            r.spawn(kit.choice(&name, Action::Open(i)));
-        }
-    }
-    if opens && cfg!(any(target_os = "android", target_arch = "wasm32")) {
-        r.spawn(kit.choice("Open a file", Action::Pick));
-    }
-    if shops {
-        r.spawn(kit.choice("Workshop", Action::Workshop(Stall::Open)));
-    }
-    r.spawn(kit.choice("Start again", Action::Restart));
-    if games.now >= games.ours {
-        r.spawn(kit.choice("Remove this", Action::Remove));
     }
 }
 
@@ -986,7 +965,10 @@ fn show_state(
     window: Single<&Window, With<PrimaryWindow>>,
     hold: Res<Hold>,
     mut parts: Query<(&Needs, &mut Node)>,
-    mut buttons: Query<(Entity, &Act, &mut BackgroundColor)>,
+    mut buttons: Query<
+        (Entity, &Act, Has<story::Main>, &mut BackgroundColor),
+        Without<story::Plain>,
+    >,
 ) {
     let Some(town) = world.town() else { return };
     let afield = matches!(*world, World::Field(_));
@@ -997,11 +979,10 @@ fn show_state(
     let remark = !words::remark(town).is_empty();
     let hint = town.hint().is_some();
     let warning = !threats::warnings(town).is_empty();
-    let levels = play.levels && !play.choosing && !play.shopping && !play.asks();
     let goals = town.goals().len();
     let message = !title.is_empty() || !text.is_empty();
     let small = window.width() < NARROW || window.height() < LOW;
-    let looks = play.page.is_some() || play.shopping || play.choosing || levels;
+    let looks = play.page.is_some() || play.shopping;
     // On a phone what the player does leaves room for no more than what is urgent.
     let tapped = play.selected.is_some() || play.squad.is_some() || play.heard.is_some();
     let chosen = tapped || play.plan.is_some();
@@ -1025,10 +1006,9 @@ fn show_state(
             Needs::Remark => remark,
             Needs::Warning => warning,
             Needs::Mood => town.mood().is_some(),
-            Needs::Levels => levels,
             Needs::Sheet => message || looks,
-            Needs::Tools => !play.levels && play.menu.is_none(),
-            Needs::Categories => !play.levels && play.menu.is_some(),
+            Needs::Tools => play.stages.is_empty() && play.menu.is_none(),
+            Needs::Categories => play.stages.is_empty() && play.menu.is_some(),
             Needs::Close => message && !looks && !play.asks() && (tapped || play.notice.is_some()),
             Needs::Lost => town.outcome() == Outcome::Lost,
             Needs::Hint => hint,
@@ -1039,7 +1019,6 @@ fn show_state(
             Needs::Message => message,
             Needs::MessageTitle => !title.is_empty(),
             Needs::MessageText => !text.is_empty(),
-            Needs::Games => play.choosing,
             Needs::Shop => play.shopping,
             // The map of the world stays above whoever was chosen on it.
             Needs::Page(page) => {
@@ -1079,17 +1058,18 @@ fn show_state(
         Hold::OnPanel(press) => press.button.map(|b| b.0),
         _ => None,
     };
-    for (id, act, mut colour) in &mut buttons {
+    for (id, act, main, mut colour) in &mut buttons {
         if pressed == Some(id) {
             colour.set_if_neq(BackgroundColor(PRESSED));
             continue;
         }
         let in_use = match act.0 {
+            _ if main => true,
             // One thing at a time is in use, and a page is one.
             Action::Tool(Tool::Look) => play.tool == Tool::Look && play.menu.is_none() && !looks,
             Action::Tool(tool) => tool == play.tool,
             Action::Menu(category) => play.menu == Some(category),
-            Action::Games => play.choosing,
+            Action::Choose(level) => level == play.chosen_level(town),
             Action::Pause => play.paused,
             Action::Confirm => !refused,
             Action::Tab(own) => own == tab,
@@ -1198,8 +1178,7 @@ fn show_portrait(
     let selected = play.selected.and_then(|id| town.building(id));
     let fits = Vec2::new(84.0, 72.0);
     let shown = match (play.tool, selected) {
-        _ if play.choosing
-            || play.shopping
+        _ if play.shopping
             || play.page.is_some()
             || play.leaving != Leaving::No
             || play.notice.is_some() =>
