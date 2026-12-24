@@ -636,6 +636,7 @@ fn control(
     mouse: Res<ButtonInput<MouseButton>>,
     motion: Res<AccumulatedMouseMotion>,
     scroll: Res<AccumulatedMouseScroll>,
+    wheel: Res<ui::scroll::Wheel>,
     touches: Res<Touches>,
     mut touched: MessageReader<TouchInput>,
 ) {
@@ -668,6 +669,7 @@ fn control(
         _ => {}
     }
     let lines = match scroll.unit {
+        _ if wheel.0 => 0.0,
         MouseScrollUnit::Line => scroll.delta.y,
         MouseScrollUnit::Pixel => scroll.delta.y / 100.0,
     };

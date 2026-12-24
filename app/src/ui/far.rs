@@ -5,7 +5,7 @@ use content::{Adventure, Named};
 use sim::town::Town;
 use sim::world::Errand;
 
-use super::{GOLD, IN_USE, Kit, Needs, QUIET, RIM, TEXT, button, card, column, row, words};
+use super::{GOLD, IN_USE, Kit, Needs, QUIET, RIM, TEXT, button, column, strip, words};
 use crate::play::{Action, Page, Who};
 
 const SEA: Color = Color::srgb(0.16, 0.27, 0.33);
@@ -101,25 +101,15 @@ pub fn is_offered(town: &Town, errand: Errand) -> bool {
 
 /// The buttons under what is said about someone.
 pub fn asks(under: &mut ChildSpawnerCommands, kit: &Kit, adventure: &Adventure) {
-    under.spawn((Needs::Asks, row())).with_children(|r| {
+    under.spawn((Needs::Asks, column(4.0))).with_children(|c| {
         for (who, errand, text) in errands(adventure) {
-            let button = kit.words(&text, Action::Errand(errand));
-            r.spawn((Needs::Errand(who, errand), button));
+            let button = kit.choice(&text, Action::Errand(errand));
+            c.spawn((Needs::Errand(who, errand), button));
         }
-        r.spawn(kit.words("Back", Action::Back));
     });
 }
 
 pub fn pages(bottom: &mut ChildSpawnerCommands, kit: &Kit, adventure: &Adventure) {
-    let page = || {
-        card(Node {
-            width: px(super::CARD),
-            max_width: percent(100),
-            padding: UiRect::all(px(8)),
-            row_gap: px(6),
-            ..column()
-        })
-    };
     if Page::Gods.is_in(adventure) {
         fn names<T: Named>(list: &[T]) -> Vec<String> {
             list.iter().map(|t| t.name().to_string()).collect()
@@ -131,18 +121,14 @@ pub fn pages(bottom: &mut ChildSpawnerCommands, kit: &Kit, adventure: &Adventure
             ("Monsters", names(&adventure.monsters), Who::Monster),
         ];
         bottom
-            .spawn((Needs::Page(Page::Gods), page()))
+            .spawn((Needs::Page(Page::Gods), column(6.0)))
             .with_children(|c| {
                 for (title, names, who) in lists {
                     if names.is_empty() {
                         continue;
                     }
                     c.spawn(kit.text(title, 12.0, QUIET));
-                    let left = Node {
-                        justify_content: JustifyContent::FlexStart,
-                        ..row()
-                    };
-                    c.spawn(left).with_children(|r| {
+                    strip(c, (), JustifyContent::FlexStart, |r| {
                         for (i, name) in names.iter().enumerate() {
                             r.spawn(kit.words(name, Action::About(who(i))));
                         }
@@ -158,7 +144,7 @@ pub fn pages(bottom: &mut ChildSpawnerCommands, kit: &Kit, adventure: &Adventure
     }
     if Page::World.is_in(adventure) {
         bottom
-            .spawn((Needs::Page(Page::World), page()))
+            .spawn((Needs::Page(Page::World), column(6.0)))
             .with_children(|c| {
                 c.spawn((
                     Node {

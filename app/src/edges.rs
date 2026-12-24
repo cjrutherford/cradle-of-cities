@@ -20,6 +20,8 @@ struct Covered {
 pub enum Edge {
     Top,
     Bottom,
+    /// Between those two.
+    Sides,
 }
 
 pub fn plugin(app: &mut App) {
@@ -60,6 +62,7 @@ fn keep_clear(
         match edge {
             Edge::Top => node.padding.top = clear(covered.top),
             Edge::Bottom => node.padding.bottom = clear(covered.bottom),
+            Edge::Sides => {}
         }
         // A phone on its side has its camera there.
         node.padding.left = clear(covered.left);

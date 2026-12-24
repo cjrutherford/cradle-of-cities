@@ -15,10 +15,9 @@ cargo run --release -p app          # the game; add `-- --bench` for the benchma
                                     # or `-- --adventure FILE` for another adventure
                                     # or `-- --open FILE` to add one, as a phone does
                                     # or `-- --town FILE` for a saved town
-cargo run --release -p studio       # the Studio; `-- --open FILE` opens an adventure
+cargo run --release -p studio       # the Studio, a desktop application; `-- --open FILE` opens an adventure
 cargo test --release --workspace
 tools/build-web.sh                  # dist/web; SMALL=1 for a smaller download
-tools/build-web.sh studio           # dist/web-studio
 tools/build-android.sh arm64        # dist/jank-city-arm64-v8a.apk
 tools/build-runtimes.sh web linux android   # dist/runtimes; the Studio makes games from them
                                 # if JANK_RUNTIMES names that folder
@@ -27,7 +26,8 @@ adb shell am start -n dev.jankcity.m0/dev.jankcity.Game --ez bench true
 ```
 
 - [Design and roadmap](docs/plans/2026-12-22-design-and-roadmap.md)
-- [The workshop](crates/workshop/README.md), where adventures are published
+- [The workshop](crates/workshop/README.md), where adventures are published. It is not open:
+  nothing offers to publish unless `JANK_WORKSHOP` is set
 
 This is an original work. It recreates a style of play, and uses no names, art,
 audio, text or data files from the Sierra/Impressions games.

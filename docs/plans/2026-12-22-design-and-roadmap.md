@@ -13,7 +13,7 @@
 | Setting | Greek mythology first. All content is data, so other cultures can follow |
 | Walkers | Each adventure chooses predictable patrols or classic random |
 | Combat | Creators choose between three modes (section 5) |
-| Studio | Desktop and web. Mobile Studio is deferred, with no milestone |
+| Studio | Desktop only, on the creator's own computer, for now. The web Studio works but is neither built nor offered until there is public access. Mobile Studio is deferred, with no milestone |
 | Art source | AI-generated 3D models, baked to sprites. Try generating on the owner's NVIDIA server (Shangri-La) first |
 | Art style | Each game's creator decides. Our first game is painterly |
 | Name | Jank City Builder, as a throwaway working title |
@@ -95,7 +95,7 @@ crates/
   bake/       3D model -> sprite atlas
   studio/     editors, every edit can be undone
   workshop/   API service, uses content/ to validate uploads
-app/          one Bevy app: play and Studio (desktop, web), or play only (phones, exports)
+app/          one Bevy app: play and Studio (desktop), or play only (web, phones, exports)
 content/greek/   the base set, loaded the same way as creator content
 ```
 
@@ -187,7 +187,7 @@ result's consequences (looting, damage, tribute) are applied to the city.
 | Assets | Import, bake, preview |
 | Playtest | Start instantly from the current state, then return to editing |
 
-The Studio runs on desktop and web, and assumes a mouse, a keyboard and a large
+The Studio runs on desktop (on the web later), and assumes a mouse, a keyboard and a large
 window. Phones play, browse and download adventures, but do not edit them. All
 edits go through one document that keeps the adventure as it was before each of the
 last 200 changes. An adventure is small, so that is simpler than a reversible command

@@ -1076,7 +1076,7 @@
       }
     },
     {
-      "text": "Open World at the top of the screen, choose Paros, and pay for the route.",
+      "text": "Open World at the bottom of the screen, choose Paros, and pay for the route.",
       "until": {
         "joined": {
           "city": "paros"

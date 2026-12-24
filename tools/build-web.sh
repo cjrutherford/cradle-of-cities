@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Build a browser version and report its download size:
 #   build-web.sh          the game, into dist/web
-#   build-web.sh studio   the Studio, into dist/web-studio
+#   build-web.sh studio   the Studio, into dist/web-studio. Not offered to anybody yet
 # SMALL=1 trades compile time and a little speed for a smaller download.
 set -euo pipefail
 cd "$(dirname "$0")/.."

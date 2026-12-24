@@ -16,6 +16,7 @@ use crate::draw::MapEdits;
 use crate::field::{self, Fight, Lead};
 use crate::iso::TILE_H;
 use crate::place::{self, Beside};
+use crate::ui::scroll::{Pages, Press, Seen, is_under};
 use crate::ui::threats::endangered;
 use crate::workshop::Stall;
 use crate::{Art, Camera, Games, Look, Turns, World, route, turn_view};
@@ -85,6 +86,8 @@ pub struct Play {
     pub tool: Tool,
     /// The category of buildings on show.
     pub menu: Option<usize>,
+    /// The last one that was open.
+    last_menu: Option<usize>,
     /// Shown on the map, and done when the player confirms.
     pub plan: Option<Command>,
     /// The road being planned. It waits while another tool is in hand.
@@ -157,6 +160,7 @@ impl Default for Play {
         Self {
             tool: Tool::Look,
             menu: None,
+            last_menu: None,
             plan: None,
             road: None,
             roads: Vec::new(),
@@ -196,6 +200,8 @@ pub enum Action {
     Tool(Tool),
     /// Show or hide the buildings of a category.
     Menu(usize),
+    /// Show the categories, and the buildings of the one that was open last.
+    Build,
     /// Stop time, or let it go on at the speed it had.
     Pause,
     Slower,
@@ -255,7 +261,9 @@ pub struct Solid;
 pub enum Hold {
     #[default]
     Idle,
-    /// It began on a button, or was given up.
+    /// It began on the interface: a button to press, or a row to scroll.
+    OnPanel(Press<Action>),
+    /// Given up.
     Ignored,
     /// Not yet known whether this is a tap or a drag.
     Pressed {
@@ -598,7 +606,10 @@ impl Play {
             return false;
         }
         // First things first.
-        let builds = matches!(action, Action::Tool(_) | Action::Menu(_) | Action::Page(_));
+        let builds = matches!(
+            action,
+            Action::Tool(_) | Action::Menu(_) | Action::Build | Action::Page(_)
+        );
         if self.levels && (builds || action == Action::Pause) {
             return false;
         }
@@ -687,6 +698,15 @@ impl Play {
                 let open = self.menu != Some(category);
                 self.act(Action::Tool(Tool::Look), town);
                 self.menu = open.then_some(category);
+                self.last_menu = Some(category);
+            }
+            Action::Build => {
+                let known = crate::ui::known_categories(town);
+                let last = self.last_menu.filter(|&m| known.get(m) == Some(&true));
+                if let Some(category) = last.or_else(|| known.iter().position(|&k| k)) {
+                    self.menu = None;
+                    self.act(Action::Menu(category), town);
+                }
             }
             Action::Pause => {
                 self.paused = !self.paused;
@@ -1114,7 +1134,8 @@ fn gesture(
     mouse: Res<ButtonInput<MouseButton>>,
     keys: Res<ButtonInput<KeyCode>>,
     touches: Res<Touches>,
-    ui: Query<(&ComputedNode, &UiGlobalTransform, Option<&Act>), With<Solid>>,
+    ui: Query<(Entity, Seen, Option<&Act>), With<Solid>>,
+    mut pages: Pages,
     art: Res<Art>,
     time: Res<Time<Real>>,
 ) {
@@ -1151,21 +1172,33 @@ fn gesture(
         return;
     }
     let point = at * window.scale_factor();
-    let touched = ui.iter().filter(|(n, t, _)| n.contains_point(**t, point));
-    let touched: Vec<Option<Action>> = touched.map(|(_, _, act)| act.map(|a| a.0)).collect();
-    if down
-        && *hold == Hold::Idle
-        && let Some(action) = touched.iter().flatten().next()
-    {
-        *hold = if up { Hold::Idle } else { Hold::Ignored };
-        perform(
-            *action,
-            &mut play,
-            &mut world,
-            &mut edits,
-            &mut camera,
-            &mut turns,
-        );
+    let touched: Vec<(Entity, Option<Action>)> = ui
+        .iter()
+        .filter(|(_, seen, _)| is_under(*seen, point))
+        .map(|(id, .., act)| (id, act.map(|a| a.0)))
+        .collect();
+    if down && *hold == Hold::Idle && !touched.is_empty() {
+        let button = touched.iter().find_map(|(id, act)| Some((*id, (*act)?)));
+        *hold = Hold::OnPanel(Press::new(button, at, point, &mut pages));
+    }
+    if let Hold::OnPanel(press) = &mut *hold {
+        press.follow(at, time.delta_secs(), &mut pages);
+        // A second finger means something else.
+        if touches.iter().count() > 1 {
+            *hold = Hold::Ignored;
+        } else if up
+            && let Hold::OnPanel(press) = std::mem::take(&mut *hold)
+            && let Some(action) = press.end(&mut pages)
+        {
+            perform(
+                action,
+                &mut play,
+                &mut world,
+                &mut edits,
+                &mut camera,
+                &mut turns,
+            );
+        }
         return;
     }
     let offset = (at - window.size() / 2.0) * Vec2::new(1.0, -1.0);

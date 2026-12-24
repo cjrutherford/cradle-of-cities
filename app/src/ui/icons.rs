@@ -25,6 +25,7 @@ pub enum Icon {
     DownRight,
     DownLeft,
     UpLeft,
+    Build,
 }
 
 /// Pixels along each side of an icon.
@@ -37,7 +38,7 @@ pub fn sheet() -> (Image, TextureAtlasLayout) {
     use Icon::*;
     let all = [
         Pause, Play, Slower, Faster, Turn, Undo, Games, Look, Road, Block, Clear, Gods, World,
-        Work, Army, UpRight, DownRight, DownLeft, UpLeft,
+        Work, Army, UpRight, DownRight, DownLeft, UpLeft, Build,
     ];
     let (width, height) = (SIZE * all.len() as u32, SIZE);
     let mut pixels = Vec::with_capacity((width * height * 4) as usize);
@@ -70,6 +71,34 @@ pub fn sheet() -> (Image, TextureAtlasLayout) {
     let columns = all.len() as u32;
     let layout = TextureAtlasLayout::from_grid(UVec2::splat(SIZE), columns, 1, None, None);
     (image, layout)
+}
+
+/// Pixels along each side of [`band`].
+pub const BAND: u32 = 56;
+
+/// One turn of the band around a Greek pot, to be repeated.
+pub fn band() -> Image {
+    const TURN: [&str; 7] = [
+        "#######", "#....#.", "#.##.#.", "#.#..#.", "#.####.", "#......", "#######",
+    ];
+    let cell = BAND / TURN.len() as u32;
+    let pixels = (0..BAND * BAND).flat_map(|i| {
+        let (x, y) = ((i % BAND / cell) as usize, (i / BAND / cell) as usize);
+        let painted = TURN[y].as_bytes()[x] == b'#';
+        [255, 255, 255, if painted { 255 } else { 0 }]
+    });
+    let size = Extent3d {
+        width: BAND,
+        height: BAND,
+        depth_or_array_layers: 1,
+    };
+    Image::new(
+        size,
+        TextureDimension::D2,
+        pixels.collect(),
+        TextureFormat::Rgba8UnormSrgb,
+        RenderAssetUsages::RENDER_WORLD,
+    )
 }
 
 /// Whether the icon covers a point of a square of 24 by 24, with y downwards.
@@ -111,6 +140,11 @@ fn covers(icon: Icon, p: Vec2) -> bool {
         Icon::Look => {
             ring(Vec2::new(10.0, 10.0), 5.5, 2.4)
                 || line(Vec2::new(14.5, 14.5), Vec2::new(19.5, 19.5), 3.2)
+        }
+        // A house, with its door open.
+        Icon::Build => {
+            let roof = (4.0..=11.0).contains(&p.y) && from_middle.x.abs() <= (p.y - 4.0) * 1.4;
+            roof || boxed(5.0, 12.0, 14.0, 8.0) && !boxed(10.2, 14.5, 3.6, 6.0)
         }
         // Running into the distance, with a dashed middle.
         Icon::Road => {

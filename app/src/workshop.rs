@@ -142,7 +142,7 @@ impl Shelf {
             more: false,
             best: false,
             from: 0,
-            room: 5,
+            room: 8,
             seen: None,
             reporting: false,
             waits: false,
@@ -393,12 +393,10 @@ mod tests {
         let full = (0..20).map(|i| listing(i, "Ada")).collect();
         shelf.act(Stall::Open, &Desk::default());
         shelf.take(Answer::Found(1, page(full, true)));
-        for _ in 0..3 {
-            shelf.act(Stall::Later, &Desk::default());
-        }
-        assert_eq!((shelf.from, shelf.asked), (15, 1));
         shelf.act(Stall::Later, &Desk::default());
-        assert_eq!((shelf.from, shelf.asked, shelf.waits), (20, 2, true));
+        assert_eq!((shelf.from, shelf.asked), (8, 1));
+        shelf.act(Stall::Later, &Desk::default());
+        assert_eq!((shelf.from, shelf.asked, shelf.waits), (16, 2, true));
     }
 
     #[test]

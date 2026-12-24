@@ -1,0 +1,91 @@
+{
+ "size": 1024,
+ "style": "A single small ancient Greek building for a city building game, seen from above at a three-quarter angle, with two walls and the whole roof visible. Hand-painted storybook illustration with visible brush strokes, warm sunlit colours and soft even light. The entire building is in view, centred, standing on a thin square base, with nothing cut off. Plain pure white background, no shadow on the background, no people, no text.",
+ "restyle": "Keep the same painted style, the same camera angle, the same colours of stone, plaster and roof tile, and the same plain pure white background. The entire building is in view and centred on a thin square base. No people, no text.",
+ "pictures": [
+  {
+   "name": "watch-post",
+   "seed": 42,
+   "prompt": "A tiny square watch post: a narrow two-storey tower of cream plaster on field stones, one door, an open lookout with a wooden rail at the top, a small pointed terracotta roof, and a bronze bell hanging under it.",
+   "paint": "It is an ancient Greek watch post. Walls of cream plaster over field stones, a small roof of terracotta tiles, brown wooden rails and door, a bronze bell and a base of pale paving stones."
+  },
+  {
+   "name": "watch-post-b",
+   "seed": 7,
+   "prompt": "A tiny square watch post: a narrow two-storey tower of cream plaster on field stones, one door, an open lookout with a wooden rail at the top, a small pointed terracotta roof, and a bronze bell hanging under it.",
+   "paint": "It is an ancient Greek watch post. Walls of cream plaster over field stones, a small roof of terracotta tiles, brown wooden rails and door, a bronze bell and a base of pale paving stones."
+  },
+  {
+   "name": "copper-mine",
+   "seed": 42,
+   "prompt": "A copper mine instead of a building: a flat square plot of dry brown earth with one low mound of grey rock at the back that has a dark square entrance framed with thick timber, green and orange streaks of copper ore in the rock, a small wooden cart full of ore and one heap of ore.",
+   "paint": "It is an ancient copper mine. Grey rock with green and orange streaks of copper ore, brown timber around the dark entrance, a brown wooden cart, and dry brown earth."
+  },
+  {
+   "name": "copper-mine-b",
+   "seed": 7,
+   "prompt": "A copper mine instead of a building: a flat square plot of dry brown earth with one low mound of grey rock at the back that has a dark square entrance framed with thick timber, green and orange streaks of copper ore in the rock, a small wooden cart full of ore and one heap of ore.",
+   "paint": "It is an ancient copper mine. Grey rock with green and orange streaks of copper ore, brown timber around the dark entrance, a brown wooden cart, and dry brown earth."
+  },
+  {
+   "name": "smithy",
+   "seed": 42,
+   "prompt": "A small smithy: a low house of dark field stones with a gabled terracotta roof and a thick square chimney, an open front with a glowing forge inside, an anvil on a wooden block in front, and two bronze shields leaning on the wall.",
+   "paint": "It is an ancient Greek smithy. Walls of dark grey field stones, a roof of terracotta tiles, a stone chimney, a glowing orange forge, bronze shields and a base of pale paving stones."
+  },
+  {
+   "name": "smithy-b",
+   "seed": 7,
+   "prompt": "A small smithy: a low house of dark field stones with a gabled terracotta roof and a thick square chimney, an open front with a glowing forge inside, an anvil on a wooden block in front, and two bronze shields leaning on the wall.",
+   "paint": "It is an ancient Greek smithy. Walls of dark grey field stones, a roof of terracotta tiles, a stone chimney, a glowing orange forge, bronze shields and a base of pale paving stones."
+  },
+  {
+   "name": "horse-ranch",
+   "seed": 42,
+   "prompt": "A horse ranch: a flat square plot of green grass with a low wooden fence all around it, one small open stable with a tiled roof in the back corner, a water trough, a heap of hay, and two brown horses that stand well apart.",
+   "paint": "It is an ancient Greek horse ranch. Bright green grass, a brown wooden fence, a small stable with a roof of terracotta tiles, golden hay and brown horses."
+  },
+  {
+   "name": "horse-ranch-b",
+   "seed": 7,
+   "prompt": "A horse ranch: a flat square plot of green grass with a low wooden fence all around it, one small open stable with a tiled roof in the back corner, a water trough, a heap of hay, and two brown horses that stand well apart.",
+   "paint": "It is an ancient Greek horse ranch. Bright green grass, a brown wooden fence, a small stable with a roof of terracotta tiles, golden hay and brown horses."
+  },
+  {
+   "name": "wall",
+   "seed": 42,
+   "prompt": "One short piece of a town wall instead of a building: a plain thick square block of large pale cut stones, as wide as it is deep and a little lower than it is wide, with a flat walkway of stone slabs on top. There is no door, no window and no roof.",
+   "paint": "It is a piece of an ancient Greek town wall. Large cut blocks of pale honey-coloured stone with thin dark joints, and flat grey stone slabs on top."
+  },
+  {
+   "name": "wall-b",
+   "seed": 7,
+   "prompt": "One short piece of a town wall instead of a building: a plain thick square block of large pale cut stones, as wide as it is deep and a little lower than it is wide, with a flat walkway of stone slabs on top. There is no door, no window and no roof.",
+   "paint": "It is a piece of an ancient Greek town wall. Large cut blocks of pale honey-coloured stone with thin dark joints, and flat grey stone slabs on top."
+  },
+  {
+   "name": "gate",
+   "seed": 42,
+   "prompt": "A small town gate: a thick square block of large pale cut stones with one wide open passage straight through the middle, a heavy timber beam over the passage, and a flat walkway with a low stone parapet on top.",
+   "paint": "It is an ancient Greek town gate. Large cut blocks of pale honey-coloured stone, a dark open passage, brown timber beams, and a flat stone top."
+  },
+  {
+   "name": "gate-b",
+   "seed": 7,
+   "prompt": "A small town gate: a thick square block of large pale cut stones with one wide open passage straight through the middle, a heavy timber beam over the passage, and a flat walkway with a low stone parapet on top.",
+   "paint": "It is an ancient Greek town gate. Large cut blocks of pale honey-coloured stone, a dark open passage, brown timber beams, and a flat stone top."
+  },
+  {
+   "name": "tower",
+   "seed": 42,
+   "prompt": "A tall square defence tower of large pale cut stones, twice as high as it is wide, with one narrow arrow slit on each side, one small wooden door, and a low pointed roof of terracotta tiles on short stone posts.",
+   "paint": "It is an ancient Greek defence tower. Large cut blocks of pale honey-coloured stone, dark narrow arrow slits, a brown wooden door, and a roof of terracotta tiles."
+  },
+  {
+   "name": "tower-b",
+   "seed": 7,
+   "prompt": "A tall square defence tower of large pale cut stones, twice as high as it is wide, with one narrow arrow slit on each side, one small wooden door, and a low pointed roof of terracotta tiles on short stone posts.",
+   "paint": "It is an ancient Greek defence tower. Large cut blocks of pale honey-coloured stone, dark narrow arrow slits, a brown wooden door, and a roof of terracotta tiles."
+  }
+ ]
+}

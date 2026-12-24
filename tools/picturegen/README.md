@@ -12,6 +12,16 @@ tools/picturegen/run.sh tools/picturegen/first-city.json pictures/            # 
 tools/picturegen/run.sh tools/picturegen/first-city.json pictures/ granary    # one
 ```
 
+What the game still shows as plain blocks is in `black-sails.json` and `soldiers.json`,
+each thing twice (`-b`) to choose from. The queue paints whatever is missing from
+`dist/pictures` when nobody else is using the graphics card. It never stops anything
+to make room, and can be started again at any time:
+
+```sh
+tools/picturegen/queue.sh        # now, if the card is free
+tools/picturegen/queue.sh 8      # or wait for it for up to 8 hours
+```
+
 From pictures to the sheet in the game, with four real sides:
 
 ```sh

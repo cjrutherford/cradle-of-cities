@@ -10,32 +10,25 @@ use sim::world::Errand;
 
 use super::threats::days;
 use super::words::{self, Said};
-use super::{GOLD, Kit, Line, Needs, TEXT, card, column, row};
+use super::{GOLD, Kit, Line, Needs, TEXT, column};
 use crate::play::{Action, Page};
 
-pub fn page(bottom: &mut ChildSpawnerCommands, kit: &Kit, adventure: &Adventure) {
-    let page = card(Node {
-        width: px(super::CARD),
-        max_width: percent(100),
-        padding: UiRect::all(px(10)),
-        row_gap: px(8),
-        ..column()
-    });
-    bottom
-        .spawn((Needs::Page(Page::Army), page))
+pub fn page(sheet: &mut ChildSpawnerCommands, kit: &Kit, adventure: &Adventure) {
+    sheet
+        .spawn((Needs::Page(Page::Army), column(8.0)))
         .with_children(|c| {
             c.spawn((Line::Army, kit.text("", 14.0, TEXT)));
             c.spawn((Needs::Danger, Line::Danger, kit.text("", 14.0, GOLD)));
-            c.spawn(row()).with_children(|r| {
+            c.spawn(column(4.0)).with_children(|r| {
                 for (on, text) in [(true, "Call to arms"), (false, "Send home")] {
-                    let press = kit.words(text, Action::Errand(Errand::Muster { on }));
+                    let press = kit.choice(text, Action::Errand(Errand::Muster { on }));
                     r.spawn((Needs::Muster(on), press));
                 }
                 for (invasion, about) in adventure.invasions.iter().enumerate() {
                     if let Some(tribute) = about.tribute {
                         let money = &adventure.rules.currency;
                         let text = format!("Pay {}: {tribute} {money}", about.name);
-                        let press = kit.words(&text, Action::Errand(Errand::Tribute { invasion }));
+                        let press = kit.choice(&text, Action::Errand(Errand::Tribute { invasion }));
                         r.spawn((Needs::Tribute(invasion), press));
                     }
                 }

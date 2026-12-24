@@ -5,7 +5,7 @@ use content::Adventure;
 use sim::town::Town;
 use sim::war::Cause;
 
-use super::{GOLD, Kit, Line, Needs, TEXT, card, column, row};
+use super::{GOLD, Kit, Line, Needs, TEXT, card, column, rest, strip};
 use crate::World;
 use crate::field::{Fight, Lead};
 use crate::play::{Action, Play};
@@ -37,61 +37,66 @@ pub(super) fn sides(top: &mut ChildSpawnerCommands, kit: &Kit, adventure: &Adven
     if adventure.battlefields.is_empty() {
         return;
     }
-    let page = card(Node {
-        max_width: px(super::CARD),
-        padding: UiRect::axes(px(10), px(6)),
-        row_gap: px(2),
-        ..column()
-    });
-    top.spawn((Needs::Field(Part::Orders), page))
-        .with_children(|c| {
-            c.spawn((Line::Field(Tells::Name), kit.bold("", 15.0, GOLD)));
-            c.spawn((Line::Field(Tells::Sides), kit.text("", 13.0, TEXT)));
+    let here = Needs::Field(Part::Orders);
+    rest(top, here, |r| {
+        r.spawn(column(0.0)).with_children(|c| {
+            let line = |tells| (Line::Field(tells), TextLayout::no_wrap());
+            c.spawn((line(Tells::Name), kit.bold("", 14.0, GOLD)));
+            c.spawn((line(Tells::Sides), kit.text("", 12.0, TEXT)));
         });
+    });
 }
 
-/// What can be asked of the soldiers.
-pub(super) fn orders(bottom: &mut ChildSpawnerCommands, kit: &Kit, adventure: &Adventure) {
+/// What can be asked of the soldiers that are chosen.
+pub(super) fn orders(below: &mut ChildSpawnerCommands, kit: &Kit, adventure: &Adventure) {
     if adventure.battlefields.is_empty() {
         return;
     }
     let page = card(Node {
         max_width: percent(100),
-        padding: UiRect::all(px(6)),
-        row_gap: px(5),
-        ..column()
+        flex_shrink: 0.0,
+        padding: UiRect::all(px(8)),
+        ..column(6.0)
     });
     let press = |label: &str, lead: Lead| kit.words(label, Action::Lead(lead));
-    bottom
+    below
         .spawn((Needs::Field(Part::Orders), page))
         .with_children(|c| {
             c.spawn((Line::Field(Tells::Chosen), kit.text("", 13.0, TEXT)));
-            c.spawn((Needs::Field(Part::Chosen), row()))
-                .with_children(|r| {
-                    r.spawn(press("Guard here", Lead::Halt { stands: false }));
-                    r.spawn(press("Stand firm", Lead::Halt { stands: true }));
-                    for (i, formation) in adventure.formations.iter().enumerate() {
-                        r.spawn(press(&formation.name, Lead::Form(i)));
-                    }
-                });
-            c.spawn((Needs::Field(Part::Sure), row()))
-                .with_children(|r| {
-                    r.spawn(press("Give up the field", Lead::Yields(true)));
-                    r.spawn(press("Fight on", Lead::Yields(false)));
-                });
-            c.spawn(row()).with_children(|r| {
-                for (label, lead) in [
-                    ("All", Lead::All),
-                    ("Several", Lead::Several),
-                    ("Do not stop", Lead::Straight),
-                ] {
-                    r.spawn((Needs::Field(Part::Led), press(label, lead)));
+            let chosen = Needs::Field(Part::Chosen);
+            strip(c, chosen, JustifyContent::Center, |r| {
+                r.spawn(press("Guard here", Lead::Halt { stands: false }));
+                r.spawn(press("Stand firm", Lead::Halt { stands: true }));
+                for (i, formation) in adventure.formations.iter().enumerate() {
+                    r.spawn(press(&formation.name, Lead::Form(i)));
                 }
-                r.spawn(press("Captains lead", Lead::Captains));
-                r.spawn((Needs::Field(Part::Yield), press("Give up", Lead::Yield)));
-                r.spawn(press("The town", Lead::Scene));
+            });
+            strip(c, Needs::Field(Part::Sure), JustifyContent::Center, |r| {
+                r.spawn(press("Give up the field", Lead::Yields(true)));
+                r.spawn(press("Fight on", Lead::Yields(false)));
             });
         });
+}
+
+/// In the bar, in the place of the tools.
+pub(super) fn commands(bar: &mut ChildSpawnerCommands, kit: &Kit, adventure: &Adventure) {
+    if adventure.battlefields.is_empty() {
+        return;
+    }
+    let press = |label: &str, lead: Lead| kit.words(label, Action::Lead(lead));
+    let here = Needs::Field(Part::Orders);
+    strip(bar, here, JustifyContent::Center, |r| {
+        r.spawn(press("The town", Lead::Scene));
+        for (label, lead) in [
+            ("All", Lead::All),
+            ("Several", Lead::Several),
+            ("Do not stop", Lead::Straight),
+        ] {
+            r.spawn((Needs::Field(Part::Led), press(label, lead)));
+        }
+        r.spawn(press("Captains lead", Lead::Captains));
+        r.spawn((Needs::Field(Part::Yield), press("Give up", Lead::Yield)));
+    });
 }
 
 /// In the town.
@@ -101,9 +106,10 @@ pub(super) fn alert(below: &mut ChildSpawnerCommands, kit: &Kit, adventure: &Adv
     }
     let page = card(Node {
         width: px(250),
+        max_width: percent(100),
+        flex_shrink: 0.0,
         padding: UiRect::all(px(10)),
-        row_gap: px(6),
-        ..column()
+        ..column(6.0)
     });
     below
         .spawn((Needs::Field(Part::Elsewhere), page))

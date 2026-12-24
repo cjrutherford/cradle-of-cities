@@ -4,42 +4,46 @@ use bevy::prelude::*;
 use content::{Adventure, Named, Staffing};
 use sim::town::Town;
 
-use super::{GOLD, Kit, Line, Needs, QUIET, TEXT, button, card, column, row, words};
+use super::{GOLD, Kit, Line, Needs, QUIET, TEXT, button, choice, column, words};
 use crate::play::{Action, Page};
 
-pub fn page(bottom: &mut ChildSpawnerCommands, kit: &Kit, adventure: &Adventure) {
-    let page = card(Node {
-        // Four buttons side by side where there is room, and two on a phone.
-        width: px(620),
-        max_width: percent(100),
-        padding: UiRect::all(px(8)),
-        row_gap: px(6),
-        ..column()
-    });
-    bottom
-        .spawn((Needs::Page(Page::Work), page))
+pub fn page(sheet: &mut ChildSpawnerCommands, kit: &Kit, adventure: &Adventure) {
+    sheet
+        .spawn((Needs::Page(Page::Work), column(4.0)))
         .with_children(|c| {
             c.spawn((Needs::Mood, Line::Mood, kit.text("", 13.0, GOLD)));
             c.spawn((Line::Labour, kit.text("", 13.0, TEXT)));
-            c.spawn(row()).with_children(|r| {
-                for (kind, b) in adventure.buildings.iter().enumerate() {
-                    if b.jobs == 0 {
-                        continue;
-                    }
-                    let press = button(Action::Staff(kind), UiRect::axes(px(8), px(4)), 146.0);
-                    r.spawn((Needs::Staff(kind), press)).with_children(|b| {
-                        b.spawn(kit.bold(adventure.buildings[kind].name(), 14.0, TEXT));
-                        b.spawn(Node {
-                            column_gap: px(8),
-                            ..row()
-                        })
-                        .with_children(|b| {
-                            b.spawn((Line::Staff(kind), kit.text("", 12.0, QUIET)));
-                            b.spawn((Line::Turn(kind), kit.bold("", 12.0, GOLD)));
-                        });
-                    });
+            for (kind, b) in adventure.buildings.iter().enumerate() {
+                if b.jobs == 0 {
+                    continue;
                 }
-            });
+                let press = choice(Action::Staff(kind));
+                c.spawn((Needs::Staff(kind), press)).with_children(|b| {
+                    let line = Node {
+                        column_gap: px(10),
+                        align_items: AlignItems::Center,
+                        ..default()
+                    };
+                    b.spawn(line).with_children(|b| {
+                        let name = Node {
+                            flex_grow: 1.0,
+                            flex_basis: px(0),
+                            ..default()
+                        };
+                        let title = kit.bold(adventure.buildings[kind].name(), 14.0, TEXT);
+                        b.spawn(name).with_child(title);
+                        b.spawn((Line::Staff(kind), kit.text("", 13.0, QUIET)));
+                        // Under each other, however long the words are.
+                        let turn = Node {
+                            width: px(62),
+                            justify_content: JustifyContent::FlexEnd,
+                            ..default()
+                        };
+                        b.spawn(turn)
+                            .with_child((Line::Turn(kind), kit.bold("", 13.0, GOLD)));
+                    });
+                });
+            }
         });
 }
 

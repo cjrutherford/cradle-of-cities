@@ -94,17 +94,14 @@ jobs:
       - run: cargo test --locked -p ${{ matrix.package }}
 
   web:
-    name: ${{ matrix.package }}, web
+    # Only the game. The Studio is a desktop application for now.
+    name: app, web
     runs-on: ubuntu-24.04
     timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        package: [app, studio]
     steps:
       - uses: actions/checkout@v7
       - run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal -t wasm32-unknown-unknown
       - uses: Swatinem/rust-cache@v2
         with:
-          key: ${{ matrix.package }}
-      - run: cargo check --locked -p ${{ matrix.package }} --lib --target wasm32-unknown-unknown
+          key: app
+      - run: cargo check --locked -p app --lib --target wasm32-unknown-unknown

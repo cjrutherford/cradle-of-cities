@@ -1,10 +1,9 @@
 //! The adventures in the workshop: a list, and one of them up close.
 
 use bevy::prelude::*;
-use bevy::window::PrimaryWindow;
 use package::listing::{Listing, REASONS};
 
-use super::{GOLD, IN_USE, Kit, QUIET, RIM, TEXT, button, card, column, row};
+use super::{GOLD, Kit, QUIET, TEXT, choice, column, strip};
 use crate::Games;
 use crate::play::Action;
 use crate::workshop::{Shelf, Stall};
@@ -14,36 +13,29 @@ use crate::workshop::{Shelf, Stall};
 pub struct Shop;
 
 pub fn panel() -> impl Bundle {
-    let node = Node {
-        width: px(super::CARD),
-        max_width: percent(100),
-        padding: UiRect::all(px(10)),
-        row_gap: px(5),
-        ..column()
-    };
-    (Shop, card(node))
+    (Shop, column(6.0))
+}
+
+/// The order that the list is in.
+pub fn is_on(stall: Stall, shelf: Option<&Shelf>) -> bool {
+    match stall {
+        Stall::Best(best) => shelf.is_some_and(|s| s.best == best),
+        Stall::Fetch => true,
+        _ => false,
+    }
 }
 
 /// Made anew whenever something in it changes.
 pub fn stock(
     mut commands: Commands,
-    shelf: Option<ResMut<Shelf>>,
+    shelf: Option<Res<Shelf>>,
     kit: Res<Kit>,
     games: Res<Games>,
-    window: Single<&Window, With<PrimaryWindow>>,
     shop: Option<Single<(Entity, Ref<Shop>)>>,
 ) {
-    let (Some(mut shelf), Some(shop)) = (shelf, shop) else {
+    let (Some(shelf), Some(shop)) = (shelf, shop) else {
         return;
     };
-    let room = match window.height() {
-        h if h < 500.0 => 2,
-        h if h < 700.0 => 4,
-        _ => 6,
-    };
-    if shelf.room != room {
-        shelf.room = room;
-    }
     if !shelf.is_changed() && !shop.1.is_added() {
         return;
     }
@@ -96,30 +88,19 @@ fn list(c: &mut ChildSpawnerCommands, kit: &Kit, shelf: &Shelf) {
         let see = Action::Workshop(Stall::See(place));
         let name = format!("{}, by {}", listing.name, listing.author);
         let about = format!("{}. {}", stars(listing), listing.about);
-        c.spawn(button(see, UiRect::axes(px(10), px(5)), 0.0))
-            .with_children(|c| {
-                // As wide as the card, so that the text begins at the left.
-                c.spawn(Node {
-                    width: percent(100),
-                    ..column()
-                })
-                .with_children(|c| {
-                    c.spawn(kit.bold(&short(&name, 60), 14.0, TEXT));
-                    c.spawn(kit.text(&short(&about, 62), 12.0, QUIET));
-                });
-            });
+        c.spawn(choice(see)).with_children(|c| {
+            c.spawn(kit.bold(&short(&name, 60), 14.0, TEXT));
+            c.spawn(kit.text(&short(&about, 62), 12.0, QUIET));
+        });
     }
     if shelf.waits {
         c.spawn(kit.text("Asking the workshop...", 13.0, QUIET));
     } else if all.is_empty() && shelf.said.is_none() {
         c.spawn(kit.text("There is nothing here yet.", 13.0, QUIET));
     }
-    c.spawn(row()).with_children(|r| {
+    strip(c, (), JustifyContent::FlexStart, |r| {
         for (label, best) in [("Newest", false), ("Best", true)] {
-            let mut choice = r.spawn(kit.words(label, Action::Workshop(Stall::Best(best))));
-            if shelf.best == best {
-                choice.insert(BackgroundColor(IN_USE));
-            }
+            r.spawn(kit.words(label, Action::Workshop(Stall::Best(best))));
         }
         if shelf.from > 0 {
             r.spawn(kit.words("Earlier", Action::Workshop(Stall::Earlier)));
@@ -151,17 +132,8 @@ fn up_close(c: &mut ChildSpawnerCommands, kit: &Kit, seen: &Listing, games: &Gam
         facts = format!("{facts} You have version {version}.");
     }
     c.spawn(kit.text(&facts, 12.0, QUIET));
-    c.spawn((
-        Node {
-            border: UiRect::top(px(1)),
-            padding: UiRect::top(px(8)),
-            ..row()
-        },
-        BorderColor::all(RIM),
-    ))
-    .with_children(|r| {
-        r.spawn(kit.words("Play", Action::Workshop(Stall::Fetch)))
-            .insert(BackgroundColor(IN_USE));
+    strip(c, (), JustifyContent::FlexStart, |r| {
+        r.spawn(kit.words("Play", Action::Workshop(Stall::Fetch)));
         r.spawn(kit.words("Its page", Action::Workshop(Stall::Visit)));
         r.spawn(kit.words("Report", Action::Workshop(Stall::Report)));
         r.spawn(kit.words("Hide this creator", Action::Workshop(Stall::Hide)));
@@ -172,11 +144,11 @@ fn up_close(c: &mut ChildSpawnerCommands, kit: &Kit, seen: &Listing, games: &Gam
 fn reasons(c: &mut ChildSpawnerCommands, kit: &Kit, seen: &Listing) {
     heading(c, kit, seen);
     c.spawn(kit.text("What is wrong with it?", 14.0, TEXT));
-    c.spawn(row()).with_children(|r| {
+    c.spawn(column(4.0)).with_children(|r| {
         for (i, reason) in REASONS.iter().enumerate() {
-            r.spawn(kit.words(reason, Action::Workshop(Stall::Reason(i))));
+            r.spawn(kit.choice(reason, Action::Workshop(Stall::Reason(i))));
         }
-        r.spawn(kit.words("Back", Action::Workshop(Stall::Back)));
+        r.spawn(kit.choice("Back", Action::Workshop(Stall::Back)));
     });
 }
 

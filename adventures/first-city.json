@@ -1058,7 +1058,7 @@
   },
   "hints": [
     {
-      "text": "Settlers arrive by the road. Tap Homes, then House, and place four houses beside it.",
+      "text": "Settlers arrive by the road. Tap Build, Homes, then House, and place four houses beside it.",
       "until": {
         "buildings": {
           "building": "house",
@@ -1075,7 +1075,7 @@
       }
     },
     {
-      "text": "People need food. Wheat grows on the yellow meadow. Tap Food, build a wheat farm there, and lead a road to it.",
+      "text": "People need food. Wheat grows on the yellow meadow. Tap Build, then Food, choose the wheat farm, and lead a road to it.",
       "until": {
         "buildings": {
           "building": "wheat-farm",

@@ -5,7 +5,7 @@ use content::{Adventure, Feeling, Peril};
 use sim::rules::Need;
 use sim::town::Town;
 
-use super::{GOLD, Kit, Needs, QUIET, TEXT, button, card, column, words};
+use super::{GOLD, Kit, Needs, QUIET, TEXT, choice, column, words};
 use crate::play::Action;
 use words::Said;
 
@@ -14,30 +14,24 @@ const CLOSE: i32 = 75;
 
 /// Asked as a town begins, if there is anything to choose.
 pub(super) fn levels(bottom: &mut ChildSpawnerCommands, kit: &Kit, adventure: &Adventure) {
-    let page = card(Node {
-        width: px(super::CARD),
-        max_width: percent(100),
-        padding: UiRect::all(px(12)),
-        row_gap: px(8),
-        ..column()
-    });
-    bottom.spawn((Needs::Levels, page)).with_children(|c| {
-        c.spawn(kit.bold("How hard should it be?", 16.0, GOLD));
-        c.spawn(kit.text(
-            "This town keeps to it. To choose another later, start again.",
-            14.0,
-            TEXT,
-        ));
-        for (i, level) in adventure.difficulties.iter().enumerate() {
-            let press = button(Action::Level(i), UiRect::axes(px(12), px(6)), 64.0);
-            c.spawn(press).with_children(|b| {
-                b.spawn(kit.bold(&level.name, 15.0, TEXT));
-                if !level.text.is_empty() {
-                    b.spawn(kit.text(&level.text, 12.0, QUIET));
-                }
-            });
-        }
-    });
+    bottom
+        .spawn((Needs::Levels, column(8.0)))
+        .with_children(|c| {
+            c.spawn(kit.bold("How hard should it be?", 16.0, GOLD));
+            c.spawn(kit.text(
+                "This town keeps to it. To choose another later, start again.",
+                14.0,
+                TEXT,
+            ));
+            for (i, level) in adventure.difficulties.iter().enumerate() {
+                c.spawn(choice(Action::Level(i))).with_children(|b| {
+                    b.spawn(kit.bold(&level.name, 15.0, TEXT));
+                    if !level.text.is_empty() {
+                        b.spawn(kit.text(&level.text, 12.0, QUIET));
+                    }
+                });
+            }
+        });
 }
 
 pub fn days(n: i32) -> String {
