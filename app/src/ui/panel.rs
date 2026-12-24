@@ -7,7 +7,7 @@ use sim::rules::{GoodId, Need};
 use sim::town::{Building, Town};
 
 use super::words::{self, capital, wages};
-use super::{army, threats};
+use super::{army, books, threats};
 use crate::play::{Action, Page, Tool};
 
 /// How good or bad something is. Its words say so too, not only its colour.
@@ -40,6 +40,20 @@ pub enum Row {
     /// A name and what belongs to it.
     Pair(String, String),
     Text(String),
+    /// A line of the books.
+    Sum {
+        name: String,
+        amount: String,
+        tone: Tone,
+    },
+    /// One value for each month, oldest first.
+    Chart {
+        name: String,
+        now: String,
+        values: Vec<i32>,
+        /// Which ones.
+        months: String,
+    },
 }
 
 /// What a panel can show, one at a time.
@@ -215,7 +229,7 @@ pub fn rows(town: &Town, id: u32, tab: Tab, trips: &[crate::trips::Trip]) -> Vec
     }
 }
 
-fn meter(name: &str, has: i32, of: i32, tone: Tone) -> Row {
+pub fn meter(name: &str, has: i32, of: i32, tone: Tone) -> Row {
     Row::Meter {
         name: capital(name),
         amount: format!("{has} of {of}"),
@@ -347,7 +361,7 @@ fn workplace(town: &Town, id: u32, b: &Building) -> Vec<Row> {
 
 /// Where things come from and go to, and whether the town makes enough of them.
 fn supply(town: &Town, b: &Building, trips: &[crate::trips::Trip]) -> Vec<Row> {
-    let (kind, adventure) = (town.kind(b), &town.rules().adventure);
+    let kind = town.kind(b);
     let mut rows = Vec::new();
     let ways = crate::trips::ways(town, trips);
     for (arrives, heading) in [(true, "Comes from"), (false, "Goes to")] {
@@ -358,15 +372,7 @@ fn supply(town: &Town, b: &Building, trips: &[crate::trips::Trip]) -> Vec<Row> {
         rows.extend(some.map(|w| Row::Pair(capital(&w.good), w.places.clone())));
     }
     let dealt = |good: usize| !kind.is_home() && kind.room[good] > 0;
-    let mut heading = Some(Row::Heading("Made and used in the town, a month".into()));
-    for (good, about) in adventure.goods.iter().enumerate() {
-        let (eaten, made) = (town.eaten(good), town.harvest(good));
-        if dealt(good) && eaten > 0 {
-            rows.extend(heading.take());
-            let tone = if made < eaten { Tone::Bad } else { Tone::Good };
-            rows.push(meter(&about.name, made, eaten, tone));
-        }
-    }
+    rows.extend(books::goods(town, dealt));
     rows
 }
 

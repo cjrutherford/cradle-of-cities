@@ -442,9 +442,10 @@ pub fn show(part: &str, town: &mut Town, play: &mut Play) -> Result<(), String> 
         "workshop" => {
             act(play, town, Action::Workshop(Stall::Open));
         }
-        "gods" | "world" | "work" | "army" => {
+        "gods" | "world" | "work" | "army" | "books" => {
             let page = match part {
                 "army" => Page::Army,
+                "books" => Page::Books,
                 "gods" => Page::Gods,
                 "work" => Page::Work,
                 _ => Page::World,

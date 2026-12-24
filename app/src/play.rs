@@ -68,6 +68,8 @@ pub enum Page {
     Work,
     /// Soldiers, and who is on the way to attack.
     Army,
+    /// Money, people and goods over the last year.
+    Books,
 }
 
 impl Page {
@@ -78,6 +80,7 @@ impl Page {
             Page::World => !a.cities.is_empty(),
             Page::Work => a.buildings.iter().any(|b| b.jobs > 0),
             Page::Army => a.war.is_some(),
+            Page::Books => true,
         }
     }
 }

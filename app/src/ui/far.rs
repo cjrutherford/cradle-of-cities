@@ -136,6 +136,9 @@ pub fn pages(bottom: &mut ChildSpawnerCommands, kit: &Kit, adventure: &Adventure
                 }
             });
     }
+    bottom
+        .spawn((Needs::Page(Page::Books), column(0.0)))
+        .with_child(super::rows::list(super::rows::Rows::Books));
     if Page::Work.is_in(adventure) {
         super::work::page(bottom, kit, adventure);
     }

@@ -2,15 +2,17 @@
 
 use bevy::prelude::*;
 
+use super::books;
 use super::panel::{self, Row, Tone};
-use super::{BUTTON, DONE, GOLD, IN_USE, Kit, QUIET, SHORT, TEXT};
+use super::{BUTTON, DONE, GOLD, IN_USE, Kit, QUIET, RIM, SHORT, TEXT};
 use crate::World;
-use crate::play::Play;
+use crate::play::{Page, Play};
 
 /// Whose rows these are.
 #[derive(Component, Clone, Copy, PartialEq)]
 pub enum Rows {
     Building,
+    Books,
 }
 
 /// What is laid out now.
@@ -34,6 +36,9 @@ pub fn show(
             Rows::Building => play.inspected().map_or_else(Vec::new, |id| {
                 panel::rows(town, id, play.tab_of(town), &play.trips)
             }),
+            Rows::Books if play.page == Some(Page::Books) => books::rows(town),
+            // Nobody sees them.
+            Rows::Books => continue,
         };
         if laid.0 == new {
             continue;
@@ -142,10 +147,94 @@ fn lay(c: &mut ChildSpawnerCommands, kit: &Kit, row: &Row) {
                     .with_child(kit.text(about, 13.0, TEXT));
             });
         }
+        Row::Sum {
+            name: what,
+            amount,
+            tone,
+        } => {
+            c.spawn(line()).with_children(|c| {
+                c.spawn(rest(JustifyContent::FlexStart))
+                    .with_child(kit.text(what, 13.0, TEXT));
+                c.spawn(kit.bold(amount, 13.0, colour(*tone)));
+            });
+        }
+        Row::Chart {
+            name: what,
+            now,
+            values,
+            months,
+        } => {
+            ends(c, kit.bold(what, 13.0, GOLD), kit.bold(now, 15.0, TEXT));
+            chart(c, values);
+            let least = values.iter().min().copied().unwrap_or(0);
+            let most = values.iter().max().copied().unwrap_or(0);
+            let told = format!("Between {least} and {most}");
+            ends(
+                c,
+                kit.text(months, 11.0, QUIET),
+                kit.text(&told, 11.0, QUIET),
+            );
+        }
         Row::Text(text) => {
             c.spawn(kit.text(text, 13.0, TEXT));
         }
     }
+}
+
+/// One text at each end of a line.
+fn ends(c: &mut ChildSpawnerCommands, left: impl Bundle, right: impl Bundle) {
+    let node = Node {
+        justify_content: JustifyContent::SpaceBetween,
+        align_items: AlignItems::Center,
+        ..default()
+    };
+    c.spawn(node).with_children(|c| {
+        c.spawn(left);
+        c.spawn(right);
+    });
+}
+
+/// A bar for each value, up from nothing, or down from it for a debt.
+fn chart(c: &mut ChildSpawnerCommands, values: &[i32]) {
+    const TALL: f32 = 56.0;
+    let most = values.iter().copied().max().unwrap_or(0).max(0) as f32;
+    let least = values.iter().copied().min().unwrap_or(0).min(0) as f32;
+    let one = TALL / (most - least).max(1.0);
+    let ground = -least * one;
+    let plot = Node {
+        height: px(TALL),
+        column_gap: px(2),
+        ..default()
+    };
+    c.spawn(plot).with_children(|c| {
+        for &value in values {
+            c.spawn(rest(JustifyContent::Center)).with_children(|c| {
+                let tall = (value as f32 * one).abs().max(1.0);
+                let (from, radius, fill) = match value >= 0 {
+                    true => (ground, BorderRadius::top(px(3)), IN_USE),
+                    false => (ground - tall, BorderRadius::bottom(px(3)), SHORT),
+                };
+                let node = Node {
+                    position_type: PositionType::Absolute,
+                    bottom: px(from),
+                    height: px(tall),
+                    width: percent(100),
+                    max_width: px(24),
+                    border_radius: radius,
+                    ..default()
+                };
+                c.spawn((node, BackgroundColor(fill)));
+            });
+        }
+        let line = Node {
+            position_type: PositionType::Absolute,
+            bottom: px(ground),
+            height: px(1),
+            width: percent(100),
+            ..default()
+        };
+        c.spawn((line, BackgroundColor(RIM)));
+    });
 }
 
 fn bar(c: &mut ChildSpawnerCommands, part: f32, tone: Tone) {

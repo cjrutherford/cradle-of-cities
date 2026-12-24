@@ -1,6 +1,7 @@
 //! Buttons and text over the map. Sized for thumbs on a narrow phone.
 
 mod army;
+mod books;
 mod far;
 mod field;
 mod icons;
@@ -449,17 +450,24 @@ fn setup(
             .with_children(|top| {
                 time_controls(top, &kit);
                 rest(top, Needs::Town, |totals| {
-                    for (i, total) in words::totals(town).iter().enumerate() {
-                        let two = Node {
-                            min_width: px(34),
-                            margin: UiRect::right(px(8)),
-                            ..column(0.0)
-                        };
-                        totals.spawn(two).with_children(|c| {
-                            c.spawn((Line::Total(i), kit.bold("", 17.0, TEXT)));
-                            c.spawn((TextLayout::no_wrap(), kit.text(&total.name, 11.0, QUIET)));
-                        });
-                    }
+                    // All of it is one button, that opens the books.
+                    let edge = UiRect::axes(px(10), px(3));
+                    let mut open = button(Action::Page(Page::Books), edge, 0.0);
+                    open.2.flex_direction = FlexDirection::Row;
+                    open.2.column_gap = px(16);
+                    totals.spawn(open).with_children(|totals| {
+                        for (i, total) in words::totals(town).iter().enumerate() {
+                            let two = Node {
+                                min_width: px(34),
+                                ..column(0.0)
+                            };
+                            totals.spawn(two).with_children(|c| {
+                                c.spawn((Line::Total(i), kit.bold("", 17.0, TEXT)));
+                                let name = kit.text(&total.name, 11.0, QUIET);
+                                c.spawn((TextLayout::no_wrap(), name));
+                            });
+                        }
+                    });
                 });
                 field::sides(top, &kit, adventure);
             });
@@ -1085,6 +1093,12 @@ fn show_state(
             Action::Pause => play.paused,
             Action::Confirm => !refused,
             Action::Tab(own) => own == tab,
+            // The orange of the others would hide the amounts that are short.
+            Action::Page(Page::Books) => {
+                let open = play.page == Some(Page::Books);
+                colour.set_if_neq(BackgroundColor(if open { PRESSED } else { BUTTON }));
+                continue;
+            }
             Action::Page(page) => play.page == Some(page),
             Action::Staff(kind) => town.staffing(kind) == content::Staffing::First,
             // On the map of the world it has no button to colour.
