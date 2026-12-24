@@ -78,18 +78,23 @@ fn plain(name: &str) -> String {
 
 /// The slot of an adventure that the player brought in. It is never that of one
 /// of the game's own, nor of one whose name only looks the same when plain.
-fn brought(name: &str) -> String {
-    let hash = package::picture::hash(name.as_bytes());
+fn brought(adventure: &Adventure) -> String {
+    let name = &adventure.name;
+    let mut whole = name.clone();
+    if !adventure.author.is_empty() {
+        whole.extend(["\0", &adventure.author]);
+    }
+    let hash = package::picture::hash(whole.as_bytes());
     format!("opened-{}-{hash:016x}", plain(name))
 }
 
 impl Games {
     /// What everything kept for a game is called.
     pub fn slot(&self, game: usize) -> String {
-        let name = &self.all[game].adventure.name;
+        let adventure = &self.all[game].adventure;
         match game < self.ours {
-            true => plain(name),
-            false => brought(name),
+            true => plain(&adventure.name),
+            false => brought(adventure),
         }
     }
 
@@ -108,7 +113,7 @@ fn copies(package: &Package) -> Vec<(String, Vec<u8>)> {
     let picture = |(name, bytes): (&String, &std::sync::Arc<[u8]>)| {
         (format!("pictures/{name}"), bytes.to_vec())
     };
-    let name = brought(&package.adventure.name);
+    let name = brought(&package.adventure);
     let adventure = package.adventure.write().into_bytes();
     let pictures = package.files.iter().map(picture);
     pictures

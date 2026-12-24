@@ -31,6 +31,8 @@ pub enum Want {
     /// Images from files, for `import`.
     Import(Slot),
     Play,
+    /// To show the window that publishes.
+    Workshop,
     Quit,
 }
 
@@ -57,6 +59,8 @@ pub struct Editor {
     /// The last thing that went right or wrong with a file or a playtest.
     pub notice: String,
     pub want: Option<Want>,
+    /// Whether there is a workshop to publish in.
+    pub publishes: bool,
 }
 
 impl Editor {
@@ -73,6 +77,7 @@ impl Editor {
             leaving: None,
             notice: String::new(),
             want: None,
+            publishes: false,
         }
     }
 
@@ -252,7 +257,7 @@ impl Editor {
         }
     }
 
-    fn blocking(&self) -> usize {
+    pub fn blocking(&self) -> usize {
         self.problems.iter().filter(|p| p.blocking).count()
     }
 
@@ -290,6 +295,9 @@ impl Editor {
                 .clicked()
             {
                 self.want = Some(Want::Play);
+            }
+            if self.publishes && ui.button("Workshop").clicked() {
+                self.want = Some(Want::Workshop);
             }
             ui.separator();
             if self.unsaved {

@@ -71,6 +71,18 @@ public final class Game extends NativeActivity {
         });
     }
 
+    /** Shows a page of the web in the browser. */
+    public void show(String page) {
+        Intent ask = new Intent(Intent.ACTION_VIEW, Uri.parse(page));
+        runOnUiThread(() -> {
+            try {
+                startActivity(ask);
+            } catch (android.content.ActivityNotFoundException none) {
+                android.util.Log.e("JankCity", "nothing here can show pages", none);
+            }
+        });
+    }
+
     /** The file waiting to be read, once. */
     public synchronized Uri take() {
         Uri taken = file;

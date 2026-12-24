@@ -1,0 +1,32 @@
+# The workshop and its database. Copy `.env.example` to `.env` beside this file, fill it
+# in, then:  docker compose up -d --build
+name: jank-workshop
+services:
+  workshop:
+    build:
+      context: ../..
+      dockerfile: crates/workshop/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      database:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://workshop:${DATABASE_PASSWORD:?}@database/workshop
+    # Only this computer can reach it. A web server in front of it adds https.
+    ports: ["127.0.0.1:8787:8787"]
+    volumes: ["files:/files"]
+  database:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: workshop
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:?}
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "workshop"]
+      interval: 5s
+      retries: 20
+    volumes: ["database:/var/lib/postgresql/data"]
+volumes:
+  files:
+  database:

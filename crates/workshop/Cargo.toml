@@ -1,0 +1,28 @@
+[package]
+name = "workshop"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+content = { path = "../content" }
+package = { path = "../package" }
+sim = { path = "../sim" }
+axum = "0.8.9"
+base64 = "0.22"
+ed25519-dalek = "2.2"
+getrandom = "0.3"
+image = { version = "0.25", default-features = false, features = ["png"] }
+maud = { version = "0.28", features = ["axum"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+tokio = { version = "1", features = ["macros", "net", "rt-multi-thread", "signal", "sync", "time"] }
+ureq = { version = "3.6", features = ["json"] }
+
+[dependencies.sqlx]
+version = "0.9.1"
+default-features = false
+features = ["postgres", "runtime-tokio", "tls-rustls-ring-webpki"]

@@ -6,6 +6,8 @@ pub type Range = RangeInclusive<i32>;
 
 pub const NAME: usize = 40;
 pub const DESCRIPTION: usize = 500;
+pub const LICENCE: usize = 60;
+pub const VERSION: Range = 0..=1_000_000;
 /// Entries in any one list.
 pub const LIST: usize = 200;
 

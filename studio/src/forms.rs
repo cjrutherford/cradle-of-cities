@@ -573,9 +573,49 @@ fn about(ui: &mut Ui, a: &mut Adventure) {
     fields(ui, "about", |ui| {
         text(ui, "Name", &mut a.name, limits::NAME);
         long_text(ui, "Description", &mut a.description);
+        text(ui, "Author", &mut a.author, limits::NAME);
+        licence(ui, &mut a.licence);
+        number(
+            ui,
+            "Version",
+            &mut a.version,
+            limits::VERSION,
+            "0 if it was never published",
+        );
         text(ui, "Next adventure", &mut a.next, limits::NAME);
     });
     ui.weak("Players who win are offered the adventure of that name, if they have it.");
+}
+
+/// Its short name and what it lets others do.
+const LICENCES: [(&str, &str); 5] = [
+    ("CC BY 4.0", "change and share it, if they name you"),
+    (
+        "CC BY-SA 4.0",
+        "the same, if what they make has this licence too",
+    ),
+    (
+        "CC BY-NC 4.0",
+        "change and share it, if they name you and earn nothing",
+    ),
+    ("CC0 1.0", "anything at all"),
+    ("All rights reserved", "only play it"),
+];
+
+fn licence(ui: &mut Ui, value: &mut String) {
+    let label = ui.label("Licence");
+    ui.horizontal(|ui| {
+        ui.text_edit_singleline(value).labelled_by(label.id);
+        length(ui, value, limits::LICENCE);
+        ui.menu_button("Choose", |ui| {
+            for (name, allows) in LICENCES {
+                if ui.button(format!("{name}: others may {allows}")).clicked() {
+                    *value = name.into();
+                }
+            }
+        });
+    });
+    ui.end_row();
 }
 
 fn rules(ui: &mut Ui, a: &mut Adventure) {

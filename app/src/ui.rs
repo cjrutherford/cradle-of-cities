@@ -3,6 +3,7 @@
 mod army;
 mod far;
 mod icons;
+mod shop;
 pub mod threats;
 mod words;
 mod work;
@@ -17,6 +18,7 @@ use crate::bench::Bench;
 use crate::draw::Drawn;
 use crate::edges::Edge;
 use crate::play::{Act, Action, Leaving, Page, Play, Solid, Tool, Who};
+use crate::workshop::{Shelf, Stall};
 use crate::{Art, BENCH_WALKERS, Begin, Games, World};
 use icons::Icon;
 use sim::town::Outcome;
@@ -100,6 +102,8 @@ enum Needs {
     /// A building that is planned, and can be moved.
     Nudge,
     Games,
+    /// What the workshop has.
+    Shop,
     Page(Page),
     /// What can be asked of whoever the message is about.
     Asks,
@@ -174,6 +178,8 @@ pub fn plugin(app: &mut App) {
                 show_goals,
                 show_portrait,
                 far::show_dots,
+                // Another game begins before, with a panel of its own.
+                shop::stock.after(crate::Look),
             )
                 .run_if(crate::playing),
             write_speed,
@@ -311,6 +317,7 @@ fn setup(
     world: Res<World>,
     games: Res<Games>,
     desk: Option<Res<crate::opened::Desk>>,
+    shelf: Option<Res<Shelf>>,
     kit: Res<Kit>,
     art: Res<Art>,
     drawn: Res<Drawn>,
@@ -529,7 +536,10 @@ fn setup(
             threats::levels(bottom, &kit, adventure);
             bottom
                 .spawn((Needs::Games, card(tray())))
-                .with_children(|r| list_games(r, &kit, &games, desk.is_some()));
+                .with_children(|r| list_games(r, &kit, &games, desk.is_some(), shelf.is_some()));
+            if shelf.is_some() {
+                bottom.spawn((Needs::Shop, shop::panel()));
+            }
             for (i, category) in categories.iter().enumerate() {
                 bottom
                     .spawn((Needs::Menu(i), card(tray())))
@@ -680,20 +690,24 @@ fn aims(
     });
 }
 
-fn list_games(r: &mut ChildSpawnerCommands, kit: &Kit, games: &Games, opens: bool) {
+fn list_games(r: &mut ChildSpawnerCommands, kit: &Kit, games: &Games, opens: bool, shops: bool) {
     for (i, game) in games.all.iter().enumerate() {
         if i != games.now {
-            let name = &game.adventure.name;
-            // It may be called the same as one of the game's own.
-            let name = match i < games.ours {
-                true => name.clone(),
-                false => format!("{name} (opened)"),
+            let content::Adventure { name, author, .. } = &game.adventure;
+            // It may be called the same as another.
+            let name = match (i < games.ours, author.is_empty()) {
+                (true, _) => name.clone(),
+                (false, true) => format!("{name} (opened)"),
+                (false, false) => format!("{name}, by {author}"),
             };
             r.spawn(kit.words(&name, Action::Open(i)));
         }
     }
     if opens && cfg!(any(target_os = "android", target_arch = "wasm32")) {
         r.spawn(kit.words("Open a file", Action::Pick));
+    }
+    if shops {
+        r.spawn(kit.words("Workshop", Action::Workshop(Stall::Open)));
     }
     r.spawn(kit.words("Start again", Action::Restart));
     if games.now >= games.ours {
@@ -784,13 +798,14 @@ fn show_state(
     let remark = !words::remark(town).is_empty();
     let hint = town.hint().is_some();
     let warning = !threats::warnings(town).is_empty();
-    let levels = play.levels && !play.choosing && !play.asks();
+    let levels = play.levels && !play.choosing && !play.shopping && !play.asks();
     let goals = town.goals().len();
     let message = !title.is_empty() || !text.is_empty();
     // On a phone, news and the goals do not fit together, nor on its side the
     // goals and what the player is doing.
     let crowded = news.is_some()
         || play.page.is_some()
+        || play.shopping
         || levels
         || window.height() < 500.0 && (message || play.menu.is_some());
     let refused = play.plan.as_ref().is_some_and(|p| town.check(p).is_err());
@@ -814,6 +829,7 @@ fn show_state(
             Needs::MessageTitle => !title.is_empty(),
             Needs::MessageText => !text.is_empty(),
             Needs::Games => play.choosing,
+            Needs::Shop => play.shopping,
             // On a phone on its side there is only room for one or the other.
             Needs::Page(page) => {
                 play.page == Some(*page) && (play.who.is_none() || window.height() >= 500.0)
@@ -857,7 +873,7 @@ fn show_state(
             Action::Page(page) => play.page == Some(page),
             Action::Staff(kind) => town.staffing(kind) == content::Staffing::First,
             // On the map of the world it has no button to colour.
-            Action::Goals | Action::About(Who::City(_)) => continue,
+            Action::Goals | Action::Workshop(_) | Action::About(Who::City(_)) => continue,
             Action::About(who) => play.who == Some(who),
             Action::Errand(errand) => {
                 colour.set_if_neq(BackgroundColor(far::colour(town, errand)));
@@ -904,6 +920,7 @@ fn show_portrait(
     let selected = play.selected.and_then(|id| town.building(id));
     let shown = match (play.tool, selected) {
         _ if play.choosing
+            || play.shopping
             || play.page.is_some()
             || play.leaving != Leaving::No
             || play.notice.is_some() =>

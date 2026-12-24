@@ -211,13 +211,16 @@ shared as a file without the workshop.
 Now: a `.city` file is an ordinary zip with `adventure.json` and the PNG images it
 names in `pictures/`. It is at most 32 MB, and its images must fit in 2048 by 4096
 pixels together. An adventure without pictures of its own can also be a plain `.json`
-file. Author, licence, version and audio are not in it yet.
+file. It carries its author, licence and version. It has no audio, because the game has none.
 
 **Workshop:** a Rust API with Postgres and object storage. It covers upload,
 validation, versions, browse, search, ratings, share links, reporting, blocking
 and takedown. The reporting tools are launch requirements, because both mobile
 stores expect them of apps with user content. If Optimistic Tanuki is down,
 players can still browse, download and play; only signing in and publishing stop.
+
+Now: files are kept in a folder rather than object storage, because one server is enough
+to begin with. [Its README](../../crates/workshop/README.md) tells how to run it.
 
 **Standalone export:** prebuilt runtimes, with the creator's package, name and
 icon added. Exporting does not compile Rust.
@@ -372,8 +375,8 @@ buildings, homes and walkers, with one image or one for each side. The Android g
 opens a package from its Games list, or when another app opens or shares one with it.
 It keeps a copy, and gives it a town apart from one of the game's own with the same
 name. A newer file with the same name replaces the older, but a town already begun
-stays as it was. Two creators who choose the same name still collide until packages
-carry an author. An opened adventure can be removed again, with its town and the
+stays as it was. Two creators may choose the same name: the game tells adventures apart
+by name and author together. An opened adventure can be removed again, with its town and the
 pictures nothing else needs. Maps can have hills: each tile has a height from 0 to 9,
 which the Studio's map tools set, or raise as hills in random places. Buildings stand on
 one level, and the adventure's rules say how many levels a road can climb from one tile
@@ -444,6 +447,13 @@ tower, mine, smithy, ranch and soldiers have no paintings, and need a second she
 
 **M5: Workshop.** Service, login, moderation, definition and asset editors.
 *Gate: three outside creators publish an adventure without developer help.*
+
+*Built, not open yet.* `crates/workshop` takes a `.city` file, checks it as the game would,
+and gives it a page with a picture of its map, versions, stars and a way to report it. Newcomers' first
+adventures wait for a moderator. The Studio publishes from a window of its own; the game
+lists, fetches and reports adventures, and can hide a creator. Text search and
+giving stars are on the web pages only. *Still to decide:* where it runs, who moderates, and
+the final name. Optimistic Tanuki must also be told about it before anyone can sign in.
 
 **M6: Standalone export.** In order: web, desktop, Android, iOS.
 

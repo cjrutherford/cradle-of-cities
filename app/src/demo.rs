@@ -8,6 +8,7 @@ use sim::world::Errand;
 
 use crate::place::Beside;
 use crate::play::{Action, Page, Play, Tool, Who};
+use crate::workshop::Stall;
 
 fn line(a: Tile, b: Tile) -> Command {
     let steps = (b.0 - a.0).abs().max((b.1 - a.1).abs());
@@ -399,6 +400,9 @@ pub fn show(part: &str, town: &mut Town, play: &mut Play) -> Result<(), String> 
         }
         "games" => {
             act(play, town, Action::Games);
+        }
+        "workshop" => {
+            act(play, town, Action::Workshop(Stall::Open));
         }
         "gods" | "world" | "work" | "army" => {
             let page = match part {

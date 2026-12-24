@@ -43,6 +43,15 @@ pub struct Adventure {
     pub format: u32,
     pub name: String,
     pub description: String,
+    /// Who made it. Two adventures of one name by two people are two adventures.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub author: String,
+    /// What others may do with it, such as "CC BY 4.0". Empty says nothing.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub licence: String,
+    /// Counts up as it is published again. 0 was never published.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub version: i32,
     pub rules: Rules,
     /// The first is what an empty map is made of.
     pub terrain: Vec<Terrain>,

@@ -22,6 +22,8 @@ image = { version = "0.25", default-features = false, features = ["png"] }
 package = { path = "../crates/package" }
 content = { path = "../crates/content" }
 sim = { path = "../crates/sim" }
+ehttp = { version = "0.8", default-features = false, features = ["rustls-ring"] }
+serde = "1"
 
 [dependencies.bevy]
 version = "0.20.1"
@@ -40,6 +42,9 @@ js-sys = "0.3"
 wasm-bindgen = "0.2"
 wasm-bindgen-futures = "0.4"
 web-sys = { version = "0.3", features = ["Window", "Location", "Storage", "console"] }
+
+[target.'cfg(not(target_os = "android"))'.dependencies]
+webbrowser = "1.2.8"
 
 [target.'cfg(target_os = "android")'.dependencies]
 jni = "0.21"

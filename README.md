@@ -4,8 +4,8 @@ A cross-platform city builder in the spirit of *Zeus: Master of Olympus* and
 *Poseidon: Master of Atlantis*, with a built-in Studio for designing adventures
 and a workshop for publishing them.
 
-**Status:** early M1. One town is playable from first hut to goals, by mouse or
-touch, as a guided game, a sandbox or a challenge. The Studio makes and playtests whole adventures:
+**Status:** M5 of 7. Cities, campaigns, gods, trade and war are playable by mouse or
+touch. The Studio makes and playtests whole adventures:
 terrain, goods, services, walkers, buildings, housing levels, rules, goals, hints,
 events, chapters, map and pictures. It saves them as one `.city` file, an ordinary zip with the
 adventure and its pictures.
@@ -25,6 +25,7 @@ adb shell am start -n dev.jankcity.m0/dev.jankcity.Game --ez bench true
 ```
 
 - [Design and roadmap](docs/plans/2026-12-22-design-and-roadmap.md)
+- [The workshop](crates/workshop/README.md), where adventures are published
 
 This is an original work. It recreates a style of play, and uses no names, art,
 audio, text or data files from the Sierra/Impressions games.

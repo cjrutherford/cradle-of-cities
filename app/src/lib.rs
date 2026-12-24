@@ -22,6 +22,7 @@ mod route;
 mod saves;
 mod trips;
 mod ui;
+pub mod workshop;
 
 pub use atlas;
 pub use package;
@@ -145,10 +146,13 @@ impl Games {
     /// The one to go on to after the one in play, and its name. The newest
     /// version tells, so that towns begun with an older one can go on too.
     fn next(&self) -> Option<(usize, &str)> {
-        let next = &self.all.get(self.now)?.adventure.next;
-        let mut named = self.all.iter().map(|g| &g.adventure.name).enumerate();
-        let found = named.find(|&(i, name)| i != self.now && name == next)?;
-        Some((found.0, found.1))
+        let now = &self.all.get(self.now)?.adventure;
+        let mut named = self.all.iter().map(|g| &g.adventure).enumerate();
+        // Somebody else may have used the name too.
+        let same = |&(i, a): &(usize, &Adventure)| i != self.now && a.name == now.next;
+        let found = (named.clone().find(|f| same(f) && f.1.author == now.author))
+            .or_else(|| named.find(same))?;
+        Some((found.0, &found.1.name))
     }
 }
 
@@ -334,8 +338,8 @@ pub fn run(all: Vec<Package>, canvas: &str, keep: Keep) {
     .add_systems(Update, change_town.run_if(play::leaves).before(Look))
     .add_systems(FixedUpdate, step_world.run_if(play::running))
     .add_systems(Update, (control, place_camera).chain().in_set(Look));
-    if own {
-        app.add_plugins(opened::plugin);
+    if own || has("--shop") {
+        app.add_plugins((opened::plugin, workshop::plugin));
     }
     if let Some(keeper) = keeper {
         app.insert_resource(keeper);

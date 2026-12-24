@@ -3,6 +3,8 @@
     package="dev.jankcity.m0" android:versionCode="1" android:versionName="0.0.1">
   <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="36" />
   <uses-feature android:glEsVersion="0x00030000" android:required="true" />
+  <!-- Only to ask the workshop, when the player opens it. -->
+  <uses-permission android:name="android.permission.INTERNET" />
   <application android:label="Jank City M0" android:hasCode="true">
     <activity android:name="dev.jankcity.Game" android:exported="true"
         android:launchMode="singleTask"

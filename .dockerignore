@@ -1,0 +1,8 @@
+# Only the workshop is built in a container. It needs the code, not the art.
+.git
+dist
+target
+pictures
+docs
+**/.env*
+**/*.glb

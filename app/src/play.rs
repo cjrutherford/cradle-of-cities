@@ -16,6 +16,7 @@ use crate::draw::MapEdits;
 use crate::iso::TILE_H;
 use crate::place::{self, Beside};
 use crate::ui::threats::endangered;
+use crate::workshop::Stall;
 use crate::{Art, Camera, Games, Look, Turns, World, route, turn_view};
 
 /// Moving less than this, in logical pixels, is a tap.
@@ -106,6 +107,9 @@ pub struct Play {
     pub notice: Option<String>,
     /// Showing the other games there are.
     pub choosing: bool,
+    /// Showing what the workshop has, and what to do there next.
+    pub shopping: bool,
+    pub stall: Option<Stall>,
     /// Asked to choose a file with an adventure.
     pub picks: bool,
     /// Asked how hard the new town should be, and nothing happens until then.
@@ -163,6 +167,8 @@ impl Default for Play {
             past: Vec::new(),
             notice: None,
             choosing: false,
+            shopping: false,
+            stall: None,
             picks: false,
             levels: false,
             leaving: Leaving::No,
@@ -200,6 +206,8 @@ pub enum Action {
     Games,
     /// Bring in another one from a file.
     Pick,
+    /// Look for others in the workshop.
+    Workshop(Stall),
     /// Go to one of them. The town here is kept.
     Open(usize),
     /// Give up this town for a new one, once confirmed.
@@ -592,6 +600,11 @@ impl Play {
                 self.act(Action::Tool(Tool::Look), town);
                 self.choosing = open;
             }
+            Action::Workshop(stall) => {
+                self.act(Action::Tool(Tool::Look), town);
+                self.shopping = stall != Stall::Close;
+                self.stall = Some(stall);
+            }
             Action::Restart => {
                 self.act(Action::Tool(Tool::Look), town);
                 self.leaving = Leaving::Asked;
@@ -612,7 +625,7 @@ impl Play {
                 }
                 self.selected = None;
                 self.squad = None;
-                self.choosing = false;
+                (self.choosing, self.shopping) = (false, false);
                 (self.page, self.who) = (None, None);
             }
             Action::Page(page) => {

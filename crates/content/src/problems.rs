@@ -785,6 +785,15 @@ impl Adventure {
         if self.description.chars().count() > limits::DESCRIPTION {
             report.error(about, "The description is too long.");
         }
+        if self.author.chars().count() > limits::NAME {
+            report.error(about, "The author's name is too long.");
+        }
+        if self.licence.chars().count() > limits::LICENCE {
+            report.error(about, "The licence is too long. Its name is enough.");
+        }
+        if !limits::VERSION.contains(&self.version) {
+            report.error(about, "The version cannot be that number.");
+        }
         if self.next.chars().count() > limits::NAME {
             report.error(about, "The name of the next adventure is too long.");
         }

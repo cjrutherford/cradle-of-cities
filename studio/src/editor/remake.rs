@@ -242,6 +242,8 @@ fn general(screen: &mut Screen, same: &Same) {
     screen.click("About");
     screen.fill("Name", &wanted.name);
     screen.fill("Description", &wanted.description);
+    screen.fill("Author", &wanted.author);
+    screen.fill("Licence", &wanted.licence);
     screen.fill("Next adventure", &wanted.next);
 }
 

@@ -118,6 +118,9 @@ pub fn message(play: &Play, town: &Town) -> Said {
             "Your town in it goes too. The town cannot be brought back.",
         );
     }
+    if play.shopping {
+        return Said::new("", "");
+    }
     if play.choosing {
         let about = format!("{}\nEvery game keeps its own town.", adventure.description);
         return Said::new(name, about);

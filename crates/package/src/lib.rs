@@ -6,6 +6,7 @@
 
 #![forbid(unsafe_code)]
 
+pub mod listing;
 pub mod picture;
 
 use std::collections::{BTreeMap, BTreeSet};

@@ -37,6 +37,17 @@ pub fn started_with(name: &str) -> bool {
     matches!(answer, Ok(Some(true)))
 }
 
+/// Shows a page of the web in whatever the player uses for that.
+pub fn show(page: &str) -> jni::errors::Result<()> {
+    let shown = ask(|env, activity| {
+        let page = env.new_string(page)?;
+        let kind = "(Ljava/lang/String;)V";
+        env.call_method(activity, "show", kind, &[(&page).into()])?
+            .v()
+    });
+    shown.map(|_| ())
+}
+
 const FILE: &str = "()Landroid/net/Uri;";
 
 /// Lets the player pick a file, which `file` then finds.

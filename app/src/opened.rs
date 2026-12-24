@@ -38,6 +38,25 @@ impl Desk {
         });
     }
 
+    /// Brings in what the workshop sends.
+    pub fn fetch(&self, request: ehttp::Request) {
+        let send = self.send.clone();
+        crate::workshop::ask(request, move |answer| match answer {
+            Err(problem) => {
+                let _ = send.send(Err(problem));
+            }
+            // This runs beside the game too.
+            #[cfg(not(target_arch = "wasm32"))]
+            Ok((_, bytes)) => {
+                let _ = send.send(take_in(&bytes));
+            }
+            #[cfg(target_arch = "wasm32")]
+            Ok((_, bytes)) => wasm_bindgen_futures::spawn_local(async move {
+                let _ = send.send(take_in(&bytes).await);
+            }),
+        });
+    }
+
     /// Lets the player choose a file in the browser.
     #[cfg(target_arch = "wasm32")]
     pub fn choose(&self) {
@@ -137,19 +156,27 @@ fn answer(desk: Res<Desk>, mut games: ResMut<Games>, mut play: ResMut<Play>, wor
         Some(Err(problem)) => {
             error!("NOT OPENED: {problem}");
             // The list of games would hide the notice.
-            play.choosing = false;
-            play.notice = Some(format!("The file was not opened. {problem}"));
+            (play.choosing, play.shopping) = (false, false);
+            play.notice = Some(format!("The adventure was not opened. {problem}"));
         }
     }
 }
 
 impl Games {
+    /// Which version of this adventure was brought in, if it was.
+    pub fn version(&self, name: &str, author: &str) -> Option<i32> {
+        let brought = self.all[self.ours..].iter().map(|g| &g.adventure);
+        let mut same = brought.filter(|a| a.name == name && a.author == author);
+        same.next().map(|a| a.version)
+    }
+
     /// Lists the adventure and tells its position. A newer version of one that
     /// was brought in before takes its place.
     fn bring(&mut self, package: Package) -> usize {
-        let name = &package.adventure.name;
+        let who = |a: &content::Adventure| (a.name.clone(), a.author.clone());
+        let new = who(&package.adventure);
         let brought = &self.all[self.ours..];
-        let same = brought.iter().position(|g| g.adventure.name == *name);
+        let same = brought.iter().position(|g| who(&g.adventure) == new);
         // Its pictures are read from their copies when they are needed.
         let game = Package::from(package.adventure);
         match same {
@@ -199,6 +226,11 @@ mod tests {
         assert_eq!(games.all[ours], brought);
         brought.adventure.name = "Other".into();
         assert_eq!(games.bring(brought.clone()), ours + 1);
+        let mut theirs = brought.clone();
+        theirs.adventure.author = "Somebody else".into();
+        assert_eq!(games.bring(theirs), ours + 2, "of the same name");
+        assert_ne!(games.slot(ours + 1), games.slot(ours + 2));
+        games.all.pop();
         for name in ["冒険", "城市"] {
             brought.adventure.name = name.into();
             games.bring(brought.clone());

@@ -7,6 +7,7 @@ mod files;
 mod forms;
 mod map_view;
 mod pictures;
+mod publish;
 
 use bevy::prelude::*;
 use bevy::render::view::screenshot::{Screenshot, save_to_disk};
@@ -18,6 +19,7 @@ use package::Package;
 
 use editor::{Editor, Want};
 use files::{Answer, Files};
+use publish::Stand;
 
 const CANVAS: &str = "#studio";
 
@@ -90,6 +92,10 @@ pub fn main() {
         None => {}
     }
 
+    let mut stand = Stand::default();
+    // Desktop only: `--publish` begins with that window.
+    stand.open = args.iter().any(|a| a == "--publish");
+
     let window = Window {
         title: "Jank City Builder Studio".into(),
         canvas: Some(CANVAS.into()),
@@ -110,6 +116,7 @@ pub fn main() {
     .insert_resource(WinitSettings::desktop_app())
     .insert_resource(Open(editor))
     .insert_resource(files)
+    .insert_resource(stand)
     .add_systems(Startup, |mut commands: Commands| {
         commands.spawn(Camera2d);
     })
@@ -160,6 +167,7 @@ fn show(
     mut contexts: EguiContexts,
     mut open: ResMut<Open>,
     mut files: ResMut<Files>,
+    mut stand: ResMut<Stand>,
     mut closing: MessageReader<WindowCloseRequested>,
     mut exit: MessageWriter<AppExit>,
 ) -> Result {
@@ -189,7 +197,13 @@ fn show(
             .layer_id(egui::LayerId::background())
             .max_rect(ctx.viewport_rect()),
     );
+    editor.publishes = stand.exists();
     editor.show(&mut ui);
+    stand.tend();
+    if stand.open {
+        let ready = editor.blocking() == 0;
+        stand.show(ctx, ready, || editor.package());
+    }
     #[cfg(target_arch = "wasm32")]
     web::UNSAVED.store(editor.unsaved(), std::sync::atomic::Ordering::Relaxed);
 
@@ -205,12 +219,13 @@ fn show(
                 Err(problem) => format!("Could not start the game: {problem}"),
             }
         }
+        Some(Want::Workshop) => stand.open = !stand.open,
         Some(Want::Quit) => {
             exit.write(AppExit::Success);
         }
         None => {}
     }
-    if files.busy {
+    if files.busy || stand.waits() {
         // The answer arrives without any event that would wake the window.
         ctx.request_repaint();
     }
