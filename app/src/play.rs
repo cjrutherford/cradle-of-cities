@@ -5,13 +5,14 @@ use bevy::input::touch::Touches;
 use bevy::prelude::*;
 use bevy::window::PrimaryWindow;
 use content::Adventure;
+use sim::Status;
 use sim::TICKS_PER_SECOND;
 use sim::rules::KindId;
 use sim::town::{Command, Cover, Refusal, Tile, Town};
 use sim::world::Errand;
 
 use crate::draw::MapEdits;
-use crate::{Camera, Look, Turns, World, turn_view};
+use crate::{Camera, Look, Turns, World, route, turn_view};
 
 /// Moving less than this, in logical pixels, is a tap.
 const TAP_SLOP: f32 = 10.0;
@@ -265,8 +266,8 @@ impl Play {
     fn propose(&mut self, from: Tile, to: Tile, town: &Town) {
         self.plan = match self.tool {
             Tool::Look => None,
-            Tool::Road => Some(Command::Road(corner_path(from, to))),
-            Tool::Clear => Some(Command::Remove(corner_path(from, to))),
+            Tool::Road => Some(Command::Road(route::between(town, from, to))),
+            Tool::Clear => Some(Command::Remove(route::corner_path(from, to))),
             Tool::Roadblock => Some(Command::Roadblock(to)),
             Tool::Build(kind) => {
                 let middle = (town.rules().kinds[kind].size - 1) / 2;
@@ -285,9 +286,22 @@ impl Play {
         } else if self.plan_covers(tile, town) {
             return self.confirm(town);
         } else {
+            let before = self.plan.clone();
             self.propose(tile, tile, town);
+            // Such as a road to the building that was tapped.
+            if self.plan == before {
+                return self.confirm(town);
+            }
         }
         false
+    }
+
+    /// As if the player tapped a building without a road.
+    pub fn tap_unlinked(&mut self, town: &mut Town) {
+        let first = unlinked(town).next().and_then(|id| town.building(id));
+        if let Some(at) = first.map(|b| (b.x, b.y)) {
+            self.tap(at, town);
+        }
     }
 
     /// Whether the town changed. A plan that is refused stays, to be moved.
@@ -397,8 +411,8 @@ impl Play {
 
     /// What to colour: the plan or selection, and what it would reach.
     pub fn marks(&self, town: &Town) -> Marks {
-        const GOOD: [f32; 4] = [0.35, 0.9, 0.35, 0.55];
-        const BAD: [f32; 4] = [0.9, 0.15, 0.1, 0.6];
+        const GOOD: [f32; 4] = [0.25, 1.0, 0.35, 0.8];
+        const BAD: [f32; 4] = [0.95, 0.12, 0.08, 0.75];
         const ROUTE: [f32; 4] = [0.15, 0.4, 1.0, 0.45];
         let served = Color::srgb(0.5, 0.75, 1.0);
         let chosen = Color::srgb(1.0, 0.95, 0.45);
@@ -417,6 +431,13 @@ impl Play {
             route.dedup();
             marks.tiles.extend(route.into_iter().map(|t| (t, ROUTE)));
         };
+        let lay_unlinked = |town: &Town, marks: &mut Marks| {
+            if self.tool != Tool::Look {
+                marks
+                    .buildings
+                    .extend(unlinked(town).map(|id| (id, NO_ROAD)));
+            }
+        };
         let Some(plan) = &self.plan else {
             if let Some(b) = self.selected.and_then(|id| town.building(id)) {
                 let id = self.selected.unwrap_or_default();
@@ -428,6 +449,7 @@ impl Play {
             } else if let Tool::Build(kind) = self.tool {
                 lay_appeal(town, kind, &mut marks);
             }
+            lay_unlinked(town, &mut marks);
             return marks;
         };
         // Try it on a copy, to show exactly what would happen.
@@ -442,14 +464,31 @@ impl Play {
                 reach(&after, id, &mut marks);
             }
         }
-        let colour = if allowed { GOOD } else { BAD };
+        // Only what is in the way is red, if it is one tile or another.
+        let on_road = matches!(plan, Command::Road(_));
+        let in_the_way =
+            |tile: Tile| !route::could_be_road(town, &[tile]) || !on_road && town.is_road(tile);
+        let colour = |tiles: &[Tile], tile: Tile| {
+            let some = tiles.iter().any(|&t| in_the_way(t));
+            match allowed || some && !in_the_way(tile) {
+                true => GOOD,
+                false => BAD,
+            }
+        };
         match plan {
-            Command::Road(tiles) => marks.tiles.extend(tiles.iter().map(|&t| (t, colour))),
-            Command::Roadblock(tile) => marks.tiles.push((*tile, colour)),
-            Command::Build(kind, at) => {
+            Command::Road(tiles) => {
                 marks
                     .tiles
-                    .extend(footprint(town, *kind, *at).map(|t| (t, colour)));
+                    .extend(tiles.iter().map(|&t| (t, colour(tiles, t))));
+            }
+            Command::Roadblock(tile) => {
+                marks.tiles.push((*tile, if allowed { GOOD } else { BAD }));
+            }
+            Command::Build(kind, at) => {
+                let tiles: Vec<Tile> = footprint(town, *kind, *at).collect();
+                marks
+                    .tiles
+                    .extend(tiles.iter().map(|&t| (t, colour(&tiles, t))));
             }
             Command::Remove(tiles) => {
                 for &tile in tiles {
@@ -461,6 +500,8 @@ impl Play {
             }
             Command::Answer(_) | Command::Errand(_) => {}
         }
+        // With the plan done, so that they change as a road reaches them.
+        lay_unlinked(&after, &mut marks);
         marks
     }
 
@@ -527,6 +568,15 @@ struct Touching {
     up: bool,
 }
 
+/// The colour of a building that no road reaches, while a tool is in hand.
+const NO_ROAD: Color = Color::srgb(1.0, 0.55, 0.15);
+
+/// Buildings that need a road and have none that settlers can reach.
+pub fn unlinked(town: &Town) -> impl Iterator<Item = u32> {
+    let ids = town.buildings().map(|(id, _)| id);
+    ids.filter(|&id| town.status(id) == Some(Status::NoRoad))
+}
+
 fn footprint(town: &Town, kind: KindId, (x, y): Tile) -> impl Iterator<Item = Tile> + use<> {
     let n = town.rules().kinds[kind].size;
     (0..n * n).map(move |i| (x + i % n, y + i / n))
@@ -548,26 +598,6 @@ fn appeal(town: &Town) -> Vec<(Tile, [f32; 4])> {
         (tile, [r, g, b, strength])
     })
     .collect()
-}
-
-/// Along the longer side first, then across.
-fn corner_path(from: Tile, to: Tile) -> Vec<Tile> {
-    let (dx, dy) = (to.0 - from.0, to.1 - from.1);
-    let mut path = vec![from];
-    let mut at = from;
-    let mut walk = |step: Tile, count: i32| {
-        for _ in 0..count {
-            at = (at.0 + step.0, at.1 + step.1);
-            path.push(at);
-        }
-    };
-    let (along_x, along_y) = (((dx.signum(), 0), dx.abs()), ((0, dy.signum()), dy.abs()));
-    let legs = match dx.abs() >= dy.abs() {
-        true => [along_x, along_y],
-        false => [along_y, along_x],
-    };
-    legs.into_iter().for_each(|(step, count)| walk(step, count));
-    path
 }
 
 fn gesture(
@@ -708,8 +738,8 @@ fn perform(
 pub fn explain(refusal: Refusal, adventure: &Adventure) -> String {
     let text = match refusal {
         Refusal::OffMap => "That is off the map.",
-        Refusal::Occupied => "Something is in the way.",
-        Refusal::BadGround => "Nothing can be built on this ground.",
+        Refusal::Occupied => "Something is in the way, where it is red.",
+        Refusal::BadGround => "Nothing can be built on the ground that is red.",
         Refusal::NeedsTerrain(needed) => {
             return format!("This must stand on {}.", adventure.terrain[needed].name);
         }
@@ -794,6 +824,45 @@ mod tests {
             assert!(f.town.is_road(tile), "{tile:?}");
         }
         assert_eq!(f.town.money(), money - 7 * 4);
+    }
+
+    /// A house out on the grass, seven tiles from the road.
+    fn far_house() -> (Finger, u32) {
+        let mut f = Finger::new(Tool::Build(kind("house")));
+        let (_, y) = f.town.entrance();
+        f.tap((10, y - 8));
+        assert!(f.tap((10, y - 8)));
+        f.play.act(Action::Tool(Tool::Road), &mut f.town);
+        let id = f.town.buildings().next().unwrap().0;
+        (f, id)
+    }
+
+    #[test]
+    fn tapping_a_building_twice_leads_a_road_to_it() {
+        let (mut f, id) = far_house();
+        let at = f.town.building(id).map(|b| (b.x, b.y)).unwrap();
+        assert_eq!(f.play.marks(&f.town).buildings, [(id, NO_ROAD)]);
+        assert!(!f.tap(at), "the first tap only shows it");
+        assert_eq!(f.play.marks(&f.town).buildings, [], "the plan reaches it");
+        assert!(f.tap(at));
+        assert_eq!(unlinked(&f.town).count(), 0);
+    }
+
+    #[test]
+    fn a_road_goes_around_a_building_and_is_red_only_where_it_cannot_go() {
+        let (mut f, id) = far_house();
+        let (x, y) = f.town.building(id).map(|b| (b.x, b.y)).unwrap();
+        f.drag((x - 3, y), (x + 5, y));
+        let Some(Command::Road(tiles)) = f.play.plan.clone() else {
+            panic!("no road is planned");
+        };
+        assert_eq!((tiles[0], *tiles.last().unwrap()), ((x - 3, y), (x + 5, y)));
+        assert!(f.town.check(&Command::Road(tiles)).is_ok());
+
+        let on_it = vec![(x - 1, y), (x, y)];
+        f.play.plan = Some(Command::Road(on_it));
+        let tiles = f.play.marks(&f.town).tiles;
+        assert_ne!(tiles[0].1, tiles[1].1);
     }
 
     #[test]
@@ -883,7 +952,9 @@ mod tests {
         f.tap((10, y - 1));
         let near = f.town.buildings().next().map(|(id, _)| id);
         let marked = f.play.marks(&f.town).buildings;
-        assert_eq!(marked.iter().map(|m| Some(m.0)).collect::<Vec<_>>(), [near]);
+        let served = marked.iter().filter(|m| m.1 != NO_ROAD);
+        assert_eq!(served.map(|m| Some(m.0)).collect::<Vec<_>>(), [near]);
+        assert_eq!(marked.len(), 2, "the far one has no road");
     }
 
     #[test]

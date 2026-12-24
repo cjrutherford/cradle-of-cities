@@ -6,7 +6,7 @@ use sim::events::{News, Omen, Telling};
 use sim::rules::Need;
 use sim::town::{Building, Command, Outcome, Town};
 
-use crate::play::{Leaving, Play, Tool, explain};
+use crate::play::{Leaving, Play, Tool, explain, unlinked};
 
 /// A heading, and what there is to say under it. Either may be empty.
 #[derive(Default, Debug, PartialEq)]
@@ -108,7 +108,15 @@ pub fn message(play: &Play, town: &Town) -> Said {
             let homes = kind.is_home() && kind.minds_appeal();
             homes.then(|| town.appeal_at(at, kind.size))
         });
+        let lonely = play.planned_building().is_some_and(|(kind, at)| {
+            let steps = town.doorsteps(kind, at);
+            town.rules().kinds[kind].needs_road() && !steps.iter().any(|&t| town.is_joined(t))
+        });
         return match town.check(plan) {
+            Ok(cost) if lonely => Said::new(
+                title,
+                format!("{cost} {currency}. No road reaches it here yet."),
+            ),
             Ok(cost) if let Some(appeal) = appeal => Said::new(
                 title,
                 format!("{cost} {currency}. The appeal here is {appeal}."),
@@ -135,7 +143,16 @@ pub fn message(play: &Play, town: &Town) -> Said {
         Tool::Look if play.menu.is_some() => Said::default(),
         Tool::Look if town.buildings().next().is_none() => Said::new(name, &adventure.description),
         Tool::Look => Said::default(),
-        Tool::Road => Said::new("Road", "Drag to lay a road."),
+        Tool::Road => {
+            let about = match unlinked(town).count() {
+                0 => "Drag to lay a road. It goes around what is in the way.".into(),
+                1 => "No road reaches the building in orange. Tap it to lead one there.".into(),
+                n => format!(
+                    "No road reaches the {n} buildings in orange. Tap one to lead a road there."
+                ),
+            };
+            Said::new("Road", about)
+        }
         Tool::Clear => Said::new("Clear", "Tap or drag over what to clear."),
         Tool::Roadblock => Said::new(
             "Roadblock",

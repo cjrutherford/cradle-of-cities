@@ -16,6 +16,7 @@ mod iso;
 mod opened;
 mod play;
 mod relief;
+mod route;
 mod saves;
 mod ui;
 

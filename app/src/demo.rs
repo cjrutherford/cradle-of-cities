@@ -291,6 +291,30 @@ pub fn show(part: &str, town: &mut Town, play: &mut Play) -> Result<(), String> 
             let middle = town.size() / 2;
             play.plan = Some(Command::Build(kind, (middle, middle)));
         }
+        // A farm out of the road's reach, and then the road that a tap plans to it.
+        "unlinked" | "road" => {
+            let size = town.size();
+            let kinds = 0..town.rules().kinds.len();
+            let farm = kinds.into_iter().find(|&k| {
+                let makes = town.rules().kinds[k].makes.as_ref();
+                town.is_known(k) && makes.is_some_and(|m| m.terrain.is_some())
+            });
+            let kind = farm.ok_or("there is no farm")?;
+            let far = |town: &Town, at: Tile| {
+                let steps = town.doorsteps(kind, at);
+                !steps.iter().any(|&t| town.is_joined(t))
+                    && town.check(&Command::Build(kind, at)).is_ok()
+            };
+            let tiles = (0..size * size).map(|i| (i % size, i / size));
+            let middle = |t: &Tile| (t.0 - size / 2).abs() + (t.1 - size / 2).abs();
+            if let Some(at) = tiles.filter(|&t| far(town, t)).min_by_key(middle) {
+                let _ = town.apply(&Command::Build(kind, at));
+            }
+            act(play, town, Action::Tool(Tool::Road));
+            if part == "road" {
+                play.tap_unlinked(town);
+            }
+        }
         // The id of a kind of building taps the last one built.
         _ => {
             let kind = content::find(&town.rules().adventure.buildings, part)

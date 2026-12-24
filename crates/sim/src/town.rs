@@ -772,21 +772,33 @@ impl Town {
         steps
     }
 
-    /// Roads the building can use, all joined to the entrance.
-    pub(crate) fn doors(&self, b: &Building) -> Vec<Tile> {
-        let (reach, size) = (self.kind(b).reach, self.kind(b).size);
-        let around = square((b.x - reach, b.y - reach), size + 2 * reach);
+    /// Whether this is a road that settlers can reach.
+    pub fn is_joined(&self, tile: Tile) -> bool {
+        self.is_road(tile) && self.from_entrance[self.index(tile)] != FAR
+    }
+
+    /// Where a road would serve a building of this kind that stands here.
+    pub fn doorsteps(&self, kind: KindId, (left, top): Tile) -> Vec<Tile> {
+        let (reach, size) = (self.rules.kinds[kind].reach, self.rules.kinds[kind].size);
+        let around = square((left - reach, top - reach), size + 2 * reach);
         around
             .filter(|&(x, y)| {
-                let beside_x = (b.x..b.x + size).contains(&x);
-                let beside_y = (b.y..b.y + size).contains(&y);
+                let beside_x = (left..left + size).contains(&x);
+                let beside_y = (top..top + size).contains(&y);
                 // Workplaces need a road along a side, not at a corner.
                 (reach > 1 || beside_x || beside_y)
-                    && self.is_road((x, y))
-                    && self.climbs((b.x, b.y), (x, y))
-                    && self.from_entrance[self.index((x, y))] != FAR
+                    && !(beside_x && beside_y)
+                    && self.inside((x, y))
+                    && self.climbs((left, top), (x, y))
             })
             .collect()
+    }
+
+    /// Roads the building can use, all joined to the entrance.
+    pub(crate) fn doors(&self, b: &Building) -> Vec<Tile> {
+        let mut doors = self.doorsteps(b.kind, (b.x, b.y));
+        doors.retain(|&tile| self.is_joined(tile));
+        doors
     }
 
     pub(crate) fn connected(&self, b: &Building) -> bool {

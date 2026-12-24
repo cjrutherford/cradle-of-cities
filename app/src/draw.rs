@@ -12,7 +12,7 @@ use sim::{Dir, Ground, TILE};
 use crate::art::WalkerArt;
 use crate::ground::{self, Kind};
 use crate::iso::{TILE_H, View};
-use crate::play::{Marks, Play};
+use crate::play::{Marks, Play, Tool};
 use crate::relief::{CORNERS, LEVEL, SIDES};
 use crate::{Art, Begin, Look, Turns, World};
 
@@ -28,6 +28,8 @@ struct GroundMesh;
 pub struct ThingsMesh;
 #[derive(Component)]
 struct MarkMesh;
+#[derive(Component)]
+struct GridMesh;
 
 /// One picture, somewhere in the town.
 struct Thing {
@@ -60,6 +62,7 @@ pub fn plugin(app: &mut App) {
             (
                 draw_ground.run_if(turned.or_else(resource_changed::<MapEdits>)),
                 (draw_marks.run_if(crate::playing), draw_things).chain(),
+                draw_grid.run_if(crate::playing),
             )
                 .after(Look),
         );
@@ -275,6 +278,23 @@ impl Quads {
         cliffs
     }
 
+    /// A line along each side, within the tile.
+    fn outline(&mut self, world: &World, view: View, tile: (i32, i32)) {
+        // Of the way to the middle.
+        const WIDTH: f32 = 0.07;
+        let first = self.positions.len();
+        self.tile(world, view, tile);
+        let outer: [Vec3; 4] = std::array::from_fn(|i| self.positions[first + i].into());
+        self.positions.truncate(first);
+        let middle = outer.iter().sum::<Vec3>() / 4.0;
+        let inner = outer.map(|p| p.lerp(middle, WIDTH));
+        for i in 0..4 {
+            let j = (i + 1) % 4;
+            let piece = [outer[i], outer[j], inner[j], inner[i]];
+            self.positions.extend(piece.map(|p| p.to_array()));
+        }
+    }
+
     fn mesh(self) -> Mesh {
         let first = (0..self.positions.len() as u32).step_by(4);
         let indices = first.flat_map(|first| [0, 3, 2, 0, 2, 1].map(|i| first + i));
@@ -286,6 +306,56 @@ impl Quads {
         .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, self.positions)
         .with_inserted_indices(indices)
     }
+}
+
+/// The tiles, and which of them nothing can stand on, while a tool is in hand.
+fn draw_grid(
+    mut commands: Commands,
+    old: Query<Entity, With<GridMesh>>,
+    world: Res<World>,
+    turns: Res<Turns>,
+    play: Res<Play>,
+    edits: Res<MapEdits>,
+    mut meshes: ResMut<Assets<Mesh>>,
+    mut materials: ResMut<Assets<ColorMaterial>>,
+    mut shown: Local<bool>,
+) {
+    const LINE: [f32; 4] = [0.1, 0.06, 0.0, 0.45];
+    const BLOCKED: [f32; 4] = [0.3, 0.0, 0.0, 0.35];
+    let show = play.tool != Tool::Look;
+    if show == *shown && !turns.is_changed() && !edits.is_changed() {
+        return;
+    }
+    *shown = show;
+    old.iter().for_each(|e| commands.entity(e).despawn());
+    let World::Game(town) = &*world else { return };
+    if !show {
+        return;
+    }
+    let (size, view) = (world.size(), world.view(&turns));
+    let mut quads = Quads::new(&world);
+    let mut colours = Vec::new();
+    for tile in (0..size * size).map(|i| (i % size, i / size)) {
+        quads.outline(&world, view, tile);
+        colours.extend([LINE; 16]);
+        let terrain = town.terrain(tile).unwrap_or(0);
+        if !town.is_road(tile) && !town.rules().adventure.terrain[terrain].buildable {
+            quads.tile(&world, view, tile);
+            colours.extend([BLOCKED; 4]);
+        }
+    }
+    let mesh = quads
+        .mesh()
+        .with_inserted_attribute(Mesh::ATTRIBUTE_COLOR, colours);
+    commands.spawn((
+        GridMesh,
+        Mesh2d(meshes.add(mesh)),
+        MeshMaterial2d(materials.add(ColorMaterial {
+            alpha_mode: AlphaMode2d::Blend,
+            ..default()
+        })),
+        Transform::from_xyz(0.0, 0.0, 0.03),
+    ));
 }
 
 /// Coloured tiles that show a plan or a selection, over the ground.
