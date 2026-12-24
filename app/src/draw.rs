@@ -133,6 +133,63 @@ fn buildings(world: &World) -> Vec<Placed> {
     }
 }
 
+/// Shade the shared map corner, so turns and tile boundaries never move the
+/// light. Only the built-in ground gets a wash; imported paintings keep their palette.
+fn street_light(town: &Town, kind: Kind, x: i32, y: i32, light: f32) -> [f32; 4] {
+    let adventure = &town.rules().adventure;
+    let neutral = [light, light, light, 1.0];
+    let sprite = |i: usize| adventure.terrain[i].sprite.as_str();
+    let surface = match kind {
+        Kind::Terrain(i) => sprite(i),
+        Kind::Road | Kind::Roadblock => &adventure.rules.road_sprite,
+        _ => return neutral,
+    };
+    if !matches!(surface, "grass" | "meadow" | "stony" | "road") {
+        return neutral;
+    }
+    let mut verge = false;
+    let mut transition = false;
+    for (dx, dy) in CORNERS {
+        let at = (x - dx, y - dy);
+        match town.cover(at) {
+            Some(Cover::Building(_) | Cover::Gate(_)) => {
+                return [0.54 * light, 0.59 * light, 0.72 * light, 1.0];
+            }
+            Some(Cover::Road | Cover::Roadblock) => verge = true,
+            Some(Cover::Empty) => {
+                // Bring either side of a field edge towards the same dry olive.
+                transition |= matches!(
+                    (surface, town.terrain(at).map(sprite)),
+                    ("grass", Some("meadow" | "stony")) | ("meadow" | "stony", Some("grass"))
+                );
+            }
+            None => {}
+        }
+    }
+    if transition {
+        return match surface {
+            "grass" => [1.38 * light, 1.04 * light, 1.08 * light, 1.0],
+            "meadow" => [0.55 * light, 0.80 * light, 0.88 * light, 1.0],
+            _ => [0.69 * light, 0.90 * light, 0.56 * light, 1.0],
+        };
+    }
+    if surface != "grass" {
+        return neutral;
+    }
+    if verge {
+        return [1.14 * light, 0.87 * light, 0.78 * light, 1.0];
+    }
+    // Broad patches break up the eight-tile texture repeat.
+    let (u, v) = (x as f32, y as f32);
+    let sun = (0.52 * u + 0.31 * v).sin() * (0.23 * u - 0.43 * v).cos();
+    [
+        light * (0.93 + 0.17 * sun),
+        light * (1.04 + 0.09 * sun),
+        light * (1.16 - 0.13 * sun),
+        1.0,
+    ]
+}
+
 /// One mesh for the whole map.
 fn draw_ground(
     mut commands: Commands,
@@ -168,11 +225,20 @@ fn draw_ground(
         };
         uvs.extend(CORNERS.map(|corner| art.uv(kind, on_picture((x, y), corner))));
         ground.tile(&world, view, (x, y));
-        if !ground.flat {
+        if !ground.flat || matches!(&*world, World::Game(_)) {
             let corners = world.corners((x, y));
             let sloping = corners.iter().any(|c| *c != corners[0]);
             let light = 1.0 + 0.04 * corners[0] - if sloping { 0.08 } else { 0.0 };
-            ground.light(light);
+            if let World::Game(town) = &*world {
+                ground.colours.extend(
+                    CORNERS.map(|(dx, dy)| street_light(town, kind, x + dx, y + dy, light)),
+                );
+            } else {
+                ground.light(light);
+            }
+            if ground.flat {
+                continue;
+            }
             // Without a picture they are of the ground itself, even under a road.
             let kind = Kind::Cliff(terrain(&world, (x, y)));
             for (light, places) in ground.cliffs(&world, view, (x, y)) {
@@ -181,11 +247,11 @@ fn draw_ground(
             }
         }
     }
-    let (hilly, colours) = (!ground.flat, std::mem::take(&mut ground.colours));
+    let colours = std::mem::take(&mut ground.colours);
     let mut mesh = ground
         .mesh()
         .with_inserted_attribute(Mesh::ATTRIBUTE_UV_0, uvs);
-    if hilly {
+    if !colours.is_empty() {
         mesh.insert_attribute(Mesh::ATTRIBUTE_COLOR, colours);
     }
     if art_changed {
@@ -919,4 +985,26 @@ fn things_mesh(things: &[Thing], sheet: &TextureAtlasLayout, hilly: bool) -> Mes
     .with_inserted_attribute(Mesh::ATTRIBUTE_UV_0, uvs)
     .with_inserted_attribute(Mesh::ATTRIBUTE_COLOR, colours)
     .with_inserted_indices(Indices::U32(indices.collect()))
+}
+
+#[cfg(test)]
+mod street_tests {
+    use super::*;
+
+    #[test]
+    fn ground_lighting_respects_imports_and_building_footprints() {
+        let mut game = crate::games().remove(0);
+        game.terrain[0].sprite.clear();
+        let mut town = Town::new(game, 1).unwrap();
+        crate::demo::run(&mut town, 150);
+        // The first house stands at (18, 33), beside the road.
+        assert!(matches!(town.cover((18, 33)), Some(Cover::Building(_))));
+        assert_eq!(
+            street_light(&town, Kind::Terrain(0), 18, 33, 0.9),
+            [0.9, 0.9, 0.9, 1.0]
+        );
+        let shade = street_light(&town, Kind::Road, 18, 33, 1.0);
+        assert!(shade[0] < shade[2] && shade[2] < 1.0);
+        assert_eq!(street_light(&town, Kind::Road, 0, 0, 1.0), [1.0; 4]);
+    }
 }

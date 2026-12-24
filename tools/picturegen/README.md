@@ -59,6 +59,14 @@ says so if something else is using it.
 
 # Pictures of ground
 
+The shipped `pictures/ground.png` includes a later painted pass for grass,
+meadow, stony ground and road. These four 512 px squares came from an
+ImageGen texture atlas with opposite edges crossfaded for tiling. The original
+recipe below will replace them. Build into `dist/` first and copy only the
+cells you intend to change, using the coordinates in `pictures/ground.json`.
+The game shades these built-in surfaces at map corners in `app/src/draw.rs`.
+Custom terrain pictures keep their own colours.
+
 `grounds.json` lists the ground, road and hillside pictures of the first game. They
 are square and seen from straight above. `grounds.py` evens out their light and cuts
 them so that they repeat without a seam:
