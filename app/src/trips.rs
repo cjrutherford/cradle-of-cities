@@ -52,8 +52,15 @@ pub fn of(town: &Town, id: u32) -> Vec<Trip> {
 /// goes to.
 type Told = (bool, usize, Vec<(usize, usize)>);
 
-/// "Gets fleece from Sheep pasture (3). Sends oil to Market."
-pub fn words(town: &Town, trips: &[Trip]) -> String {
+/// Where one good comes from, or goes to.
+pub struct Way {
+    pub arrives: bool,
+    pub good: String,
+    /// "Sheep pasture (3) and Market"
+    pub places: String,
+}
+
+pub fn ways(town: &Town, trips: &[Trip]) -> Vec<Way> {
     let adventure = &town.rules().adventure;
     // Each good and way once, with every building of a kind counted.
     let mut told: Vec<Told> = Vec::new();
@@ -76,28 +83,21 @@ pub fn words(town: &Town, trips: &[Trip]) -> String {
         }
     }
     told.sort_by_key(|x| (!x.0, x.1));
-    let part = |arrives: bool| {
-        let one = |(_, good, kinds): &Told| {
-            let names = kinds.iter().map(|&(kind, n)| {
-                let name = &adventure.buildings[kind].name;
-                match n {
-                    1 => name.clone(),
-                    n => format!("{name} ({n})"),
-                }
-            });
-            let way = if arrives { "from" } else { "to" };
-            let names = names.collect::<Vec<_>>().join(" and ");
-            format!("{} {way} {names}", adventure.goods[*good].name)
-        };
-        let all: Vec<_> = told.iter().filter(|x| x.0 == arrives).map(one).collect();
-        match (all.is_empty(), arrives) {
-            (true, _) => None,
-            (_, true) => Some(format!("Gets {}.", all.join(", "))),
-            (_, false) => Some(format!("Sends {}.", all.join(", "))),
+    let way = |(arrives, good, kinds): Told| {
+        let names = kinds.iter().map(|&(kind, n)| {
+            let name = &adventure.buildings[kind].name;
+            match n {
+                1 => name.clone(),
+                n => format!("{name} ({n})"),
+            }
+        });
+        Way {
+            arrives,
+            good: adventure.goods[good].name.clone(),
+            places: names.collect::<Vec<_>>().join(" and "),
         }
     };
-    let both: Vec<_> = [true, false].into_iter().filter_map(part).collect();
-    both.join(" ")
+    told.into_iter().map(way).collect()
 }
 
 #[cfg(test)]
@@ -113,14 +113,25 @@ mod tests {
             let mut all = town.buildings();
             all.find(|(_, b)| of_kind(b.kind)).unwrap().0
         };
+        let told = |trips: &[Trip]| -> Vec<String> {
+            let way = |w: Way| {
+                let does = if w.arrives { "gets" } else { "sends" };
+                format!("{does} {}: {}", w.good, w.places)
+            };
+            ways(&town, trips).into_iter().map(way).collect()
+        };
         let store = of(&town, named("Storehouse"));
         assert_eq!(
-            words(&town, &store),
-            "Gets fleece from Sheep pasture (2), oil from Olive press. \
-             Sends fleece to Market (2), oil to Market (2)."
+            told(&store),
+            [
+                "gets fleece: Sheep pasture (2)",
+                "gets oil: Olive press",
+                "sends fleece: Market (2)",
+                "sends oil: Market (2)"
+            ]
         );
         let grove = of(&town, named("Olive grove"));
-        assert_eq!(words(&town, &grove), "Sends olives to Olive press.");
+        assert_eq!(told(&grove), ["sends olives: Olive press"]);
         for trip in store.iter().chain(&grove) {
             assert!(!trip.path.is_empty());
             let near = |w: &[Tile]| (w[0].0 - w[1].0).abs() + (w[0].1 - w[1].1).abs() == 1;

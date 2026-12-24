@@ -74,28 +74,12 @@ fn runs_short(town: &Town, good: usize) -> bool {
     eaten > town.harvest(good) && eaten > town.stored(good)
 }
 
-/// Of the goods this building deals in, how much homes use and how much is made.
-fn balance(town: &Town, b: &Building) -> String {
-    let (kind, adventure) = (town.kind(b), &town.rules().adventure);
-    let goods = adventure.goods.iter().enumerate();
-    let deals = goods.filter(|&(g, _)| !kind.is_home() && kind.room[g] > 0);
-    let each = deals.filter_map(|(g, about)| {
-        let (eaten, made) = (town.eaten(g), town.harvest(g));
-        (eaten > 0).then(|| format!("{eaten} {} ({made} made)", about.name))
-    });
-    let each: Vec<_> = each.collect();
-    match each.is_empty() {
-        true => String::new(),
-        false => format!("Homes use, a month: {}.", each.join(", ")),
-    }
-}
-
 /// What this many workers are paid each month, to the nearest whole.
 pub fn wages(town: &Town, workers: i32) -> i32 {
     (workers * town.rules().adventure.rules.wages + 5) / 10
 }
 
-fn capital(text: &str) -> String {
+pub fn capital(text: &str) -> String {
     let mut letters = text.chars();
     let first = letters.next().into_iter().flat_map(char::to_uppercase);
     first.chain(letters).collect()
@@ -188,12 +172,8 @@ pub fn message(play: &Play, town: &Town) -> Said {
     if let Some(squad) = squad {
         return super::army::squad(town, squad);
     }
-    if let Some(mut said) = play.selected.and_then(|id| describe(town, id)) {
-        let ways = crate::trips::words(town, &play.trips);
-        if !ways.is_empty() {
-            said.text += &format!("\n{ways}");
-        }
-        return said;
+    if let Some(state) = play.selected.and_then(|id| super::panel::state(town, id)) {
+        return Said::new(state.title, state.text);
     }
     match play.tool {
         Tool::Look if play.menu.is_some() => Said::default(),
@@ -600,67 +580,7 @@ fn effect(town: &Town, effect: &Effect) -> String {
     }
 }
 
-/// What it is, what it holds, and what it is waiting for.
-fn describe(town: &Town, id: u32) -> Option<Said> {
-    let b = town.building(id)?;
-    let adventure = &town.rules().adventure;
-    let kind = town.kind(b);
-    let about = &adventure.buildings[b.kind];
-    let level = about.home.as_ref().map(|home| &home.levels[b.level]);
-    let title = level.map_or(&about.name, |level| &level.name);
-    if !town.is_built(id) {
-        return Some(Said::new(title, why(town, b, town.status(id)?)));
-    }
-    let mut facts = Vec::new();
-    if level.is_some() {
-        let room = kind.levels[b.level].room;
-        facts.push(format!("{} of {room} people", b.people));
-        let leaving = town.crowded_out(id);
-        if leaving > 0 {
-            facts.push(format!("{leaving} moving out"));
-        }
-    } else if kind.jobs > 0 {
-        facts.push(format!("{} of {} workers", b.workers, kind.jobs));
-        if wages(town, b.workers) > 0 {
-            let currency = &adventure.rules.currency;
-            facts.push(format!("wages {} {currency}", wages(town, b.workers)));
-        }
-    }
-    for (good, g) in adventure.goods.iter().enumerate() {
-        let wanted = kind.levels[..kind.levels.len().min(b.level + 2)].iter();
-        let wanted = wanted.flat_map(|l| &l.needs);
-        let wanted = wanted
-            .into_iter()
-            .any(|n| matches!(n, Need::Good(g, _) if *g == good));
-        if b.stock[good] > 0 || wanted || !kind.is_home() && kind.room[good] > 0 {
-            facts.push(format!("{} {}", g.name, b.stock[good]));
-        }
-    }
-    let output = town.output(b.kind);
-    if kind.makes.is_some() && output != 100 {
-        facts.push(format!("at {output}% of the usual speed"));
-    }
-    if kind.is_home() && !town.taxed(b) && kind.levels[b.level].tax > 0 {
-        facts.push("pays no tax".into());
-    }
-    if kind.is_home() && kind.minds_appeal() {
-        facts.push(format!("appeal {}", town.appeal(b)));
-    }
-    if let Some(appeal) = kind.appeal {
-        facts.push(format!("gives {:+} appeal", appeal.amount));
-    }
-    let mut lines = vec![
-        capital(&facts.join(", ")),
-        why(town, b, town.status(id)?),
-        super::army::building(town, id),
-        super::threats::risks(town, id),
-        balance(town, b),
-    ];
-    lines.retain(|l| !l.is_empty());
-    Some(Said::new(title, lines.join("\n")))
-}
-
-fn why(town: &Town, b: &Building, status: Status) -> String {
+pub fn why(town: &Town, b: &Building, status: Status) -> String {
     let adventure = &town.rules().adventure;
     let good = |good: usize| &adventure.goods[good].name;
     let text = match status {
@@ -804,16 +724,9 @@ mod tests {
     }
 
     #[test]
-    fn every_building_in_a_working_town_explains_itself() {
+    fn goals_are_told_in_words() {
         let mut town = crate::new_town(crate::games().remove(0)).unwrap();
         crate::demo::run(&mut town, 10_000);
-        let mut seen = std::collections::BTreeSet::new();
-        for (id, _) in town.buildings() {
-            let Said { title, text } = describe(&town, id).unwrap();
-            assert!(!title.is_empty() && !text.ends_with('\n'), "{text}");
-            seen.insert(title + &text);
-        }
-        assert!(seen.len() > 8, "{seen:#?}");
         let goals = goals(&town);
         let homes = goals.iter().find(|(text, _)| text.contains("Courtyard"));
         assert!(

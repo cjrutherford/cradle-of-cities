@@ -16,6 +16,7 @@ use crate::draw::MapEdits;
 use crate::field::{self, Fight, Lead};
 use crate::iso::TILE_H;
 use crate::place::{self, Beside};
+use crate::ui::panel::Tab;
 use crate::ui::scroll::{Pages, Press, Seen, is_under};
 use crate::ui::threats::endangered;
 use crate::workshop::Stall;
@@ -97,6 +98,8 @@ pub struct Play {
     /// Where the part of it that is held was led last.
     led: Option<Tile>,
     pub selected: Option<u32>,
+    /// What its panel shows.
+    pub tab: Tab,
     /// Soldiers on the map, instead of a building.
     pub squad: Option<u32>,
     pub paused: bool,
@@ -166,6 +169,7 @@ impl Default for Play {
             roads: Vec::new(),
             led: None,
             selected: None,
+            tab: Tab::Now,
             squad: None,
             paused: false,
             speed: NORMAL,
@@ -240,6 +244,10 @@ pub enum Action {
     Staff(KindId),
     /// The same for the selected building's kind.
     StaffThis,
+    /// Another part of the selected building's panel.
+    Tab(Tab),
+    /// Plan a road to the selected building.
+    Link,
     /// More or less room for this good in the selected store.
     Keep(GoodId),
     Confirm,
@@ -493,10 +501,14 @@ impl Play {
                 }
             }
             self.squad = None;
+            let before = self.selected;
             self.selected = match town.cover(tile) {
                 Some(Cover::Building(id) | Cover::Gate(id)) => Some(id),
                 _ => None,
             };
+            if self.selected != before {
+                self.tab = Tab::Now;
+            }
         } else if self.tool == Tool::Road {
             // Never builds: a finger that meant to move the road would.
             let before = self.road.clone();
@@ -569,6 +581,13 @@ impl Play {
             || self.choosing
             || self.leaving != Leaving::No;
         self.selected.filter(|_| !busy)
+    }
+
+    /// The part of its panel to show, which every building has not.
+    pub fn tab_of(&self, town: &Town) -> Tab {
+        let tabs = self.inspected().map(|id| crate::ui::panel::tabs(town, id));
+        let has = tabs.is_some_and(|t| t.contains(&self.tab));
+        if has { self.tab } else { Tab::Now }
     }
 
     fn staff(&mut self, kind: KindId, town: &mut Town) -> bool {
@@ -686,6 +705,16 @@ impl Play {
             Action::StaffThis => {
                 if let Some(b) = self.inspected().and_then(|id| town.building(id)) {
                     return self.staff(b.kind, town);
+                }
+            }
+            Action::Tab(tab) => self.tab = tab,
+            Action::Link => {
+                let chosen = self.inspected().and_then(|id| town.building(id));
+                if let Some(at) = chosen.map(|b| (b.x, b.y)) {
+                    // A road that waits elsewhere would be led on to it.
+                    (self.road, self.roads) = (None, Vec::new());
+                    self.act(Action::Tool(Tool::Road), town);
+                    self.tap(at, middle_of(at), false, town);
                 }
             }
             Action::Keep(good) => {

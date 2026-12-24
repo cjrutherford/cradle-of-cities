@@ -10,7 +10,7 @@ use crate::play::Action;
 use words::Said;
 
 /// A hazard that has built up this far is worth a warning.
-const CLOSE: i32 = 75;
+pub const CLOSE: i32 = 75;
 
 /// Asked as a town begins, if there is anything to choose.
 pub(super) fn levels(bottom: &mut ChildSpawnerCommands, kit: &Kit, adventure: &Adventure) {
@@ -110,30 +110,6 @@ pub fn mood(town: &Town) -> String {
     all
 }
 
-/// What may strike this building, and whether anyone keeps it away.
-pub fn risks(town: &Town, id: u32) -> String {
-    let adventure = &town.rules().adventure;
-    let one = |(hazard, built_up, kept): (usize, i32, bool)| {
-        let hazard = &adventure.hazards[hazard];
-        let kept = match (kept, keepers(adventure, &hazard.service)) {
-            (true, _) => "Kept away.".to_string(),
-            (false, None) => String::new(),
-            (false, Some(who)) => format!("No {who} comes by."),
-        };
-        let text = format!(
-            "Risk of {}: {built_up} of 100. {kept}",
-            hazard.name.to_lowercase()
-        );
-        text.trim().to_string()
-    };
-    // It has happened, and that is told already.
-    if town.struck(id).is_some() {
-        return String::new();
-    }
-    let all: Vec<_> = town.risks(id).into_iter().map(one).collect();
-    all.join("\n")
-}
-
 /// What this building has been struck by, and what can still save it.
 pub fn struck(adventure: &Adventure, hazard: usize, left: i32) -> String {
     let hazard = &adventure.hazards[hazard];
@@ -145,7 +121,7 @@ pub fn struck(adventure: &Adventure, hazard: usize, left: i32) -> String {
 }
 
 /// The buildings whose people bring this service.
-fn keepers(adventure: &Adventure, service: &Option<String>) -> Option<String> {
+pub fn keepers(adventure: &Adventure, service: &Option<String>) -> Option<String> {
     let service = content::find(&adventure.services, service.as_ref()?)?;
     let names = words::bringers(adventure, Need::Service(service));
     (!names.is_empty()).then(|| names.join(" or "))

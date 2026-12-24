@@ -19,6 +19,8 @@ use std::hash::{Hash, Hasher};
 use std::ops::Deref;
 use std::sync::Arc;
 
+use crate::history::History;
+
 mod save;
 
 pub type Tile = (i32, i32);
@@ -256,6 +258,7 @@ pub struct Town {
     pub(crate) orders: Orders,
     pub(crate) dangers: Dangers,
     pub(crate) war: WarState,
+    pub(crate) history: History,
 }
 
 impl Town {
@@ -311,6 +314,7 @@ impl Town {
             happenings: Happenings::new(rules.adventure.events.len()),
             orders: Orders::default(),
             dangers: Dangers::new(&rules.adventure),
+            history: History::default(),
             world: World::new(&rules.adventure),
             war: WarState::new(&rules.adventure),
             rules,

@@ -9,6 +9,7 @@ use sim::world::Errand;
 use crate::field::Lead;
 use crate::place::Beside;
 use crate::play::{Action, Page, Play, Tool, Who};
+use crate::ui::panel::Tab;
 use crate::workshop::Stall;
 
 fn line(a: Tile, b: Tile) -> Command {
@@ -361,6 +362,14 @@ pub fn show(part: &str, town: &mut Town, play: &mut Play) -> Result<(), String> 
     while part != "news" && town.news().is_some() {
         town.apply(&Command::Answer(false))
             .map_err(|_| "Some news stays.")?;
+    }
+    // `market:risks` is the market, with that tab open.
+    if let Some((part, tab)) = part.split_once(':') {
+        show(part, town, play)?;
+        let mut all = Tab::ALL.into_iter();
+        let tab = all.find(|t| t.name().eq_ignore_ascii_case(tab));
+        play.tab = tab.ok_or_else(|| format!("no panel has a tab for {part}"))?;
+        return Ok(());
     }
     let act = |play: &mut Play, town: &mut Town, action| play.act(action, town);
     match part {

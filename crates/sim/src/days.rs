@@ -34,10 +34,14 @@ impl Town {
         if !self.fight_afield() {
             return;
         }
+        if self.tick == 0 {
+            self.remember(0, 0);
+        }
         self.tick += 1;
         if self.tick.is_multiple_of(self.rules.month as u64) {
             let Books { tax, wages } = self.books();
             self.money = self.money.saturating_add(tax).saturating_sub(wages);
+            self.remember(tax, wages);
         }
         let day = TICKS_PER_DAY as u64;
         if self.tick.is_multiple_of(day) {
@@ -110,7 +114,8 @@ impl Town {
         b.served[service].is_some_and(|t| self.tick - t <= self.rules.service_ticks[service])
     }
 
-    pub(crate) fn met(&self, b: &Building, need: Need) -> bool {
+    /// Whether a home has this now.
+    pub fn met(&self, b: &Building, need: Need) -> bool {
         match need {
             Need::Service(service) => self.has_service(b, service),
             Need::Appeal(amount) => self.appeal(b) >= amount,
@@ -123,7 +128,7 @@ impl Town {
     }
 
     /// The best level whose needs are all met.
-    pub(crate) fn deserved_level(&self, b: &Building) -> usize {
+    pub fn deserved_level(&self, b: &Building) -> usize {
         let levels = &self.kind(b).levels;
         let met = |l: &usize| levels[*l].needs.iter().all(|&n| self.met(b, n));
         match b.people {

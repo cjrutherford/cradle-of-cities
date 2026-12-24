@@ -11,6 +11,7 @@ pub use days::Books;
 mod dangers;
 pub mod events;
 pub mod flows;
+pub mod history;
 pub mod orders;
 pub mod rules;
 mod status;

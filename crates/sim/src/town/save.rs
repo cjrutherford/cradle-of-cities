@@ -44,6 +44,9 @@ struct Saved {
     /// Towns saved before there were battles have none.
     #[serde(default)]
     war: Option<WarState>,
+    /// Towns saved before anyone looked back have none.
+    #[serde(default)]
+    history: History,
     /// By id. The adventure's numbers are those of this level already.
     #[serde(default)]
     difficulty: Option<String>,
@@ -76,6 +79,7 @@ impl Town {
             orders: self.orders.clone(),
             dangers: Some(self.dangers.clone()),
             war: Some(self.war.clone()),
+            history: self.history.clone(),
             difficulty: self.rules.difficulty().map(|d| d.id.clone()),
         };
         // Plain structs with number keys always convert.
@@ -107,6 +111,7 @@ impl Town {
         if let Some(war) = saved.war {
             town.war = war;
         }
+        town.history = saved.history;
         town.money = saved.money;
         town.totals = saved.totals;
         town.next_id = saved.next_id;
@@ -159,7 +164,7 @@ impl Town {
     fn is_sound(&self) -> bool {
         let adventure = &self.rules.adventure;
         let (goods, services) = (adventure.goods.len(), adventure.services.len());
-        let orders = self.orders.fit(adventure.buildings.len(), goods);
+        let orders = self.orders.fit(adventure.buildings.len(), goods) && self.history.fits(goods);
         let building = |(&id, b): (&u32, &Building)| {
             let kind = self.kind(b);
             let (by_good, by_service) = match kind.is_home() {

@@ -4,6 +4,8 @@ mod army;
 mod far;
 mod field;
 mod icons;
+pub mod panel;
+mod rows;
 pub mod scroll;
 mod shop;
 pub mod threats;
@@ -23,6 +25,7 @@ use crate::play::{Act, Action, Hold, Leaving, Page, Play, Solid, Tool, Who};
 use crate::workshop::{Shelf, Stall};
 use crate::{Art, BENCH_WALKERS, Begin, Games, World};
 use icons::Icon;
+use panel::Tab;
 use scroll::{page, rest, strip};
 use sim::town::{Outcome, Town};
 use sim::world::Errand;
@@ -97,6 +100,8 @@ enum Line {
     TurnHere,
     /// What the selected store keeps of a good.
     Keep(usize),
+    /// What the button that helps the selected building says.
+    Remedy,
     Field(field::Tells),
 }
 
@@ -158,6 +163,10 @@ enum Needs {
     Decide,
     StaffThis,
     Keep(usize),
+    Remedy,
+    /// Of the selected building's panel.
+    Tabs,
+    Tab(Tab),
     /// Every goal was met.
     Won,
     Lost,
@@ -174,6 +183,10 @@ struct Bar(usize);
 /// The building that the message is about.
 #[derive(Component)]
 struct Portrait;
+
+/// Leads to what helps the selected building.
+#[derive(Component)]
+struct Remedy;
 
 #[derive(Component)]
 struct Speed;
@@ -218,6 +231,8 @@ pub fn plugin(app: &mut App) {
                 show_pause,
                 show_goals,
                 show_portrait,
+                show_remedy.before(show_state),
+                rows::show,
                 far::show_dots,
                 field::show_box,
                 // Another game begins before, with a panel of its own.
@@ -481,6 +496,18 @@ fn setup(
                     below.spawn((Needs::Sheet, sheet())).with_children(|c| {
                         page(c, (), |c| {
                             about(c, &kit, &layout, &drawn);
+                            strip(c, Needs::Tabs, JustifyContent::FlexStart, |r| {
+                                for tab in Tab::ALL {
+                                    // All of them fit on a narrow phone.
+                                    let edge = UiRect::axes(px(10), px(6));
+                                    r.spawn((
+                                        Needs::Tab(tab),
+                                        button(Action::Tab(tab), edge, 46.0),
+                                        children![kit.bold(tab.name(), 14.0, TEXT)],
+                                    ));
+                                }
+                            });
+                            c.spawn(rows::list(rows::Rows::Building));
                             strip(c, Needs::Decide, JustifyContent::Center, |r| {
                                 work::decisions(r, &kit, adventure);
                             });
@@ -699,6 +726,11 @@ fn about(
             let title = kit.bold("", 16.0, GOLD);
             c.spawn((Needs::MessageTitle, Line::MessageTitle, title));
             c.spawn((Needs::MessageText, Line::Message, kit.text("", 14.0, TEXT)));
+            let mut helps = button(Action::Cancel, UiRect::axes(px(12), px(4)), 64.0);
+            helps.2.align_self = AlignSelf::FlexStart;
+            helps.2.margin.top = px(4);
+            c.spawn((Needs::Remedy, Remedy, helps))
+                .with_child((Line::Remedy, kit.bold("", 13.0, TEXT)));
         });
         let mut close = button(Action::Cancel, UiRect::all(px(4)), LEAST);
         close.2.align_self = AlignSelf::FlexStart;
@@ -880,6 +912,7 @@ fn write_lines(
         .map(|n| words::news(town, n))
         .unwrap_or_default();
     let message = words::message(&play, town);
+    let state = play.inspected().and_then(|id| panel::state(town, id));
     for (line, mut text, mut colour) in &mut lines {
         let new = match line {
             Line::Total(i) => {
@@ -898,7 +931,17 @@ fn write_lines(
             Line::NewsTitle => news.title.clone(),
             Line::News => news.text.clone(),
             Line::MessageTitle => message.title.clone(),
-            Line::Message => message.text.clone(),
+            Line::Message => {
+                let tone = state.as_ref().map_or_else(Default::default, |s| s.tone);
+                colour.set_if_neq(TextColor(rows::colour(tone)));
+                message.text.clone()
+            }
+            Line::Remedy => match &state {
+                Some(panel::State {
+                    remedy: Some(r), ..
+                }) => r.0.clone(),
+                _ => String::new(),
+            },
             Line::Army => army::soldiers(town),
             Line::Danger => army::danger(town),
             Line::Labour => work::labour(town),
@@ -950,6 +993,10 @@ fn show_state(
     // On a phone what the player does leaves room for no more than what is urgent.
     let chosen = play.selected.is_some() || play.squad.is_some() || play.plan.is_some();
     let busy = small && (chosen || play.menu.is_some());
+    let inspected = play.inspected();
+    let tabs = inspected.map_or_else(Vec::new, |id| panel::tabs(town, id));
+    let tab = play.tab_of(town);
+    let helped = inspected.and_then(|id| panel::state(town, id)?.remedy);
     let refused = play.plan.as_ref().is_some_and(|p| town.check(p).is_err());
     for (needs, mut node) in &mut parts {
         let show = match needs {
@@ -1004,7 +1051,10 @@ fn show_state(
             Needs::Nudge => play.planned_building().is_some(),
             Needs::Undo => play.can_undo(),
             Needs::Staff(kind) => work::stands(town, *kind),
-            Needs::Decide => play.inspected().is_some(),
+            Needs::Decide => inspected.is_some() && tab == Tab::Now,
+            Needs::Remedy => helped.is_some(),
+            Needs::Tabs => tabs.len() > 1,
+            Needs::Tab(tab) => tabs.contains(tab),
             Needs::StaffThis => work::has_jobs(town, play.inspected()),
             Needs::Keep(good) => work::stores(town, play.inspected(), *good),
             // Out of the way while the player finds the right place.
@@ -1034,6 +1084,7 @@ fn show_state(
             Action::Games => play.choosing,
             Action::Pause => play.paused,
             Action::Confirm => !refused,
+            Action::Tab(own) => own == tab,
             Action::Page(page) => play.page == Some(page),
             Action::Staff(kind) => town.staffing(kind) == content::Staffing::First,
             // On the map of the world it has no button to colour.
@@ -1102,6 +1153,20 @@ fn show_goals(world: Res<World>, mut bars: Query<(&Bar, &mut Node, &mut Backgrou
             node.width = percent(done * 100.0);
         }
         colour.set_if_neq(BackgroundColor(if done >= 1.0 { DONE } else { IN_USE }));
+    }
+}
+
+/// The button does what helps now.
+fn show_remedy(world: Res<World>, play: Res<Play>, mut button: Query<&mut Act, With<Remedy>>) {
+    let state = world.town().zip(play.inspected());
+    let state = state.and_then(|(town, id)| panel::state(town, id));
+    let Some((_, action)) = state.and_then(|s| s.remedy) else {
+        return;
+    };
+    for mut act in &mut button {
+        if act.0 != action {
+            act.0 = action;
+        }
     }
 }
 
