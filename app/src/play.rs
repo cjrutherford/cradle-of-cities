@@ -377,7 +377,7 @@ pub fn plugin(app: &mut App) {
 }
 
 pub fn running(play: Res<Play>) -> bool {
-    !play.paused && play.stages.is_empty()
+    !play.stands()
 }
 
 /// Of the normal speed, in percent.
@@ -385,6 +385,18 @@ pub const SPEEDS: [u32; 7] = [25, 50, 75, 100, 150, 200, 300];
 const NORMAL: usize = 3;
 
 impl Play {
+    /// Whether time stands still: the player paused it, or a page of the
+    /// story is over the town.
+    pub fn stands(&self) -> bool {
+        self.paused || !self.stages.is_empty()
+    }
+
+    /// How far everyone is drawn between their last step and this one. The
+    /// clock behind `part` runs on while time stands still.
+    pub fn within_step(&self, part: f32) -> f32 {
+        if self.stands() { 1.0 } else { part }
+    }
+
     /// "1x", "1.5x" and so on.
     pub fn speed_in_words(&self) -> String {
         format!("{}x", f64::from(SPEEDS[self.speed]) / 100.0)
@@ -2004,7 +2016,18 @@ mod tests {
     }
 
     fn running_now(play: &Play) -> bool {
-        !play.paused && play.stages.is_empty()
+        !play.stands()
+    }
+
+    #[test]
+    fn nobody_twitches_while_a_scene_is_shown() {
+        let mut play = Play::default();
+        assert_eq!(play.within_step(0.3), 0.3);
+        play.stages = vec![Stage::Scene { scene: 0, page: 0 }];
+        assert_eq!(play.within_step(0.3), 1.0);
+        play.stages.clear();
+        play.paused = true;
+        assert_eq!(play.within_step(0.3), 1.0);
     }
 
     #[test]

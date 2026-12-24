@@ -394,7 +394,7 @@ fn effects(
     }
     heard.was = Some(now);
 
-    let stopped = play.paused || play.stage().is_some();
+    let stopped = play.stands();
     let mut blows: Vec<(usize, f32)> = Vec::new();
     if !stopped {
         const SUB: f32 = sim::TILE as f32;

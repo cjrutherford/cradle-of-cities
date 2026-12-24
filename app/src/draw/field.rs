@@ -42,7 +42,7 @@ pub fn things(
     for squad in &field.squads {
         let own = field.is_own(squad);
         let chosen = own && play.fight.is_chosen(squad.id);
-        let strikes = squad.strikes && !play.paused;
+        let strikes = squad.strikes && !play.stands();
         let seconds = strikes.then_some(seconds);
         soldiers(
             world,

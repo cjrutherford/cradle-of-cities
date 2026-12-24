@@ -482,11 +482,7 @@ fn draw_things(
         let colour = colour.with_alpha(finished(&world, b.id));
         things.push(building(&world, b, i, colour, &art, &turns));
     }
-    // Clock time runs on while the town is paused.
-    let t = match play.paused {
-        true => 1.0,
-        false => fixed.overstep_fraction(),
-    };
+    let t = play.within_step(fixed.overstep_fraction());
     let now = (t, clock.elapsed_secs());
     field::things(&world, &art, &turns, now, &play, &mut things);
     let t = match &*world {
@@ -737,7 +733,7 @@ fn soldiers(
             // Rows across the way they face, the first in front.
             let across = (i % ROW - ROW / 2) as f32 * APART;
             let mut along = (ROW / 2 - i / ROW) as f32 * APART;
-            if squad.strikes && !play.paused {
+            if squad.strikes && !play.stands() {
                 along += (seconds * 9.0 + i as f32 * 1.7).sin().max(0.0) * 0.16;
             }
             let (x, y) = (x + dx * along - dy * across, y + dy * along + dx * across);
