@@ -487,6 +487,9 @@ Melaina this way, and a test makes both battlefields in the Studio's window.
 *Kept simple on purpose:* the squad is what is commanded, one to a tile; there is no
 building, healing or reinforcement during a battle, and no fog.
 
+**M8: A full game.** Info panels, story scenes, sound and voices. Agreed, with a
+[plan of its own](2026-12-24-full-game.md).
+
 ## 9. Main risks
 
 | Risk | Response |
