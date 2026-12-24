@@ -55,7 +55,9 @@ struct Key {
 
 #[derive(Resource, Default)]
 struct Shown {
-    key: Option<Key>,
+    /// What the curtain shows. Unknown at first, since that of the town before may
+    /// still be up.
+    key: Option<Option<Key>>,
     /// Of the pictures in the town.
     layout: Handle<TextureAtlasLayout>,
     /// The adventure's own, by the names of their files. None cannot be shown.
@@ -72,6 +74,16 @@ pub(super) fn plugin(app: &mut App) {
                 .before(super::show_state)
                 .run_if(crate::playing),
         );
+}
+
+impl Shown {
+    /// Whether the curtain has to change for this, which it is then taken to show.
+    fn turns_to(&mut self, key: Option<Key>) -> bool {
+        let key = Some(key);
+        let changes = self.key != key;
+        self.key = key;
+        changes
+    }
 }
 
 fn anew(
@@ -140,10 +152,9 @@ fn show(
         games: (games.all.len(), games.now),
         levels: *levels,
     });
-    if shown.key == key {
+    if !shown.turns_to(key) {
         return;
     }
-    shown.key = key;
     node.display = either(stage.is_some());
     let mut all = commands.entity(curtain);
     all.despawn_related::<Children>();
@@ -956,6 +967,14 @@ fn shortened(text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_new_town_takes_down_the_page_of_the_one_before() {
+        let mut shown = Shown::default();
+        // Nothing is on the stage, but the old page may still be up.
+        assert!(shown.turns_to(None));
+        assert!(!shown.turns_to(None));
+    }
 
     #[test]
     fn a_long_text_is_cut_between_words() {
