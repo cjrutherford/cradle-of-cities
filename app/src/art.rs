@@ -169,6 +169,8 @@ pub struct BuildingArt {
     index: [usize; 4],
     /// Size to draw each turn at, in world pixels.
     sizes: [Vec2; 4],
+    /// From the nearest corner of the footprint to the bottom centre of each.
+    shifts: [Vec2; 4],
 }
 
 impl BuildingArt {
@@ -179,7 +181,14 @@ impl BuildingArt {
             tiles,
             index: self.index,
             sizes: self.sizes.map(|s| s * scale),
+            shifts: self.shifts.map(|s| s * scale),
         }
+    }
+
+    /// From the nearest corner of the footprint to the bottom centre of the
+    /// picture for a turn.
+    pub fn shift(&self, turns: u8) -> Vec2 {
+        self.shifts[usize::from(turns % 4)]
     }
 
     pub fn turn(&self, turns: u8) -> (usize, Vec2) {
@@ -290,6 +299,7 @@ impl Sheet {
                 tiles,
                 index: [left, none, none, right],
                 sizes: [size.as_vec2(); 4],
+                shifts: [Vec2::ZERO; 4],
             }
         };
         let crowd = CROWD.map(|(tiles, look)| building(tiles, &look)).into();
@@ -376,13 +386,23 @@ impl Sheet {
             let at = UVec2::new(r.x, r.y + top);
             layout.add_texture(URect::from_corners(at, at + UVec2::new(r.w, r.h)));
         };
-        let scale = TILE_W / list.px_per_tile as f32;
         for b in &list.buildings {
             let first = layout.textures.len();
+            let stands = b.stands.unwrap_or(b.turns.map(|r| atlas::Stand {
+                corner: [r.w as i32 / 2, 0],
+                wide: b.tiles * list.px_per_tile,
+            }));
+            let scale = stands.map(|s| b.tiles as f32 * TILE_W / s.wide.max(1) as f32);
             let art = BuildingArt {
                 tiles: b.tiles as i32,
                 index: [0, 1, 2, 3].map(|t| first + t),
-                sizes: b.turns.map(|r| Vec2::new(r.w as f32, r.h as f32) * scale),
+                sizes: std::array::from_fn(|t| {
+                    Vec2::new(b.turns[t].w as f32, b.turns[t].h as f32) * scale[t]
+                }),
+                shifts: std::array::from_fn(|t| {
+                    let [x, y] = stands[t].corner.map(|v| v as f32);
+                    Vec2::new(b.turns[t].w as f32 / 2.0 - x, -y) * scale[t]
+                }),
             };
             for r in b.turns {
                 add(&mut layout, &r);
@@ -391,6 +411,7 @@ impl Sheet {
             self.crowd.push(art);
         }
         let mut crowd_walkers = Vec::new();
+        let scale = TILE_W / list.px_per_tile as f32;
         for w in &list.walkers {
             let one = w.headings[0].first().copied().unwrap_or_default();
             let frames = w.headings[0].len();
@@ -495,6 +516,7 @@ impl Sheet {
                 tiles: 1,
                 index,
                 sizes: sized(|s| TILE_W / s.x),
+                shifts: [Vec2::ZERO; 4],
             };
             let shapes = sized(|s| WALKER.y as f32 / s.y).map(standing);
             // Its steps in a row, though images that repeat are on the sheet once.
@@ -731,6 +753,37 @@ mod tests {
         // Half a tile for a round, so each step lasts a quarter.
         assert_eq!([0.0, 0.3, 0.5].map(|along| red(0, along)), [10, 11, 10]);
         assert_eq!([1, 2, 3].map(|side| red(side, 0.3)), [13, 15, 17]);
+    }
+
+    #[test]
+    fn the_games_buildings_stand_on_their_tiles() {
+        let sheet = Sheet::placeholders(&crate::games().remove(0));
+        let plain = sheet.layout.textures.len();
+        let sheet = sheet
+            .with_baked(crate::PICTURE_LIST, crate::PICTURES)
+            .unwrap();
+        let data = sheet.image.data.as_ref().unwrap();
+        let wide = sheet.image.width();
+        for (i, b) in crate::pictures().buildings.iter().enumerate() {
+            let stands = b.stands.expect("`tools/picturegen/stand.py` was not run");
+            for (turn, stand) in stands.iter().enumerate() {
+                let r = sheet.layout.textures[plain + i * 4 + turn];
+                let [x, y] = stand.corner;
+                // Around the corner, for a base with a chipped or rounded one.
+                let columns = (x - 12).max(0)..(x + 12).min(r.width() as i32);
+                let empty = columns
+                    .map(|x| {
+                        let solid = |up: &u32| {
+                            let at = (r.max.y - 1 - up) * wide + r.min.x + x as u32;
+                            data[(at * 4 + 3) as usize] >= 128
+                        };
+                        (0..r.height()).find(solid).unwrap_or(r.height()) as i32
+                    })
+                    .min();
+                let off = empty.unwrap() - y;
+                assert!(off.abs() <= 24, "{} turn {turn}: {off} pixels", b.name);
+            }
+        }
     }
 
     #[test]

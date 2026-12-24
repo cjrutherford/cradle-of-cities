@@ -101,6 +101,8 @@ fn bake(path: &Path, out: &str) -> Result<(), String> {
         name: m.name.clone(),
         tiles: m.tiles,
         turns: *r,
+        // `tools/picturegen/stand.py` finds it once they are painted.
+        stands: None,
     });
     let walkers = pack.walkers.iter().zip(&feet).map(|(w, &feet)| {
         let headings = std::array::from_fn(|_| {

@@ -748,7 +748,8 @@ fn gesture(
             return false;
         };
         let size = town.rules().kinds[kind].size;
-        let tall = art.0.building(kind, 0).turn(turns.0).1.y - size as f32 * TILE_H;
+        let look = art.0.building(kind, 0);
+        let tall = look.turn(turns.0).1.y + look.shift(turns.0).y - size as f32 * TILE_H;
         // Is any height of the building there?
         const STEPS: i32 = 8;
         (0..=STEPS).any(|i| {

@@ -516,7 +516,8 @@ fn building(
     let (index, size) = look.turn(turns.0);
     let half = b.size as f32 / 2.0;
     let (cx, cy) = (b.x as f32 + half, b.y as f32 + half);
-    // The picture's bottom edge is the footprint's front corner.
+    // From the middle of the footprint to its nearest corner, and up again to
+    // the middle of the picture.
     let lift = (size.y - b.size as f32 * TILE_H) / 2.0;
     // Not its middle, where a road's slope could be while it is only planned.
     let level = match world {
@@ -528,7 +529,7 @@ fn building(
     Thing {
         depth,
         front: [depth, depth + b.size as f32],
-        centre: view.project(cx, cy) + Vec2::Y * lift,
+        centre: view.project(cx, cy) + Vec2::Y * lift + look.shift(turns.0),
         size,
         index,
         colour,

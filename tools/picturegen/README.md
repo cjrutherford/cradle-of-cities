@@ -26,6 +26,8 @@ cargo run --release -p baker -- dist/models/greek-pack.json dist/models/greek
 python3 tools/picturegen/turns.py split dist/models/large tools/picturegen/first-city.json dist/sides
 tools/picturegen/run.sh dist/sides/turns.json dist/sides
 python3 tools/picturegen/turns.py join dist/models/greek dist/sides pictures/greek
+# 4. Where each one meets the ground, so that the game stands it on its tiles.
+python3 tools/picturegen/stand.py pictures/greek dist/stands.png
 ```
 
 A generated model that leans gets `"level": true` in both packs, and `join` closes holes

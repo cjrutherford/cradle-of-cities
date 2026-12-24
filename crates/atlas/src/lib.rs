@@ -16,9 +16,20 @@ pub struct Building {
     pub name: String,
     /// Side of the square footprint, in tiles.
     pub tiles: u32,
-    /// One sprite per quarter turn of the view. The bottom centre of each is the
-    /// nearest corner of the footprint.
+    /// One sprite per quarter turn of the view.
     pub turns: [Rect; 4],
+    /// Where each of them meets the ground. Without it, the footprint is as wide
+    /// as the sprite and the bottom centre is its nearest corner.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stands: Option<[Stand; 4]>,
+}
+
+/// The diamond of ground that a sprite covers, in the sprite's pixels.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Stand {
+    /// From the sprite's left and bottom edges to the diamond's nearest corner.
+    pub corner: [i32; 2],
+    pub wide: u32,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
