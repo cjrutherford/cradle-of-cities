@@ -756,8 +756,13 @@ mod tests {
                 }
             }
             println!("{told:#?}");
-            // Nothing happens in this one until people have come.
-            assert!(told.is_empty() == (town.rules().adventure.name == "The Lion of the Hills"));
+            // This empty town never reaches later chapters or attracts settlers.
+            let adventure = &town.rules().adventure;
+            let scheduled = adventure.events.iter().any(|event| {
+                event.chapter.is_none()
+                    && matches!(event.when, content::When::Month { month: 1..=24, .. })
+            });
+            assert_eq!(!told.is_empty(), scheduled, "{}", adventure.name);
         }
     }
 

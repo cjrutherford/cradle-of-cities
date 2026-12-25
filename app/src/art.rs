@@ -675,7 +675,10 @@ mod tests {
 
     #[test]
     fn marching_uses_four_poses_and_halts_on_the_planted_foot() {
-        let adventure = crate::games().pop().unwrap();
+        let adventure = crate::games()
+            .into_iter()
+            .find(|a| a.name == "The Black Sails")
+            .expect("The Black Sails fields all troop types");
         let sheet = Sheet::placeholders(&adventure)
             .with_baked(crate::PICTURE_LIST, crate::PICTURES)
             .unwrap();
