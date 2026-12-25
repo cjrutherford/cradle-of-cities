@@ -28,6 +28,17 @@ public final class Game extends NativeActivity {
     }
 
     @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        // NativeActivity finishes when the Rust event loop exits. Both winit and
+        // Bevy keep process-wide state that cannot be reused by a new Activity.
+        // Leave backgrounding, screen lock and configuration changes alone.
+        if (isFinishing() && !isChangingConfigurations()) {
+            android.os.Process.killProcess(android.os.Process.myPid());
+        }
+    }
+
+    @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         offer(intent);

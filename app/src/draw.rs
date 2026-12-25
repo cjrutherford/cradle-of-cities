@@ -72,16 +72,25 @@ pub fn plugin(app: &mut App) {
         );
 }
 
+/// Only the renderer needs the pixel buffer. Keep dimensions for UV lookup.
+fn take_texture(source: &mut Image) -> Image {
+    let data = source.data.take();
+    Image {
+        data,
+        ..source.clone()
+    }
+}
+
 pub fn setup(
     mut commands: Commands,
     mut images: ResMut<Assets<Image>>,
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<ColorMaterial>>,
-    art: Res<Art>,
+    mut art: ResMut<Art>,
     old: Query<Entity, With<ThingsMesh>>,
 ) {
     old.iter().for_each(|e| commands.entity(e).despawn());
-    let image = images.add(art.0.image.clone());
+    let image = images.add(take_texture(&mut art.0.image));
     commands.insert_resource(Drawn(image.clone()));
     commands.insert_resource(effects::Effects::default());
     let material = ColorMaterial {
@@ -261,12 +270,12 @@ fn draw_ground(
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<ColorMaterial>>,
     mut images: ResMut<Assets<Image>>,
-    art: Res<Art>,
+    mut art: ResMut<Art>,
     mut material: Local<Option<Handle<ColorMaterial>>>,
 ) {
     old.iter().for_each(|e| commands.entity(e).despawn());
     let (size, art_changed) = (world.size(), art.is_changed());
-    let art = &art.1;
+    let art = &mut art.bypass_change_detection().1;
     let tiles = (0..size * size).map(|i| (i % size, i / size));
     let view = world.view(&turns);
     let mut uvs = Vec::with_capacity((size * size * 4) as usize);
@@ -333,7 +342,7 @@ fn draw_ground(
     let material = material
         .get_or_insert_with(|| {
             materials.add(ColorMaterial {
-                texture: Some(images.add(art.image.clone())),
+                texture: Some(images.add(take_texture(&mut art.image))),
                 // Opaque things hide by depth what is drawn after them.
                 alpha_mode: AlphaMode2d::Opaque,
                 ..default()
@@ -1225,6 +1234,18 @@ fn things_mesh(things: &[Thing], sheet: &TextureAtlasLayout, hilly: bool) -> Mes
 #[cfg(test)]
 mod street_tests {
     use super::*;
+
+    #[test]
+    fn texture_upload_moves_the_pixels_and_preserves_uv_dimensions() {
+        let mut source = crate::art::Canvas::new(UVec2::new(32, 16)).into_image();
+        crate::art::add_smaller_copies(&mut source);
+        let pixels = source.data.as_ref().unwrap().as_ptr();
+        let uploaded = take_texture(&mut source);
+        assert!(source.data.is_none());
+        assert_eq!(uploaded.data.as_ref().unwrap().as_ptr(), pixels);
+        assert_eq!(source.size(), uploaded.size());
+        assert_eq!(uploaded.texture_descriptor.mip_level_count, 5);
+    }
 
     #[test]
     fn crowded_badges_clear_arrows_without_moving_sideways() {

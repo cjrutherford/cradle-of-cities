@@ -34,6 +34,7 @@ pub mod workshop;
 pub use atlas;
 pub use package;
 
+use bevy::ecs::error::{self, BevyError, ErrorContext, FallbackErrorHandler};
 use bevy::ecs::schedule::ScheduleLabel;
 use bevy::input::mouse::{AccumulatedMouseScroll, MouseScrollUnit};
 use bevy::input::touch::TouchInput;
@@ -388,14 +389,13 @@ pub fn run(all: Vec<Package>, canvas: &str, keep: Keep) {
             world.run_schedule(Begin);
         }),
     )
+    // Finish replacing the old HUD before input, simulation or UI systems
+    // can queue work against it. A departure requested in Update waits one frame.
+    .add_systems(First, change_town.run_if(play::leaves))
+    .add_systems(Last, end_transition.run_if(resource_exists::<Transition>))
     .add_systems(
         Update,
-        (
-            change_town.run_if(play::leaves),
-            field::change_scene.run_if(field::changes),
-        )
-            .chain()
-            .before(Look),
+        field::change_scene.run_if(field::changes).before(Look),
     )
     .add_systems(FixedUpdate, step_world.run_if(play::running))
     .add_systems(
@@ -524,6 +524,44 @@ fn can_begin(games: &Games, now: usize) -> Result<(), String> {
     sheet(&World::Game(town), package).map(|_| ())
 }
 
+// A command queued against an old screen can outlive it during a map swap.
+// Limit recovery to an expired generation on the swap frame. Other failures,
+// including references to entities not yet spawned, retain Bevy's normal severity.
+#[derive(Resource)]
+struct Transition(Option<FallbackErrorHandler>);
+
+fn transition_error(err: BevyError, context: ErrorContext) {
+    use bevy::ecs::{entity::EntityNotSpawnedError, world::error::EntityMutableFetchError};
+    if matches!(context, ErrorContext::Command { .. })
+        && matches!(
+            err.downcast_ref::<EntityMutableFetchError>(),
+            Some(EntityMutableFetchError::NotSpawned(
+                EntityNotSpawnedError::Invalid(_)
+            ))
+        )
+    {
+        warn!("Skipped expired town command during map change: {err}");
+    } else {
+        error::match_severity(err, context);
+    }
+}
+
+fn begin_transition(world: &mut bevy::ecs::world::World) {
+    let previous = world.get_resource::<FallbackErrorHandler>().copied();
+    world.insert_resource(Transition(previous));
+    world.insert_resource(FallbackErrorHandler(transition_error));
+}
+
+fn end_transition(world: &mut bevy::ecs::world::World) {
+    if let Some(previous) = world.remove_resource::<Transition>() {
+        if let Some(handler) = previous.0 {
+            world.insert_resource(handler);
+        } else {
+            world.remove_resource::<FallbackErrorHandler>();
+        }
+    }
+}
+
 /// The player begins again, or goes to another game.
 fn change_town(world: &mut bevy::ecs::world::World) {
     if let Err(problem) = try_change_town(world) {
@@ -610,10 +648,12 @@ fn try_change_town(world: &mut bevy::ecs::world::World) -> Result<(), String> {
         world.insert_resource(keeper);
     }
     let centre = first_view(&town, world.resource::<Turns>());
+    begin_transition(world);
     world.insert_resource(art);
     world.insert_resource(town);
     play.reduced_motion = world.resource::<play::Play>().reduced_motion;
     world.insert_resource(play);
+    world.insert_resource(play::Hold::Idle);
     let mut games = world.resource_mut::<Games>();
     // Only once the player is somewhere else, so that a failure loses nothing.
     if leaving == play::Leaving::Remove {
@@ -655,11 +695,25 @@ fn check_simulation() {
     }
 }
 
-fn step_world(mut world: ResMut<World>, mut cost: ResMut<SimCost>) {
+fn step_world(
+    mut world: ResMut<World>,
+    mut cost: ResMut<SimCost>,
+    keeper: Option<ResMut<saves::Keeper>>,
+    edits: Res<draw::MapEdits>,
+) {
     let start = Instant::now();
     match &mut *world {
         World::Bench(city) => city.step(),
-        World::Game(town) | World::Field(town) => town.step(),
+        World::Game(town) | World::Field(town) => {
+            let before = (town.chapter(), town.outcome());
+            town.step();
+            // Checkpoint before the next frame loads any story art or changes city.
+            if before != (town.chapter(), town.outcome())
+                && let Some(mut keeper) = keeper
+            {
+                keeper.keep(town, edits.0);
+            }
+        }
     }
     cost.seconds += start.elapsed().as_secs_f64();
     cost.ticks += 1;
@@ -807,6 +861,22 @@ fn save_and_check(image: &Image, path: &str) -> Result<usize, String> {
 
 #[cfg(test)]
 mod view_tests {
+    #[test]
+    fn expired_hud_command_during_transition_preserves_the_replacement() {
+        use bevy::prelude::*;
+        let mut world = World::new();
+        let old = world.spawn_empty().id();
+        assert!(!world.contains_resource::<super::FallbackErrorHandler>());
+        super::begin_transition(&mut world);
+        world.despawn(old);
+        let fresh = world.spawn(Name::new("capital")).id();
+        world.commands().entity(old).insert(Name::new("island"));
+        world.flush();
+        assert_eq!(world.get::<Name>(fresh).unwrap().as_str(), "capital");
+        super::end_transition(&mut world);
+        assert!(!world.contains_resource::<super::FallbackErrorHandler>());
+    }
+
     #[test]
     fn a_game_opens_on_land_whichever_edge_the_road_comes_from() {
         let looks = |at| super::inland(at, 64);

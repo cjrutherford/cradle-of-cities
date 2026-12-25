@@ -135,9 +135,9 @@ impl Happenings {
         self.news.push_back(news);
     }
 
-    pub(crate) fn dismiss_chapter(&mut self, index: usize) {
+    pub(crate) fn dismiss_chapters_through(&mut self, index: usize) {
         self.news
-            .retain(|news| !matches!(news, News::Chapter{chapter} if *chapter==index));
+            .retain(|news| !matches!(news, News::Chapter{chapter} if *chapter<=index));
     }
 
     fn asks(&self, event: usize) -> bool {

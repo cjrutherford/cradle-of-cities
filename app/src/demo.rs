@@ -500,6 +500,26 @@ pub fn run(town: &mut Town, ticks: u64) {
 
 /// Opens a part of the interface, so that a picture can be taken of it.
 pub fn show(part: &str, town: &mut Town, play: &mut Play) -> Result<(), String> {
+    // Begin one simulation tick before the island is won, so the real app
+    // switches maps with the island HUD still on screen.
+    if let Some(index) = part.strip_prefix("return:") {
+        *town = town.embark(index.parse().map_err(|_| "expected return:index")?)?;
+        // Find the first successful day, even if play continued after victory.
+        let mut orders = orders(town).into_iter().peekable();
+        for _ in 0..24 * 40 {
+            while orders.next_if(|o| town.apply(o).is_ok()).is_some() {}
+            for _ in 1..TICKS_PER_DAY {
+                pass(town);
+            }
+            let mut next = town.clone();
+            pass(&mut next);
+            if next.outcome() == sim::town::Outcome::Won {
+                return Ok(());
+            }
+            *town = next;
+        }
+        return Err("The demo colony did not win.".into());
+    }
     // An answer that is asked for would cover the rest.
     while part != "news" && town.news().is_some() {
         town.apply(&Command::Answer(false))
@@ -745,6 +765,68 @@ mod tests {
     use super::*;
     use sim::town::Outcome;
 
+    /// Repeatable pacing probe. The builder knows the layout and never pauses to plan.
+    #[test]
+    #[ignore = "campaign pacing report, run with --ignored --nocapture"]
+    fn campaign_pacing() {
+        for a in crate::games().into_iter().filter(|a| !a.goals.is_empty()) {
+            for level in ["standard", "hard"] {
+                let mut town = Town::at(&a, level, crate::SEED).unwrap();
+                let mut queue = orders(&town).into_iter().peekable();
+                let mut capital = None;
+                let mut days = 0;
+                let mut durations = Vec::new();
+                let mut ready = Vec::new();
+                for _ in 0..120 * 40 {
+                    let chapter = town.chapter();
+                    if days == 0 && town.reached().iter().all(|(n, w)| n >= w) {
+                        ready.push(chapter + 1);
+                    }
+                    while queue
+                        .next_if(|o| is_time(&town, o) && town.apply(o).is_ok())
+                        .is_some()
+                    {}
+                    if a.name == "The Salt Kings" && chapter == 5 && !town.is_mustered() {
+                        let _ = town.apply(&Command::Errand(Errand::Muster { on: true }));
+                    }
+                    for _ in 0..TICKS_PER_DAY {
+                        pass(&mut town);
+                    }
+                    days += 1;
+                    while town.news().is_some()
+                        && !town.choosing_colony()
+                        && town.apply(&Command::Answer(false)).is_ok()
+                    {}
+                    if town.outcome() == Outcome::Lost {
+                        break;
+                    }
+                    if town.chapter() != chapter || town.outcome() == Outcome::Won {
+                        durations.push(days);
+                        days = 0;
+                        if town.choosing_colony() {
+                            town = town.embark(0).unwrap();
+                            capital = Some(queue);
+                            queue = orders(&town).into_iter().peekable();
+                        } else if town.outcome() == Outcome::Won {
+                            if let Some(saved) = capital.take() {
+                                town = town.return_home().unwrap();
+                                queue = saved;
+                            } else {
+                                break;
+                            }
+                        }
+                    }
+                }
+                println!(
+                    "{} {level}: {:?}, days {durations:?}, met on entry {ready:?}, uncompleted days {days}, funds {}",
+                    a.name,
+                    town.outcome(),
+                    town.money()
+                );
+            }
+        }
+    }
+
     /// The game at this position after this many months of the town above.
     fn played(game: usize, months: u64) -> Town {
         let mut town = crate::new_town(crate::games().remove(game)).unwrap();
@@ -935,6 +1017,34 @@ mod tests {
                 town.rules().adventure.name,
                 town.reached()
             );
+        }
+    }
+
+    #[test]
+    fn island_completion_checkpoints_and_returns_to_the_right_briefing() {
+        use crate::{World, draw::MapEdits, saves::Keeper};
+        use bevy::{ecs::system::RunSystemOnce, prelude::App};
+        let home = played(9, 7600 / 40 / TICKS_PER_DAY as u64);
+        assert!(home.choosing_colony());
+        for i in 0..2 {
+            let mut town = home.clone();
+            show(&format!("return:{i}"), &mut town, &mut Play::default()).unwrap();
+            let mut app = App::new();
+            app.insert_resource(World::Game(town))
+                .insert_resource(Keeper::new(&format!("island-{i}")))
+                .init_resource::<crate::SimCost>()
+                .init_resource::<MapEdits>();
+            // Test save folders are thread-local, so keep the write and read together.
+            app.world_mut().run_system_once(crate::step_world).unwrap();
+            let saved = app.world().resource::<Keeper>().town().unwrap();
+            assert_eq!(saved.outcome(), Outcome::Won);
+            let capital = saved.return_home().unwrap();
+            assert_eq!(capital.chapter(), 4);
+            assert_eq!(
+                capital.news(),
+                Some(sim::events::News::Chapter { chapter: 3 })
+            );
+            assert_eq!(capital.ticks(), home.ticks());
         }
     }
 

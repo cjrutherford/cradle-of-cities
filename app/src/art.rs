@@ -87,6 +87,8 @@ pub fn add_smaller_copies(image: &mut Image) {
     const COPIES: u32 = 4;
     let Some(data) = &mut image.data else { return };
     let size = image.texture_descriptor.size;
+    // Avoid doubling a large atlas allocation for a mip chain of at most one third.
+    data.reserve_exact(data.len() / 3);
     let (mut from, mut w, mut h) = (0, size.width as usize, size.height as usize);
     for _ in 0..COPIES {
         if w < 2 || h < 2 {
@@ -418,6 +420,7 @@ impl Sheet {
         let mut canvas = Canvas::new(size);
         canvas.copy(&self.image, 0);
         canvas.copy(&baked, top);
+        drop(baked);
         let mut layout = TextureAtlasLayout::new_empty(size);
         layout.textures = std::mem::take(&mut self.layout.textures);
         let fresh = |b: &BuildingArt| list.buildings.iter().all(|n| n.tiles as i32 != b.tiles);

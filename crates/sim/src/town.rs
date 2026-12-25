@@ -636,7 +636,7 @@ impl Town {
         let mut home = Self::load_parent(saved)?;
         if self.outcome == Outcome::Won {
             let reward = &self.colony().ok_or("Missing settlement.")?.rewards;
-            home.happenings.dismiss_chapter(home.chapter - 1);
+            home.happenings.dismiss_chapters_through(home.chapter - 1);
             home.affect(reward);
             home.advance();
         }
