@@ -116,6 +116,16 @@ pub fn episode(slot: &str) -> Option<usize> {
         .map(|p| p.chapter)
 }
 
+pub fn distinctions(slot: &str) -> Vec<usize> {
+    #[derive(serde::Deserialize)]
+    struct Awards {
+        distinctions: Vec<usize>,
+    }
+    store::read(&format!("{slot}.town"))
+        .and_then(|text| serde_json::from_str::<Awards>(&text).ok())
+        .map_or_else(Vec::new, |awards| awards.distinctions)
+}
+
 /// Names may hold anything; file names may not.
 fn plain(name: &str) -> String {
     let plain = |c: char| match c.to_ascii_lowercase() {

@@ -328,6 +328,8 @@ pub fn add(a: &mut Adventure, to: Place) -> Place {
         }
         Place::Chapter(_) => {
             a.chapters.push(Chapter {
+                sustain: None,
+                mastery: None,
                 colonies: Vec::new(),
                 id: new_id(&a.chapters, "New chapter"),
                 name: "New chapter".into(),
@@ -1677,6 +1679,23 @@ fn chapter(ui: &mut Ui, c: &mut Chapter, a: &mut Adventure, want: &mut Option<Wa
     ui.add_space(12.0);
     ui.strong("Goals");
     goal_list(ui, &mut c.goals, &mut c.months, &Known::of(a));
+    ui.horizontal(|ui| {
+        let mut hold = c.sustain.is_some();
+        if ui.checkbox(&mut hold, "Hold all goals").changed() {
+            c.sustain = hold.then_some(1);
+        }
+        if let Some(n) = &mut c.sustain {
+            drag(ui, n, limits::MONTHS);
+            ui.label("consecutive months");
+        }
+    });
+    let mut award = c.mastery.is_some();
+    if ui.checkbox(&mut award, "Optional mastery").changed() {
+        c.mastery = award.then_some(Goal::People { count: 100 });
+    }
+    if let Some(g) = &mut c.mastery {
+        ui.horizontal(|ui| goal(ui, ("mastery", 0), g, &Known::of(a)));
+    }
     ui.add_space(12.0);
     ui.strong("Hints");
     hint_list(ui, &mut c.hints, &Known::of(a));

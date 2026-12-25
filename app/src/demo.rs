@@ -138,13 +138,13 @@ fn salt(town: &Town) -> Vec<Command> {
         join(1),
         line((7, 18), (7, 11)),
         build("saltworks", 4, 14),
+        build("architects-office", 8, 12),
+        build("watch-post", 8, 11),
+        Command::Roadblock((7, 31)),
         sell(0),
-        build("curing-shed", 8, 17),
-        sell(1),
-        join(2),
-        sell(2),
     ]);
     v.extend(district(28));
+    v.extend([build("curing-shed", 8, 17), sell(1), join(2), sell(2)]);
     v.extend(district(56));
     v
 }
@@ -818,10 +818,12 @@ mod tests {
                     }
                 }
                 println!(
-                    "{} {level}: {:?}, days {durations:?}, met on entry {ready:?}, uncompleted days {days}, funds {}",
+                    "{} {level}: {:?}, days {durations:?}, met on entry {ready:?}, uncompleted days {days}, funds {}, reached {:?}, distinctions {:?}",
                     a.name,
                     town.outcome(),
-                    town.money()
+                    town.money(),
+                    town.reached(),
+                    town.distinctions()
                 );
             }
         }
@@ -951,7 +953,7 @@ mod tests {
 
     #[test]
     fn a_sensible_town_goes_through_every_chapter_of_the_terraces() {
-        let town = played(1, 30);
+        let town = played(1, 54);
         assert!(town.outcome() == Outcome::Won, "{:?}", town.reached());
         assert_eq!((town.chapter(), town.hint()), (3, None));
     }
@@ -993,7 +995,7 @@ mod tests {
 
     #[test]
     fn a_sensible_town_beats_the_lion_and_founds_a_colony() {
-        let town = played(5, 40);
+        let town = played(5, 54);
         assert!(town.outcome() == Outcome::Won, "{:?}", town.reached());
         assert_eq!((town.chapter(), town.hint()), (3, None));
     }
@@ -1009,7 +1011,7 @@ mod tests {
     #[test]
     fn a_sensible_town_completes_both_common_crown_adventures() {
         for (game, last) in [(7, 3), (8, 2)] {
-            let town = played(game, 48);
+            let town = played(game, 60);
             assert_eq!(town.chapter(), last);
             assert!(
                 town.outcome() == Outcome::Won,
@@ -1024,7 +1026,7 @@ mod tests {
     fn island_completion_checkpoints_and_returns_to_the_right_briefing() {
         use crate::{World, draw::MapEdits, saves::Keeper};
         use bevy::{ecs::system::RunSystemOnce, prelude::App};
-        let home = played(9, 7600 / 40 / TICKS_PER_DAY as u64);
+        let home = played(9, 48);
         assert!(home.choosing_colony());
         for i in 0..2 {
             let mut town = home.clone();

@@ -933,6 +933,20 @@ fn chapter(screen: &mut Screen, same: &Same, c: &content::Chapter) {
     for goal in &c.goals {
         screen.add_goal(same.goal(screen.a(), goal));
     }
+    if let Some(n) = c.sustain {
+        screen.click("Hold all goals");
+        screen.set("Hold all goals", 1, n);
+    }
+    if let Some(goal) = &c.mastery {
+        let before = screen
+            .all("people")
+            .iter()
+            .filter(|p| p.x > screen.list())
+            .count();
+        screen.click("Optional mastery");
+        let row = screen.beside("people", before, 0., 0.).y;
+        screen.set_goal(row, "People", same.goal(screen.a(), goal));
+    }
     for hint in &c.hints {
         screen.hint(&hint.text, same.goal(screen.a(), &hint.until));
     }

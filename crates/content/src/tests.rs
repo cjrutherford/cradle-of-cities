@@ -42,6 +42,8 @@ fn event(effects: Vec<Effect>) -> Event {
 
 fn chapter() -> Chapter {
     Chapter {
+        sustain: None,
+        mastery: None,
         colonies: Vec::new(),
         id: "test".into(),
         name: "Test".into(),

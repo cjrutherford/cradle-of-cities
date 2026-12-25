@@ -2622,7 +2622,7 @@
     {
       "id": "sails",
       "name": "The First Sails",
-      "text": "Build a harbour beside water connected to the open sea. Open routes to Aster and Lyra in World. Their ships will trade at your quay.",
+      "text": "Build a harbour and saltworks on the coast. Open routes to Aster and Lyra in World. Sell 120 salt to Aster and wait for its ships to collect the cargo.",
       "goals": [
         {
           "buildings": {
@@ -2639,42 +2639,62 @@
           "joined": {
             "city": "lyra"
           }
-        }
-      ],
-      "buildings": [
-        "harbour"
-      ]
-    },
-    {
-      "id": "gold",
-      "name": "White Gold",
-      "text": "Lay salt pans along the coast. In World, agree to sell salt to Aster. Wait for the buyers to collect it from the harbour.",
-      "goals": [
-        {
-          "buildings": {
-            "building": "saltworks",
-            "count": 1
-          }
         },
         {
           "exported": {
             "good": "salt",
-            "amount": 80
+            "amount": 120
           }
         }
       ],
       "buildings": [
+        "harbour",
         "saltworks"
-      ]
+      ],
+      "mastery": {
+        "money": {
+          "amount": 1000
+        }
+      }
+    },
+    {
+      "id": "gold",
+      "name": "White Gold",
+      "text": "Grow the port to 400 people. Keep the treasury solvent while Aster collects salt. Leave space along the shore for fishing boats.",
+      "goals": [
+        {
+          "exported": {
+            "good": "salt",
+            "amount": 600
+          }
+        },
+        {
+          "people": {
+            "count": 400
+          }
+        },
+        {
+          "money": {
+            "amount": 800
+          }
+        }
+      ],
+      "sustain": 4,
+      "mastery": {
+        "stored": {
+          "good": "food",
+          "amount": 200
+        }
+      }
     },
     {
       "id": "sail",
       "name": "Beyond the Headland",
-      "text": "Settle 180 people and put two wharves to work within 24 months. Your capital waits. If time runs out, choose another expedition.",
+      "text": "Settle 350 people and put two wharves to work within 24 months. Your capital waits. If time runs out, choose another expedition.",
       "goals": [
         {
           "people": {
-            "count": 180
+            "count": 350
           }
         },
         {
@@ -3010,25 +3030,42 @@
           ]
         }
       ],
-      "months": 24
+      "months": 24,
+      "sustain": 3,
+      "mastery": {
+        "people": {
+          "count": 480
+        }
+      }
     },
     {
       "id": "fortune",
       "name": "A Merchant’s Fortune",
-      "text": "Home again. Collect taxes and supply the dyers until your treasury holds 5,000 dr. The captains warn that the corsairs are watching.",
+      "text": "Bring 1,200 people to the capital and build a reserve of 12,500 dr. Keep the dyers supplied while the city grows.",
       "goals": [
         {
           "money": {
-            "amount": 5000
+            "amount": 12500
           }
         },
         {
           "exported": {
             "good": "salt",
-            "amount": 160
+            "amount": 1200
+          }
+        },
+        {
+          "people": {
+            "count": 1200
           }
         }
-      ]
+      ],
+      "sustain": 4,
+      "mastery": {
+        "people": {
+          "count": 1400
+        }
+      }
     },
     {
       "id": "raid",
@@ -3048,7 +3085,12 @@
             "invasion": "corsairs"
           }
         }
-      ]
+      ],
+      "mastery": {
+        "money": {
+          "amount": 15000
+        }
+      }
     },
     {
       "id": "famine",
@@ -3058,13 +3100,30 @@
         {
           "exported": {
             "good": "provisions",
-            "amount": 60
+            "amount": 240
+          }
+        },
+        {
+          "people": {
+            "count": 1500
+          }
+        },
+        {
+          "money": {
+            "amount": 3000
           }
         }
       ],
       "buildings": [
         "curing-shed"
-      ]
+      ],
+      "sustain": 4,
+      "mastery": {
+        "stored": {
+          "good": "food",
+          "amount": 400
+        }
+      }
     },
     {
       "id": "tides",
@@ -3084,13 +3143,18 @@
         {
           "exported": {
             "good": "salt",
-            "amount": 400
+            "amount": 3000
           }
         },
         {
           "exported": {
             "good": "provisions",
-            "amount": 120
+            "amount": 600
+          }
+        },
+        {
+          "money": {
+            "amount": 30000
           }
         }
       ],
@@ -3103,7 +3167,13 @@
             }
           }
         }
-      ]
+      ],
+      "sustain": 8,
+      "mastery": {
+        "money": {
+          "amount": 55000
+        }
+      }
     }
   ],
   "troops": [

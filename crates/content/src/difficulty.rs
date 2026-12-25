@@ -105,6 +105,12 @@ impl Difficulty {
         for months in times.chain([&mut adventure.rules.months]).flatten() {
             part(months, self.time, limits::MONTHS);
         }
+        // A shortened deadline must still allow a full consecutive streak.
+        for chapter in &mut adventure.chapters {
+            if let (Some(limit), Some(hold)) = (&mut chapter.months, chapter.sustain) {
+                *limit = (*limit).max(hold);
+            }
+        }
         let chapters = adventure.chapters.iter_mut().flat_map(|c| &mut c.effects);
         let events = adventure.events.iter_mut().flat_map(|e| &mut e.effects);
         let lost = adventure.invasions.iter_mut().flat_map(|i| &mut i.lost);

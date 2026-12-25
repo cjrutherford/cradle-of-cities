@@ -502,6 +502,22 @@ impl<'a> Report<'a> {
                 self.error(at, "its text is too long.");
             }
             self.aims(at, &chapter.goals, chapter.months);
+            if let Some(n) = chapter.sustain {
+                self.range(at, "Consecutive months", n, limits::MONTHS);
+                if chapter.months.is_some_and(|limit| n > limit) {
+                    self.error(at, "The required streak exceeds the time limit.");
+                }
+            }
+            if let Some(g) = &chapter.mastery {
+                self.goal(at, "Mastery", g);
+            }
+            if chapter.goals.is_empty() && (chapter.sustain.is_some() || chapter.mastery.is_some())
+            {
+                self.error(
+                    at,
+                    "Add a required goal before setting a streak or mastery target.",
+                );
+            }
             self.hints(at.0, &chapter.name, &chapter.hints);
             self.effects(at, &chapter.effects);
             if !chapter.colonies.is_empty()

@@ -262,6 +262,8 @@ pub struct Town {
     /// Counted from 0, and when it began.
     chapter: usize,
     chapter_began: u64,
+    streak: i32,
+    distinctions: Vec<usize>,
     // One frozen parent. Keep it in the same save slot as the outpost.
     voyage: Option<(usize, String)>,
     /// How many of the chapter's hints are behind the player.
@@ -323,6 +325,8 @@ impl Town {
             outcome: Outcome::Open,
             chapter: 0,
             chapter_began: 0,
+            streak: 0,
+            distinctions: Vec::new(),
             voyage: None,
             hints_done: 0,
             happenings: Happenings::new(rules.adventure.events.len()),
@@ -582,6 +586,18 @@ impl Town {
         }
     }
 
+    pub fn streak(&self) -> Option<(i32, i32)> {
+        let months = self.later_chapter()?.sustain?;
+        Some((
+            self.streak,
+            months * self.rules.adventure.rules.days_per_month,
+        ))
+    }
+
+    pub fn distinctions(&self) -> &[usize] {
+        &self.distinctions
+    }
+
     /// Once a day: has the player reached the next chapter, won, or run out of time?
     pub(crate) fn judge(&mut self) {
         self.follow_hints();
@@ -590,7 +606,20 @@ impl Town {
             return;
         }
         let ruined = self.is_ruined();
-        if !goals.is_empty() && goals.iter().all(|(have, want)| have >= want) {
+        let qualified = !goals.is_empty() && goals.iter().all(|(have, want)| have >= want);
+        let days = self.streak().map_or(0, |(_, target)| target);
+        self.streak = if qualified {
+            (self.streak + 1).min(days)
+        } else {
+            0
+        };
+        if qualified && self.streak >= days {
+            if let Some(goal) = self.later_chapter().and_then(|c| c.mastery.as_ref()) {
+                let (have, want) = self.progress(goal);
+                if have >= want {
+                    self.distinctions.push(self.chapter);
+                }
+            }
             if self.voyage.is_none() && self.chapter < self.rules.adventure.chapters.len() {
                 self.advance();
             } else {
@@ -626,6 +655,7 @@ impl Town {
         let mut child =
             Self::begin(rules, self.tick + index as u64).map_err(|p| p[0].text.clone())?;
         child.chapter = self.chapter;
+        child.distinctions.clone_from(&self.distinctions);
         child.money = colony.money;
         child.voyage = Some((index, self.save()));
         Ok(child)
@@ -637,6 +667,9 @@ impl Town {
         if self.outcome == Outcome::Won {
             let reward = &self.colony().ok_or("Missing settlement.")?.rewards;
             home.happenings.dismiss_chapters_through(home.chapter - 1);
+            if self.distinctions.contains(&self.chapter) {
+                home.distinctions.push(self.chapter);
+            }
             home.affect(reward);
             home.advance();
         }
@@ -645,6 +678,7 @@ impl Town {
 
     fn advance(&mut self) {
         self.chapter += 1;
+        self.streak = 0;
         self.chapter_began = self.tick;
         self.hints_done = 0;
         self.begin_chapter();
@@ -1242,7 +1276,7 @@ pub fn reference_checksum() -> u64 {
 }
 
 /// Expected value of [`reference_checksum`]. Changes whenever the rules do.
-pub const REFERENCE_CHECKSUM: u64 = 0x47c0_9256_fc19_3b7b;
+pub const REFERENCE_CHECKSUM: u64 = 0x77c5_22c2_38e5_a48a;
 
 #[cfg(test)]
 #[path = "town_tests.rs"]

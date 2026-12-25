@@ -1894,7 +1894,7 @@
         {
           "stored": {
             "good": "oil",
-            "amount": 10
+            "amount": 50
           }
         }
       ],
@@ -1944,6 +1944,12 @@
       "voice": {
         "file": "6b1cf02233b6faf1.ogg",
         "says": "The valley is full, and the ground above it is stony. Wheat will not grow there, but olives will. The elders send you up the hill."
+      },
+      "sustain": 3,
+      "mastery": {
+        "money": {
+          "amount": 600
+        }
       }
     },
     {
@@ -2014,6 +2020,13 @@
       "voice": {
         "file": "4cab4a0f3366eb2f.ogg",
         "says": "No rain since spring. The old people say it will get worse before it gets better. Sheep do well on dry slopes, so herders are moving in."
+      },
+      "sustain": 2,
+      "mastery": {
+        "stored": {
+          "good": "oil",
+          "amount": 40
+        }
       }
     },
     {
@@ -2036,7 +2049,7 @@
         },
         {
           "money": {
-            "amount": 600
+            "amount": 1600
           }
         }
       ],
@@ -2079,6 +2092,12 @@
       "voice": {
         "file": "4b813954a1feacf6.ogg",
         "says": "The rain is back, and so are the travellers. They ask where the plays are held. Masons offer to cut a theatre into the hill, at a good price."
+      },
+      "sustain": 4,
+      "mastery": {
+        "people": {
+          "count": 340
+        }
       }
     }
   ],

@@ -2617,6 +2617,12 @@
       "voice": {
         "file": "83d8814a96945b0c.ogg",
         "says": "Ships have been seen, and so has a shadow on the hills. The old women say that Demeter should be on your side before it comes down. She has asked for a house of marble."
+      },
+      "sustain": 3,
+      "mastery": {
+        "money": {
+          "amount": 500
+        }
       }
     },
     {
@@ -2628,6 +2634,11 @@
           "beaten": {
             "monster": "lion",
             "count": 1
+          }
+        },
+        {
+          "money": {
+            "amount": 500
           }
         }
       ],
@@ -2666,6 +2677,11 @@
       "voice": {
         "file": "fa53249f6118b6ad.ogg",
         "says": "It has begun. Herders found tracks as wide as shields. The lion will come by the road, and it will not stop at sheep. Only one man is known to have killed such a beast with his hands."
+      },
+      "mastery": {
+        "people": {
+          "count": 440
+        }
       }
     },
     {
@@ -2687,6 +2703,11 @@
           "favour": {
             "god": "demeter",
             "amount": 50
+          }
+        },
+        {
+          "money": {
+            "amount": 1800
           }
         }
       ],
@@ -2712,6 +2733,12 @@
       "voice": {
         "file": "eda322449b261239.ogg",
         "says": "The skin hangs in the hall, and ships put in every month now. Some of the young people look at the water more than at the fields. South of the sea there is a green coast that nobody has built on."
+      },
+      "sustain": 5,
+      "mastery": {
+        "money": {
+          "amount": 2600
+        }
       }
     }
   ],

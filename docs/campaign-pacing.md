@@ -17,11 +17,28 @@ One simulated day takes one second at 1×. Each month lasts 40 days. These figur
 
 The median Standard episode took 163 days. Seven of 29 took under two minutes at 1×. At 3× the median took about 54 seconds. The separate Lean Years challenge was excluded.
 
-## First changes to playtest
+## Original recommendations
 
 1. Give **The First Sails** a delivery objective. The builder opened both routes in one day by placing the harbour and paying the entry fees. Move a small salt shipment here, unlock saltworks with the harbour, and use White Gold to test reliable production while the city grows.
 2. Make **The Dry Summer** test whether a reserve can last. On Hard, this goal was already complete on entry. Measure the reserve over a month while homes stay occupied. Show a progress counter and allow recovery after a dip.
 3. Offer an optional distinction for meeting an economic and a civic target together. For example, supply the islands while retaining food for residents. Keep the introductory city approachable.
 4. Check the harder budgets with alternative building orders before raising costs. The fixed plan finished four of eight adventures on Hard. A failed plan does not establish that an adventure is unwinnable.
 
-No objective thresholds changed in this review.
+## After the balance pass
+
+| Adventure | Standard days per episode |
+| --- | --- |
+| First City | 480 |
+| The Terraces | 133, 278, 528, 740 |
+| The Vine Road | 1,240 |
+| The Lion of the Hills | 118, 721, 191, 809 |
+| The Black Sails | 134, 72, 317, 923 |
+| The Long Table | 163, 228, 568, 840 |
+| The Last Seat | 214, 905, 760 |
+| The Salt Kings | 204, 165, 639, 338, 600, 84, 756, 960 |
+
+Across all 29 episodes the median rose from 163 to 480 days. Excluding the eight opening episodes, the median rose from 155 to 600 days. Three episodes still take under two minutes at normal speed, including two short battles. The same four adventures finish on Hard.
+
+The Salt Kings builder now protects its harbour with a dedicated fire and inspection patrol and develops a second district before the raid. Its timings reflect that change as well as the [revised objectives](salt-kings.md). Both island choices have separate tests through victory. First City and The Vine Road keep their original goals.
+
+Use `--adventure adventures/salt-kings.json --demo 26000 --at return:0` to exercise the island return. Choose `return:1` for Reed Sound.

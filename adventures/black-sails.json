@@ -4371,6 +4371,11 @@
       "voice": {
         "file": "5b895398e1ba7000.ogg",
         "says": "It was one ship, and it has told the others. Masons come down from the hills and offer to build walls. The council says to begin on the side of the sea."
+      },
+      "mastery": {
+        "money": {
+          "amount": 1200
+        }
       }
     },
     {
@@ -4446,6 +4451,12 @@
       "voice": {
         "file": "2609110bafb954ee.ogg",
         "says": "You beat a raid. The next will be larger. Old families offer to fight for the town, if it gives them a place to live, wine, and arms."
+      },
+      "sustain": 3,
+      "mastery": {
+        "people": {
+          "count": 300
+        }
       }
     },
     {
@@ -4460,7 +4471,7 @@
         },
         {
           "money": {
-            "amount": 1500
+            "amount": 4500
           }
         }
       ],
@@ -4486,6 +4497,12 @@
       "voice": {
         "file": "a95269188bc6ebed.ogg",
         "says": "A prisoner has told where they come from: Melaina, a rock with a harbour behind it. Go there, and end this."
+      },
+      "sustain": 6,
+      "mastery": {
+        "money": {
+          "amount": 6000
+        }
       }
     }
   ],

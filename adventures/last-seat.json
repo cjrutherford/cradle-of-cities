@@ -2977,6 +2977,11 @@
           "people": {
             "count": 300
           }
+        },
+        {
+          "money": {
+            "amount": 800
+          }
         }
       ],
       "buildings": [
@@ -3002,7 +3007,13 @@
             }
           }
         }
-      ]
+      ],
+      "sustain": 5,
+      "mastery": {
+        "people": {
+          "count": 340
+        }
+      }
     },
     {
       "id": "share",
@@ -3025,7 +3036,7 @@
         },
         {
           "money": {
-            "amount": 1800
+            "amount": 2400
           }
         }
       ],
@@ -3049,7 +3060,13 @@
             }
           }
         }
-      ]
+      ],
+      "sustain": 6,
+      "mastery": {
+        "money": {
+          "amount": 3400
+        }
+      }
     }
   ]
 }

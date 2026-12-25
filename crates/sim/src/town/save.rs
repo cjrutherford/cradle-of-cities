@@ -29,6 +29,10 @@ struct Saved {
     chapter: usize,
     #[serde(default)]
     chapter_began: u64,
+    #[serde(default)]
+    streak: i32,
+    #[serde(default)]
+    distinctions: Vec<usize>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     voyage: Option<(usize, String)>,
     /// Towns saved before there were events have none.
@@ -76,6 +80,8 @@ impl Town {
             hints_done: self.hints_done,
             chapter: self.chapter,
             chapter_began: self.chapter_began,
+            streak: self.streak,
+            distinctions: self.distinctions.clone(),
             voyage: self.voyage.clone(),
             happenings: self.happenings.clone(),
             world: self.world.clone(),
@@ -132,6 +138,8 @@ impl Town {
         town.hints_done = saved.hints_done;
         town.chapter = saved.chapter;
         town.chapter_began = saved.chapter_began;
+        town.streak = saved.streak;
+        town.distinctions = saved.distinctions;
         if let Some((index, parent)) = saved.voyage {
             if !allow_voyage {
                 return Err("A colony cannot have another colony.".into());
@@ -236,6 +244,12 @@ impl Town {
             && self.totals.len() == goods
             && self.chapter <= adventure.chapters.len()
             && self.chapter_began <= self.tick
+            && (0..=self.streak().map_or(0, |(_, n)| n)).contains(&self.streak)
+            && self
+                .distinctions
+                .iter()
+                .all(|&n| n > 0 && n <= self.chapter)
+            && self.distinctions.windows(2).all(|pair| pair[0] < pair[1])
             && self.happenings.is_sound(adventure, self.rules.kinds.len())
             && self
                 .world

@@ -161,6 +161,12 @@ pub struct Colony {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Chapter {
+    /// Consecutive months with all required goals met, checked once a day.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sustain: Option<i32>,
+    /// An optional distinction evaluated on the last day of this chapter.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mastery: Option<Goal>,
     /// Choose a fresh settlement for this episode and return on completion.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub colonies: Vec<Colony>,

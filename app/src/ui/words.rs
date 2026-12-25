@@ -274,6 +274,15 @@ pub fn hint(town: &Town) -> String {
 /// How the town stands: its chapter, how many goals are met, or how it ended.
 pub fn standing(town: &Town) -> String {
     let reached = town.reached();
+    if let Some((held, required)) = town.streak()
+        && held < required
+        && reached.iter().all(|(have, want)| have >= want)
+    {
+        return format!(
+            "Episode {} · Hold {held}/{required} days",
+            town.chapter() + 1
+        );
+    }
     let met = reached.iter().filter(|(have, want)| have >= want).count();
     let goals = match reached.len() {
         0 => String::new(),
@@ -316,8 +325,18 @@ pub fn remark(town: &Town) -> String {
             "{n} homes are about to shrink. Tap a red one to see why"
         )),
     };
+    let streak = town
+        .streak()
+        .filter(|(have, _)| going_on && *have == 0)
+        .map(|(_, need)| format!("Hold all goals for {need} days"));
+    let mastery = name.and_then(|c| c.mastery.as_ref()).map(|goal| {
+        let line = goal_lines(town, std::slice::from_ref(goal));
+        format!("Optional mastery · {}", line[0].0)
+    });
     let parts = [
         end,
+        streak,
+        mastery,
         town.colony()
             .map(|island| island.name.clone())
             .or_else(|| name.map(|c| c.name.clone())),

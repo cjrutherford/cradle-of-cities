@@ -766,6 +766,8 @@ fn settlers_walk_up_and_nobody_serves_across_a_cliff() {
 
 fn chapter(id: &str, goals: Vec<content::Goal>) -> content::Chapter {
     content::Chapter {
+        sustain: None,
+        mastery: None,
         colonies: Vec::new(),
         id: id.into(),
         name: id.into(),
@@ -829,6 +831,36 @@ fn chapters() -> Town {
 fn fountain(town: &mut Town, n: i32) {
     let (x, y) = town.entrance();
     order(town, Command::Build(kind("fountain"), (x + n * 3, y + 1)));
+}
+
+#[test]
+fn a_streak_resets_survives_reload_and_mastery_is_optional() {
+    for (extra, expected) in [(100, vec![1]), (500, vec![])] {
+        let mut town = empty(|a| {
+            a.goals = vec![Goal::Money { amount: 100 }];
+            a.hints.clear();
+            a.rules.money = 200;
+            a.rules.days_per_month = 4;
+            let mut c = chapter("reserve", vec![Goal::Money { amount: 100 }]);
+            c.sustain = Some(1);
+            c.mastery = Some(Goal::Money { amount: extra });
+            a.chapters = vec![c];
+        });
+        let day = content::TICKS_PER_DAY as u32;
+        run(&mut town, 3 * day);
+        assert_eq!(town.streak(), Some((2, 4)));
+        let mut town = Town::load(&town.save()).unwrap();
+        assert_eq!(town.streak(), Some((2, 4)));
+        town.money = 99;
+        run(&mut town, day);
+        assert_eq!(town.streak(), Some((0, 4)));
+        town.money = 200;
+        run(&mut town, 3 * day);
+        assert_eq!(town.outcome(), Outcome::Open);
+        run(&mut town, 2 * day);
+        assert_eq!(town.outcome(), Outcome::Won);
+        assert_eq!(Town::load(&town.save()).unwrap().distinctions(), expected);
+    }
 }
 
 #[test]

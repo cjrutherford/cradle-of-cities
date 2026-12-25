@@ -834,16 +834,25 @@ impl<'a> Teller<'a> {
                 let names =
                     std::iter::once(opening).chain(a.chapters.iter().map(|s| s.name.as_str()));
                 let done = me.completed(game);
+                let medals = if game == me.games.now {
+                    me.town.distinctions().to_vec()
+                } else if me.kept {
+                    saves::distinctions(&games.slot(game))
+                } else {
+                    Vec::new()
+                };
                 for (index, name) in names.enumerate() {
                     offset += 1;
-                    let state = if index < done {
+                    let state = if medals.contains(&index) {
+                        "Mastered"
+                    } else if index < done {
                         "Complete"
                     } else if index == done && next == Some(game) {
                         "Next"
                     } else {
                         ""
                     };
-                    let colour = if state == "Next" {
+                    let colour = if matches!(state, "Next" | "Mastered") {
                         GOLD
                     } else if state == "Complete" {
                         super::DONE
@@ -1030,6 +1039,27 @@ impl<'a> Teller<'a> {
         });
     }
 
+    fn challenge(&self, c: &mut ChildSpawnerCommands, begun: &content::Chapter) {
+        if let Some(months) = begun.sustain {
+            let days = months * self.adventure().rules.days_per_month;
+            c.spawn(self.kit.text(
+                &format!(
+                    "Keep all required goals for {days} consecutive days. A dip resets the count."
+                ),
+                15.,
+                INK,
+            ));
+        }
+        if let Some(goal) = &begun.mastery {
+            let target = words::wanted(self.town, std::slice::from_ref(goal));
+            c.spawn(self.kit.bold(
+                &format!("Optional mastery · finish with {}", target[0]),
+                15.,
+                INK,
+            ));
+        }
+    }
+
     fn briefing(&mut self, c: &mut ChildSpawnerCommands) {
         let a = self.adventure();
         let new = self.town.ticks() == 0;
@@ -1063,6 +1093,9 @@ impl<'a> Teller<'a> {
                 false => words::goals(me.town).into_iter().map(|g| g.0).collect(),
             };
             me.goals(c, "What the town needs", goals);
+            if let Some(chapter) = me.town.later_chapter() {
+                me.challenge(c, chapter);
+            }
             if let Some(level) = words::level(me.town) {
                 let level = format!("Difficulty: {level}");
                 c.spawn(me.kit.text(&level, 14.0, FADED));
@@ -1127,6 +1160,7 @@ impl<'a> Teller<'a> {
             }
             let goals = words::wanted(me.town, me.town.goals());
             me.goals(c, "What the town needs now", goals);
+            me.challenge(c, begun);
             if me.town.choosing_colony() {
                 c.spawn(me.kit.bold("Choose an island", 18., INK));
                 for island in &begun.colonies {
@@ -1198,6 +1232,15 @@ impl<'a> Teller<'a> {
                     &a.picture,
                     Vec2::new(420.0, me.size.y * 0.25),
                 );
+            }
+            let possible = a.chapters.iter().filter(|ch| ch.mastery.is_some()).count();
+            if possible > 0 {
+                let earned = me.town.distinctions().len();
+                c.spawn(me.kit.bold(
+                    &format!("Mastery · {earned} of {possible} distinctions"),
+                    15.,
+                    FADED,
+                ));
             }
             let people = me.town.people();
             let months = match me.town.month() {
