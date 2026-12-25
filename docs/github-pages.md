@@ -1,6 +1,6 @@
 # Browser releases
 
-[Play Cradle of Cities](https://cjrutherford.github.io/jank-city-builder/). Select **Play in browser** to download the game. It requires WebGL 2. Saves belong to the current browser profile and site. Clearing site data removes them.
+[Play Cradle of Cities](https://cjrutherford.github.io/cradle-of-cities/). Select **Play in browser** to download the game. It requires WebGL 2. Saves belong to the current browser profile and site. Clearing site data removes them.
 
 ## Publish a tested build
 
