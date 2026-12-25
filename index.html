@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a202b">
+<title>Jank City Builder · Play in your browser</title>
+<meta name="description" content="Build a harbour city, trade across the islands and face the gods in eight original campaigns. Play free in your browser.">
+<style>
+* { box-sizing:border-box }
+html,body { margin:0; height:100%; background:#0a202b; color:#fff4d9 }
+#game { display:block; width:100%; height:100%; touch-action:none; outline:none }
+main { position:fixed; inset:0; overflow:auto; background:linear-gradient(90deg,#071923fa 0%,#071923da 30%,#07192311 82%),linear-gradient(0deg,#071923cb,transparent 35%),url(cover.png) center/cover }
+article { min-height:100%; margin:auto; max-width:1600px; padding: max(2rem,env(safe-area-inset-top)) 8vw max(2rem,env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:2rem; justify-content:space-between }
+header,footer,button,small { font:600 14px/1.45 system-ui,sans-serif }
+header { color:#ffda8e; letter-spacing:.2em; text-transform:uppercase; display:flex; align-items:center; gap:1em }
+header::before { content:''; width:3em; height:1px; background:currentColor }
+h1 { font:normal clamp(3.5rem,8.5vw,8.7rem)/.91 Georgia,serif; margin:0; letter-spacing:-.045em; text-shadow:0 3px 16px #07192399 }
+h1 span { color:#ffc873 }
+p { max-width:29em; font:clamp(1.1rem,1.6vw,1.45rem)/1.5 Georgia,serif; margin:1.4em 0 }
+button { font-size:1.08rem; padding:1em 2em; background:#ffce80; color:#19262b; border:1px solid #ffe5b4; border-radius:5px; cursor:pointer; box-shadow:0 3px 12px #08172166 }
+button:hover { background:#ffdfa4 }
+button:disabled { cursor:wait }
+small { display:block; margin-top:1em; max-width:34em; font-weight:400 }
+footer { display:flex; flex-wrap:wrap; gap:1.4em }
+a { color:inherit; text-underline-offset:.3em }
+@media (max-width:700px) {
+ main { background:linear-gradient(0deg,#071923 5%,#071923ed 44%,#07192322 100%), url(cover.png) center top/auto 70% no-repeat,#071923 }
+ article { padding-inline:6vw; justify-content:flex-end; gap:1.5em }
+ header { font-size:.73rem; margin-top:19vh }
+ p { margin:1em 0 }
+}
+</style>
+</head>
+<body>
+<canvas id="game" tabindex="-1" aria-label="Jank City Builder"></canvas>
+<main>
+<article>
+<header>8 campaigns &nbsp;·&nbsp; 80 episodes</header>
+<section>
+<h1>Jank City<br><span>Builder</span></h1>
+<p>Raise a city on the Aegean coast. Feed your people, trade with distant islands and find out what the gods demand.</p>
+<button type="button" id="play">Play in browser &nbsp; ▸</button>
+<small role="status" id="note">Mouse or touch · Progress saves in this browser.</small>
+<noscript>Enable JavaScript to play.</noscript>
+</section>
+<footer><a href="https://github.com/cjrutherford/jank-city-builder">GitHub</a><a href="LICENCES.txt">Licences</a></footer>
+</article>
+</main>
+<script type="module">
+const button = document.querySelector('#play');
+const canvas = document.querySelector('#game');
+const note = document.querySelector('#note');
+const panel = document.querySelector('main');
+const size = 90544153;
+note.textContent += ' Game size ' + Math.ceil(size / 1e6) + ' MB.';
+function failed(message) {
+  panel.hidden = false;
+  button.disabled = false;
+  button.textContent = 'Try again';
+  button.onclick = () => location.reload();
+  note.textContent = message;
+}
+button.onclick = async () => {
+  button.disabled = true;
+  button.textContent = 'Loading…';
+  const probe = document.createElement('canvas').getContext('webgl2');
+  if (!probe) return failed('WebGL 2 is unavailable. Enable graphics acceleration or use a different browser.');
+  probe.getExtension('WEBGL_lose_context')?.loseContext();
+  // Resume contexts created by the engine after the download on the next gesture.
+  const Plain = window.AudioContext;
+  if (Plain) {
+    const all = [];
+    window.AudioContext = class extends Plain {
+      constructor(...how) { super(...how); all.push(this); }
+    };
+    const wake = () => all.forEach(c => c.state === 'suspended' && c.resume());
+    for (const event of ['pointerdown','touchend','keydown']) addEventListener(event, wake, true);
+  }
+  try {
+    const {default:init} = await import('./pkg/app.js?v=f25b6ccfe6826505');
+    const response = await fetch('./pkg/app_bg.wasm?v=f25b6ccfe6826505');
+    if (!response.ok) throw Error('Download failed (' + response.status + ')');
+    let input = response;
+    if (response.body && window.TransformStream) {
+      let received = 0;
+      const stream = response.body.pipeThrough(new TransformStream({
+        transform(chunk, controller) {
+          received += chunk.byteLength;
+          note.textContent = received >= size ? 'Preparing the islands…' :
+            'Downloading game · ' + Math.floor(100 * received / size) + '%';
+          controller.enqueue(chunk);
+        }
+      }));
+      input = new Response(stream, {headers:{'Content-Type':'application/wasm'}});
+    }
+    await init({module_or_path:input});
+  } catch (error) {
+    if (!String(error).includes('Using exceptions for control flow')) {
+      console.error(error);
+      return failed('Could not load the game. ' + error.message);
+    }
+  }
+  panel.hidden = true;
+  canvas.focus();
+};
+</script>
+</body>
+</html>
