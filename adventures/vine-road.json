@@ -90,7 +90,7 @@
     {
       "id": "food",
       "name": "food",
-      "monthly_use": 100,
+      "monthly_use": 60,
       "colour": [
         240,
         196,
@@ -100,7 +100,7 @@
     {
       "id": "fleece",
       "name": "fleece",
-      "monthly_use": 20,
+      "monthly_use": 10,
       "colour": [
         250,
         248,
@@ -120,7 +120,7 @@
     {
       "id": "oil",
       "name": "oil",
-      "monthly_use": 10,
+      "monthly_use": 5,
       "colour": [
         176,
         214,
@@ -844,7 +844,7 @@
           {
             "name": "Cottage",
             "room": 14,
-            "tax": 4,
+            "tax": 3,
             "needs": [
               {
                 "good": {
@@ -872,7 +872,7 @@
           {
             "name": "Homestead",
             "room": 20,
-            "tax": 9,
+            "tax": 6,
             "needs": [
               {
                 "service": {
@@ -905,7 +905,7 @@
           {
             "name": "Terrace house",
             "room": 26,
-            "tax": 16,
+            "tax": 8,
             "needs": [
               {
                 "good": {
@@ -933,7 +933,7 @@
           {
             "name": "Garden house",
             "room": 30,
-            "tax": 22,
+            "tax": 10,
             "needs": [
               {
                 "service": {
@@ -970,7 +970,7 @@
           {
             "name": "Scholars’ house",
             "room": 34,
-            "tax": 28,
+            "tax": 12,
             "needs": [
               {
                 "service": {
@@ -1002,7 +1002,7 @@
           {
             "name": "Festival house",
             "room": 38,
-            "tax": 34,
+            "tax": 14,
             "needs": [
               {
                 "service": {
@@ -1093,7 +1093,7 @@
           {
             "name": "Manor",
             "room": 8,
-            "tax": 30,
+            "tax": 12,
             "needs": [
               {
                 "appeal": {
@@ -1131,7 +1131,7 @@
           {
             "name": "Villa",
             "room": 12,
-            "tax": 60,
+            "tax": 24,
             "needs": [
               {
                 "appeal": {
@@ -1170,7 +1170,7 @@
           {
             "name": "Great house",
             "room": 16,
-            "tax": 110,
+            "tax": 40,
             "needs": [
               {
                 "appeal": {
@@ -1208,7 +1208,7 @@
           {
             "name": "Garden estate",
             "room": 18,
-            "tax": 125,
+            "tax": 48,
             "needs": [
               {
                 "service": {
@@ -1240,7 +1240,7 @@
           {
             "name": "Scholars’ estate",
             "room": 20,
-            "tax": 140,
+            "tax": 56,
             "needs": [
               {
                 "service": {
@@ -1272,7 +1272,7 @@
           {
             "name": "Patrician estate",
             "room": 22,
-            "tax": 155,
+            "tax": 64,
             "needs": [
               {
                 "service": {

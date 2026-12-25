@@ -283,7 +283,7 @@ pub fn standing(town: &Town) -> String {
     if chapters == 0 {
         return goals;
     }
-    let chapter = format!("Chapter {} of {}", town.chapter() + 1, chapters + 1);
+    let chapter = format!("Episode {} of {}", town.chapter() + 1, chapters + 1);
     match goals.is_empty() {
         true => chapter,
         false => format!("{chapter}, {goals}"),
@@ -496,7 +496,7 @@ fn begun(town: &Town, chapter: usize) -> Said {
         lines.push(format!("New to build: {}", new.join(", ")));
     }
     lines.retain(|l| !l.is_empty());
-    let title = format!("Chapter {}: {}", chapter + 2, begun.name);
+    let title = format!("Episode {}: {}", chapter + 2, begun.name);
     Said::new(title, lines.join("\n"))
 }
 

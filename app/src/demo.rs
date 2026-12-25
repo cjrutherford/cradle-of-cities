@@ -23,11 +23,75 @@ fn line(a: Tile, b: Tile) -> Command {
     )
 }
 
+/// Sixteen homes share a single patrol loop. The west gate admits carts,
+/// buyers and settlers while keeping service walkers on the circuit.
+fn quarter(town: &Town) -> Vec<Command> {
+    let build = |id, x, y| {
+        Command::Build(
+            content::find(&town.rules().adventure.buildings, id).unwrap(),
+            (x, y),
+        )
+    };
+    let mut orders = vec![
+        line((15, 32), (35, 32)),
+        line((35, 32), (35, 26)),
+        line((35, 26), (16, 26)),
+        line((16, 26), (16, 32)),
+        Command::Roadblock((15, 32)),
+        line((7, 31), (7, 18)),
+    ];
+    for x in (17..33).step_by(2) {
+        orders.push(build("house", x, 33));
+        orders.push(build("house", x, 24));
+    }
+    orders.extend([
+        build("wheat-farm", 4, 22),
+        build("wheat-farm", 8, 22),
+        build("granary", 8, 28),
+        build("market", 14, 28),
+        build("fountain", 17, 27),
+        build("tax-office", 18, 27),
+        build("watch-post", 17, 31),
+        build("architects-office", 18, 30),
+        build("infirmary", 20, 30),
+        build("wheat-farm", 4, 19),
+        build("wheat-farm", 8, 19),
+        build("market", 14, 30),
+        build("storehouse", 9, 33),
+        line((8, 33), (8, 43)),
+        build("sheep-pasture", 5, 33),
+        build("sheep-pasture", 5, 36),
+        build("olive-grove", 5, 39),
+        build("olive-grove", 9, 39),
+        build("olive-press", 9, 36),
+        build("olive-press", 9, 42),
+        build("watch-post", 8, 44),
+        build("architects-office", 6, 42),
+        build("theatre", 22, 27),
+        build("gymnasium", 26, 27),
+        build("academy", 29, 27),
+        build("stadium", 36, 27),
+        build("wheat-farm", 4, 25),
+        build("watch-post", 6, 31),
+        build("architects-office", 5, 29),
+    ]);
+    orders
+}
+
 fn orders(town: &Town) -> Vec<Command> {
+    if matches!(
+        town.rules().adventure.name.as_str(),
+        "First City: at your leisure" | "The Long Table"
+    ) {
+        return quarter(town);
+    }
     if town.rules().adventure.name == "The Terraces" {
         return terraces(town);
     }
-    if town.rules().adventure.name == "The Vine Road" {
+    if matches!(
+        town.rules().adventure.name.as_str(),
+        "The Vine Road" | "The Last Seat"
+    ) {
         return vine_road(town);
     }
     if town.rules().adventure.name == "The Lion of the Hills" {
@@ -37,15 +101,7 @@ fn orders(town: &Town) -> Vec<Command> {
         return sails(town);
     }
     let kinds = &town.rules().adventure.buildings;
-    let municipal = [
-        "architects-office",
-        "infirmary",
-        "gymnasium",
-        "academy",
-        "stadium",
-    ]
-    .iter()
-    .all(|id| content::find(kinds, id).is_some());
+    let lean = town.rules().adventure.name == "First City: lean years";
     let build = |id: &str, at: Tile| {
         Command::Build(content::find(kinds, id).expect("a starter building"), at)
     };
@@ -70,28 +126,18 @@ fn orders(town: &Town) -> Vec<Command> {
     all.extend(homes(33, 30, 3));
     all.push(build("storehouse", (9, 33)));
     all.push(build("sheep-pasture", (3, 33)));
-    all.push(build("wheat-farm", (4, 22)));
-    if !municipal {
-        all.extend(homes(30, 23, 6));
+    if !lean {
+        all.push(build("wheat-farm", (4, 22)));
     }
+    all.extend(homes(30, 23, 6));
     all.push(line((8, 33), (8, 43)));
     all.push(build("olive-grove", (5, 39)));
     all.push(build("olive-press", (9, 36)));
     all.push(build("theatre", (12, 33)));
     all.push(build("olive-grove", (9, 39)));
-    let market_x = if municipal { 36 } else { 35 };
-    all.push(build("market", (market_x, 30)));
+    all.push(build("market", (35, 30)));
     // One pasture clothes only some of the homes.
     all.push(build("sheep-pasture", (5, 36)));
-    if municipal {
-        all.extend([
-            build("architects-office", (22, 30)),
-            build("infirmary", (24, 30)),
-            build("gymnasium", (26, 29)),
-            build("academy", (29, 29)),
-            build("stadium", (32, 28)),
-        ]);
-    }
     all
 }
 
@@ -680,7 +726,7 @@ mod tests {
             println!("\n{}", town.rules().adventure.name);
             println!("month  money  spent  people  jobs  levels  left to build");
             let mut orders = orders(&town).into_iter().peekable();
-            for month in 1..=30 {
+            for month in 1..=48 {
                 let mut spent = 0;
                 for tick in 0..40 * TICKS_PER_DAY {
                     if tick % TICKS_PER_DAY == 0 {
@@ -695,7 +741,18 @@ mod tests {
                     }
                     pass(&mut town);
                 }
-                let (mut levels, mut estates) = ([0; 5], Vec::new());
+                let (mut levels, mut estates) = (
+                    vec![
+                        0;
+                        town.rules()
+                            .kinds
+                            .iter()
+                            .map(|k| k.levels.len())
+                            .max()
+                            .unwrap_or(0)
+                    ],
+                    Vec::new(),
+                );
                 for (_, b) in town.buildings() {
                     if town.kind(b).is_home() {
                         levels[b.level] += 1;
@@ -791,6 +848,56 @@ mod tests {
         assert!(town.outcome() == Outcome::Won, "{:?}", town.reached());
         assert_eq!((town.chapter(), town.hint()), (3, None));
         assert!(town.rules_city(0));
+    }
+
+    #[test]
+    fn a_sensible_town_completes_both_common_crown_adventures() {
+        for (game, last) in [(7, 3), (8, 2)] {
+            let town = played(game, 48);
+            assert_eq!(town.chapter(), last);
+            assert!(
+                town.outcome() == Outcome::Won,
+                "{} {:?}",
+                town.rules().adventure.name,
+                town.reached()
+            );
+        }
+    }
+
+    #[test]
+    fn a_patrol_loop_can_sustain_sixteen_homes_for_two_years() {
+        let mut town = played(2, 24);
+        for (_, b) in town.buildings() {
+            assert_eq!(
+                b.workers,
+                town.kind(b).jobs,
+                "unfilled workplace at {},{}",
+                b.x,
+                b.y
+            );
+        }
+        // A late visit may cost a tier briefly. Every home must remain
+        // at least a Scholars’ house and the block must recover in full.
+        for month in 25..=48 {
+            for _ in 0..40 * TICKS_PER_DAY {
+                pass(&mut town);
+            }
+            let (workers, jobs) = town.labour();
+            assert!(
+                workers >= jobs && town.books().tax > town.books().wages,
+                "month {month}"
+            );
+            assert_eq!(town.lost_buildings(), 0);
+            assert!(town.people() >= 700, "month {month}: {}", town.people());
+            assert_eq!(
+                town.buildings()
+                    .filter(|(_, b)| town.kind(b).is_home() && b.level >= 6)
+                    .count(),
+                16,
+                "month {month}"
+            );
+        }
+        assert_eq!(town.people(), 704);
     }
 
     #[test]

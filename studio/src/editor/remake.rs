@@ -928,7 +928,10 @@ fn chapter(screen: &mut Screen, same: &Same, c: &content::Chapter) {
     for hint in &c.hints {
         screen.hint(&hint.text, same.goal(screen.a(), &hint.until));
     }
-    assert_eq!(c.months, None);
+    if let Some(months) = c.months {
+        screen.click("Time limit");
+        screen.set("Time limit", 24, months);
+    }
 }
 
 fn home_level(screen: &mut Screen, same: &Same, house: usize, i: usize) {
@@ -1361,6 +1364,16 @@ fn all_of_the_lion_of_the_hills_can_be_made_in_the_window() {
 fn all_of_the_black_sails_can_be_made_in_the_window() {
     let file = include_str!("../../../adventures/black-sails.json");
     remake(Adventure::read(file).unwrap());
+}
+
+#[test]
+fn the_common_crown_can_be_made_in_the_window() {
+    for file in [
+        include_str!("../../../adventures/long-table.json"),
+        include_str!("../../../adventures/last-seat.json"),
+    ] {
+        remake(Adventure::read(file).unwrap());
+    }
 }
 
 fn remake(original: Adventure) {

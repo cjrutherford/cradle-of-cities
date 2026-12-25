@@ -1,7 +1,7 @@
 {
   "format": 1,
   "name": "The Terraces",
-  "description": "One town, from the first huts by the river to a theatre on the hill, in four chapters. Level ground is scarce here. Roads climb from terrace to terrace, but a building stands on one level.",
+  "description": "One town, from the first huts by the river to a theatre on the hill, in four episodes. Level ground is scarce here. Roads climb from terrace to terrace, but a building stands on one level.",
   "rules": {
     "money": 2200,
     "currency": "dr",
@@ -90,7 +90,7 @@
     {
       "id": "food",
       "name": "food",
-      "monthly_use": 100,
+      "monthly_use": 60,
       "colour": [
         240,
         196,
@@ -100,7 +100,7 @@
     {
       "id": "fleece",
       "name": "fleece",
-      "monthly_use": 20,
+      "monthly_use": 10,
       "colour": [
         250,
         248,
@@ -120,7 +120,7 @@
     {
       "id": "oil",
       "name": "oil",
-      "monthly_use": 10,
+      "monthly_use": 5,
       "colour": [
         176,
         214,
@@ -776,7 +776,7 @@
           {
             "name": "Cottage",
             "room": 14,
-            "tax": 4,
+            "tax": 3,
             "needs": [
               {
                 "good": {
@@ -804,7 +804,7 @@
           {
             "name": "Homestead",
             "room": 20,
-            "tax": 9,
+            "tax": 6,
             "needs": [
               {
                 "service": {
@@ -837,7 +837,7 @@
           {
             "name": "Terrace house",
             "room": 26,
-            "tax": 16,
+            "tax": 8,
             "needs": [
               {
                 "good": {
@@ -865,7 +865,7 @@
           {
             "name": "Courtyard house",
             "room": 32,
-            "tax": 26,
+            "tax": 10,
             "needs": [
               {
                 "service": {
@@ -898,7 +898,7 @@
           {
             "name": "Garden house",
             "room": 36,
-            "tax": 32,
+            "tax": 12,
             "needs": [
               {
                 "service": {
@@ -930,7 +930,7 @@
           {
             "name": "Scholars’ house",
             "room": 40,
-            "tax": 38,
+            "tax": 14,
             "needs": [
               {
                 "service": {
@@ -962,7 +962,7 @@
           {
             "name": "Festival house",
             "room": 44,
-            "tax": 44,
+            "tax": 16,
             "needs": [
               {
                 "service": {

@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1300" height="650" viewBox="0 0 1300 650">
+<defs><pattern id="tiles" width="44" height="44" patternUnits="userSpaceOnUse"><path d="M44 0H0V44" fill="none" stroke="#caba98" stroke-width="2"/></pattern></defs>
+<rect width="1300" height="650" rx="18" fill="#f4e6c7"/>
+<g font-family="Lato" text-anchor="middle" font-weight="bold" fill="#243f44">
+<text x="650" y="47" font-size="36" letter-spacing="2">THE RIVER QUARTER</text>
+<g transform="translate(34 79)"><rect width="1232" height="484" fill="url(#tiles)"/>
+<rect x="2" y="354" width="40" height="40" rx="6" fill="#514943"/>
+<rect x="46" y="354" width="40" height="40" rx="6" fill="#514943"/>
+<rect x="90" y="354" width="40" height="40" rx="6" fill="#514943"/>
+<rect x="134" y="354" width="40" height="40" rx="6" fill="#b53e22"/>
+<text x="154.0" y="385.9" fill="white" font-size="35">×</text>
+<rect x="178" y="354" width="40" height="40" rx="6" fill="#514943"/>
+<rect x="178" y="90" width="40" height="40" rx="6" fill="#514943"/>
+<rect x="222" y="354" width="40" height="40" rx="6" fill="#514943"/>
+<rect x="222" y="90" width="40" height="40" rx="6" fill="#514943"/>
+<rect x="266" y="354" width="40" height="40" rx="6" fill="#514943"/>
+<rect x="266" y="90" width="40" height="40" rx="6" fill="#514943"/>
+<rect x="310" y="354" width="40" height="40" rx="6" fill="#514943"/>
+<rect x="310" y="90" width="40" height="40" rx="6" fill="#514943"/>
+<rect x="354" y="354" width="40" height="40" rx="6" fill="#514943"/>
+<rect x="354" y="90" width="40" height="40" rx="6" fill="#514943"/>
+<rect x="398" y="354" width="40" height="40" rx="6" fill="#514943"/>
+<rect x="398" y="90" width="40" height="40" rx="6" fill="#514943"/>
+<rect x="442" y="354" width="40" height="40" rx="6" fill="#514943"/>
+<rect x="442" y="90" width="40" height="40" rx="6" fill="#514943"/>
+<rect x="486" y="354" width="40" height="40" rx="6" fill="#514943"/>
+<rect x="486" y="90" width="40" height="40" rx="6" fill="#514943"/>
+<rect x="530" y="354" width="40" height="40" rx="6" fill="#514943"/>
+<rect x="530" y="90" width="40" height="40" rx="6" fill="#514943"/>
+<rect x="574" y="354" width="40" height="40" rx="6" fill="#514943"/>
+<rect x="574" y="90" width="40" height="40" rx="6" fill="#514943"/>
+<rect x="618" y="354" width="40" height="40" rx="6" fill="#514943"/>
+<rect x="618" y="90" width="40" height="40" rx="6" fill="#514943"/>
+<rect x="662" y="354" width="40" height="40" rx="6" fill="#514943"/>
+<rect x="662" y="90" width="40" height="40" rx="6" fill="#514943"/>
+<rect x="706" y="354" width="40" height="40" rx="6" fill="#514943"/>
+<rect x="706" y="90" width="40" height="40" rx="6" fill="#514943"/>
+<rect x="750" y="354" width="40" height="40" rx="6" fill="#514943"/>
+<rect x="750" y="90" width="40" height="40" rx="6" fill="#514943"/>
+<rect x="794" y="354" width="40" height="40" rx="6" fill="#514943"/>
+<rect x="794" y="90" width="40" height="40" rx="6" fill="#514943"/>
+<rect x="838" y="354" width="40" height="40" rx="6" fill="#514943"/>
+<rect x="838" y="90" width="40" height="40" rx="6" fill="#514943"/>
+<rect x="882" y="354" width="40" height="40" rx="6" fill="#514943"/>
+<rect x="882" y="90" width="40" height="40" rx="6" fill="#514943"/>
+<rect x="926" y="354" width="40" height="40" rx="6" fill="#514943"/>
+<rect x="926" y="90" width="40" height="40" rx="6" fill="#514943"/>
+<rect x="970" y="354" width="40" height="40" rx="6" fill="#514943"/>
+<rect x="970" y="90" width="40" height="40" rx="6" fill="#514943"/>
+<rect x="1014" y="354" width="40" height="40" rx="6" fill="#514943"/>
+<rect x="1014" y="90" width="40" height="40" rx="6" fill="#514943"/>
+<rect x="178" y="134" width="40" height="40" rx="6" fill="#514943"/>
+<rect x="1014" y="134" width="40" height="40" rx="6" fill="#514943"/>
+<rect x="178" y="178" width="40" height="40" rx="6" fill="#514943"/>
+<rect x="1014" y="178" width="40" height="40" rx="6" fill="#514943"/>
+<rect x="178" y="222" width="40" height="40" rx="6" fill="#514943"/>
+<rect x="1014" y="222" width="40" height="40" rx="6" fill="#514943"/>
+<rect x="178" y="266" width="40" height="40" rx="6" fill="#514943"/>
+<rect x="1014" y="266" width="40" height="40" rx="6" fill="#514943"/>
+<rect x="178" y="310" width="40" height="40" rx="6" fill="#514943"/>
+<rect x="1014" y="310" width="40" height="40" rx="6" fill="#514943"/>
+<rect x="222" y="2" width="84" height="84" rx="6" fill="#a65232"/>
+<text x="264.0" y="51.82" fill="white" font-size="23">Home</text>
+<rect x="222" y="398" width="84" height="84" rx="6" fill="#a65232"/>
+<text x="264.0" y="447.82" fill="white" font-size="23">Home</text>
+<rect x="310" y="2" width="84" height="84" rx="6" fill="#a65232"/>
+<text x="352.0" y="51.82" fill="white" font-size="23">Home</text>
+<rect x="310" y="398" width="84" height="84" rx="6" fill="#a65232"/>
+<text x="352.0" y="447.82" fill="white" font-size="23">Home</text>
+<rect x="398" y="2" width="84" height="84" rx="6" fill="#a65232"/>
+<text x="440.0" y="51.82" fill="white" font-size="23">Home</text>
+<rect x="398" y="398" width="84" height="84" rx="6" fill="#a65232"/>
+<text x="440.0" y="447.82" fill="white" font-size="23">Home</text>
+<rect x="486" y="2" width="84" height="84" rx="6" fill="#a65232"/>
+<text x="528.0" y="51.82" fill="white" font-size="23">Home</text>
+<rect x="486" y="398" width="84" height="84" rx="6" fill="#a65232"/>
+<text x="528.0" y="447.82" fill="white" font-size="23">Home</text>
+<rect x="574" y="2" width="84" height="84" rx="6" fill="#a65232"/>
+<text x="616.0" y="51.82" fill="white" font-size="23">Home</text>
+<rect x="574" y="398" width="84" height="84" rx="6" fill="#a65232"/>
+<text x="616.0" y="447.82" fill="white" font-size="23">Home</text>
+<rect x="662" y="2" width="84" height="84" rx="6" fill="#a65232"/>
+<text x="704.0" y="51.82" fill="white" font-size="23">Home</text>
+<rect x="662" y="398" width="84" height="84" rx="6" fill="#a65232"/>
+<text x="704.0" y="447.82" fill="white" font-size="23">Home</text>
+<rect x="750" y="2" width="84" height="84" rx="6" fill="#a65232"/>
+<text x="792.0" y="51.82" fill="white" font-size="23">Home</text>
+<rect x="750" y="398" width="84" height="84" rx="6" fill="#a65232"/>
+<text x="792.0" y="447.82" fill="white" font-size="23">Home</text>
+<rect x="838" y="2" width="84" height="84" rx="6" fill="#a65232"/>
+<text x="880.0" y="51.82" fill="white" font-size="23">Home</text>
+<rect x="838" y="398" width="84" height="84" rx="6" fill="#a65232"/>
+<text x="880.0" y="447.82" fill="white" font-size="23">Home</text>
+<rect x="90" y="178" width="84" height="84" rx="6" fill="#406636"/>
+<text x="132.0" y="227.14" fill="white" font-size="21">Market</text>
+<rect x="90" y="266" width="84" height="84" rx="6" fill="#406636"/>
+<text x="132.0" y="315.14" fill="white" font-size="21">Market</text>
+<rect x="222" y="134" width="40" height="40" rx="6" fill="#20666f"/>
+<text x="242.0" y="161.48" fill="white" font-size="22">W</text>
+<rect x="222" y="310" width="40" height="40" rx="6" fill="#20666f"/>
+<text x="242.0" y="337.48" fill="white" font-size="22">F</text>
+<rect x="266" y="134" width="84" height="84" rx="6" fill="#20666f"/>
+<text x="308.0" y="183.48" fill="white" font-size="22">Tax</text>
+<rect x="266" y="266" width="84" height="84" rx="6" fill="#20666f"/>
+<text x="308.0" y="315.48" fill="white" font-size="22">Office</text>
+<rect x="354" y="266" width="84" height="84" rx="6" fill="#20666f"/>
+<text x="396.0" y="315.48" fill="white" font-size="22">Care</text>
+<rect x="442" y="134" width="172" height="172" rx="6" fill="#57446e"/>
+<text x="528.0" y="229.52" fill="white" font-size="28">Theatre</text>
+<rect x="618" y="134" width="128" height="128" rx="6" fill="#57446e"/>
+<text x="682.0" y="205.14" fill="white" font-size="21">Gymnasium</text>
+<rect x="750" y="134" width="128" height="128" rx="6" fill="#57446e"/>
+<text x="814.0" y="205.14" fill="white" font-size="21">Academy</text>
+<rect x="1058" y="134" width="172" height="172" rx="6" fill="#57446e"/>
+<text x="1144.0" y="229.52" fill="white" font-size="28">Stadium</text>
+</g><text x="650" y="615" font-size="26">20 × 7 road loop     ·     × Roadblock     ·     W Fountain     ·     F Fire station     ·     16 homes</text></g></svg>

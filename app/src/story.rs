@@ -332,11 +332,13 @@ mod tests {
     fn a_campaign_holds_all_that_follow_its_first() {
         let mut games = all();
         let (campaigns, alone) = games.sorted();
-        assert_eq!(names(&games, &campaigns), ["First City"]);
+        assert_eq!(names(&games, &campaigns), ["First City", "The Long Table"]);
+        let crown = games.chain(campaigns[1]);
+        assert_eq!(names(&games, &crown), ["The Long Table", "The Last Seat"]);
         let chain = games.chain(campaigns[0]);
         assert_eq!(chain.len(), 5);
         assert_eq!(names(&games, &chain)[4], "The Black Sails");
-        assert_eq!(chain.len() + alone.len(), games.all.len());
+        assert_eq!(chain.len() + crown.len() + alone.len(), games.all.len());
         // One that leads back to its beginning ends there.
         games.all[chain[4]].adventure.next = "First City".into();
         assert_eq!(games.chain(chain[0]), chain);

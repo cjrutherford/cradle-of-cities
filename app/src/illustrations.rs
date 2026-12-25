@@ -11,6 +11,7 @@ macro_rules! paintings {
 
 paintings!(
     "harbour",
+    "river-quarter",
     "arrival",
     "terraces",
     "vineyard",

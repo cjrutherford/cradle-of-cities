@@ -608,12 +608,19 @@ impl<'a> Teller<'a> {
                     continue;
                 };
                 let chain = games.chain(game);
+                let episodes: usize = chain
+                    .iter()
+                    .map(|&g| games.all[g].adventure.chapters.len() + 1)
+                    .sum();
                 let won = chain.iter().filter(|&&g| me.is_won(g)).count();
                 let entry = Entry {
                     name: campaign.name.clone(),
                     text: &campaign.text,
                     picture: &campaign.picture,
-                    status: format!("Campaign, {won} of {} won", chain.len()),
+                    status: format!(
+                        "{episodes} episodes  ·  {won} of {} adventures won",
+                        chain.len()
+                    ),
                     action: Action::Show(Stage::Campaign(game)),
                     main: false,
                 };
@@ -631,7 +638,7 @@ impl<'a> Teller<'a> {
                     name,
                     text: &a.description,
                     picture: &a.picture,
-                    status: me.status(game).into(),
+                    status: mission_summary(a, me.status(game)),
                     action: me.open(game),
                     main: false,
                 };
@@ -672,7 +679,7 @@ impl<'a> Teller<'a> {
                     name: format!("{}. {}", i + 1, a.name),
                     text: &a.description,
                     picture: &a.picture,
-                    status: me.status(game).into(),
+                    status: mission_summary(a, me.status(game)),
                     action: me.open(game),
                     main: next == Some(game),
                 };
@@ -854,6 +861,14 @@ impl<'a> Teller<'a> {
             if !a.description.is_empty() {
                 c.spawn(me.kit.text(&a.description, 16.0, INK));
             }
+            if !a.chapters.is_empty() {
+                let number = format!(
+                    "Episode {} of {}",
+                    me.town.chapter() + 1,
+                    a.chapters.len() + 1
+                );
+                c.spawn(me.kit.bold(&number, 15.0, FADED));
+            }
             if let Some(chapter) = me.town.later_chapter() {
                 c.spawn(me.kit.bold(&chapter.name, 17.0, INK));
                 c.spawn(me.kit.text(&chapter.text, 16.0, INK));
@@ -899,7 +914,7 @@ impl<'a> Teller<'a> {
         let a = self.adventure();
         let begun = &a.chapters[chapter];
         let fill = |me: &mut Self, c: &mut ChildSpawnerCommands| {
-            let number = format!("Chapter {}", chapter + 2);
+            let number = format!("Episode {} of {}", chapter + 2, a.chapters.len() + 1);
             c.spawn(me.kit.bold(&number, 15.0, FADED));
             c.spawn(me.kit.bold(&begun.name, 24.0, INK));
             if !begun.text.is_empty() {
@@ -1020,6 +1035,31 @@ fn row() -> Node {
         flex_wrap: FlexWrap::Wrap,
         ..default()
     }
+}
+
+fn mission_summary(a: &Adventure, status: &str) -> String {
+    let mut parts = vec![status.to_owned()];
+    if a.chapters.is_empty() {
+        parts.push(match a.goals.len() {
+            0 => "Open play".into(),
+            1 => "1 goal".into(),
+            n => format!("{n} goals"),
+        });
+    } else {
+        let opening = a
+            .scenes
+            .iter()
+            .find(|scene| Some(&scene.id) == a.opening.as_ref())
+            .map_or("Founding", |scene| scene.name.as_str());
+        parts.push(format!("1. {opening}"));
+        for (i, chapter) in a.chapters.iter().enumerate() {
+            parts.push(format!("{}. {}", i + 2, chapter.name));
+        }
+    }
+    if let Some(months) = a.rules.months {
+        parts.push(format!("{months} months"));
+    }
+    parts.join("  ·  ")
 }
 
 /// A few words of a long text. It can be read in full where it belongs.

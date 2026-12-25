@@ -3,7 +3,7 @@
   "name": "First City: lean years",
   "description": "The same river plain after bad harvests. There is little money and little good soil, and the city must be thriving within the time allowed.",
   "rules": {
-    "money": 900,
+    "money": 1200,
     "currency": "dr",
     "road_cost": 4,
     "roadblock_cost": 4,
@@ -91,7 +91,7 @@
     {
       "id": "food",
       "name": "food",
-      "monthly_use": 100,
+      "monthly_use": 60,
       "colour": [
         240,
         196,
@@ -101,7 +101,7 @@
     {
       "id": "fleece",
       "name": "fleece",
-      "monthly_use": 20,
+      "monthly_use": 10,
       "colour": [
         250,
         248,
@@ -121,7 +121,7 @@
     {
       "id": "oil",
       "name": "oil",
-      "monthly_use": 10,
+      "monthly_use": 5,
       "colour": [
         176,
         214,
@@ -777,7 +777,7 @@
           {
             "name": "Cottage",
             "room": 14,
-            "tax": 4,
+            "tax": 3,
             "needs": [
               {
                 "good": {
@@ -805,7 +805,7 @@
           {
             "name": "Homestead",
             "room": 20,
-            "tax": 9,
+            "tax": 6,
             "needs": [
               {
                 "service": {
@@ -838,7 +838,7 @@
           {
             "name": "Terrace house",
             "room": 26,
-            "tax": 16,
+            "tax": 8,
             "needs": [
               {
                 "good": {
@@ -866,7 +866,7 @@
           {
             "name": "Courtyard house",
             "room": 32,
-            "tax": 26,
+            "tax": 10,
             "needs": [
               {
                 "service": {
@@ -899,7 +899,7 @@
           {
             "name": "Garden house",
             "room": 36,
-            "tax": 32,
+            "tax": 12,
             "needs": [
               {
                 "service": {
@@ -931,7 +931,7 @@
           {
             "name": "Scholars’ house",
             "room": 40,
-            "tax": 38,
+            "tax": 14,
             "needs": [
               {
                 "service": {
@@ -963,7 +963,7 @@
           {
             "name": "Festival house",
             "room": 44,
-            "tax": 44,
+            "tax": 16,
             "needs": [
               {
                 "service": {
@@ -1651,7 +1651,7 @@
     },
     {
       "money": {
-        "amount": 1000
+        "amount": 600
       }
     }
   ],
