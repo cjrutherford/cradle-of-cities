@@ -571,7 +571,7 @@ impl<'a> Teller<'a> {
         one.with_children(|r| {
             let fits = match self.size.x < 500.0 {
                 true => Vec2::new(76.0, 64.0),
-                false => Vec2::new(120.0, 84.0),
+                false => Vec2::new(196.0, 106.0),
             };
             if self.find(game, entry.picture).is_some() {
                 let node = Node {
@@ -602,6 +602,9 @@ impl<'a> Teller<'a> {
         self.list(c, "Adventures", |me, c| {
             let games = me.games;
             let (campaigns, alone) = games.sorted();
+            if !campaigns.is_empty() {
+                c.spawn(me.kit.bold("CAMPAIGNS", 13.0, GOLD));
+            }
             for game in campaigns {
                 let first = &games.all[game].adventure;
                 let Some(campaign) = &first.campaign else {
@@ -612,39 +615,67 @@ impl<'a> Teller<'a> {
                     .iter()
                     .map(|&g| games.all[g].adventure.chapters.len() + 1)
                     .sum();
-                let won = chain.iter().filter(|&&g| me.is_won(g)).count();
+                let completed: usize = chain.iter().map(|&g| me.completed(g)).sum();
+                let rank = if campaign.challenge.is_empty() {
+                    String::new()
+                } else {
+                    format!("{}  ·  ", campaign.challenge)
+                };
+                let medal = if completed == episodes {
+                    "Gold medal  ·  "
+                } else {
+                    ""
+                };
                 let entry = Entry {
                     name: campaign.name.clone(),
                     text: &campaign.text,
                     picture: &campaign.picture,
-                    status: format!(
-                        "{episodes} episodes  ·  {won} of {} adventures won",
-                        chain.len()
-                    ),
+                    status: format!("{medal}{rank}{completed} / {episodes} episodes"),
                     action: Action::Show(Stage::Campaign(game)),
                     main: false,
                 };
                 me.entry(c, game, entry);
             }
-            for game in alone {
-                let a = &games.all[game].adventure;
-                // It may be called the same as another.
-                let name = match (game < games.ours, a.author.is_empty()) {
-                    (true, _) => a.name.clone(),
-                    (false, true) => format!("{} (opened)", a.name),
-                    (false, false) => format!("{}, by {}", a.name, a.author),
-                };
-                let entry = Entry {
-                    name,
-                    text: &a.description,
-                    picture: &a.picture,
-                    status: mission_summary(a, me.status(game)),
-                    action: me.open(game),
-                    main: false,
-                };
-                me.entry(c, game, entry);
+            for (group, title) in ["OPEN PLAY", "CHALLENGES", "CUSTOM ADVENTURES"]
+                .iter()
+                .enumerate()
+            {
+                let mut heading = true;
+                for &game in &alone {
+                    let category = if game >= games.ours {
+                        2
+                    } else {
+                        usize::from(!games.all[game].adventure.goals.is_empty())
+                    };
+                    if group != category {
+                        continue;
+                    }
+                    if heading {
+                        c.spawn(me.kit.bold(title, 13.0, GOLD));
+                        heading = false;
+                    }
+                    let a = &games.all[game].adventure;
+                    // It may be called the same as another.
+                    let name = match (game < games.ours, a.author.is_empty()) {
+                        (true, _) => a.name.clone(),
+                        (false, true) => format!("{} (opened)", a.name),
+                        (false, false) => format!("{}, by {}", a.name, a.author),
+                    };
+                    let entry = Entry {
+                        name,
+                        text: &a.description,
+                        picture: &a.picture,
+                        status: mission_summary(a, me.status(game)),
+                        action: me.open(game),
+                        main: false,
+                    };
+                    me.entry(c, game, entry);
+                }
             }
             let kit = me.kit;
+            if me.opens || me.shops {
+                c.spawn(kit.bold("WORKSHOP", 13.0, GOLD));
+            }
             if me.opens {
                 c.spawn(kit.choice("Open a file", Action::Pick));
             }
@@ -661,6 +692,103 @@ impl<'a> Teller<'a> {
         });
     }
 
+    fn completed(&self, game: usize) -> usize {
+        let n = self.games.all[game].adventure.chapters.len() + 1;
+        if self.is_won(game) {
+            return n;
+        }
+        if game == self.games.now {
+            return self.town.chapter().min(n - 1);
+        }
+        if self.kept {
+            return saves::episode(&self.games.slot(game))
+                .unwrap_or(0)
+                .min(n - 1);
+        }
+        0
+    }
+
+    /// A numbered path through the campaign. The same numbers label the list below.
+    fn chart(&mut self, c: &mut ChildSpawnerCommands, game: usize, chart: &str, chain: &[usize]) {
+        let Some(Found { image, .. }) = self.find(game, chart) else {
+            return;
+        };
+        let mut points = Vec::new();
+        for &g in chain {
+            let done = self.completed(g);
+            for i in 0..=self.games.all[g].adventure.chapters.len() {
+                points.push(i < done);
+            }
+        }
+        let next = points.iter().position(|p| !*p);
+        let cols = points.len().min(if self.size.x < 480.0 { 6 } else { 8 });
+        let rows = points.len().div_ceil(cols);
+        if rows > 5 {
+            return;
+        }
+        let h = (self.size.x.min(WIDE) - 12.) * 0.40;
+        let pos = |i: usize| {
+            let row = i / cols;
+            let col = if row.is_multiple_of(2) {
+                i % cols
+            } else {
+                cols - 1 - i % cols
+            };
+            let x = (col as f32 + 0.5) * 100. / cols as f32;
+            let y = (row as f32 + 0.5 + 0.21 * (i as f32 * 1.7).cos()) * 100. / rows as f32;
+            Vec2::new(x, y)
+        };
+        let dot = |at: Vec2, d: f32| Node {
+            position_type: PositionType::Absolute,
+            left: percent(at.x),
+            top: percent(at.y),
+            width: px(d),
+            height: px(d),
+            margin: UiRect::new(px(-d / 2.), auto(), px(-d / 2.), auto()),
+            border_radius: BorderRadius::all(px(d)),
+            align_items: AlignItems::Center,
+            justify_content: JustifyContent::Center,
+            ..default()
+        };
+        c.spawn((
+            image,
+            Node {
+                width: percent(100.),
+                height: px(h),
+                flex_shrink: 0.,
+                ..default()
+            },
+        ))
+        .with_children(|map| {
+            for i in 1..points.len() {
+                for j in 1..10 {
+                    map.spawn((
+                        dot(pos(i - 1).lerp(pos(i), j as f32 / 10.), 5.),
+                        BackgroundColor(PAPER),
+                    ));
+                }
+            }
+            for (i, done) in points.iter().enumerate() {
+                let active = next == Some(i);
+                let colour = if active {
+                    IN_USE
+                } else if *done {
+                    Color::srgb(0.09, 0.42, 0.3)
+                } else {
+                    DARK
+                };
+                let mut node = dot(pos(i), if active { 36. } else { 29. });
+                node.border = UiRect::all(px(2.));
+                map.spawn((
+                    node,
+                    BackgroundColor(colour),
+                    BorderColor::all(if active { GOLD } else { PAPER }),
+                ))
+                .with_child(self.kit.bold(&(i + 1).to_string(), 14., TEXT));
+            }
+        });
+    }
+
     fn campaign(&mut self, c: &mut ChildSpawnerCommands, game: usize) {
         let games = self.games;
         let first = games.all.get(game).map(|g| &g.adventure);
@@ -668,10 +796,19 @@ impl<'a> Teller<'a> {
             return;
         };
         self.list(c, &campaign.name, |me, c| {
-            let fits = Vec2::new(me.size.x.min(WIDE) - 12.0, me.size.y * 0.34);
-            me.picture(c, game, &campaign.picture, fits);
-            c.spawn(me.kit.text(&campaign.text, 16.0, TEXT));
             let chain = games.chain(game);
+            if campaign.chart.is_empty() {
+                me.picture(
+                    c,
+                    game,
+                    &campaign.picture,
+                    Vec2::new(me.size.x.min(WIDE) - 12., me.size.y * 0.34),
+                );
+            } else {
+                me.chart(c, game, &campaign.chart, &chain);
+            }
+            c.spawn(me.kit.text(&campaign.text, 15.0, TEXT));
+            let mut offset = 0;
             let next = chain.iter().copied().find(|&g| !me.is_won(g));
             for (i, game) in chain.into_iter().enumerate() {
                 let a = &games.all[game].adventure;
@@ -679,11 +816,56 @@ impl<'a> Teller<'a> {
                     name: format!("{}. {}", i + 1, a.name),
                     text: &a.description,
                     picture: &a.picture,
-                    status: mission_summary(a, me.status(game)),
+                    status: format!(
+                        "{}  ·  {} / {} episodes",
+                        me.status(game),
+                        me.completed(game),
+                        a.chapters.len() + 1
+                    ),
                     action: me.open(game),
                     main: next == Some(game),
                 };
                 me.entry(c, game, entry);
+                let opening = a
+                    .scenes
+                    .iter()
+                    .find(|s| Some(&s.id) == a.opening.as_ref())
+                    .map_or(a.name.as_str(), |s| s.name.as_str());
+                let names =
+                    std::iter::once(opening).chain(a.chapters.iter().map(|s| s.name.as_str()));
+                let done = me.completed(game);
+                for (index, name) in names.enumerate() {
+                    offset += 1;
+                    let state = if index < done {
+                        "Complete"
+                    } else if index == done && next == Some(game) {
+                        "Next"
+                    } else {
+                        ""
+                    };
+                    let colour = if state == "Next" {
+                        GOLD
+                    } else if state == "Complete" {
+                        super::DONE
+                    } else {
+                        TEXT
+                    };
+                    c.spawn(me.kit.bold(
+                        &format!("   {offset:02}    {name}    {state}"),
+                        14.,
+                        colour,
+                    ));
+                }
+                if game == games.now && me.town.ticks() > 0 {
+                    c.spawn(me.kit.choice(
+                        if me.is_won(game) {
+                            "Replay adventure"
+                        } else {
+                            "Restart adventure"
+                        },
+                        Action::Restart,
+                    ));
+                }
             }
         });
     }
@@ -858,7 +1040,10 @@ impl<'a> Teller<'a> {
             let part = if me.size.y < 700.0 { 0.2 } else { 0.24 };
             let fits = Vec2::new(me.size.x.min(WIDE) - 60.0, me.size.y * part);
             me.picture(c, game, &a.picture, fits);
-            if !a.description.is_empty() {
+            if let Some(colony) = me.town.colony() {
+                c.spawn(me.kit.bold(&colony.name, 20., INK));
+                c.spawn(me.kit.text(&colony.text, 16., INK));
+            } else if !a.description.is_empty() {
                 c.spawn(me.kit.text(&a.description, 16.0, INK));
             }
             if !a.chapters.is_empty() {
@@ -942,8 +1127,33 @@ impl<'a> Teller<'a> {
             }
             let goals = words::wanted(me.town, me.town.goals());
             me.goals(c, "What the town needs now", goals);
+            if me.town.choosing_colony() {
+                c.spawn(me.kit.bold("Choose an island", 18., INK));
+                for island in &begun.colonies {
+                    c.spawn(me.kit.text(
+                        &format!(
+                            "{} · {} {} · {}",
+                            island.name, island.money, a.rules.currency, island.text
+                        ),
+                        15.,
+                        INK,
+                    ));
+                }
+            }
         };
-        self.paper(c, fill, |me, r| me.main(r, "Go on", Action::Begin));
+        self.paper(c, fill, |me, r| {
+            if me.town.choosing_colony() {
+                for (i, island) in begun.colonies.iter().enumerate() {
+                    r.spawn(
+                        me.kit
+                            .words(&format!("Sail to {}", island.name), Action::Sail(i)),
+                    );
+                }
+                r.spawn(me.kit.words("Adventures", Action::Show(Stage::Adventures)));
+            } else {
+                me.main(r, "Go on", Action::Begin);
+            }
+        });
     }
 
     fn building(&self, r: &mut ChildSpawnerCommands, kind: usize) {

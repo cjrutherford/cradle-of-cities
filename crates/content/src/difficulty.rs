@@ -98,6 +98,9 @@ impl Difficulty {
                 part(&mut risk.percent, self.harm, limits::RISK);
             }
         }
+        for island in adventure.chapters.iter_mut().flat_map(|c| &mut c.colonies) {
+            part(&mut island.money, self.money, limits::MONEY);
+        }
         let times = adventure.chapters.iter_mut().map(|c| &mut c.months);
         for months in times.chain([&mut adventure.rules.months]).flatten() {
             part(months, self.time, limits::MONTHS);

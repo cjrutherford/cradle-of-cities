@@ -142,6 +142,7 @@ impl Screen {
             Goal::People { .. } => "People",
             Goal::Money { .. } => "Money",
             Goal::Homes { .. } => "Homes",
+            Goal::Exported { .. } => "Goods exported",
             Goal::Stored { .. } => "Goods in stores",
             Goal::Buildings { .. } => "Buildings",
             Goal::Favour { .. } => "Favour of a god",
@@ -223,7 +224,7 @@ impl Screen {
                     &names[level].name,
                 );
             }
-            Goal::Stored { good, amount } => {
+            Goal::Exported { good, amount } | Goal::Stored { good, amount } => {
                 self.number(kind, self.in_row(row, kind), amount);
                 let to = find(&goods, &good).unwrap();
                 if to > 0 {

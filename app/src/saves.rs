@@ -104,6 +104,18 @@ pub fn is_begun(slot: &str) -> bool {
     store::read(&format!("{slot}.town")).is_some()
 }
 
+/// Read only progress here. Opening the library must not change the last slot.
+pub fn episode(slot: &str) -> Option<usize> {
+    #[derive(serde::Deserialize)]
+    struct Progress {
+        chapter: usize,
+    }
+    let text = store::read(&format!("{slot}.town"))?;
+    serde_json::from_str::<Progress>(&text)
+        .ok()
+        .map(|p| p.chapter)
+}
+
 /// Names may hold anything; file names may not.
 fn plain(name: &str) -> String {
     let plain = |c: char| match c.to_ascii_lowercase() {

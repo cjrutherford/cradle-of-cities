@@ -11,7 +11,7 @@ pub mod scroll;
 mod shop;
 mod story;
 pub mod threats;
-mod words;
+pub(crate) mod words;
 mod work;
 
 use bevy::asset::AssetId;

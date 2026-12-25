@@ -78,7 +78,81 @@ fn quarter(town: &Town) -> Vec<Command> {
     orders
 }
 
+/// Three patrol districts along the coast. Food comes entirely from the wharves.
+fn salt(town: &Town) -> Vec<Command> {
+    let a = &town.rules().adventure;
+    let id = |s| content::find(&a.buildings, s).unwrap();
+    let build = |s, x, y| Command::Build(id(s), (x, y));
+    let district = |dy| {
+        let mut v = Vec::new();
+        if dy != 0 {
+            v.extend([
+                line((12, 32 + dy - 28), (12, 32 + dy)),
+                line((7, 32 + dy), (15, 32 + dy)),
+            ]);
+        }
+        for mut cmd in quarter(town) {
+            if cmd == build("architects-office", 5, 29) {
+                cmd = build("architects-office", 4, 30);
+            }
+            match &mut cmd {
+                Command::Build(k, (_, y)) if *k == id("wheat-farm") => {
+                    if *y == 22
+                        && v.iter()
+                            .all(|c| !matches!(c, Command::Build(k,_) if *k==id("fish-wharf")))
+                    {
+                        for row in [18, 21, 24] {
+                            v.push(build("fish-wharf", 4, row + dy));
+                        }
+                    }
+                    continue;
+                }
+                Command::Build(_, (_, y)) | Command::Roadblock((_, y)) => *y += dy,
+                Command::Road(ts) => {
+                    for (_, y) in ts {
+                        *y += dy
+                    }
+                }
+                _ => {}
+            }
+            v.push(cmd);
+        }
+        v
+    };
+    let mut v = district(0);
+    if town.colony().is_some() {
+        return v;
+    }
+    let join = |city| Command::Errand(Errand::Join { city });
+    let sell = |city| {
+        Command::Errand(Errand::Deal {
+            city,
+            sells: false,
+            deal: 0,
+            on: true,
+        })
+    };
+    v.extend([
+        build("harbour", 4, 27),
+        join(0),
+        join(1),
+        line((7, 18), (7, 11)),
+        build("saltworks", 4, 14),
+        sell(0),
+        build("curing-shed", 8, 17),
+        sell(1),
+        join(2),
+        sell(2),
+    ]);
+    v.extend(district(28));
+    v.extend(district(56));
+    v
+}
+
 fn orders(town: &Town) -> Vec<Command> {
+    if town.rules().adventure.name == "The Salt Kings" {
+        return salt(town);
+    }
     if matches!(
         town.rules().adventure.name.as_str(),
         "First City: at your leisure" | "The Long Table"
@@ -861,6 +935,99 @@ mod tests {
                 town.rules().adventure.name,
                 town.reached()
             );
+        }
+    }
+
+    #[test]
+    fn salt_kings_harbours_need_open_water_and_ships_survive_reload() {
+        let mut a = crate::games().remove(9);
+        a.chapters[0].buildings.clear();
+        let harbour = content::find(&a.buildings, "harbour").unwrap();
+        let mut town = crate::new_town(a).unwrap();
+        assert!(matches!(
+            town.check(&Command::Build(harbour, (24, 20))),
+            Err(sim::town::Refusal::NeedsEdge(_))
+        ));
+        assert_eq!(
+            town.check(&Command::Build(harbour, (66, 24))),
+            Err(sim::town::Refusal::NoPassage)
+        );
+        let mut orders = salt(&town).into_iter().peekable();
+        for _ in 0..8000 {
+            while orders.next_if(|o| town.apply(o).is_ok()).is_some() {}
+            pass(&mut town);
+            if town
+                .walkers()
+                .iter()
+                .any(|w| matches!(w.job, sim::town::Job::Ship { .. }))
+            {
+                let mut saved = Town::load(&town.save()).unwrap();
+                for _ in 0..200 {
+                    pass(&mut town);
+                    pass(&mut saved);
+                }
+                assert_eq!(saved.checksum(), town.checksum());
+                return;
+            }
+        }
+        panic!("No ship arrived");
+    }
+
+    #[test]
+    fn salt_kings_both_voyages_restore_the_capital_and_win() {
+        let mut home = crate::new_town(crate::games().remove(9)).unwrap();
+        let mut orders = salt(&home).into_iter().peekable();
+        let advance = |town: &mut Town,
+                       orders: &mut std::iter::Peekable<std::vec::IntoIter<Command>>,
+                       months: usize| {
+            for _ in 0..months * 40 {
+                if town.choosing_colony() || town.outcome() != Outcome::Open {
+                    break;
+                }
+                while orders.next_if(|o| town.apply(o).is_ok()).is_some() {}
+                if town.chapter() == 5 && !town.is_mustered() {
+                    let _ = town.apply(&Command::Errand(Errand::Muster { on: true }));
+                }
+                for _ in 0..TICKS_PER_DAY {
+                    pass(town);
+                }
+                while town.news().is_some()
+                    && !town.choosing_colony()
+                    && town.apply(&Command::Answer(false)).is_ok()
+                {}
+            }
+        };
+        advance(&mut home, &mut orders, 48);
+        let frozen = home.checksum();
+        home.step();
+        assert_eq!(frozen, home.checksum());
+        assert!(home.embark(2).is_err());
+        assert!(home.choosing_colony());
+        for i in 0..2 {
+            let mut child = home.embark(i).unwrap();
+            if i == 0 {
+                let mut failed = child.clone();
+                for _ in 0..24 * 40 * TICKS_PER_DAY {
+                    failed.step();
+                }
+                assert_eq!(failed.outcome(), Outcome::Lost);
+                assert_eq!(failed.return_home().unwrap().checksum(), frozen);
+            }
+            let mut local = salt(&child).into_iter().peekable();
+            advance(&mut child, &mut local, 1);
+            let mut child = Town::load(&child.save()).unwrap();
+            assert_eq!(child.return_home().unwrap().checksum(), home.checksum());
+            advance(&mut child, &mut local, 24);
+            assert_eq!(child.outcome(), Outcome::Won);
+            let mut town = child.return_home().unwrap();
+            assert_eq!(
+                (town.people(), town.ticks(), town.chapter()),
+                (home.people(), home.ticks(), 4)
+            );
+            assert_eq!(town.money(), home.money() + if i == 0 { 900 } else { 0 });
+            advance(&mut town, &mut orders.clone(), 96);
+            assert_eq!(town.outcome(), Outcome::Won);
+            assert!(town.people() >= 2000 && town.repelled(0) >= 1);
         }
     }
 

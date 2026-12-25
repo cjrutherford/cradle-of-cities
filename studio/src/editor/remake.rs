@@ -39,7 +39,9 @@ impl Same {
             Goal::Homes { building, .. } | Goal::Buildings { building, .. } => {
                 *building = self.building(made, building);
             }
-            Goal::Stored { good, .. } => *good = made.goods[self.good(good)].id.clone(),
+            Goal::Exported { good, .. } | Goal::Stored { good, .. } => {
+                *good = made.goods[self.good(good)].id.clone()
+            }
             Goal::People { .. } | Goal::Money { .. } => {}
             Goal::Favour { god, .. } => *god = twin(&self.0.gods, &made.gods, god),
             Goal::Hero { hero } => *hero = twin(&self.0.heroes, &made.heroes, hero),
@@ -316,6 +318,12 @@ fn story(screen: &mut Screen, same: &Same) {
         screen.click("Begins a campaign");
         screen.fill("Campaign", &campaign.name);
         screen.fill("About it", &campaign.text);
+        if !campaign.challenge.is_empty() {
+            screen.fill("Difficulty label", &campaign.challenge);
+        }
+        if !campaign.chart.is_empty() {
+            screen.pick("Route chart", 0, &campaign.chart);
+        }
         screen.pick("Its first page shows", 0, &campaign.picture);
     }
 }

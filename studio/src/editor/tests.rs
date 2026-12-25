@@ -472,6 +472,23 @@ fn a_second_chapter_brings_a_building_and_an_event() {
     assert_eq!(screen.editor.blocking(), 0);
 }
 
+#[test]
+fn salt_kings_island_maps_swap_and_undo_in_studio() {
+    let a = Adventure::read(include_str!("../../../adventures/salt-kings.json")).unwrap();
+    let mut screen = Screen::new(a.clone());
+    screen.editor.go(Place::Chapter(2));
+    screen.settle();
+    assert_eq!(screen.editor.blocking(), 0);
+    screen.click("Swap with town map");
+    assert_eq!(screen.a().map, a.chapters[2].colonies[0].map);
+    screen.click("Undo");
+    assert_eq!(screen.a(), &a);
+    screen.click("Add island from current map");
+    assert_eq!(screen.a().chapters[2].colonies.len(), 3);
+    screen.click("Undo");
+    assert_eq!(screen.a(), &a);
+}
+
 #[path = "hands.rs"]
 mod hands;
 #[path = "remake.rs"]

@@ -63,6 +63,39 @@ impl Town {
                 let hall = self.world.halls[*hero];
                 go(hall.and_then(|hall| self.homewards(here, hall)))
             }
+            Job::Ship {
+                city,
+                post,
+                lane,
+                returning,
+            } => {
+                let Some(at) = lane.iter().position(|&tile| tile == here) else {
+                    return Next::Gone;
+                };
+                if !*returning && at + 1 == lane.len() {
+                    if self
+                        .buildings
+                        .get(post)
+                        .is_some_and(|b| self.kind(b).trades && self.connected(b))
+                        && self.staffed(*post)
+                    {
+                        self.trade(*city, *post);
+                    }
+                    *returning = true;
+                    return Next::Stay;
+                }
+                let next = if *returning {
+                    at.checked_sub(1)
+                } else {
+                    Some(at + 1)
+                };
+                let Some(&target) = next.and_then(|i| lane.get(i)) else {
+                    return Next::Gone;
+                };
+                go(Dir::ALL
+                    .into_iter()
+                    .find(|&d| crate::town::ahead(here, d) == target))
+            }
             Job::Trader { city, to } => {
                 if let Some(post) = *to {
                     match self.way(here, post) {
@@ -210,6 +243,52 @@ impl Town {
 
     // ---- Traders and builders ----
 
+    /// Search outward from every berth. An enclosed lake cannot receive traders.
+    pub(crate) fn sea_lane(
+        &self,
+        (x, y): Tile,
+        n: i32,
+        water: usize,
+        city: usize,
+    ) -> Option<Vec<Tile>> {
+        let mut queue = std::collections::VecDeque::new();
+        let mut parent = std::collections::BTreeMap::new();
+        for k in 0..n {
+            let i = (k + city as i32) % n;
+            for tile in [
+                (x - 1, y + i),
+                (x + n, y + i),
+                (x + i, y - 1),
+                (x + i, y + n),
+            ] {
+                if self.terrain(tile) == Some(water) {
+                    parent.insert(tile, tile);
+                    queue.push_back(tile);
+                }
+            }
+        }
+        let last = self.size() - 1;
+        while let Some(tile @ (x, y)) = queue.pop_front() {
+            if x == 0 || y == 0 || x == last || y == last {
+                let mut lane = vec![tile];
+                let mut at = tile;
+                while parent[&at] != at {
+                    at = parent[&at];
+                    lane.push(at);
+                }
+                return Some(lane);
+            }
+            for d in Dir::ALL {
+                let next = crate::town::ahead(tile, d);
+                if self.terrain(next) == Some(water) && !parent.contains_key(&next) {
+                    parent.insert(next, tile);
+                    queue.push_back(next);
+                }
+            }
+        }
+        None
+    }
+
     /// Once a day. A trader waits until there is a trading post to go to, and
     /// until the city thinks well enough of the town.
     pub(crate) fn send_traders(&mut self) {
@@ -225,13 +304,38 @@ impl Town {
                 .iter()
                 .filter(|&(&id, b)| self.kind(b).trades && self.staffed(id) && self.connected(b));
             // Where it can do the most, and the oldest of those.
-            let posts = posts.map(|(&id, _)| (self.dealings(i, id), std::cmp::Reverse(id)));
-            let Some((_, std::cmp::Reverse(post))) = posts.max() else {
+            let posts = posts.filter_map(|(&id, b)| {
+                let shore = adventure.buildings[b.kind]
+                    .beside
+                    .as_ref()
+                    .and_then(|terrain| find(&adventure.terrain, terrain));
+                let lane = match shore {
+                    Some(water) if !adventure.terrain[water].buildable => {
+                        Some(self.sea_lane((b.x, b.y), self.kind(b).size, water, i)?)
+                    }
+                    _ => None,
+                };
+                Some((self.dealings(i, id), std::cmp::Reverse(id), lane))
+            });
+            let Some((_, std::cmp::Reverse(post), lane)) = posts.max_by_key(|p| (p.0, p.1)) else {
                 continue;
             };
             let months = city.months as u64 * rules.month as u64;
             self.world.cities[i].visit = Some(self.tick + months);
             let looks = find(&adventure.walkers, &city.walker).unwrap_or_default();
+            if let Some(lane) = lane {
+                self.send(
+                    lane[0],
+                    looks,
+                    Job::Ship {
+                        city: i,
+                        post,
+                        lane,
+                        returning: false,
+                    },
+                );
+                continue;
+            }
             let job = Job::Trader {
                 city: i,
                 to: Some(post),
@@ -287,6 +391,7 @@ impl Town {
                     self.money -= price;
                 } else {
                     b.stock[good] -= amount;
+                    self.totals[good].exported += i64::from(amount);
                     self.totals[good].used += i64::from(amount);
                     self.money = self.money.saturating_add(price);
                 }

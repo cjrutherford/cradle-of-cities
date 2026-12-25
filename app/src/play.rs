@@ -169,6 +169,8 @@ pub enum Leaving {
     To(usize),
     /// Begin this game at one of its levels of difficulty.
     At(usize),
+    Sail(usize),
+    Home,
 }
 
 pub fn leaves(play: Res<Play>) -> bool {
@@ -178,7 +180,12 @@ pub fn leaves(play: Res<Play>) -> bool {
 pub fn is_leaving(play: &Play) -> bool {
     matches!(
         play.leaving,
-        Leaving::Again | Leaving::Remove | Leaving::To(_) | Leaving::At(_)
+        Leaving::Again
+            | Leaving::Remove
+            | Leaving::To(_)
+            | Leaving::At(_)
+            | Leaving::Sail(_)
+            | Leaving::Home
     )
 }
 
@@ -233,6 +240,7 @@ pub struct Marks {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Action {
+    Sail(usize),
     Tool(Tool),
     Coverage(usize),
     /// Show or hide the buildings of a category.
@@ -423,10 +431,11 @@ impl Play {
             return new;
         }
         // A town keeps to the rules it was begun with.
-        let same = match town.rules().difficulty() {
-            None => town.rules().adventure == *adventure,
-            Some(level) => adventure.at(&level.id).as_ref() == Some(&town.rules().adventure),
-        };
+        let same = town.colony().is_some()
+            || match town.rules().difficulty() {
+                None => town.rules().adventure == *adventure,
+                Some(level) => adventure.at(&level.id).as_ref() == Some(&town.rules().adventure),
+            };
         let changed = if same { "" } else { CHANGED };
         let name = &adventure.name;
         Self {
@@ -753,6 +762,7 @@ impl Play {
         match action {
             Action::Confirm if asked == Leaving::Asked => self.leaving = Leaving::Again,
             Action::Confirm if asked == Leaving::AskedRemove => self.leaving = Leaving::Remove,
+            Action::Sail(index) => self.leaving = Leaving::Sail(index),
             Action::Open(game) => self.leaving = Leaving::To(game),
             Action::Workshop(stall) => {
                 self.put_away(town);
@@ -1610,6 +1620,10 @@ pub fn explain(refusal: Refusal, adventure: &Adventure) -> String {
         Refusal::OffMap => "That is off the map.",
         Refusal::Occupied => "Something is in the way, where it is red.",
         Refusal::BadGround => "Nothing can be built on the ground that is red.",
+        Refusal::NoPassage => "Ships need a clear channel to the edge of the map.",
+        Refusal::NeedsEdge(needed) => {
+            return format!("One side must touch {}.", adventure.terrain[needed].name);
+        }
         Refusal::NeedsTerrain(needed) => {
             return format!("This must stand on {}.", adventure.terrain[needed].name);
         }

@@ -51,6 +51,9 @@ pub fn show(
                 && let (Some(gone), Some(first)) = (gone, a.terrain.first())
             {
                 a.map = replaced(&a.map, gone, first.symbol);
+                for colony in a.chapters.iter_mut().flat_map(|c| &mut c.colonies) {
+                    colony.map = replaced(&colony.map, gone, first.symbol);
+                }
                 for field in &mut a.battlefields {
                     field.map = replaced(&field.map, gone, first.symbol);
                 }
@@ -300,6 +303,7 @@ pub fn add(a: &mut Adventure, to: Place) -> Place {
                 appeal: None,
                 site: None,
                 trades: false,
+                beside: None,
                 risks: Vec::new(),
                 defence: None,
             });
@@ -324,6 +328,7 @@ pub fn add(a: &mut Adventure, to: Place) -> Place {
         }
         Place::Chapter(_) => {
             a.chapters.push(Chapter {
+                colonies: Vec::new(),
                 id: new_id(&a.chapters, "New chapter"),
                 name: "New chapter".into(),
                 text: String::new(),
@@ -1653,7 +1658,7 @@ fn hint_list(ui: &mut Ui, hints: &mut Vec<Hint>, known: &Known) {
     }
 }
 
-fn chapter(ui: &mut Ui, c: &mut Chapter, a: &Adventure, want: &mut Option<Want>) {
+fn chapter(ui: &mut Ui, c: &mut Chapter, a: &mut Adventure, want: &mut Option<Want>) {
     ui.weak("Begins in the same town once the goals of the part before it are met.");
     fields(ui, "chapter", |ui| {
         text(ui, "Name", &mut c.name, limits::NAME);
@@ -1675,6 +1680,53 @@ fn chapter(ui: &mut Ui, c: &mut Chapter, a: &Adventure, want: &mut Option<Want>)
     ui.add_space(12.0);
     ui.strong("Hints");
     hint_list(ui, &mut c.hints, &Known::of(a));
+    ui.separator();
+    ui.strong("Colony choices");
+    ui.weak("The capital waits while the player meets these goals on one island. Add a following chapter for the return. Swap maps to paint an island, then swap back.");
+    let mut remove = None;
+    for (i, island) in c.colonies.iter_mut().enumerate() {
+        ui.push_id(("island", i), |ui| {
+            ui.heading(format!(
+                "Island {} · {} × {}",
+                i + 1,
+                island.map.size(),
+                island.map.size()
+            ));
+            fields(ui, "colony", |ui| {
+                text(ui, "Island", &mut island.name, limits::NAME);
+                long_text(ui, "Description", &mut island.text);
+                number(
+                    ui,
+                    "Starting funds",
+                    &mut island.money,
+                    limits::MONEY,
+                    &a.rules.currency,
+                );
+            });
+            ui.horizontal(|ui| {
+                if ui.button("Swap with town map").clicked() {
+                    std::mem::swap(&mut island.map, &mut a.map);
+                }
+                if ui.button("Remove island").clicked() {
+                    remove = Some(i);
+                }
+            });
+            ui.label("Reward on return");
+            effects(ui, &mut island.rewards, a);
+        });
+    }
+    if let Some(i) = remove {
+        c.colonies.remove(i);
+    }
+    if can(ui, c.colonies.len() < 4, "Add island from current map") {
+        c.colonies.push(content::Colony {
+            name: format!("Island {}", c.colonies.len() + 1),
+            text: String::new(),
+            money: a.rules.money,
+            map: a.map.clone(),
+            rewards: vec![],
+        });
+    }
 }
 
 fn event(ui: &mut Ui, e: &mut Event, a: &Adventure) {
@@ -2042,6 +2094,13 @@ fn goal(ui: &mut Ui, salt: (&str, usize), goal: &mut Goal, known: &Known) {
         ("People", Goal::People { count: 100 }),
         ("Money", Goal::Money { amount: 1000 }),
         (
+            "Goods exported",
+            Goal::Exported {
+                good: first_id(goods),
+                amount: 100,
+            },
+        ),
+        (
             "Homes",
             Goal::Homes {
                 building: first_id(&homes),
@@ -2139,6 +2198,11 @@ fn goal(ui: &mut Ui, salt: (&str, usize), goal: &mut Goal, known: &Known) {
                     }
                 });
             ui.label("or better");
+        }
+        Goal::Exported { good, amount } => {
+            drag(ui, amount, limits::COUNT);
+            pick(ui, (salt, "good"), good, goods);
+            ui.label("exported");
         }
         Goal::Stored { good, amount } => {
             drag(ui, amount, limits::COUNT);

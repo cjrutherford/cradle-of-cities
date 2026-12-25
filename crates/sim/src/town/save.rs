@@ -29,6 +29,8 @@ struct Saved {
     chapter: usize,
     #[serde(default)]
     chapter_began: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    voyage: Option<(usize, String)>,
     /// Towns saved before there were events have none.
     #[serde(default)]
     happenings: Happenings,
@@ -74,6 +76,7 @@ impl Town {
             hints_done: self.hints_done,
             chapter: self.chapter,
             chapter_began: self.chapter_began,
+            voyage: self.voyage.clone(),
             happenings: self.happenings.clone(),
             world: self.world.clone(),
             orders: self.orders.clone(),
@@ -87,6 +90,14 @@ impl Town {
     }
 
     pub fn load(text: &str) -> Result<Self, String> {
+        Self::read_save(text, true)
+    }
+
+    pub(super) fn load_parent(text: &str) -> Result<Self, String> {
+        Self::read_save(text, false)
+    }
+
+    fn read_save(text: &str, allow_voyage: bool) -> Result<Self, String> {
         let saved: Saved =
             serde_json::from_str(text).map_err(|e| format!("Not a readable town: {e}"))?;
         if saved.save_format != SAVE_FORMAT {
@@ -121,6 +132,25 @@ impl Town {
         town.hints_done = saved.hints_done;
         town.chapter = saved.chapter;
         town.chapter_began = saved.chapter_began;
+        if let Some((index, parent)) = saved.voyage {
+            if !allow_voyage {
+                return Err("A colony cannot have another colony.".into());
+            }
+            let home = Self::load_parent(&parent)?;
+            let branch = home
+                .later_chapter()
+                .and_then(|c| c.colonies.get(index))
+                .ok_or("Unknown colony.")?;
+            let mut expected = home.rules.adventure.clone();
+            expected.map = branch.map.clone();
+            if town.chapter != home.chapter
+                || expected != town.rules.adventure
+                || home.outcome != Outcome::Open
+            {
+                return Err("This colony belongs to another expedition.".into());
+            }
+            town.voyage = Some((index, parent));
+        }
         town.happenings = saved.happenings;
         town.world = saved.world;
         town.orders = saved.orders;
@@ -183,6 +213,12 @@ impl Town {
                 Job::Settle { .. } | Job::Leave { .. } => true,
                 Job::Hero { hero, .. } => *hero < adventure.heroes.len(),
                 Job::Monster { monster, .. } => *monster < adventure.monsters.len(),
+                Job::Ship { city, lane, .. } => {
+                    *city < adventure.cities.len()
+                        && !lane.is_empty()
+                        && lane.len() <= self.terrain.len()
+                        && lane.iter().all(|&t| self.inside(t))
+                }
                 Job::Trader { city, .. } => *city < adventure.cities.len(),
                 Job::Cart { good, .. } | Job::Fetch { good, .. } => *good < goods,
                 Job::Rescue { service, .. } => *service < services,

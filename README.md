@@ -26,6 +26,7 @@ adb shell am start -n dev.jankcity.m0/dev.jankcity.Game --ez bench true
 ```
 
 - [Design and roadmap](docs/plans/2026-12-22-design-and-roadmap.md)
+- [The Salt Kings campaign, sea trade and colony design](docs/salt-kings.md)
 - [The River Quarter housing plan and economy](docs/river-quarter.md)
 - [The workshop](crates/workshop/README.md), where adventures are published. It is not open:
   nothing offers to publish unless `JANK_WORKSHOP` is set

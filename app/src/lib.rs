@@ -120,6 +120,7 @@ fn games() -> Vec<Adventure> {
         include_str!("../../adventures/black-sails.json"),
         include_str!("../../adventures/long-table.json"),
         include_str!("../../adventures/last-seat.json"),
+        include_str!("../../adventures/salt-kings.json"),
     ];
     let read = |text| Adventure::read(text).expect("the game's own adventures are readable");
     texts.map(read).into()
@@ -546,7 +547,33 @@ fn try_change_town(world: &mut bevy::ecs::world::World) -> Result<(), String> {
     let adventure = &package.adventure;
     let mut play = play::Play::default();
     let mut new_keeper = None;
-    let town = if leaving == play::Leaving::Again {
+    let town = if matches!(leaving, play::Leaving::Sail(_) | play::Leaving::Home) {
+        let old = world
+            .resource::<World>()
+            .town()
+            .ok_or("No town to leave.")?;
+        let next = if let play::Leaving::Sail(index) = leaving {
+            let next = old.embark(index)?;
+            play.stages.push(story::Stage::Briefing);
+            next
+        } else {
+            let next = old.return_home()?;
+            play.notice = Some(if next.choosing_colony() {
+                "The colony failed. Choose a fresh expedition.".into()
+            } else {
+                format!(
+                    "Back in the capital. {}",
+                    old.colony()
+                        .map_or_else(String::new, |c| ui::words::effects(&next, &c.rewards))
+                )
+            });
+            next
+        };
+        if world.contains_resource::<saves::Keeper>() {
+            new_keeper = Some(saves::Keeper::new(&games.slot(now)));
+        }
+        next
+    } else if leaving == play::Leaving::Again {
         new_town(adventure.clone())?
     } else if let play::Leaving::At(level) = leaving {
         let level = adventure.difficulties.get(level);
@@ -574,7 +601,12 @@ fn try_change_town(world: &mut bevy::ecs::world::World) -> Result<(), String> {
     let town = World::Game(town);
     let art = sheet(&town, &package)?;
     // Only now, or a failure would keep this town in the place of the other.
-    if let Some(keeper) = new_keeper {
+    if let Some(mut keeper) = new_keeper {
+        if matches!(leaving, play::Leaving::Sail(_) | play::Leaving::Home)
+            && let Some(next) = town.town()
+        {
+            keeper.keep(next, edits + 1);
+        }
         world.insert_resource(keeper);
     }
     let centre = first_view(&town, world.resource::<Turns>());

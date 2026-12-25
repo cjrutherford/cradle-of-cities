@@ -31,7 +31,7 @@ impl Building {
 impl Town {
     /// A moment passes: in the town, or in a battle that it waits for.
     pub fn step(&mut self) {
-        if !self.fight_afield() {
+        if self.choosing_colony() || !self.fight_afield() {
             return;
         }
         if self.tick == 0 {
@@ -741,7 +741,7 @@ impl Town {
                 self.homewards(here, *home)
             }
             Job::Leave { .. } => self.way_to(here, &[self.entrance()]).ok().flatten(),
-            Job::Hero { .. } | Job::Monster { .. } | Job::Trader { .. } => None,
+            Job::Hero { .. } | Job::Monster { .. } | Job::Trader { .. } | Job::Ship { .. } => None,
         }
     }
 

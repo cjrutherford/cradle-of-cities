@@ -1863,7 +1863,9 @@
   "campaign": {
     "name": "Bread, Wine and Bronze",
     "picture": "story-harbour",
-    "text": "Five adventures, and the story of one people. They come down a road with what they can carry. They will need bread first, then wine, then marble, and in the end they will need walls. Play them in order, or begin wherever you like."
+    "text": "Five adventures, and the story of one people. They come down a road with what they can carry. They will need bread first, then wine, then marble, and in the end they will need walls. Play them in order, or begin wherever you like.",
+    "challenge": "Beginner",
+    "chart": "story-chart"
   },
   "speakers": [
     {

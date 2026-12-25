@@ -766,6 +766,7 @@ fn settlers_walk_up_and_nobody_serves_across_a_cliff() {
 
 fn chapter(id: &str, goals: Vec<content::Goal>) -> content::Chapter {
     content::Chapter {
+        colonies: Vec::new(),
         id: id.into(),
         name: id.into(),
         text: String::new(),

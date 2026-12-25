@@ -106,6 +106,13 @@ pub enum Job {
     Leave {
         people: i32,
     },
+    /// Water tiles in order from open sea to berth. Retrace the lane after unloading.
+    Ship {
+        city: usize,
+        post: u32,
+        lane: Vec<Tile>,
+        returning: bool,
+    },
     /// To a building that a hazard has struck, which is `None` on the way back.
     Rescue {
         home: u32,
@@ -175,6 +182,8 @@ pub enum Refusal {
     TooSteep,
     /// Must cover some of this terrain.
     NeedsTerrain(usize),
+    NeedsEdge(usize),
+    NoPassage,
     NeedsRoad,
     NoMoney,
     /// Less of this good in stores than was asked for.
@@ -199,6 +208,8 @@ pub enum Refusal {
 /// All goods ever made are used, lost, or still somewhere in the town.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct Totals {
+    #[serde(default)]
+    pub exported: i64,
     pub made: i64,
     pub used: i64,
     pub lost: i64,
@@ -251,6 +262,8 @@ pub struct Town {
     /// Counted from 0, and when it began.
     chapter: usize,
     chapter_began: u64,
+    // One frozen parent. Keep it in the same save slot as the outpost.
+    voyage: Option<(usize, String)>,
     /// How many of the chapter's hints are behind the player.
     hints_done: usize,
     pub(crate) happenings: Happenings,
@@ -310,6 +323,7 @@ impl Town {
             outcome: Outcome::Open,
             chapter: 0,
             chapter_began: 0,
+            voyage: None,
             hints_done: 0,
             happenings: Happenings::new(rules.adventure.events.len()),
             orders: Orders::default(),
@@ -482,6 +496,11 @@ impl Town {
                 let good = |b: &&Building| Some(b.kind) == kind && b.level >= *level;
                 (self.buildings.values().filter(good).count() as i32, *count)
             }
+            Goal::Exported { good, amount } => {
+                let n =
+                    content::find(&adventure.goods, good).map_or(0, |g| self.totals[g].exported);
+                (n.min(i64::from(i32::MAX)) as i32, *amount)
+            }
             Goal::Stored { good, amount } => {
                 let good = content::find(&adventure.goods, good);
                 (good.map_or(0, |g| self.stored(g)), *amount)
@@ -572,18 +591,64 @@ impl Town {
         }
         let ruined = self.is_ruined();
         if !goals.is_empty() && goals.iter().all(|(have, want)| have >= want) {
-            if self.chapter < self.rules.adventure.chapters.len() {
-                self.chapter += 1;
-                self.chapter_began = self.tick;
-                self.hints_done = 0;
-                self.begin_chapter();
-                self.follow_hints();
+            if self.voyage.is_none() && self.chapter < self.rules.adventure.chapters.len() {
+                self.advance();
             } else {
                 self.outcome = Outcome::Won;
             }
         } else if ruined || (!goals.is_empty() && self.months_left() == Some(0)) {
             self.outcome = Outcome::Lost;
         }
+    }
+
+    pub fn choosing_colony(&self) -> bool {
+        self.voyage.is_none() && self.later_chapter().is_some_and(|c| !c.colonies.is_empty())
+    }
+
+    pub fn colony(&self) -> Option<&content::Colony> {
+        self.later_chapter()?.colonies.get(self.voyage.as_ref()?.0)
+    }
+
+    pub fn embark(&self, index: usize) -> Result<Self, String> {
+        if !self.choosing_colony() {
+            return Err("No expedition is ready.".into());
+        }
+        let colony = self
+            .later_chapter()
+            .and_then(|c| c.colonies.get(index))
+            .ok_or("Unknown island.")?;
+        let mut a = self.rules.adventure.clone();
+        a.map = colony.map.clone();
+        let mut rules = Rules::new(a).map_err(|p| p[0].text.clone())?;
+        if let Some(d) = self.rules.difficulty() {
+            rules.set_difficulty(&d.id);
+        }
+        let mut child =
+            Self::begin(rules, self.tick + index as u64).map_err(|p| p[0].text.clone())?;
+        child.chapter = self.chapter;
+        child.money = colony.money;
+        child.voyage = Some((index, self.save()));
+        Ok(child)
+    }
+
+    pub fn return_home(&self) -> Result<Self, String> {
+        let (_, saved) = self.voyage.as_ref().ok_or("No capital to return to.")?;
+        let mut home = Self::load_parent(saved)?;
+        if self.outcome == Outcome::Won {
+            let reward = &self.colony().ok_or("Missing settlement.")?.rewards;
+            home.happenings.dismiss_chapter(home.chapter - 1);
+            home.affect(reward);
+            home.advance();
+        }
+        Ok(home)
+    }
+
+    fn advance(&mut self) {
+        self.chapter += 1;
+        self.chapter_began = self.tick;
+        self.hints_done = 0;
+        self.begin_chapter();
+        self.follow_hints();
     }
 
     pub fn entrance(&self) -> Tile {
@@ -684,6 +749,30 @@ impl Town {
                     && self.covered(at, kind.size, terrain) == 0
                 {
                     return Err(Refusal::NeedsTerrain(terrain.into()));
+                }
+                if let Some(edge) = &self.rules.adventure.buildings[id].beside
+                    && let Some(terrain) = content::find(&self.rules.adventure.terrain, edge)
+                {
+                    let (x, y) = at;
+                    let n = kind.size;
+                    if !(0..n).any(|i| {
+                        [
+                            (x - 1, y + i),
+                            (x + n, y + i),
+                            (x + i, y - 1),
+                            (x + i, y + n),
+                        ]
+                        .into_iter()
+                        .any(|t| self.terrain(t) == Some(terrain))
+                    }) {
+                        return Err(Refusal::NeedsEdge(terrain));
+                    }
+                    if kind.trades
+                        && !self.rules.adventure.terrain[terrain].buildable
+                        && self.sea_lane(at, n, terrain, 0).is_none()
+                    {
+                        return Err(Refusal::NoPassage);
+                    }
                 }
                 self.price(id)
             }
@@ -1153,7 +1242,7 @@ pub fn reference_checksum() -> u64 {
 }
 
 /// Expected value of [`reference_checksum`]. Changes whenever the rules do.
-pub const REFERENCE_CHECKSUM: u64 = 0x10b1_d786_53db_8e7a;
+pub const REFERENCE_CHECKSUM: u64 = 0x47c0_9256_fc19_3b7b;
 
 #[cfg(test)]
 #[path = "town_tests.rs"]

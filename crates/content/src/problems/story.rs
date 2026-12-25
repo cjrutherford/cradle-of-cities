@@ -22,7 +22,7 @@ pub(super) fn is_file(name: &str, ending: &str) -> bool {
 impl Adventure {
     /// Every picture the story shows.
     pub fn told_with(&self) -> impl Iterator<Item = &str> {
-        let campaign = self.campaign.iter().map(|c| &c.picture);
+        let campaign = self.campaign.iter().flat_map(|c| [&c.picture, &c.chart]);
         let pages = self.scenes.iter().flat_map(|s| &s.pages);
         let names = std::iter::once(&self.picture)
             .chain(campaign)
@@ -93,7 +93,11 @@ impl Report<'_> {
                 self.error(about, "The text about the campaign is too long.");
             }
             self.shown(about, &campaign.picture);
-            if adventure.next.is_empty() {
+            self.shown(about, &campaign.chart);
+            if campaign.challenge.chars().count() > limits::NAME {
+                self.error(about, "Shorten the campaign difficulty label.");
+            }
+            if adventure.next.is_empty() && adventure.chapters.is_empty() {
                 self.hint(
                     about,
                     "The campaign has this adventure alone, because no next one is named.",

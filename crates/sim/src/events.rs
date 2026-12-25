@@ -135,6 +135,11 @@ impl Happenings {
         self.news.push_back(news);
     }
 
+    pub(crate) fn dismiss_chapter(&mut self, index: usize) {
+        self.news
+            .retain(|news| !matches!(news, News::Chapter{chapter} if *chapter==index));
+    }
+
     fn asks(&self, event: usize) -> bool {
         let asked = |n: &News| n.asks().is_some_and(|(e, _)| e == event);
         self.news.iter().any(asked)

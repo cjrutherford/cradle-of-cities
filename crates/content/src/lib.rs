@@ -146,10 +146,24 @@ pub struct Adventure {
     pub map: Map,
 }
 
-/// The player is told its name and text as it begins, and what it does then.
+/// An alternate settlement for one episode, with a reward for the frozen parent.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Colony {
+    pub name: String,
+    pub text: String,
+    pub map: Map,
+    pub money: i32,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub rewards: Vec<Effect>,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Chapter {
+    /// Choose a fresh settlement for this episode and return on completion.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub colonies: Vec<Colony>,
     pub id: String,
     pub name: String,
     pub text: String,
@@ -545,6 +559,9 @@ pub struct Building {
     /// Traders from other cities come here, and deal with what it stores.
     #[serde(default, skip_serializing_if = "is_false")]
     pub trades: bool,
+    /// One edge must touch this terrain, for example a harbour beside water.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub beside: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub risks: Vec<Risk>,
     /// It stands in the way of an enemy.
@@ -751,6 +768,10 @@ pub enum Goal {
         count: i32,
     },
     /// In all buildings that store it.
+    Exported {
+        good: String,
+        amount: i32,
+    },
     Stored {
         good: String,
         amount: i32,
@@ -891,6 +912,9 @@ impl Adventure {
                 "Made for format {}, but this version reads format {FORMAT}.",
                 self.format
             ));
+        }
+        for colony in self.chapters.iter().flat_map(|c| &c.colonies) {
+            colony.map.check_shape()?;
         }
         self.map.check_shape()
     }

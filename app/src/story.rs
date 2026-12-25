@@ -42,7 +42,10 @@ fn scene(scene: usize) -> Stage {
 /// The player has yet to begin it, and to choose how hard it is.
 pub fn is_unbegun(town: &Town) -> bool {
     let rules = town.rules();
-    town.ticks() == 0 && rules.difficulty().is_none() && !rules.adventure.difficulties.is_empty()
+    town.colony().is_none()
+        && town.ticks() == 0
+        && rules.difficulty().is_none()
+        && !rules.adventure.difficulties.is_empty()
 }
 
 fn find(town: &Town, id: Option<&String>) -> Option<usize> {
@@ -58,7 +61,7 @@ pub fn opening(town: &Town) -> Option<usize> {
 /// What comes before a new town, the first of it last.
 pub fn beginning(town: &Town) -> Vec<Stage> {
     let a = &town.rules().adventure;
-    if town.ticks() > 0 || town.rules().difficulty().is_some() {
+    if town.colony().is_some() || town.ticks() > 0 || town.rules().difficulty().is_some() {
         return Vec::new();
     }
     let told = is_unbegun(town) || !a.description.is_empty() || !a.goals.is_empty();
@@ -145,6 +148,7 @@ impl Play {
             Action::Leave => match self.stages.last() {
                 Some(Stage::Title) => {}
                 Some(Stage::Briefing) if is_unbegun(town) => {}
+                Some(Stage::Chapter(_)) if town.choosing_colony() => {}
                 Some(Stage::Chapter(_)) => {
                     let _ = town.apply(&Command::Answer(false));
                     self.stages.pop();
@@ -178,6 +182,10 @@ pub fn tell(world: Res<World>, hold: Res<Hold>, mut play: ResMut<Play>) {
         play.told = None;
     }
     let busy = *hold != Hold::Idle || play.asks() || play::is_leaving(&play);
+    if town.choosing_colony() && play.stages.is_empty() && !busy {
+        play.stages.push(Stage::Chapter(town.chapter() - 1));
+        return;
+    }
     let Some(news) = news.filter(|_| !busy && play.stages.is_empty()) else {
         return;
     };
@@ -208,6 +216,10 @@ pub fn tell_of_the_end(
     mut last: Local<Option<(u64, Outcome)>>,
 ) {
     let Some(town) = world.town() else { return };
+    if town.colony().is_some() && town.outcome() != Outcome::Open {
+        play.leaving = Leaving::Home;
+        return;
+    }
     let now = (town.ticks(), town.outcome());
     let before = last.replace(now);
     if before.is_some_and(|b| b.1 == now.1) || now.1 == Outcome::Open {
@@ -332,13 +344,19 @@ mod tests {
     fn a_campaign_holds_all_that_follow_its_first() {
         let mut games = all();
         let (campaigns, alone) = games.sorted();
-        assert_eq!(names(&games, &campaigns), ["First City", "The Long Table"]);
+        assert_eq!(
+            names(&games, &campaigns),
+            ["First City", "The Long Table", "The Salt Kings"]
+        );
         let crown = games.chain(campaigns[1]);
         assert_eq!(names(&games, &crown), ["The Long Table", "The Last Seat"]);
         let chain = games.chain(campaigns[0]);
         assert_eq!(chain.len(), 5);
         assert_eq!(names(&games, &chain)[4], "The Black Sails");
-        assert_eq!(chain.len() + crown.len() + alone.len(), games.all.len());
+        assert_eq!(
+            chain.len() + crown.len() + games.chain(campaigns[2]).len() + alone.len(),
+            games.all.len()
+        );
         // One that leads back to its beginning ends there.
         games.all[chain[4]].adventure.next = "First City".into();
         assert_eq!(games.chain(chain[0]), chain);

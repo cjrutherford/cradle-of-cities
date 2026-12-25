@@ -178,6 +178,35 @@ fn cities(sea: &mut ChildSpawnerCommands, kit: &Kit, adventure: &Adventure) {
     const WIDE: f32 = 92.0;
     const HIGH: f32 = 46.0;
     for (i, city) in adventure.cities.iter().enumerate() {
+        for j in 1..10 {
+            let t = j as f32 / 10.;
+            sea.spawn((
+                Dot(i),
+                Node {
+                    position_type: PositionType::Absolute,
+                    left: percent(50. + (city.x as f32 - 50.) * t),
+                    top: percent(50. + (city.y as f32 - 50.) * t),
+                    width: px(4.),
+                    height: px(4.),
+                    border_radius: BorderRadius::all(px(2.)),
+                    ..default()
+                },
+                BackgroundColor(QUIET),
+            ));
+        }
+    }
+    sea.spawn((
+        Node {
+            position_type: PositionType::Absolute,
+            left: percent(50.),
+            top: percent(50.),
+            margin: UiRect::new(px(-17.), auto(), px(-10.), auto()),
+            ..default()
+        },
+        BackgroundColor(SEA),
+    ))
+    .with_child(kit.bold("Home", 12., GOLD));
+    for (i, city) in adventure.cities.iter().enumerate() {
         let at = Node {
             position_type: PositionType::Absolute,
             left: percent(city.x as f32),

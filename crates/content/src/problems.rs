@@ -359,6 +359,9 @@ impl<'a> Report<'a> {
     fn work(&mut self, at: Entry, building: &Building) {
         let adventure = self.adventure;
         let all = &adventure.buildings;
+        if let Some(terrain) = &building.beside {
+            self.known(at, &adventure.terrain, terrain);
+        }
         if let Some(makes) = &building.makes {
             self.range(at, "The amount made", makes.amount, limits::AMOUNT);
             self.range(at, "Days for a batch", makes.days, limits::DAYS);
@@ -501,6 +504,33 @@ impl<'a> Report<'a> {
             self.aims(at, &chapter.goals, chapter.months);
             self.hints(at.0, &chapter.name, &chapter.hints);
             self.effects(at, &chapter.effects);
+            if !chapter.colonies.is_empty()
+                && (chapter.goals.is_empty()
+                    || i + 1 == adventure.chapters.len()
+                    || chapter.colonies.len() > 4)
+            {
+                self.error(
+                    at,
+                    "Use up to four colonies, with goals and a following episode for the return.",
+                );
+            }
+            for colony in &chapter.colonies {
+                if colony.name.trim().is_empty()
+                    || colony.name.chars().count() > limits::NAME
+                    || colony.text.chars().count() > limits::DESCRIPTION
+                {
+                    self.error(at, "Give the colony a short name and description.");
+                }
+                self.range(at, "Colony funds", colony.money, limits::MONEY);
+                self.effects(at, &colony.rewards);
+                let map = &colony.map;
+                if self.drawn(at, map) {
+                    let ((x, y), last) = (map.entrance, map.size() - 1);
+                    if !(x == 0 || y == 0 || x == last || y == last) || !map.is_road(x, y) {
+                        self.error(at, "A colony needs an entrance road at the edge.");
+                    }
+                }
+            }
             for (j, id) in chapter.buildings.iter().enumerate() {
                 if !self.known(at, &adventure.buildings, id) {
                     continue;
@@ -735,7 +765,7 @@ impl<'a> Report<'a> {
         let count = match goal {
             Goal::People { count } => *count,
             Goal::Money { amount } => *amount,
-            Goal::Stored { good, amount } => {
+            Goal::Exported { good, amount } | Goal::Stored { good, amount } => {
                 self.known(at, &self.adventure.goods, good);
                 *amount
             }

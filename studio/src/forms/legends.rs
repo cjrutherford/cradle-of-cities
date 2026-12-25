@@ -69,6 +69,9 @@ pub(super) fn site(ui: &mut Ui, b: &mut Building, a: &Adventure) {
             ui.weak("They are brought from the stores. It does nothing until all are there.");
         },
     );
+    fields(ui, "shore", |ui| {
+        super::pick_optional(ui, "Must touch", &mut b.beside, &a.terrain, "anywhere")
+    });
     ui.checkbox(&mut b.trades, "Traders from other cities come here");
     if b.trades {
         ui.weak("They buy and sell only the goods that it stores.");

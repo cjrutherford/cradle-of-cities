@@ -318,7 +318,9 @@ pub fn remark(town: &Town) -> String {
     };
     let parts = [
         end,
-        name.map(|c| c.name.clone()),
+        town.colony()
+            .map(|island| island.name.clone())
+            .or_else(|| name.map(|c| c.name.clone())),
         left.map(|m| format!("Months left: {m}")),
         level(town)
             .filter(|_| going_on)
@@ -382,6 +384,7 @@ fn worded(town: &Town, goals: &[Goal], reached: Vec<(i32, i32)>) -> Vec<(i32, i3
                 let level = home.and_then(|h| h.levels.get(*level));
                 format!("homes at {} or better", level.map_or("", |l| &l.name))
             }
+            Goal::Exported { good, .. } => format!("{} exported", name_of(&adventure.goods, good)),
             Goal::Stored { good, .. } => {
                 let good = content::find(&adventure.goods, good);
                 format!("{} stored", good.map_or("", |g| &adventure.goods[g].name))

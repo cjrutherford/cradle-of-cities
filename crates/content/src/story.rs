@@ -7,6 +7,10 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Campaign {
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub challenge: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub chart: String,
     pub name: String,
     pub text: String,
     /// See [`Page::picture`].

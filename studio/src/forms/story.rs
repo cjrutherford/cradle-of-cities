@@ -58,6 +58,8 @@ pub(super) fn introduction(ui: &mut Ui, a: &mut Adventure, want: &mut Option<Wan
         fields(ui, "campaign", |ui| {
             text(ui, "Campaign", &mut c.name, limits::NAME);
             long_text(ui, "About it", &mut c.text);
+            text(ui, "Difficulty label", &mut c.challenge, limits::NAME);
+            picture(ui, "Route chart", &mut c.chart, own, "none");
             picture(ui, "Its first page shows", &mut c.picture, own, "none");
         });
         shown(ui, own, &c.picture);

@@ -2161,7 +2161,9 @@
   "campaign": {
     "name": "The Common Crown",
     "picture": "story-performance",
-    "text": "Two towns compete for the same wreath. Build a working district on the river, then take the games to a coast divided by wealth. Seven episodes in two cities."
+    "text": "Two towns compete for the same wreath. Build a working district on the river, then take the games to a coast divided by wealth. Seven episodes in two cities.",
+    "challenge": "Easy",
+    "chart": "story-chart"
   },
   "next": "The Last Seat",
   "opening": "stakes",
