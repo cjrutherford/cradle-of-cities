@@ -47,6 +47,15 @@ The game's own sheet is in `pictures/`; [tools/picturegen](tools/picturegen/READ
 tells how it was made. An adventure names the pictures it uses, and the Studio
 offers them in a list, together with the PNG images that the creator brought in.
 
+The campaign landscapes, scene paintings and speaker portraits live in
+`pictures/story/`. These original ImageGen illustrations are listed in
+`app/src/illustrations.rs` and loaded on demand. The Studio offers them on
+story forms alongside a creator's imported pictures. The built-in names
+travel with the adventure and require a game runtime that includes the art.
+To inspect a particular scene page without touching a save, use
+`cargo run -p app -- --demo 0 --at scene:arrival:2 --shot dist/nikias.png`
+(page numbers start at one).
+
 The voices are in `adventures/voices/`. They are synthetic speech, made with
 Kokoro-82M (Apache-2.0); [tools/voicegen](tools/voicegen/README.md) tells how. In the
 Studio a creator can bring in a recording (Ogg Vorbis) for every page, chapter and

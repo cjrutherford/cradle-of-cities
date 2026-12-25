@@ -15,6 +15,7 @@ mod draw;
 mod edges;
 mod field;
 pub mod ground;
+pub mod illustrations;
 mod iso;
 mod opened;
 mod place;

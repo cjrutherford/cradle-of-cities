@@ -364,6 +364,20 @@ pub fn show(part: &str, town: &mut Town, play: &mut Play) -> Result<(), String> 
         town.apply(&Command::Answer(false))
             .map_err(|_| "Some news stays.")?;
     }
+    // Inspect a particular illustration or line with --at scene:arrival:2.
+    if let Some(at) = part.strip_prefix("scene:") {
+        let (id, number) = at.rsplit_once(':').ok_or("expected scene:id:page")?;
+        let scenes = &town.rules().adventure.scenes;
+        let scene = content::find(scenes, id).ok_or("unknown scene")?;
+        let page = number
+            .parse::<usize>()
+            .ok()
+            .and_then(|n| n.checked_sub(1))
+            .filter(|&i| i < scenes[scene].pages.len())
+            .ok_or("unknown page")?;
+        play.stages = vec![Stage::Scene { scene, page }];
+        return Ok(());
+    }
     // `walker` is anyone in the streets, `walker:carter` one of those.
     if let Some(of) = part.strip_prefix("walker") {
         let wanted = of.trim_start_matches(':');

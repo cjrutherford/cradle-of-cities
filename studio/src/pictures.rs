@@ -93,6 +93,24 @@ pub fn own(ui: &Ui, list: &[Picture], id: &str) -> Option<TextureHandle> {
     file(ui, list[find(list, id)?].files.first()?)
 }
 
+/// Built-in paintings are shown only in story forms.
+pub fn illustration(ui: &Ui, name: &str) -> Option<TextureHandle> {
+    let bytes = app::illustrations::png(name)?;
+    let id = egui::Id::new(("illustration", name));
+    if let Some(ready) = ui.data(|d| d.get_temp(id)) {
+        return Some(ready);
+    }
+    let image = picture::decode(bytes).ok()?;
+    let size = [image.width() as usize, image.height() as usize];
+    let texture = ui.ctx().load_texture(
+        name,
+        colours(size, image.as_raw()),
+        egui::TextureOptions::LINEAR,
+    );
+    ui.data_mut(|d| d.insert_temp(id, texture.clone()));
+    Some(texture)
+}
+
 /// A building from the front, if there is a picture of that name.
 pub fn building(ui: &Ui, name: &str) -> Option<TextureHandle> {
     let r = list().buildings.iter().find(|b| b.name == name)?.turns[0];

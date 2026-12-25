@@ -2213,22 +2213,22 @@
       45
     ]
   },
-  "picture": "theatre",
+  "picture": "story-terraces",
   "speakers": [
     {
       "id": "nikias",
       "name": "Nikias, the oldest settler",
-      "portrait": "settler"
+      "portrait": "story-nikias"
     },
     {
       "id": "myrto",
       "name": "Myrto, who sells at the market",
-      "portrait": "seller"
+      "portrait": "story-myrto"
     },
     {
       "id": "kleon",
       "name": "Kleon, keeper of the chest",
-      "portrait": "tax-collector"
+      "portrait": "story-kleon"
     }
   ],
   "scenes": [
@@ -2245,7 +2245,8 @@
           "voice": {
             "file": "1a79e0b4cc9fde7d.ogg",
             "says": "There is one good strip of earth by the water, and then the ground begins to climb. It goes up like stairs, as if somebody very large had meant to live here."
-          }
+          },
+          "picture": "story-terraces"
         },
         {
           "text": "Wheat by the river and houses close to the road. It is what we did before, and we know how.",
@@ -2375,7 +2376,7 @@
       "pages": [
         {
           "text": "The first play was about a king who would not listen. The whole town came. They looked at the council a good deal.",
-          "picture": "theatre",
+          "picture": "story-performance",
           "voice": {
             "file": "f9f0327188caaaf7.ogg",
             "says": "The first play was about a king who would not listen. The whole town came. They looked at the council a good deal."

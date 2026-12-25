@@ -1859,27 +1859,27 @@
       "months": 6
     }
   ],
-  "picture": "granary",
+  "picture": "story-arrival",
   "campaign": {
     "name": "Bread, Wine and Bronze",
-    "picture": "temple",
+    "picture": "story-harbour",
     "text": "Five adventures, and the story of one people. They come down a road with what they can carry. They will need bread first, then wine, then marble, and in the end they will need walls. Play them in order, or begin wherever you like."
   },
   "speakers": [
     {
       "id": "nikias",
       "name": "Nikias, the oldest settler",
-      "portrait": "settler"
+      "portrait": "story-nikias"
     },
     {
       "id": "myrto",
       "name": "Myrto, who sells at the market",
-      "portrait": "seller"
+      "portrait": "story-myrto"
     },
     {
       "id": "kleon",
       "name": "Kleon, keeper of the chest",
-      "portrait": "tax-collector"
+      "portrait": "story-kleon"
     }
   ],
   "scenes": [
@@ -1896,7 +1896,8 @@
           "voice": {
             "file": "28eaf6842c86b3ac.ogg",
             "says": "The old city had more people than bread. So it did what cities do. It chose some of its young and some of its stubborn, gave them seed and a little silver, and pointed down the road."
-          }
+          },
+          "picture": "story-arrival"
         },
         {
           "text": "Here. Look at that grass. Where grass grows like that, wheat will too.",
@@ -1954,7 +1955,8 @@
           "voice": {
             "file": "b5521182a81d95d4.ogg",
             "says": "I counted the doors this morning. Then I counted them again, because I did not believe it."
-          }
+          },
+          "picture": "story-bread"
         },
         {
           "text": "Traders have a name for this place now. They used to say \"the huts by the river\". Now they say \"the city\", and they do not smile when they say it.",

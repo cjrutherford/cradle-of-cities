@@ -2588,27 +2588,27 @@
     }
   ],
   "next": "The Black Sails",
-  "picture": "trading-post",
+  "picture": "story-lion-hills",
   "speakers": [
     {
       "id": "lykos",
       "name": "Lykos, a trader",
-      "portrait": "trader"
+      "portrait": "story-lykos"
     },
     {
       "id": "nikias",
       "name": "Nikias, the oldest settler",
-      "portrait": "settler"
+      "portrait": "story-nikias"
     },
     {
       "id": "theano",
       "name": "Theano, priestess of Demeter",
-      "portrait": "priestess"
+      "portrait": "story-theano"
     },
     {
       "id": "heracles",
       "name": "Heracles",
-      "portrait": "heracles"
+      "portrait": "story-heracles"
     }
   ],
   "scenes": [
@@ -2625,7 +2625,8 @@
           "voice": {
             "file": "8b2e1dc30cd77a9d.ogg",
             "says": "A sheltered bay, deep water and a good road. In ten years nobody has tied up a ship here."
-          }
+          },
+          "picture": "story-lion-hills"
         },
         {
           "text": "Build a trading post, and I will bring the ships. Paros has marble, and Paros is always hungry. That is what I call a good neighbour.",
@@ -2680,7 +2681,7 @@
         {
           "text": "Build her a house of marble, and keep it with bread and oil. When the beast comes, you will want to have a friend.",
           "speaker": "theano",
-          "picture": "temple",
+          "picture": "story-sanctuary",
           "voice": {
             "file": "bf9c169972c53c87.ogg",
             "says": "Build her a house of marble, and keep it with bread and oil. When the beast comes, you will want to have a friend."
@@ -2707,7 +2708,7 @@
         {
           "text": "Spears slide off him. The herders have tried. There is one man who has done this before. He eats a great deal, and he does not come to a place without a hall.",
           "speaker": "theano",
-          "picture": "lion",
+          "picture": "story-lion-hills",
           "voice": {
             "file": "63b79a701b166ff9.ogg",
             "says": "Spears slide off him. The herders have tried. There is one man who has done this before. He eats a great deal, and he does not come to a place without a hall."
@@ -2716,7 +2717,7 @@
         {
           "text": "Build the hall. I have sent word.",
           "speaker": "theano",
-          "picture": "heros-hall",
+          "picture": "story-feast",
           "voice": {
             "file": "8aa77f2bdac5faff.ogg",
             "says": "Build the hall. I have sent word."
@@ -2731,7 +2732,7 @@
         {
           "text": "It was a big one. Good claws. You should have a feast.",
           "speaker": "heracles",
-          "picture": "heros-hall",
+          "picture": "story-feast",
           "voice": {
             "file": "cad27457c15ee4fb.ogg",
             "says": "It was a big one. Good claws. You should have a feast."
@@ -2765,7 +2766,7 @@
       "pages": [
         {
           "text": "\"We have wheat, and a well. The wind is always from the south. We named the first street after yours.\"",
-          "picture": "granary",
+          "picture": "story-well",
           "voice": {
             "file": "569cb497e328ec17.ogg",
             "says": "\"We have wheat, and a well. The wind is always from the south. We named the first street after yours.\""

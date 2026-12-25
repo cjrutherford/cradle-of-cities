@@ -3922,27 +3922,27 @@
       }
     }
   ],
-  "picture": "estate-4",
+  "picture": "story-black-sails",
   "speakers": [
     {
       "id": "lykos",
       "name": "Lykos, a trader",
-      "portrait": "trader"
+      "portrait": "story-lykos"
     },
     {
       "id": "nikias",
       "name": "Nikias, the oldest settler",
-      "portrait": "settler"
+      "portrait": "story-nikias"
     },
     {
       "id": "myrto",
       "name": "Myrto, who sells at the market",
-      "portrait": "seller"
+      "portrait": "story-myrto"
     },
     {
       "id": "kleon",
       "name": "Kleon, keeper of the chest",
-      "portrait": "tax-collector"
+      "portrait": "story-kleon"
     }
   ],
   "scenes": [
@@ -3959,7 +3959,8 @@
           "voice": {
             "file": "497316c8a6e30f4b.ogg",
             "says": "A mild coast and a fair wind. Nobody could want a better place to land. That is the trouble with it."
-          }
+          },
+          "picture": "story-black-sails"
         },
         {
           "text": "Everybody knows this town now. They know what is in the storehouse. I may have mentioned it myself.",
@@ -4100,7 +4101,8 @@
           "voice": {
             "file": "367a5f189b4a516e.ogg",
             "says": "From the headland you can walk along them with your eyes from one side of the bay to the other, and never see water."
-          }
+          },
+          "picture": "story-black-sails"
         },
         {
           "text": "Close the gates. Everybody who has a spear goes to the wall, and everybody who has not carries water.",
@@ -4175,7 +4177,7 @@
         {
           "text": "Sit down, old man. The bread is ready.",
           "speaker": "myrto",
-          "picture": "temple",
+          "picture": "story-bread",
           "voice": {
             "file": "96ab5d4b39e2ca69.ogg",
             "says": "Sit down, old man. The bread is ready."

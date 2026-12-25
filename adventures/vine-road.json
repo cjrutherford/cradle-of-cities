@@ -2489,22 +2489,22 @@
       }
     ]
   },
-  "picture": "estate-3",
+  "picture": "story-vineyard",
   "speakers": [
     {
       "id": "kleon",
       "name": "Kleon, keeper of the chest",
-      "portrait": "tax-collector"
+      "portrait": "story-kleon"
     },
     {
       "id": "myrto",
       "name": "Myrto, who sells at the market",
-      "portrait": "seller"
+      "portrait": "story-myrto"
     },
     {
       "id": "lykos",
       "name": "Lykos, a trader",
-      "portrait": "trader"
+      "portrait": "story-lykos"
     }
   ],
   "scenes": [
@@ -2521,7 +2521,8 @@
           "voice": {
             "file": "4b3f01246d25aedf.ogg",
             "says": "The road comes out of the hills and ends at the sea. There has never been much here but fishermen and wind."
-          }
+          },
+          "picture": "story-vineyard"
         },
         {
           "text": "Old families want to live here. They pay more tax than a whole street of potters. They do not work, they do not carry, and they do not like the smell of sheep.",
@@ -2617,7 +2618,7 @@
       "pages": [
         {
           "text": "The old families have stopped talking of moving on. One of them has ordered a statue of himself.",
-          "picture": "statue",
+          "picture": "story-statue",
           "voice": {
             "file": "ce823fd992d054fa.ogg",
             "says": "The old families have stopped talking of moving on. One of them has ordered a statue of himself."

@@ -10,13 +10,15 @@ use super::{
 use crate::editor::Want;
 use crate::files::Slot;
 
-/// Everything the game can show, buildings first.
+/// Everything the game can show, illustrations first.
 fn known() -> impl Iterator<Item = &'static str> {
-    pictures::of_buildings().chain(pictures::of_walkers())
+    app::illustrations::names()
+        .chain(pictures::of_buildings())
+        .chain(pictures::of_walkers())
 }
 
 fn shown(ui: &mut Ui, own: &[Picture], name: &str) {
-    let picture = pictures::own(ui, own, name);
+    let picture = pictures::own(ui, own, name).or_else(|| pictures::illustration(ui, name));
     let picture = picture.or_else(|| pictures::building(ui, name));
     if let Some(texture) = picture.or_else(|| pictures::walker(ui, own, name, 0)) {
         ui.add(egui::Image::new(&texture).fit_to_exact_size(vec2(240.0, 150.0)));

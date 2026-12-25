@@ -60,7 +60,7 @@ struct Shown {
     key: Option<Option<Key>>,
     /// Of the pictures in the town.
     layout: Handle<TextureAtlasLayout>,
-    /// The adventure's own, by the names of their files. None cannot be shown.
+    /// Imported files and built-in illustrations, cached separately from town sprites.
     own: HashMap<String, Option<(Handle<Image>, Vec2)>>,
 }
 
@@ -189,6 +189,17 @@ fn show(
         Stage::Adventures | Stage::Sound | Stage::Campaign(_) => DARK,
         _ => SHADE,
     };
+    // Frame the artwork in sea blue and warm umber. Clear the backdrop
+    // between pages so a speaker can point back to the live map.
+    if !asks && matches!(stage, Stage::Campaign(_) | Stage::Scene { .. }) && colour.0 == DARK {
+        all.insert(BackgroundGradient::from(LinearGradient::to_bottom(vec![
+            ColorStop::auto(Color::srgb(0.055, 0.12, 0.15)),
+            ColorStop::auto(Color::srgb(0.12, 0.15, 0.15)),
+            ColorStop::auto(Color::srgb(0.16, 0.095, 0.055)),
+        ])));
+    } else {
+        all.remove::<BackgroundGradient>();
+    }
     all.with_children(|c| match stage {
         _ if asks => teller.ask(c),
         Stage::Title => teller.title(c),
@@ -244,7 +255,8 @@ impl<'a> Teller<'a> {
             let picture = &a.pictures[content::find(&a.pictures, name)?];
             picture.files.first()
         });
-        let Some(file) = own else {
+        let painting = crate::illustrations::png(name);
+        if own.is_none() && painting.is_none() {
             let index = self.art.0.named(name)?;
             let size = self.art.0.layout.textures[index].size().as_vec2();
             return Some(Found {
@@ -253,10 +265,20 @@ impl<'a> Teller<'a> {
             });
         };
         let images = &mut *self.images;
-        let decoded = self.shown.own.entry(file.clone()).or_insert_with(|| {
-            let kept = || saves::file(file);
-            let bytes = of.files.get(file).map(|b| b.to_vec()).or_else(kept)?;
-            let image = package::picture::decode(&bytes).ok()?;
+        let key = own.map_or(name, String::as_str);
+        let decoded = self.shown.own.entry(key.to_owned()).or_insert_with(|| {
+            let saved;
+            let bytes = match own {
+                Some(file) => match of.files.get(file) {
+                    Some(bytes) => bytes.as_ref(),
+                    None => {
+                        saved = saves::file(file)?;
+                        &saved
+                    }
+                },
+                None => painting?,
+            };
+            let image = package::picture::decode(bytes).ok()?;
             let size = Vec2::new(image.width() as f32, image.height() as f32);
             Some((images.add(crate::art::alone(image)), size))
         });
@@ -646,8 +668,9 @@ impl<'a> Teller<'a> {
         };
         c.spawn((Solid, Plain, Act(Action::Next), middle))
             .with_children(|c| {
-                let part = if self.size.y < LOW { 0.38 } else { 0.55 };
-                let fits = Vec2::new(self.size.x - 16.0, self.size.y * part);
+                // Reserve the controls, caption and space for wrapped dialogue.
+                let height = (self.size.y - 260.0).max(self.size.y * 0.38);
+                let fits = Vec2::new(self.size.x - 16.0, height);
                 self.picture(c, game, &told.picture, fits);
             });
         let node = Node {
@@ -662,7 +685,12 @@ impl<'a> Teller<'a> {
         c.spawn((card(node), Plain, Act(Action::Next)))
             .with_children(|r| {
                 if let Some(speaker) = speaker {
-                    let fits = Vec2::new(68.0, 96.0);
+                    let side = if self.size.x < 500.0 || self.size.y < LOW {
+                        64.0
+                    } else {
+                        96.0
+                    };
+                    let fits = Vec2::new(side, 96.0);
                     self.picture(r, game, &speaker.portrait, fits);
                 }
                 let words = Node {
