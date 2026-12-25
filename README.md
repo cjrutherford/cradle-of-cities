@@ -1,5 +1,7 @@
 # Jank City Builder (working title)
 
+[Play in your browser](https://cjrutherford.github.io/jank-city-builder/) · [Browser release instructions](docs/github-pages.md)
+
 A cross-platform city builder in the spirit of *Zeus: Master of Olympus* and
 *Poseidon: Master of Atlantis*, with a built-in Studio for designing adventures
 and a workshop for publishing them.

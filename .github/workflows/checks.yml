@@ -1,9 +1,9 @@
 name: Checks
 
-# Every push to any branch. Add `pull_request` when the repo opens to forks.
+# The Pages branch holds only the compiled browser game.
 on:
   push:
-    branches: ["**"]
+    branches-ignore: ["gh-pages"]
   workflow_dispatch:
 
 # A newer push makes the older run pointless.

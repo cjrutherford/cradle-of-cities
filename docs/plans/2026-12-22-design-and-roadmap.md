@@ -17,7 +17,7 @@
 | Art source | AI-generated 3D models, baked to sprites. Try generating on the owner's NVIDIA server (Shangri-La) first |
 | Art style | Each game's creator decides. Our first game is painterly |
 | Name | Jank City Builder, as a throwaway working title |
-| Repository | Private for now. Licence to be chosen before it goes public |
+| Repository | Public on GitHub. MIT for code |
 | Publishing | Hosted workshop and standalone export |
 | Standalone targets | Web, Windows, macOS, Linux, Android, iOS |
 | Workshop backend | Rust service in this repo. Optimistic Tanuki supplies login and profiles only |
@@ -504,7 +504,7 @@ building, healing or reinforcement during a battle, and no fog.
 ## 10. Open questions
 
 1. **Art and content licence:** the code is MIT. Decide whether that also covers
-   our art and adventures. Needed before the repo goes public.
+   our art and adventures. The current grant covers code only.
 2. **Model generator:** TripoSG fits the RTX 5060 and its terms are clear. Still to
    settle: walkers, which need movement.
 3. **Final name:** needed before a store listing or workshop launch.
