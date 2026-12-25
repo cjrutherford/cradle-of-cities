@@ -19,8 +19,8 @@ use crate::story::{self, Stage};
 use crate::workshop::{Shelf, Stall};
 use crate::{Art, Begin, Games, World};
 
-const PAPER: Color = Color::srgb(0.87, 0.79, 0.62);
-const INK: Color = Color::srgb(0.16, 0.09, 0.05);
+pub(super) const PAPER: Color = Color::srgb(0.87, 0.79, 0.62);
+pub(super) const INK: Color = Color::srgb(0.16, 0.09, 0.05);
 const FADED: Color = Color::srgb(0.36, 0.24, 0.15);
 /// Over the town, so that the words before it stand out.
 const SHADE: Color = Color::srgba(0.05, 0.03, 0.02, 0.86);
@@ -370,7 +370,31 @@ impl<'a> Teller<'a> {
         });
     }
 
-    fn title(&self, c: &mut ChildSpawnerCommands) {
+    fn title(&mut self, c: &mut ChildSpawnerCommands) {
+        // Crop to cover without stretching the harbour on portrait screens.
+        let cover = self
+            .adventure()
+            .campaign
+            .as_ref()
+            .map(|v| v.picture.clone())
+            .filter(|name| !name.is_empty())
+            .unwrap_or_else(|| self.adventure().picture.clone());
+        if let Some(Found { mut image, size }) = self.find(self.games.now, &cover)
+            && image.texture_atlas.is_none()
+            && self.size.min_element() > 0.0
+        {
+            let visible = self.size / (self.size / size).max_element();
+            image.rect = Some(Rect::from_center_size(size * 0.5, visible));
+            c.spawn((
+                image,
+                Node {
+                    position_type: PositionType::Absolute,
+                    width: percent(100),
+                    height: percent(100),
+                    ..default()
+                },
+            ));
+        }
         let name = &self.adventure().name;
         let own = "Jank City Builder";
         let new = self.town.ticks() == 0;
@@ -382,12 +406,23 @@ impl<'a> Teller<'a> {
             max_width: percent(100),
             ..column(if tall { 14.0 } else { 8.0 })
         };
-        c.spawn(node).with_children(|c| {
+        let inset = if tall { 24 } else { 8 };
+        c.spawn((
+            Node {
+                padding: UiRect::all(px(inset)),
+                border: UiRect::all(px(2)),
+                border_radius: BorderRadius::all(px(12)),
+                ..node
+            },
+            BackgroundColor(super::PANEL.with_alpha(0.94)),
+            BorderColor::all(RIM),
+        ))
+        .with_children(|c| {
             let size = (self.size.x / 11.0).clamp(30.0, 58.0);
             let size = if tall { size } else { size.min(38.0) };
             let title = crate::alone::name().unwrap_or(own);
             c.spawn((
-                self.kit.bold(title, size, TEXT),
+                self.kit.bold(title, size, GOLD),
                 TextLayout::justify(Justify::Center),
             ));
             let line = Node {

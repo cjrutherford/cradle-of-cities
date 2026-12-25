@@ -33,17 +33,17 @@ use scroll::{page, rest, strip};
 use sim::town::{Outcome, Town};
 use sim::world::Errand;
 
-// Fired clay and black glaze, as on a Greek pot.
-const PANEL: Color = Color::srgb(0.10, 0.07, 0.055);
-const RIM: Color = Color::srgb(0.46, 0.30, 0.17);
-const BUTTON: Color = Color::srgb(0.22, 0.16, 0.125);
+// Aegean blue, fired clay and bronze.
+const PANEL: Color = Color::srgb(0.045, 0.105, 0.14);
+const RIM: Color = Color::srgb(0.73, 0.52, 0.28);
+const BUTTON: Color = Color::srgb(0.105, 0.21, 0.26);
 const PRESSED: Color = Color::srgb(0.42, 0.27, 0.17);
-const IN_USE: Color = Color::srgb(0.70, 0.36, 0.16);
+const IN_USE: Color = Color::srgb(0.61, 0.255, 0.105);
 const TEXT: Color = Color::srgb(0.96, 0.92, 0.84);
 const QUIET: Color = Color::srgb(0.84, 0.76, 0.64);
 const GOLD: Color = Color::srgb(1.0, 0.80, 0.42);
 const SHORT: Color = Color::srgb(1.0, 0.52, 0.38);
-const DONE: Color = Color::srgb(0.56, 0.72, 0.36);
+const DONE: Color = Color::srgb(0.64, 0.82, 0.45);
 
 /// How wide a card of text is where there is room.
 const CARD: f32 = 420.0;
@@ -198,6 +198,8 @@ struct Kit {
     icons: Handle<Image>,
     icon_layout: Handle<TextureAtlasLayout>,
     band: Handle<Image>,
+    painted: Handle<Image>,
+    cells: Handle<TextureAtlasLayout>,
 }
 
 pub fn plugin(app: &mut App) {
@@ -211,12 +213,25 @@ pub fn plugin(app: &mut App) {
     let (image, layout) = icons::sheet();
     let mut images = app.world_mut().resource_mut::<Assets<Image>>();
     let (icons, band) = (images.add(image), images.add(icons::band()));
+    let painted = images.add(crate::art::alone(
+        package::picture::decode(include_bytes!("../../pictures/controls.png"))
+            .expect("painted interface icons"),
+    ));
     let mut layouts = app.world_mut().resource_mut::<Assets<TextureAtlasLayout>>();
     let icon_layout = layouts.add(layout);
+    let cells = layouts.add(TextureAtlasLayout::from_grid(
+        UVec2::splat(96),
+        4,
+        4,
+        None,
+        None,
+    ));
     app.insert_resource(Kit {
         bold,
         icons,
         icon_layout,
+        painted,
+        cells,
         band,
     })
     .add_plugins((scroll::plugin, story::plugin))
@@ -246,6 +261,23 @@ pub fn plugin(app: &mut App) {
 }
 
 impl Kit {
+    fn painted(&self, index: usize, side: f32) -> impl Bundle + use<> {
+        let atlas = TextureAtlas {
+            layout: self.cells.clone(),
+            index,
+        };
+        (
+            ImageNode::from_atlas_image(self.painted.clone(), atlas),
+            Node {
+                width: px(side),
+                height: px(side),
+                flex_shrink: 0.0,
+                align_self: AlignSelf::Center,
+                ..default()
+            },
+        )
+    }
+
     fn text(&self, text: &str, size: f32, colour: Color) -> impl Bundle + use<> {
         (
             Text::new(text),
@@ -473,15 +505,38 @@ fn setup(
                                     BackgroundColor(RIM),
                                 ));
                             }
+                            let icon = match (i, total.name.as_str()) {
+                                (0, _) => Some(0),
+                                (2, _) => Some(1),
+                                (_, "Food") => Some(2),
+                                (_, "Fleece") => Some(3),
+                                (_, "Oil") => Some(4),
+                                (_, "Grapes") => Some(5),
+                                (_, "Marble") => Some(6),
+                                (_, "Copper") => Some(7),
+                                (_, "Arms") => Some(11),
+                                (_, "Wine") => Some(15),
+                                _ => None,
+                            };
                             let two = Node {
                                 min_width: px(34),
                                 ..column(0.0)
                             };
-                            totals.spawn(two).with_children(|c| {
-                                c.spawn((Line::Total(i), kit.bold("", 17.0, TEXT)));
-                                let name = kit.text(&total.name, 13.0, QUIET);
-                                c.spawn((TextLayout::no_wrap(), name));
-                            });
+                            totals
+                                .spawn(Node {
+                                    column_gap: px(4),
+                                    ..default()
+                                })
+                                .with_children(|pair| {
+                                    if let Some(icon) = icon {
+                                        pair.spawn(kit.painted(icon, 26.0));
+                                    }
+                                    pair.spawn(two).with_children(|c| {
+                                        c.spawn((Line::Total(i), kit.bold("", 17.0, TEXT)));
+                                        let name = kit.text(&total.name, 13.0, QUIET);
+                                        c.spawn((TextLayout::no_wrap(), name));
+                                    });
+                                });
                         }
                     });
                 });
@@ -560,7 +615,7 @@ fn setup(
                                     let build = Action::Tool(Tool::Build(kind));
                                     let press = button(build, UiRect::axes(px(4), px(6)), 88.0);
                                     r.spawn((Needs::Known(kind), press)).with_children(|c| {
-                                        c.spawn(picture(kind, Vec2::new(70.0, 50.0)));
+                                        c.spawn(picture(kind, Vec2::new(84.0, 60.0)));
                                         c.spawn(kit.text(&b.name, 12.0, TEXT));
                                         c.spawn((Line::Price(kind), kit.bold("", 12.0, GOLD)));
                                     });
@@ -625,7 +680,21 @@ fn setup(
                             let shown = all.iter().position(|b| b.category == *category);
                             let press = button(Action::Menu(i), UiRect::axes(px(5), px(4)), LEAST);
                             r.spawn((Needs::KnownIn(i), press)).with_children(|c| {
-                                c.spawn(picture(shown.unwrap_or(0), Vec2::new(38.0, 24.0)));
+                                let icon = match *category {
+                                    "Homes" => Some(8),
+                                    "Food" => Some(2),
+                                    "Industry" => Some(9),
+                                    "Services" => Some(15),
+                                    "Defence" => Some(11),
+                                    "Sacred" => Some(12),
+                                    "Beauty" => Some(14),
+                                    _ => None,
+                                };
+                                if let Some(i) = icon {
+                                    c.spawn(kit.painted(i, 28.0));
+                                } else {
+                                    c.spawn(picture(shown.unwrap_or(0), Vec2::new(38.0, 28.0)));
+                                }
                                 c.spawn(kit.text(category, 13.0, TEXT));
                             });
                         }
@@ -722,7 +791,16 @@ fn about(
         align_items: AlignItems::Center,
         ..default()
     };
-    c.spawn((Needs::Message, node)).with_children(|r| {
+    c.spawn((
+        Needs::Message,
+        Node {
+            padding: UiRect::all(px(6)),
+            border_radius: BorderRadius::all(px(6)),
+            ..node
+        },
+        BackgroundColor(story::PAPER),
+    ))
+    .with_children(|r| {
         let atlas = TextureAtlas {
             layout: layout.clone(),
             index: 0,
@@ -743,7 +821,7 @@ fn about(
             ..column(2.0)
         })
         .with_children(|c| {
-            let title = kit.bold("", 16.0, GOLD);
+            let title = kit.bold("", 16.0, story::INK);
             c.spawn((Needs::MessageTitle, Line::MessageTitle, title));
             c.spawn((Needs::MessageText, Line::Message, kit.text("", 14.0, TEXT)));
             let mut helps = button(Action::Cancel, UiRect::axes(px(12), px(4)), 64.0);
@@ -849,7 +927,7 @@ fn aims(
                     c.spawn((Line::Goal(i), kit.text("", 13.0, TEXT)));
                     c.spawn((
                         Node {
-                            height: px(5),
+                            height: px(7),
                             border_radius: BorderRadius::all(px(3)),
                             ..default()
                         },
@@ -928,7 +1006,14 @@ fn write_lines(
             Line::Standing => words::standing(town),
             Line::Speed if play.paused => "Paused".into(),
             Line::Speed => play.speed_in_words(),
-            Line::Goal(i) => goals.get(*i).map_or_else(String::new, |g| g.0.clone()),
+            Line::Goal(i) => goals.get(*i).map_or_else(String::new, |g| {
+                colour.set_if_neq(TextColor(if g.1 >= 1.0 { DONE } else { TEXT }));
+                if g.1 >= 1.0 {
+                    format!("Done · {}", g.0)
+                } else {
+                    g.0.clone()
+                }
+            }),
             Line::Remark => words::remark(town),
             Line::Warning => threats::warnings(town),
             Line::Mood => threats::mood(town),
@@ -938,7 +1023,11 @@ fn write_lines(
             Line::MessageTitle => message.title.clone(),
             Line::Message => {
                 let tone = state.as_ref().map_or_else(Default::default, |s| s.tone);
-                colour.set_if_neq(TextColor(rows::colour(tone)));
+                colour.set_if_neq(TextColor(match tone {
+                    panel::Tone::Good => Color::srgb(0.14, 0.30, 0.13),
+                    panel::Tone::Bad => Color::srgb(0.52, 0.12, 0.055),
+                    panel::Tone::Plain => story::INK,
+                }));
                 message.text.clone()
             }
             Line::Remedy => match &state {
@@ -1160,7 +1249,7 @@ fn show_goals(world: Res<World>, mut bars: Query<(&Bar, &mut Node, &mut Backgrou
         if node.width != percent(done * 100.0) {
             node.width = percent(done * 100.0);
         }
-        colour.set_if_neq(BackgroundColor(if done >= 1.0 { DONE } else { IN_USE }));
+        colour.set_if_neq(BackgroundColor(if done >= 1.0 { DONE } else { GOLD }));
     }
 }
 
