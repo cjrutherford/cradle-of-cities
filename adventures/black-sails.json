@@ -198,6 +198,31 @@
       "id": "watch",
       "name": "fire watch",
       "days": 120
+    },
+    {
+      "id": "inspection",
+      "name": "inspections",
+      "days": 120
+    },
+    {
+      "id": "health",
+      "name": "health care",
+      "days": 120
+    },
+    {
+      "id": "athletics",
+      "name": "athletics",
+      "days": 120
+    },
+    {
+      "id": "learning",
+      "name": "education",
+      "days": 120
+    },
+    {
+      "id": "games",
+      "name": "stadium games",
+      "days": 120
     }
   ],
   "walkers": [
@@ -1019,6 +1044,86 @@
         }
       ],
       "sound": "bronze-on-bronze"
+    },
+    {
+      "id": "inspector",
+      "name": "Building inspector",
+      "speed": "fast",
+      "sprite": "tax-collector",
+      "colour": [
+        230,
+        220,
+        190
+      ],
+      "sayings": [
+        {
+          "text": "A narrow crack today can bring a whole roof down tomorrow."
+        }
+      ]
+    },
+    {
+      "id": "physician",
+      "name": "Physician",
+      "speed": "fast",
+      "sprite": "priestess",
+      "colour": [
+        230,
+        220,
+        190
+      ],
+      "sayings": [
+        {
+          "text": "Open the shutters. I will see the fever patients first."
+        }
+      ]
+    },
+    {
+      "id": "trainer",
+      "name": "Trainer",
+      "speed": "normal",
+      "sprite": "settler",
+      "colour": [
+        230,
+        220,
+        190
+      ],
+      "sayings": [
+        {
+          "text": "Twice round the yard, then we wrestle."
+        }
+      ]
+    },
+    {
+      "id": "teacher",
+      "name": "Teacher",
+      "speed": "normal",
+      "sprite": "trader",
+      "colour": [
+        230,
+        220,
+        190
+      ],
+      "sayings": [
+        {
+          "text": "Bring your wax tablets to the shade."
+        }
+      ]
+    },
+    {
+      "id": "athlete",
+      "name": "Athlete",
+      "speed": "normal",
+      "sprite": "heracles",
+      "colour": [
+        230,
+        220,
+        190
+      ],
+      "sayings": [
+        {
+          "text": "The games begin at sunrise. Come cheer for your street!"
+        }
+      ]
     }
   ],
   "buildings": [
@@ -1169,6 +1274,114 @@
               "troop": "archers",
               "percent": 16
             }
+          },
+          {
+            "name": "Garden house",
+            "room": 30,
+            "tax": 22,
+            "needs": [
+              {
+                "service": {
+                  "service": "health"
+                }
+              },
+              {
+                "service": {
+                  "service": "inspection"
+                }
+              },
+              {
+                "service": {
+                  "service": "culture"
+                }
+              }
+            ],
+            "look": {
+              "sprite": "house-5",
+              "shape": "block",
+              "walls": [
+                242,
+                234,
+                214
+              ],
+              "roof": [
+                192,
+                95,
+                62
+              ],
+              "height": 12
+            },
+            "levy": {
+              "troop": "archers",
+              "percent": 16
+            }
+          },
+          {
+            "name": "Scholars’ house",
+            "room": 34,
+            "tax": 28,
+            "needs": [
+              {
+                "service": {
+                  "service": "athletics"
+                }
+              },
+              {
+                "service": {
+                  "service": "learning"
+                }
+              }
+            ],
+            "look": {
+              "sprite": "house-5",
+              "shape": "block",
+              "walls": [
+                242,
+                234,
+                214
+              ],
+              "roof": [
+                192,
+                95,
+                62
+              ],
+              "height": 12
+            },
+            "levy": {
+              "troop": "archers",
+              "percent": 16
+            }
+          },
+          {
+            "name": "Festival house",
+            "room": 38,
+            "tax": 34,
+            "needs": [
+              {
+                "service": {
+                  "service": "games"
+                }
+              }
+            ],
+            "look": {
+              "sprite": "house-5",
+              "shape": "block",
+              "walls": [
+                242,
+                234,
+                214
+              ],
+              "roof": [
+                192,
+                95,
+                62
+              ],
+              "height": 12
+            },
+            "levy": {
+              "troop": "archers",
+              "percent": 16
+            }
           }
         ]
       },
@@ -1176,6 +1389,14 @@
         {
           "hazard": "fire",
           "percent": 4
+        },
+        {
+          "hazard": "collapse",
+          "percent": 2
+        },
+        {
+          "hazard": "epidemic",
+          "percent": 2
         }
       ]
     },
@@ -1348,6 +1569,109 @@
               "troop": "riders",
               "percent": 50
             }
+          },
+          {
+            "name": "Garden estate",
+            "room": 18,
+            "tax": 125,
+            "needs": [
+              {
+                "service": {
+                  "service": "health"
+                }
+              },
+              {
+                "service": {
+                  "service": "inspection"
+                }
+              }
+            ],
+            "look": {
+              "sprite": "estate-4",
+              "shape": "courtyard",
+              "walls": [
+                246,
+                242,
+                234
+              ],
+              "roof": [
+                160,
+                76,
+                60
+              ],
+              "height": 13
+            },
+            "levy": {
+              "troop": "riders",
+              "percent": 50
+            }
+          },
+          {
+            "name": "Scholars’ estate",
+            "room": 20,
+            "tax": 140,
+            "needs": [
+              {
+                "service": {
+                  "service": "athletics"
+                }
+              },
+              {
+                "service": {
+                  "service": "learning"
+                }
+              }
+            ],
+            "look": {
+              "sprite": "estate-4",
+              "shape": "courtyard",
+              "walls": [
+                246,
+                242,
+                234
+              ],
+              "roof": [
+                160,
+                76,
+                60
+              ],
+              "height": 13
+            },
+            "levy": {
+              "troop": "riders",
+              "percent": 50
+            }
+          },
+          {
+            "name": "Patrician estate",
+            "room": 22,
+            "tax": 155,
+            "needs": [
+              {
+                "service": {
+                  "service": "games"
+                }
+              }
+            ],
+            "look": {
+              "sprite": "estate-4",
+              "shape": "courtyard",
+              "walls": [
+                246,
+                242,
+                234
+              ],
+              "roof": [
+                160,
+                76,
+                60
+              ],
+              "height": 13
+            },
+            "levy": {
+              "troop": "riders",
+              "percent": 50
+            }
           }
         ],
         "workers_per_100": 0
@@ -1360,6 +1684,14 @@
         {
           "hazard": "fire",
           "percent": 4
+        },
+        {
+          "hazard": "collapse",
+          "percent": 2
+        },
+        {
+          "hazard": "epidemic",
+          "percent": 2
         }
       ]
     },
@@ -1441,6 +1773,10 @@
         {
           "hazard": "fire",
           "percent": 8
+        },
+        {
+          "hazard": "collapse",
+          "percent": 2
         }
       ],
       "sound": "grain-pours"
@@ -1568,6 +1904,10 @@
         {
           "hazard": "fire",
           "percent": 12
+        },
+        {
+          "hazard": "collapse",
+          "percent": 2
         }
       ],
       "sound": "the-press-creaks"
@@ -1655,6 +1995,10 @@
         {
           "hazard": "fire",
           "percent": 10
+        },
+        {
+          "hazard": "collapse",
+          "percent": 2
         }
       ],
       "sound": "wine-is-poured"
@@ -1746,6 +2090,10 @@
         {
           "hazard": "fire",
           "percent": 10
+        },
+        {
+          "hazard": "collapse",
+          "percent": 2
         }
       ],
       "sound": "hammer-on-bronze"
@@ -1832,6 +2180,10 @@
         {
           "hazard": "fire",
           "percent": 8
+        },
+        {
+          "hazard": "collapse",
+          "percent": 2
         }
       ],
       "sound": "jars-are-set-down"
@@ -1896,6 +2248,10 @@
         {
           "hazard": "fire",
           "percent": 6
+        },
+        {
+          "hazard": "collapse",
+          "percent": 2
         }
       ],
       "sound": "a-market"
@@ -1978,15 +2334,15 @@
     },
     {
       "id": "watch-post",
-      "name": "Watch post",
-      "description": "Sends a watchman past the buildings, who keeps fire away and runs to put it out.",
+      "name": "Fire station",
+      "description": "Watchmen patrol roads to prevent fires and rush to burning buildings. Check Risks for their last visit.",
       "category": "Services",
       "size": 1,
       "cost": 40,
       "jobs": 3,
       "road_reach": 1,
       "look": {
-        "sprite": "watch-post",
+        "sprite": "fire-station",
         "shape": "block",
         "walls": [
           214,
@@ -2053,6 +2409,10 @@
         {
           "hazard": "fire",
           "percent": 8
+        },
+        {
+          "hazard": "collapse",
+          "percent": 2
         }
       ],
       "sound": "the-theatre"
@@ -2158,6 +2518,10 @@
         {
           "hazard": "fire",
           "percent": 6
+        },
+        {
+          "hazard": "collapse",
+          "percent": 2
         }
       ],
       "sound": "jars-are-set-down"
@@ -2256,6 +2620,181 @@
         "amount": -3,
         "reach": 2
       }
+    },
+    {
+      "id": "architects-office",
+      "name": "Architects' office",
+      "description": "Inspectors maintain nearby buildings and repair cracks before a collapse.",
+      "category": "Services",
+      "size": 2,
+      "cost": 55,
+      "jobs": 3,
+      "road_reach": 1,
+      "look": {
+        "sprite": "architects-office",
+        "shape": "courtyard",
+        "walls": [
+          230,
+          215,
+          185
+        ],
+        "roof": [
+          176,
+          58,
+          46
+        ],
+        "height": 10
+      },
+      "round": {
+        "walker": "inspector",
+        "tiles": 60,
+        "rest_days": 3,
+        "goods": [],
+        "load": 100,
+        "services": [
+          "inspection"
+        ]
+      }
+    },
+    {
+      "id": "infirmary",
+      "name": "Infirmary",
+      "description": "Physicians visit homes, prevent fever and treat outbreaks.",
+      "category": "Services",
+      "size": 2,
+      "cost": 65,
+      "jobs": 4,
+      "road_reach": 1,
+      "look": {
+        "sprite": "infirmary",
+        "shape": "courtyard",
+        "walls": [
+          230,
+          215,
+          185
+        ],
+        "roof": [
+          176,
+          58,
+          46
+        ],
+        "height": 10
+      },
+      "round": {
+        "walker": "physician",
+        "tiles": 60,
+        "rest_days": 3,
+        "goods": [],
+        "load": 100,
+        "services": [
+          "health"
+        ]
+      }
+    },
+    {
+      "id": "gymnasium",
+      "name": "Gymnasium",
+      "description": "Trainers bring athletics to homes on their route.",
+      "category": "Culture",
+      "size": 3,
+      "cost": 80,
+      "jobs": 5,
+      "road_reach": 1,
+      "look": {
+        "sprite": "gymnasium",
+        "shape": "courtyard",
+        "walls": [
+          230,
+          215,
+          185
+        ],
+        "roof": [
+          176,
+          58,
+          46
+        ],
+        "height": 10
+      },
+      "round": {
+        "walker": "trainer",
+        "tiles": 60,
+        "rest_days": 3,
+        "goods": [],
+        "load": 100,
+        "services": [
+          "athletics"
+        ]
+      }
+    },
+    {
+      "id": "academy",
+      "name": "Academy",
+      "description": "Teachers bring education to homes along the road.",
+      "category": "Culture",
+      "size": 3,
+      "cost": 110,
+      "jobs": 6,
+      "road_reach": 1,
+      "look": {
+        "sprite": "academy",
+        "shape": "courtyard",
+        "walls": [
+          230,
+          215,
+          185
+        ],
+        "roof": [
+          176,
+          58,
+          46
+        ],
+        "height": 10
+      },
+      "round": {
+        "walker": "teacher",
+        "tiles": 60,
+        "rest_days": 3,
+        "goods": [],
+        "load": 100,
+        "services": [
+          "learning"
+        ]
+      }
+    },
+    {
+      "id": "stadium",
+      "name": "Stadium",
+      "description": "Athletes bring the games to the highest housing tier.",
+      "category": "Culture",
+      "size": 4,
+      "cost": 160,
+      "jobs": 8,
+      "road_reach": 1,
+      "look": {
+        "sprite": "stadium",
+        "shape": "courtyard",
+        "walls": [
+          230,
+          215,
+          185
+        ],
+        "roof": [
+          176,
+          58,
+          46
+        ],
+        "height": 10
+      },
+      "round": {
+        "walker": "athlete",
+        "tiles": 60,
+        "rest_days": 3,
+        "goods": [],
+        "load": 100,
+        "services": [
+          "games"
+        ]
+      }
     }
   ],
   "goals": [
@@ -2291,7 +2830,7 @@
       }
     },
     {
-      "text": "A tax office among the homes pays for the rest, and a watch post keeps fire away.",
+      "text": "A tax office among the homes pays for the rest, and a fire station keeps fire away.",
       "until": {
         "buildings": {
           "building": "watch-post",
@@ -3069,6 +3608,34 @@
         36
       ],
       "sound": "fire"
+    },
+    {
+      "id": "collapse",
+      "kind": "collapse",
+      "name": "Structural failure",
+      "text": "Cracks are spreading. Send an inspector before the building collapses.",
+      "service": "inspection",
+      "days": 20,
+      "spreads": 0,
+      "colour": [
+        202,
+        168,
+        115
+      ]
+    },
+    {
+      "id": "epidemic",
+      "kind": "illness",
+      "name": "Epidemic",
+      "text": "Fever may spread to nearby homes. A physician can stop it before residents flee.",
+      "service": "health",
+      "days": 16,
+      "spreads": 12,
+      "colour": [
+        50,
+        211,
+        178
+      ]
     }
   ],
   "mood": {

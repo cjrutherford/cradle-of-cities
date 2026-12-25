@@ -7,6 +7,15 @@ impl Report<'_> {
     pub(super) fn risks(&mut self, at: Entry, building: &Building) {
         for (i, risk) in building.risks.iter().enumerate() {
             self.known(at, &self.adventure.hazards, &risk.hazard);
+            if building.home.is_none()
+                && self
+                    .adventure
+                    .hazards
+                    .iter()
+                    .any(|h| h.id == risk.hazard && h.kind == crate::HazardKind::Illness)
+            {
+                self.error(at, "only homes can have an illness risk.");
+            }
             self.range(at, "The monthly risk", risk.percent, limits::RISK);
             if building.risks[..i].iter().any(|r| r.hazard == risk.hazard) {
                 self.error(at, "has the same risk twice.");

@@ -9,6 +9,7 @@ use super::{can, choose, colour, drag, fields, long_text, number, pick, pick_opt
 
 pub(super) fn new_hazard(id: String) -> Hazard {
     Hazard {
+        kind: content::HazardKind::Fire,
         sound: None,
         id,
         name: "New hazard".into(),
@@ -26,7 +27,19 @@ pub(super) fn hazard(ui: &mut Ui, h: &mut Hazard, a: &Adventure) {
         long_text(ui, "Told as it strikes", &mut h.text);
         let none = "nothing";
         pick_optional(ui, "Kept away by", &mut h.service, &a.services, none);
-        let after = "days until a building it has struck is lost";
+        use content::HazardKind;
+        ui.label("Hazard type");
+        ui.horizontal(|ui| {
+            ui.radio_value(&mut h.kind, HazardKind::Fire, "Burns down");
+            ui.radio_value(&mut h.kind, HazardKind::Collapse, "Collapses");
+            ui.radio_value(&mut h.kind, HazardKind::Illness, "Illness in homes");
+        });
+        ui.end_row();
+        let after = if h.kind == HazardKind::Illness {
+            "days before a quarter of the residents leave. The home survives"
+        } else {
+            "days until the building is lost"
+        };
         number(ui, "Takes", &mut h.days, limits::DAYS, after);
         let after = "times out of 100 each day, to a building close by";
         number(ui, "Spreads", &mut h.spreads, limits::PERCENT, after);

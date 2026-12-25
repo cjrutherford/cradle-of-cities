@@ -94,6 +94,13 @@ pub fn struck(adventure: &Adventure, hazard: usize, left: i32) -> String {
         None => String::new(),
         Some(who) => format!(" The {who} can end it by getting here in time."),
     };
+    if hazard.kind == content::HazardKind::Illness {
+        return format!(
+            "{}! A quarter of residents leave in {}.{help}",
+            hazard.name,
+            days(left)
+        );
+    }
     format!("{}! It is lost in {}.{help}", hazard.name, days(left))
 }
 

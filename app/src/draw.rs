@@ -622,7 +622,16 @@ fn draw_things(
     }
     for (i, b) in buildings(&world).iter().enumerate() {
         let tint = 0.88 + (i % 5) as f32 * 0.03;
-        let mark = marks.buildings.iter().find(|m| m.0 == b.id);
+        // Coverage visits buildings in ID order and can mark the entire city.
+        let mark = if play.coverage.is_some() {
+            marks
+                .buildings
+                .binary_search_by_key(&b.id, |m| m.0)
+                .ok()
+                .map(|i| &marks.buildings[i])
+        } else {
+            marks.buildings.iter().find(|m| m.0 == b.id)
+        };
         let colour = mark.map_or(Color::srgb(tint, tint, tint), |m| m.1);
         let colour = colour.with_alpha(finished(&world, b.id));
         let mut shape = building(&world, b, i, colour, &art, &turns);
@@ -1057,6 +1066,27 @@ fn flames(world: &World, town: &Town, art: &Art, turns: &Turns, seconds: f32) ->
                 colour: colour.into(),
             });
         };
+        match town.rules().adventure.hazards[hazard].kind {
+            content::HazardKind::Illness => {
+                let top = on.centre + Vec2::Y * (on.size.y / 2.0 + 5.0);
+                for d in [Vec2::ZERO, Vec2::X, Vec2::NEG_X, Vec2::Y, Vec2::NEG_Y] {
+                    ball(top + d * 5.0, 8.0, colour);
+                }
+                continue;
+            }
+            content::HazardKind::Collapse => {
+                for n in -3..=3 {
+                    let up = (seconds * 0.55 + n as f32 * 0.31).fract();
+                    ball(
+                        foot + Vec2::new(n as f32 * wide * 0.1, up * 20.0),
+                        12.0 + up * 10.0,
+                        colour.with_alpha(1.0 - up),
+                    );
+                }
+                continue;
+            }
+            content::HazardKind::Fire => {}
+        }
         for n in 0..PUFFS {
             let up = (seconds * 0.22 + n as f32 / PUFFS as f32).fract();
             let aside = (n as f32 * 2.4 + up * 3.0).sin() * wide * 0.2;

@@ -97,6 +97,7 @@ pub struct Play {
     pub tool: Tool,
     /// The category of buildings on show.
     pub menu: Option<usize>,
+    pub coverage: Option<usize>,
     /// The last one that was open.
     last_menu: Option<usize>,
     /// Shown on the map, and done when the player confirms.
@@ -186,6 +187,7 @@ impl Default for Play {
         Self {
             tool: Tool::Look,
             menu: None,
+            coverage: None,
             last_menu: None,
             plan: None,
             road: None,
@@ -232,6 +234,7 @@ pub struct Marks {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Action {
     Tool(Tool),
+    Coverage(usize),
     /// Show or hide the buildings of a category.
     Menu(usize),
     /// Show the categories, and the buildings of the one that was open last.
@@ -692,6 +695,7 @@ impl Play {
     /// Puts away whatever is open, and takes this tool in hand.
     fn take(&mut self, tool: Tool, town: &Town) {
         self.tool = tool;
+        self.coverage = None;
         if !matches!(tool, Tool::Build(_)) {
             self.menu = None;
         }
@@ -732,7 +736,11 @@ impl Play {
         // First things first.
         let builds = matches!(
             action,
-            Action::Tool(_) | Action::Menu(_) | Action::Build | Action::Page(_)
+            Action::Tool(_)
+                | Action::Coverage(_)
+                | Action::Menu(_)
+                | Action::Build
+                | Action::Page(_)
         );
         if self.stage().is_some() && (builds || action == Action::Pause) {
             return false;
@@ -758,6 +766,12 @@ impl Play {
             Action::Remove => {
                 self.put_away(town);
                 self.leaving = Leaving::AskedRemove;
+            }
+            Action::Coverage(service) => {
+                if service < town.rules().adventure.services.len() {
+                    self.take(Tool::Look, town);
+                    self.coverage = Some(service);
+                }
             }
             Action::Tool(tool) => self.take(tool, town),
             Action::Page(page) => {
@@ -880,8 +894,72 @@ impl Play {
         false
     }
 
+    /// Use the same visit expiry as housing and emergency response.
+    pub fn service_map(&self, town: &Town) -> (Marks, usize, usize) {
+        let mut marks = Marks::default();
+        let (mut served, mut total) = (0, 0);
+        let Some(service) = self.coverage else {
+            return (marks, 0, 0);
+        };
+        let rules = town.rules();
+        let protective = rules.hazards.iter().any(|h| h.service == Some(service));
+        for (id, b) in town.buildings() {
+            if !town.is_built(id) {
+                continue;
+            }
+            let kind = town.kind(b);
+            if kind
+                .round
+                .as_ref()
+                .is_some_and(|r| r.services.contains(&service))
+            {
+                marks.buildings.push((id, Color::srgb(0.35, 0.75, 1.0)));
+                continue;
+            }
+            let mut risk = 0;
+            let covered = if protective {
+                let mut matching = town
+                    .risks(id)
+                    .into_iter()
+                    .filter(|(h, _, _)| rules.hazards[*h].service == Some(service))
+                    .peekable();
+                if matching.peek().is_none() {
+                    continue;
+                }
+                let mut kept = true;
+                for (h, n, safe) in matching {
+                    kept &= safe && town.struck(id).is_none_or(|(hit, _)| hit != h);
+                    risk = risk.max(if town.struck(id).is_some_and(|(hit, _)| hit == h) {
+                        100
+                    } else {
+                        n
+                    });
+                }
+                kept
+            } else if kind.is_home() {
+                town.met(b, sim::rules::Need::Service(service))
+            } else {
+                continue;
+            };
+            total += 1;
+            served += usize::from(covered);
+            let colour = if covered {
+                Color::srgb(0.35, 1.0, 0.53)
+            } else if risk >= crate::ui::threats::CLOSE {
+                Color::srgb(1.0, 0.14, 0.12)
+            } else {
+                Color::srgb(1.0, 0.58, 0.22)
+            };
+            marks.buildings.push((id, colour));
+        }
+        (marks, served, total)
+    }
+
     /// What to colour: the plan or selection, and what it would reach.
     pub fn marks(&self, town: &Town) -> Marks {
+        if self.coverage.is_some() {
+            return self.service_map(town).0;
+        }
         const GOOD: [f32; 4] = [0.25, 1.0, 0.35, 0.8];
         const BAD: [f32; 4] = [0.95, 0.12, 0.08, 0.75];
         const ROUTE: [f32; 4] = [0.15, 0.4, 1.0, 0.45];

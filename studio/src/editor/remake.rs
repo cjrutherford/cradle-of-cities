@@ -485,6 +485,11 @@ fn hazards(screen: &mut Screen, same: &Same) {
         if let Some(service) = &h.service {
             screen.pick("Kept away by", 0, name(&same.0.services, service));
         }
+        match h.kind {
+            content::HazardKind::Fire => (),
+            content::HazardKind::Collapse => screen.click("Collapses"),
+            content::HazardKind::Illness => screen.click("Illness in homes"),
+        }
         screen.set("Takes", 10, h.days);
         screen.set("Spreads", 0, h.spreads);
         screen.colour("Colour", [255, 120, 40], h.colour);
@@ -495,11 +500,13 @@ fn hazards(screen: &mut Screen, same: &Same) {
         }
         screen.editor.go(Place::Building(i));
         screen.settle();
-        for risk in &b.risks {
+        for (index, risk) in b.risks.iter().enumerate() {
             let row = screen.label("Add a risk");
             screen.click("Add a risk");
             screen.number_in(row, 0, risk.percent);
-            assert_eq!(find(&same.0.hazards, &risk.hazard), Some(0), "the first");
+            if find(&same.0.hazards, &risk.hazard) != Some(index) {
+                screen.pick("hazard", index, name(&same.0.hazards, &risk.hazard));
+            }
         }
     }
 }

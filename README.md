@@ -34,16 +34,27 @@ audio, text or data files from the Sierra/Impressions games.
 
 ## Finding city services
 
-- Choose **Services → Watch post** for fire patrols in *First City: lean years*,
-  *The Terraces*, *The Vine Road*, *The Lion of the Hills* and *The Black Sails*.
-  Inspect a building under **Risks** to check its protection. The introductory
-  city and *First City: at your leisure* have no fire hazard.
-- Tap an occupied home and open **Now** to see what it needs for its next level.
-  Culture appears as **plays** from **Services → Theatre**, or **festivals**
-  from **Sacred → Temple of Demeter** in *The Lion of the Hills*. Look for
-  this requirement at the Courtyard house upgrade, or the Great house upgrade
-  for estates in *The Vine Road* and *The Black Sails*.
-- Building inspections and infirmaries are absent from the shipped adventures.
+Start a new **First City: at your leisure** to try all the services. The guided
+introduction stays simple. Saved towns keep the rules of their original adventure.
+
+- Under **Services**, build a **Fire station**, **Architects' office** and
+  **Infirmary** beside roads. Watchmen prevent fires, inspectors repair failing
+  buildings and physicians treat outbreaks. Check **Risks** on a building to
+  see its protection. A fire can spread and a collapse destroys the building.
+  Untreated fever can spread to nearby homes and forces a quarter of the
+  residents to leave, rounded up.
+- Open **Coverage** and scroll across the services. Blue marks providers,
+  green shows current coverage, amber shows a gap and red signals danger.
+  Coverage depends on recent visits. Follow the roads to see where a patrol
+  needs a shorter route.
+- Tap a home and open **Now** for its next upgrade. Beyond the existing
+  levels, homes need inspections and health care, then athletics and education,
+  then stadium games. Find the **Gymnasium**, **Academy** and **Stadium** under
+  **Culture**. The **Theatre** remains under **Services**.
+
+In Studio, choose the hazard type, protective service, response time and spread.
+Assign risks to buildings, restrict illness to homes, and add service requirements
+to housing levels. Difficulty scales how quickly risk builds.
 
 ## Baking art
 

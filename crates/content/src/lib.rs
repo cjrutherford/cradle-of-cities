@@ -19,7 +19,7 @@ mod story;
 mod war;
 mod world;
 
-pub use dangers::{Cause, Feeling, Hazard, Mood, Peril, Risk, Ruin};
+pub use dangers::{Cause, Feeling, Hazard, HazardKind, Mood, Peril, Risk, Ruin};
 pub use difficulty::Difficulty;
 pub use field::{Battlefield, Fields, Formation};
 pub use map::Map;

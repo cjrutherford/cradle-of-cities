@@ -18,6 +18,7 @@ fn fiery(watched: bool, change: impl FnOnce(&mut Adventure)) -> Town {
             days: 40,
         });
         a.hazards.push(Hazard {
+            kind: content::HazardKind::Fire,
             sound: None,
             id: "fire".into(),
             name: "Fire".into(),
@@ -317,4 +318,87 @@ fn a_level_changes_the_numbers_and_the_town_remembers_which() {
     assert_eq!(loaded.money(), town.money());
     let unknown = Town::at(&adventure, "gone", 1).unwrap();
     assert_eq!(unknown.money(), usual.money());
+}
+
+#[test]
+fn fever_spreads_between_occupied_homes_and_treatment_preserves_residents() {
+    let mut town = fiery(false, |a| {
+        a.hazards[0].kind = content::HazardKind::Illness;
+        a.hazards[0].spreads = 100;
+        a.hazards[0].days = 2;
+    });
+    let ids: Vec<_> = town
+        .buildings()
+        .filter(|(_, b)| town.kind(b).is_home())
+        .map(|(i, _)| i)
+        .take(4)
+        .collect();
+    for &id in &ids[..3] {
+        town.buildings.get_mut(&id).unwrap().people = 8;
+    }
+    let service = town.rules.hazards[0].service.unwrap();
+    town.rescue(ids[2], service);
+    town.strike(ids[0], 0);
+    town.strike(ids[3], 0);
+    assert_eq!(town.struck(ids[3]), None);
+    town.threaten();
+    assert!(town.struck(ids[1]).is_some());
+    town.rescue(ids[1], service);
+    town.threaten();
+    assert_eq!(town.building(ids[0]).unwrap().people, 6);
+    assert_eq!(town.building(ids[1]).unwrap().people, 8);
+    assert_eq!(town.lost_buildings(), 0);
+    assert!(ids.iter().all(|&id| town.struck(id).is_none()));
+}
+
+#[test]
+fn inspector_can_save_a_cracked_building_before_the_deadline() {
+    let mut town = fiery(false, |a| {
+        a.hazards[0].kind = content::HazardKind::Collapse;
+        a.hazards[0].days = 1;
+    });
+    let ids: Vec<_> = town
+        .buildings()
+        .filter(|(_, b)| town.kind(b).is_home())
+        .map(|(i, _)| i)
+        .take(2)
+        .collect();
+    for &id in &ids {
+        town.strike(id, 0);
+    }
+    town.rescue(ids[0], town.rules.hazards[0].service.unwrap());
+    town.threaten();
+    assert!(town.building(ids[0]).is_some());
+    assert!(town.building(ids[1]).is_none());
+}
+
+#[test]
+fn municipal_upgrades_require_current_visits_and_survive_a_save() {
+    let game = Adventure::read(include_str!("../../../adventures/first-city-free.json")).unwrap();
+    let house = find(&game.buildings, "house").unwrap();
+    let mut town = Town::new(game, 42).unwrap();
+    town.apply(&crate::town::Command::Build(house, (6, 33)))
+        .unwrap();
+    let id = town.buildings().next().unwrap().0;
+    let home = town.buildings.get_mut(&id).unwrap();
+    home.people = 8;
+    home.stock.fill(5);
+    home.served.fill(Some(0));
+    let last = town.kind(&town.buildings[&id]).levels.len() - 1;
+    assert_eq!(town.deserved_level(&town.buildings[&id]), last);
+    for (service, below) in [
+        ("games", 1),
+        ("learning", 2),
+        ("athletics", 2),
+        ("health", 3),
+        ("inspection", 3),
+    ] {
+        let i = find(&town.rules.adventure.services, service).unwrap();
+        town.buildings.get_mut(&id).unwrap().served[i] = None;
+        assert_eq!(town.deserved_level(&town.buildings[&id]), last - below);
+        town.buildings.get_mut(&id).unwrap().served[i] = Some(0);
+    }
+    let saved = town.save();
+    let loaded = Town::load(&saved).unwrap();
+    assert_eq!(loaded.deserved_level(&loaded.buildings[&id]), last);
 }

@@ -73,6 +73,7 @@ enum Part {
 
 #[derive(Component, Clone, Copy)]
 enum Line {
+    Coverage,
     /// One of the numbers along the top.
     Total(usize),
     Standing,
@@ -129,6 +130,7 @@ enum Needs {
     Sheet,
     /// The bar: what is in hand, or the kinds of buildings there are.
     Tools,
+    Coverage,
     Categories,
     /// To put away what the sheet shows.
     Close,
@@ -672,6 +674,16 @@ fn setup(
                     strip(bar, Needs::Tools, JustifyContent::Center, |r| {
                         tools(r, &kit, adventure);
                     });
+                    bar.spawn((Needs::Coverage, column(3.0)))
+                        .with_children(|c| {
+                            c.spawn((Line::Coverage, kit.bold("", 13.0, TEXT)));
+                            strip(c, (), JustifyContent::Center, |r| {
+                                r.spawn(kit.words("Close", Action::Tool(Tool::Look)));
+                                for (i, s) in adventure.services.iter().enumerate() {
+                                    r.spawn(kit.words(&s.name, Action::Coverage(i)));
+                                }
+                            });
+                        });
                     // In the place of the tools, and not above them.
                     strip(bar, Needs::Categories, JustifyContent::Center, |r| {
                         r.spawn(kit.tool(Icon::Clear, "Close", Action::Tool(Tool::Look)));
@@ -725,6 +737,9 @@ fn tools(r: &mut ChildSpawnerCommands, kit: &Kit, adventure: &Adventure) {
         if page.is_in(adventure) {
             r.spawn(kit.tool(icon, label, Action::Page(page)));
         }
+    }
+    if !adventure.services.is_empty() {
+        r.spawn(kit.tool(Icon::Coverage, "Coverage", Action::Coverage(0)));
     }
     r.spawn(kit.tool(Icon::Games, "Games", Action::Show(Stage::Adventures)));
 }
@@ -1014,6 +1029,16 @@ fn write_lines(
                     g.0.clone()
                 }
             }),
+            Line::Coverage => match play.coverage {
+                Some(i) => {
+                    let (_, served, total) = play.service_map(town);
+                    format!(
+                        "{}   {served}/{total} served · Blue provider · Green covered · Amber gap · Red danger",
+                        town.rules().adventure.services[i].name
+                    )
+                }
+                None => String::new(),
+            },
             Line::Remark => words::remark(town),
             Line::Warning => threats::warnings(town),
             Line::Mood => threats::mood(town),
@@ -1110,7 +1135,10 @@ fn show_state(
             Needs::Warning => warning,
             Needs::Mood => town.mood().is_some(),
             Needs::Sheet => message || looks,
-            Needs::Tools => play.stages.is_empty() && play.menu.is_none(),
+            Needs::Coverage => play.stages.is_empty() && play.coverage.is_some(),
+            Needs::Tools => {
+                play.stages.is_empty() && play.menu.is_none() && play.coverage.is_none()
+            }
             Needs::Categories => play.stages.is_empty() && play.menu.is_some(),
             Needs::Close => message && !looks && !play.asks() && (tapped || play.notice.is_some()),
             Needs::Lost => town.outcome() == Outcome::Lost,
@@ -1171,6 +1199,7 @@ fn show_state(
             // One thing at a time is in use, and a page is one.
             Action::Tool(Tool::Look) => play.tool == Tool::Look && play.menu.is_none() && !looks,
             Action::Tool(tool) => tool == play.tool,
+            Action::Coverage(i) => play.coverage == Some(i),
             Action::Menu(category) => play.menu == Some(category),
             Action::Choose(level) => level == play.chosen_level(town),
             Action::Pause => play.paused,

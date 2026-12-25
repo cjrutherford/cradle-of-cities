@@ -37,6 +37,15 @@ fn orders(town: &Town) -> Vec<Command> {
         return sails(town);
     }
     let kinds = &town.rules().adventure.buildings;
+    let municipal = [
+        "architects-office",
+        "infirmary",
+        "gymnasium",
+        "academy",
+        "stadium",
+    ]
+    .iter()
+    .all(|id| content::find(kinds, id).is_some());
     let build = |id: &str, at: Tile| {
         Command::Build(content::find(kinds, id).expect("a starter building"), at)
     };
@@ -62,15 +71,27 @@ fn orders(town: &Town) -> Vec<Command> {
     all.push(build("storehouse", (9, 33)));
     all.push(build("sheep-pasture", (3, 33)));
     all.push(build("wheat-farm", (4, 22)));
-    all.extend(homes(30, 23, 6));
+    if !municipal {
+        all.extend(homes(30, 23, 6));
+    }
     all.push(line((8, 33), (8, 43)));
     all.push(build("olive-grove", (5, 39)));
     all.push(build("olive-press", (9, 36)));
     all.push(build("theatre", (12, 33)));
     all.push(build("olive-grove", (9, 39)));
-    all.push(build("market", (35, 30)));
+    let market_x = if municipal { 36 } else { 35 };
+    all.push(build("market", (market_x, 30)));
     // One pasture clothes only some of the homes.
     all.push(build("sheep-pasture", (5, 36)));
+    if municipal {
+        all.extend([
+            build("architects-office", (22, 30)),
+            build("infirmary", (24, 30)),
+            build("gymnasium", (26, 29)),
+            build("academy", (29, 29)),
+            build("stadium", (32, 28)),
+        ]);
+    }
     all
 }
 
@@ -389,6 +410,12 @@ pub fn show(part: &str, town: &mut Town, play: &mut Play) -> Result<(), String> 
             true => Ok(()),
             false => Err("they have nothing to say".into()),
         };
+    }
+    if let Some(name) = part.strip_prefix("coverage:") {
+        let service = content::find(&town.rules().adventure.services, name)
+            .ok_or_else(|| format!("Unknown service {name}"))?;
+        play.act(Action::Coverage(service), town);
+        return Ok(());
     }
     // `market:risks` is the market, with that tab open.
     if let Some((part, tab)) = part.split_once(':') {
@@ -714,6 +741,27 @@ mod tests {
         let town = played(1, 30);
         assert!(town.outcome() == Outcome::Won, "{:?}", town.reached());
         assert_eq!((town.chapter(), town.hint()), (3, None));
+    }
+
+    #[test]
+    fn free_city_services_reach_homes_and_coverage_closes_cleanly() {
+        let mut town = played(2, 20);
+        let mut play = Play::default();
+        for name in [
+            "watch",
+            "inspection",
+            "health",
+            "athletics",
+            "learning",
+            "games",
+        ] {
+            let i = content::find(&town.rules().adventure.services, name).unwrap();
+            play.act(Action::Coverage(i), &mut town);
+            let (_, served, total) = play.service_map(&town);
+            assert!(total > 0 && served > 0, "{name} {served}/{total}");
+        }
+        play.act(Action::Tool(crate::play::Tool::Look), &mut town);
+        assert_eq!(play.coverage, None);
     }
 
     #[test]

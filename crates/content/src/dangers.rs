@@ -3,11 +3,28 @@
 use crate::Colour;
 use serde::{Deserialize, Serialize};
 
+/// What happens when nobody answers a call for help.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum HazardKind {
+    #[default]
+    Fire,
+    Collapse,
+    Illness,
+}
+impl HazardKind {
+    fn is_fire(&self) -> bool {
+        *self == Self::Fire
+    }
+}
+
 /// Strikes buildings, such as fire. Which ones, and how soon, is up to each
 /// building: see [`Risk`].
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Hazard {
+    #[serde(default, skip_serializing_if = "HazardKind::is_fire")]
+    pub kind: HazardKind,
     pub id: String,
     pub name: String,
     /// What the player is told as it strikes.
@@ -16,7 +33,7 @@ pub struct Hazard {
     /// hurries to where it has struck to end it. None is nobody.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub service: Option<String>,
-    /// A building it has struck does no work, and is lost after so many days.
+    /// A building it has struck does no work, until rescued or the deadline passes.
     pub days: i32,
     /// Each day, this many times out of 100, it strikes a building close by too.
     #[serde(default, skip_serializing_if = "crate::is_zero")]

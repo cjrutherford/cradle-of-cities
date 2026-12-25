@@ -90,3 +90,12 @@ A picture covers 8 by 8 tiles and then repeats. `repeat` puts it in that space m
 than once, for smaller stones or finer grass, and `colour` moves it towards a colour.
 Which terrain, road and hillside uses which picture is written in the adventure and
 chosen in the Studio, as are pictures a creator brings.
+
+## Civic buildings
+
+The shipped Greek atlas includes a manually appended strip starting at y = 3992.
+It holds the fire station, architects' office, infirmary, gymnasium, academy and
+stadium. Each uses an original illustration and its horizontal mirror, repeated
+for the opposite rotations. Preserve the strip and its six building entries in
+`pictures/greek.json` when rebuilding the atlas. The model baker does not
+recreate them.

@@ -112,7 +112,7 @@ impl Town {
         }
     }
 
-    /// The hazard that has struck this building, and in how many days it is lost.
+    /// The active hazard and days left to intervene.
     pub fn struck(&self, id: u32) -> Option<(usize, i32)> {
         let threats = self.dangers.threats.get(&id)?;
         let struck = |(&hazard, t): (&usize, &Threat)| t.struck.map(|days| (hazard, days));
@@ -231,7 +231,12 @@ impl Town {
             }
             if let Some((hazard, days)) = self.struck(id) {
                 if days <= 1 {
-                    self.destroy(id);
+                    if rules.adventure.hazards[hazard].kind == content::HazardKind::Illness {
+                        self.threat(id, hazard).struck = None;
+                        self.displace(id, 25);
+                    } else {
+                        self.destroy(id);
+                    }
                 } else {
                     self.threat(id, hazard).struck = Some(days - 1);
                     if self.rng.below(100) < rules.hazards[hazard].spreads as u32 {
@@ -241,6 +246,11 @@ impl Town {
                 continue;
             }
             for &(hazard, percent) in &rules.kinds[self.buildings[&id].kind].risks {
+                if rules.adventure.hazards[hazard].kind == content::HazardKind::Illness
+                    && self.buildings[&id].people == 0
+                {
+                    continue;
+                }
                 let threat = *self.threat(id, hazard);
                 if self.keeps_away(hazard, threat) {
                     continue;
@@ -287,13 +297,24 @@ impl Town {
             .collect();
         found.sort_unstable();
         found.dedup();
-        found.retain(|&id| id != from && self.can_strike(id, hazard));
+        found.retain(|&id| {
+            id != from
+                && self.can_strike(id, hazard)
+                && !self
+                    .dangers
+                    .threats
+                    .get(&id)
+                    .and_then(|ts| ts.get(&hazard))
+                    .is_some_and(|t| self.keeps_away(hazard, *t))
+        });
         found
     }
 
     fn can_strike(&self, id: u32, hazard: usize) -> bool {
         let at_risk = |b: &Building| self.kind(b).risks.iter().any(|&(h, _)| h == hazard);
         self.is_built(id)
+            && (self.rules.adventure.hazards[hazard].kind != content::HazardKind::Illness
+                || self.buildings[&id].people > 0)
             && self.struck(id).is_none()
             && self.buildings.get(&id).is_some_and(at_risk)
     }
@@ -347,20 +368,23 @@ impl Town {
     /// Part of the people in every home.
     pub(crate) fn drive_out(&mut self, percent: i32) {
         let homes = self.buildings.iter().filter(|(_, b)| b.people > 0);
-        let homes: Vec<(u32, i32)> = homes.map(|(&id, b)| (id, b.people)).collect();
-        for (id, people) in homes {
-            let mut going = (people * percent + 99) / 100;
-            let Some(&door) = self.doors(&self.buildings[&id]).first() else {
-                continue;
-            };
-            if let Some(b) = self.buildings.get_mut(&id) {
-                b.people -= going;
-            }
-            while going > 0 {
-                let people = going.min(self.rules.adventure.rules.settlers_at_once);
-                going -= people;
-                self.send(door, self.rules.settler, Job::Leave { people });
-            }
+        let homes: Vec<u32> = homes.map(|(&id, _)| id).collect();
+        for id in homes {
+            self.displace(id, percent);
+        }
+    }
+
+    fn displace(&mut self, id: u32, percent: i32) {
+        let people = self.buildings[&id].people;
+        let mut going = (people * percent + 99) / 100;
+        self.buildings.get_mut(&id).unwrap().people -= going;
+        let Some(&door) = self.doors(&self.buildings[&id]).first() else {
+            return;
+        };
+        while going > 0 {
+            let people = going.min(self.rules.adventure.rules.settlers_at_once);
+            going -= people;
+            self.send(door, self.rules.settler, Job::Leave { people });
         }
     }
 

@@ -26,6 +26,7 @@ pub enum Icon {
     DownLeft,
     UpLeft,
     Build,
+    Coverage,
 }
 
 /// Pixels along each side of an icon.
@@ -38,7 +39,7 @@ pub fn sheet() -> (Image, TextureAtlasLayout) {
     use Icon::*;
     let all = [
         Pause, Play, Slower, Faster, Turn, Undo, Games, Look, Road, Block, Clear, Gods, World,
-        Work, Army, UpRight, DownRight, DownLeft, UpLeft, Build,
+        Work, Army, UpRight, DownRight, DownLeft, UpLeft, Build, Coverage,
     ];
     let (width, height) = (SIZE * all.len() as u32, SIZE);
     let mut pixels = Vec::with_capacity((width * height * 4) as usize);
@@ -119,6 +120,9 @@ fn covers(icon: Icon, p: Vec2) -> bool {
         (0.0..=1.0).contains(&along) && (p.y - y).abs() <= half * (1.0 - along)
     };
     match icon {
+        Icon::Coverage => {
+            ring(middle, 8.0, 1.8) || ring(middle, 4.5, 1.6) || from_middle.length() < 2.0
+        }
         Icon::Pause => boxed(6.0, 5.0, 4.0, 14.0) || boxed(14.0, 5.0, 4.0, 14.0),
         Icon::Play => arrow(7.0, 12.0, 12.0, 8.0),
         Icon::Slower => boxed(5.0, 10.6, 14.0, 2.8),
