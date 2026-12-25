@@ -231,6 +231,16 @@ impl WalkerArt {
         self.first[heading % 4] + (step as usize).min(self.frames - 1)
     }
 
+    /// Offset each marcher within the cycle. A halted rank uses the planted pose.
+    pub fn march(&self, heading: usize, distance: f32, slot: i32, moving: bool) -> usize {
+        let along = if moving {
+            distance + self.stride * slot as f32 * 0.37
+        } else {
+            0.0
+        };
+        self.frame(heading, along)
+    }
+
     /// Its size, and from its feet to its middle.
     pub fn shape(&self, heading: usize) -> (Vec2, Vec2) {
         self.shapes[heading % 4]
@@ -659,6 +669,35 @@ fn draw_walker(canvas: &mut Canvas, at: UVec2, frame: u32) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn marching_uses_four_poses_and_halts_on_the_planted_foot() {
+        let adventure = crate::games().pop().unwrap();
+        let sheet = Sheet::placeholders(&adventure)
+            .with_baked(crate::PICTURE_LIST, crate::PICTURES)
+            .unwrap();
+        for name in [
+            "militiaman",
+            "archer",
+            "hoplite",
+            "rider",
+            "raider",
+            "corsair",
+            "watchman",
+        ] {
+            let walker = sheet.walker(content::find(&adventure.walkers, name).unwrap());
+            for heading in 0..4 {
+                let start = walker.frame(heading, 0.0);
+                let poses = [0, 1, 2, 3, 4].map(|step| {
+                    walker.march(heading, (step as f32 + 0.1) * walker.stride / 4.0, 0, true)
+                        - start
+                });
+                assert_eq!(poses, [0, 1, 2, 3, 0], "{name}");
+                assert_ne!(walker.march(heading, 0.0, 1, true), start);
+                assert_eq!(walker.march(heading, 0.4, 1, false), start);
+            }
+        }
+    }
 
     #[test]
     fn the_games_pictures_are_readable_and_everything_has_one() {

@@ -604,11 +604,15 @@ fn sprite_preview_controls_do_not_edit_the_game() {
     screen.settle();
     screen.click("Pause");
     screen.click("Up left");
-    let first = screen.sees("1 / 2");
-    screen.click("Next frame");
-    assert!(screen.sees(if first { "2 / 2" } else { "1 / 2" }));
+    let first = (0..4)
+        .find(|i| screen.sees(&format!("{} / 4", i + 1)))
+        .unwrap();
+    for step in 1..=4 {
+        screen.click("Next frame");
+        assert!(screen.sees(&format!("{} / 4", (first + step) % 4 + 1)));
+    }
     screen.click("Previous frame");
-    assert!(screen.sees(if first { "1 / 2" } else { "2 / 2" }));
+    assert!(screen.sees(&format!("{} / 4", (first + 3) % 4 + 1)));
     screen.click("Play");
     assert!(screen.sees("Pause"));
     screen

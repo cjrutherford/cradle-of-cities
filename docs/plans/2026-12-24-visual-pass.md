@@ -100,7 +100,6 @@ It does not certify release readiness or fresh device performance.
 | Creation and publishing | 9 | The editor previews turns, steps and anchors. An imported gate matched between playtest and a Linux export. Check other export targets separately. |
 | Engineering and portability | 8 | The tablet accepted the update in place. A fresh busy-town benchmark with sound is still due. |
 | Interface and accessibility | 7 | Grouped town totals, clearer inspections, reduced motion and selected squad direction markers. Check larger type and narrow landscape screens. |
-| Visual finish | 8 | Painted terrain, campaigns, portraits, defenses and troops. The new figures have only two poses per heading, and towers can obscure the gate from behind. |
+| Visual finish | 8 | Painted terrain, campaigns, portraits, defenses and troops. Troops and watchmen use four poses per heading. Foreground defenses fade when they cover a gate or soldier. |
 
-**Current assessment 40/50, or 8.0/10.** The largest remaining visual gains
-are smoother walking cycles and clearer overlaps in crowded battles.
+**Current assessment 40/50, or 8.0/10.** Check the new walking cycles and squad markers at tablet scale before revising the score.

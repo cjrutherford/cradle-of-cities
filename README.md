@@ -32,6 +32,19 @@ adb shell am start -n dev.jankcity.m0/dev.jankcity.Game --ez bench true
 This is an original work. It recreates a style of play, and uses no names, art,
 audio, text or data files from the Sierra/Impressions games.
 
+## Finding city services
+
+- Choose **Services → Watch post** for fire patrols in *First City: lean years*,
+  *The Terraces*, *The Vine Road*, *The Lion of the Hills* and *The Black Sails*.
+  Inspect a building under **Risks** to check its protection. The introductory
+  city and *First City: at your leisure* have no fire hazard.
+- Tap an occupied home and open **Now** to see what it needs for its next level.
+  Culture appears as **plays** from **Services → Theatre**, or **festivals**
+  from **Sacred → Temple of Demeter** in *The Lion of the Hills*. Look for
+  this requirement at the Courtyard house upgrade, or the Great house upgrade
+  for estates in *The Vine Road* and *The Black Sails*.
+- Building inspections and infirmaries are absent from the shipped adventures.
+
 ## Baking art
 
 The baker turns 3D models (`.glb`) into the sprite sheet that the game draws. A

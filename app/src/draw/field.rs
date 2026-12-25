@@ -4,7 +4,7 @@ use battle::field::{Fort, Order, Squad, TILE, Target, WAYS};
 use bevy::prelude::*;
 use sim::town::Town;
 
-use super::{Placed, Thing, bar, building};
+use super::{Badge, Combat, Placed, Thing, building};
 use crate::art::WalkerArt;
 use crate::play::{Marks, Play};
 use crate::{Art, Turns, World};
@@ -12,7 +12,7 @@ use crate::{Art, Turns, World};
 const OURS: Color = Color::srgb(0.3, 0.6, 1.0);
 const THEIRS: Color = Color::srgb(0.9, 0.2, 0.15);
 /// No more soldiers than this are drawn for a squad, however many it has.
-const MOST: i32 = 24;
+const MOST: i32 = 7;
 /// A squad stands within its tile, more or less.
 const FILLS: f32 = 1.15;
 const FRONT: f32 = 0.3;
@@ -24,6 +24,7 @@ pub fn things(
     (t, seconds): (f32, f32),
     play: &Play,
     things: &mut Vec<Thing>,
+    combat: &mut Combat,
 ) {
     let Some((town, field, _)) = world.field() else {
         return;
@@ -32,11 +33,18 @@ pub fn things(
         let placed = standing(town, fort);
         let on = building(world, &placed, 0, Color::WHITE, art, turns);
         let top = on.centre + Vec2::Y * (on.size.y / 2.0 + 4.0);
-        let (depth, wide) = (on.depth + 0.2, 24.0 * placed.size as f32);
+        let wide = 24.0 * placed.size as f32;
+        combat.fort(town, &placed, things.len());
         things.push(on);
         let sound = fort.soundness() as f32 / 100.0;
         if sound < 1.0 {
-            bar(things, art, top, depth, wide, sound, THEIRS);
+            combat.badges.push(Badge {
+                at: top,
+                wide,
+                left: sound,
+                colour: THEIRS,
+                direction: None,
+            });
         }
     }
     for squad in &field.squads {
@@ -53,6 +61,7 @@ pub fn things(
             (t, seconds),
             (own, chosen),
             things,
+            combat,
         );
     }
 }
@@ -93,6 +102,7 @@ fn soldiers(
     (t, seconds): (f32, Option<f32>),
     (own, chosen): (bool, bool),
     things: &mut Vec<Thing>,
+    combat: &mut Combat,
 ) {
     let (rules, view) = (town.rules(), world.view(turns));
     let troop = &rules.adventure.troops[squad.troop];
@@ -105,6 +115,9 @@ fn soldiers(
     // There are pictures from four sides only.
     let heading = squad.faces / 2 + usize::from(turns.0);
     let (size, lift) = look.shape(heading);
+    // Keep the feet fixed and leave space between helmets in adjacent ranks.
+    let scale = (27.0 / size.y).min(1.0);
+    let (size, lift) = (size * scale, lift * scale);
 
     let most = troop.squad.clamp(1, MOST);
     let men = (squad.count * most + troop.squad - 1) / troop.squad.max(1);
@@ -128,12 +141,13 @@ fn soldiers(
         let across = across * apart;
         let at = Vec2::new(x, y) + ahead * along + ahead.perp() * across;
         let depth = view.depth(at.x, at.y);
+        combat.ranks.push(things.len());
         things.push(Thing {
             depth,
             front: [depth + FRONT; 2],
             centre: world.place(view, at.x, at.y) + lift,
             size,
-            index: look.frame(heading, at.dot(ahead)),
+            index: look.march(heading, at.dot(ahead), i, now != squad.was),
             colour: match (chosen, look.tint) {
                 (true, _) => Color::srgb(1.0, 0.95, 0.45),
                 (false, Some([r, g, b])) => Color::srgb_u8(r, g, b),
@@ -144,19 +158,14 @@ fn soldiers(
     let over = world.place(view, x, y) + Vec2::Y * (lift.y + size.y / 2.0 + 9.0);
     let left = squad.count as f32 / troop.squad.max(1) as f32;
     let side = if own { OURS } else { THEIRS };
-    bar(
-        things,
-        art,
-        over,
-        view.depth(x, y) + 0.5,
-        30.0,
-        left.min(1.0),
-        side,
-    );
-    if chosen {
-        let forward = (view.project(x + ahead.x, y + ahead.y) - view.project(x, y)).normalize();
-        super::facing(things, art, over, view.depth(x, y) + 0.5, forward);
-    }
+    combat.badges.push(Badge {
+        at: over,
+        wide: 22.0,
+        left: left.min(1.0),
+        colour: side,
+        direction: chosen
+            .then(|| (view.project(x + ahead.x, y + ahead.y) - view.project(x, y)).normalize()),
+    });
 }
 
 /// The place to hold, where the chosen squads stand, and where they go.

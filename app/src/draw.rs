@@ -615,6 +615,7 @@ fn draw_things(
 ) {
     let view = world.view(&turns);
     let mut things = Vec::new();
+    let mut combat = Combat::default();
     if let World::Game(town) = &*world {
         effects.update(town, &play, clock.delta_secs());
         effects.landscape(&world, view, art.0.ball(), &mut things);
@@ -628,11 +629,14 @@ fn draw_things(
         if matches!(&*world, World::Game(_)) {
             effects.feedback(b.id, &mut shape, mark.is_none(), art.0.ball(), &mut things);
         }
+        if let World::Game(town) = &*world {
+            combat.fort(town, b, things.len());
+        }
         things.push(shape);
     }
     let t = play.within_step(fixed.overstep_fraction());
     let now = (t, clock.elapsed_secs());
-    field::things(&world, &art, &turns, now, &play, &mut things);
+    field::things(&world, &art, &turns, now, &play, &mut things, &mut combat);
     let t = match &*world {
         World::Game(town) => lulled(town, t),
         _ => t,
@@ -648,6 +652,7 @@ fn draw_things(
             (t, clock.elapsed_secs()),
             &play,
             &mut things,
+            &mut combat,
         );
         things.extend(flames(&world, town, &art, &turns, clock.elapsed_secs()));
         goods_on_the_way(
@@ -676,6 +681,7 @@ fn draw_things(
         };
         things.push(building(&world, &planned, 0, colour, &art, &turns));
     }
+    combat.finish(&mut things, &art, 2.0 * view.map_size + 4.0);
     things.sort_by(|a, b| a.depth.total_cmp(&b.depth));
     let mesh = things_mesh(&things, &art.0.layout, !world.is_flat());
     if let Err(problem) = meshes.insert(shown.id(), mesh) {
@@ -806,6 +812,98 @@ fn walkers(
     }
 }
 
+/// Keep strength and direction together, above scenery and other ranks.
+struct Badge {
+    at: Vec2,
+    wide: f32,
+    left: f32,
+    colour: Color,
+    direction: Option<Vec2>,
+}
+
+impl Badge {
+    fn bounds(&self) -> Rect {
+        let mut area = Rect::from_center_size(self.at, Vec2::new(self.wide + 6.0, 10.0));
+        if self.direction.is_some() {
+            area.max.y += 15.0;
+        }
+        area
+    }
+
+    fn place(&mut self, occupied: &[Rect]) -> Rect {
+        let mut area = self.bounds();
+        // Work from the lowest rank up, leaving the front row anchored.
+        for other in occupied {
+            if !area.intersect(*other).is_empty() {
+                self.at.y += other.max.y - area.min.y + 1.0;
+                area = self.bounds();
+            }
+        }
+        area
+    }
+}
+
+#[derive(Default)]
+struct Combat {
+    forts: Vec<usize>,
+    gates: Vec<usize>,
+    ranks: Vec<usize>,
+    badges: Vec<Badge>,
+}
+
+impl Combat {
+    fn fort(&mut self, town: &Town, placed: &Placed, index: usize) {
+        if let Some((kind, _)) = placed.look
+            && let Some(defence) = town.rules().adventure.buildings[kind].defence
+        {
+            if defence.gate {
+                self.gates.push(index);
+            } else {
+                self.forts.push(index);
+            }
+        }
+    }
+
+    fn reveal(&self, things: &mut [Thing]) {
+        for &index in &self.forts {
+            let fort = &things[index];
+            let covers = |&i: &usize| {
+                let target = &things[i];
+                let delta = (target.centre - fort.centre).abs();
+                target.depth < fort.depth
+                    && delta.x < fort.size.x * 0.45
+                    && delta.y < fort.size.y * 0.45
+            };
+            if self.gates.iter().chain(&self.ranks).any(covers) {
+                things[index].colour = fort.colour.with_alpha(fort.colour.alpha() * 0.26);
+            }
+        }
+    }
+
+    fn finish(mut self, things: &mut Vec<Thing>, art: &Art, depth: f32) {
+        self.reveal(things);
+        self.badges.sort_by(|a, b| a.at.y.total_cmp(&b.at.y));
+        let mut occupied = Vec::with_capacity(self.badges.len());
+        for mut badge in self.badges {
+            let bounds = badge.place(&occupied);
+            let slot = occupied.partition_point(|r| r.max.y <= bounds.max.y);
+            occupied.insert(slot, bounds);
+            bar(
+                things,
+                art,
+                badge.at,
+                depth,
+                badge.wide,
+                badge.left,
+                badge.colour,
+            );
+            if let Some(dir) = badge.direction {
+                facing(things, art, badge.at, depth, dir);
+            }
+        }
+    }
+}
+
 /// How much of something is left.
 fn bar(
     things: &mut Vec<Thing>,
@@ -831,7 +929,7 @@ fn bar(
 
 /// Point in the projected direction of travel, clear of the strength bar.
 fn facing(things: &mut Vec<Thing>, art: &Art, over: Vec2, depth: f32, forward: Vec2) {
-    let tip = over + forward * (12.0 + forward.x.abs() * 10.0);
+    let tip = over + Vec2::Y * 12.0 + forward * 2.5;
     for (diameter, colour) in [(5.0, Color::srgb(0.16, 0.1, 0.07)), (3.0, CHOSEN)] {
         for n in -3_i32..=3 {
             let offset = forward.perp() * n as f32 - forward * n.abs() as f32;
@@ -857,6 +955,7 @@ fn soldiers(
     (t, seconds): (f32, f32),
     play: &Play,
     things: &mut Vec<Thing>,
+    combat: &mut Combat,
 ) {
     const ROW: i32 = 3;
     const APART: f32 = 0.27;
@@ -869,15 +968,13 @@ fn soldiers(
             let on = building(world, b, i, Color::WHITE, art, turns);
             let at = on.centre + Vec2::Y * (on.size.y / 2.0 + 4.0);
             let wide = 24.0 * b.size as f32;
-            bar(
-                things,
-                art,
+            combat.badges.push(Badge {
                 at,
-                on.depth + 0.2,
                 wide,
-                sound as f32 / 100.0,
-                Color::srgb(1.0, 0.52, 0.38),
-            );
+                left: sound as f32 / 100.0,
+                colour: Color::srgb(1.0, 0.52, 0.38),
+                direction: None,
+            });
         }
     }
     for squad in town.squads() {
@@ -893,6 +990,7 @@ fn soldiers(
         let heading = squad.dir as usize + usize::from(turns.0);
         let (size, lift) = look.shape(heading);
         let chosen = play.squad == Some(squad.id);
+        let moving = (squad.prev_x, squad.prev_y) != (squad.x, squad.y);
         let most = troop.squad.min(ROW * ROW);
         let men = (squad.count * most + troop.squad - 1) / troop.squad;
         for i in 0..men.clamp(1, most) {
@@ -904,12 +1002,13 @@ fn soldiers(
             }
             let (x, y) = (x + dx * along - dy * across, y + dy * along + dx * across);
             let depth = view.depth(x, y);
+            combat.ranks.push(things.len());
             things.push(Thing {
                 depth,
                 front: [depth + FRONT; 2],
                 centre: world.place(view, x, y) + lift,
                 size,
-                index: look.frame(heading, x * dx + y * dy),
+                index: look.march(heading, x * dx + y * dy, i, moving),
                 colour: match (chosen, look.tint) {
                     (true, _) => CHOSEN,
                     (false, Some([r, g, b])) => Color::srgb_u8(r, g, b),
@@ -923,12 +1022,14 @@ fn soldiers(
             false => Color::srgb(0.3, 0.6, 1.0),
         };
         let left = squad.count as f32 / troop.squad as f32;
-        let depth = view.depth(x, y) + 0.5;
-        bar(things, art, over, depth, 26.0, left.min(1.0), side);
-        if chosen {
-            let forward = (view.project(x + dx, y + dy) - view.project(x, y)).normalize();
-            facing(things, art, over, depth, forward);
-        }
+        combat.badges.push(Badge {
+            at: over,
+            wide: 22.0,
+            left: left.min(1.0),
+            colour: side,
+            direction: chosen
+                .then(|| (view.project(x + dx, y + dy) - view.project(x, y)).normalize()),
+        });
     }
 }
 
@@ -1094,6 +1195,58 @@ fn things_mesh(things: &[Thing], sheet: &TextureAtlasLayout, hilly: bool) -> Mes
 #[cfg(test)]
 mod street_tests {
     use super::*;
+
+    #[test]
+    fn crowded_badges_clear_arrows_without_moving_sideways() {
+        let mut occupied = Vec::new();
+        for x in [0.0, 4.0, -8.0, 100.0] {
+            let mut badge = Badge {
+                at: Vec2::new(x, 20.0),
+                wide: 22.0,
+                left: 1.0,
+                colour: CHOSEN,
+                direction: Some(Vec2::X),
+            };
+            let area = badge.place(&occupied);
+            assert_eq!(badge.at.x, x);
+            assert!(occupied.iter().all(|r| area.intersect(*r).is_empty()));
+            if x == 100.0 {
+                assert_eq!(badge.at.y, 20.0);
+            }
+            occupied.push(area);
+        }
+    }
+
+    #[test]
+    fn only_a_fort_in_front_of_a_gate_or_rank_fades() {
+        let sprite = |depth, x| Thing {
+            depth,
+            front: [depth; 2],
+            centre: Vec2::new(x, 0.0),
+            size: Vec2::splat(64.0),
+            index: 0,
+            colour: Color::WHITE,
+        };
+        let mut things = [
+            sprite(1.0, 0.0),
+            sprite(2.0, 0.0),
+            sprite(3.0, 0.0),
+            sprite(3.0, 100.0),
+            sprite(2.0, 200.0),
+            sprite(3.0, 200.0),
+        ];
+        let combat = Combat {
+            forts: vec![0, 2, 3, 5],
+            gates: vec![1],
+            ranks: vec![4],
+            ..default()
+        };
+        combat.reveal(&mut things);
+        assert_eq!(
+            things.map(|thing| thing.colour.alpha() < 1.0),
+            [false, false, true, false, false, true]
+        );
+    }
 
     #[test]
     fn river_bends_round_in_both_directions_without_moving_straight_banks() {

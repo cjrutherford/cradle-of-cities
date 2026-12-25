@@ -14,7 +14,7 @@ tools/picturegen/run.sh tools/picturegen/first-city.json pictures/ granary    # 
 
 The shipped military and watch artwork uses ImageGen sheets made from the local
 reference paintings. It occupies rows 3428 onward in `pictures/greek.png`.
-The four painted turns per building and the two steps per heading for each
+The four painted turns per building and the four steps per heading for each
 figure are indexed in `pictures/greek.json`. The two left/right pairs of
 headings share mirrored poses. The older clay recipe below does not include
 these additions. Bake into `dist/` and transfer only the sprites you want to
