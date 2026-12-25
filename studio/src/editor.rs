@@ -357,7 +357,7 @@ impl Editor {
     }
 
     fn bar(&mut self, ui: &mut Ui) {
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             ui.menu_button("New", |ui| {
                 if ui.button("Empty adventure").clicked() {
                     self.leave(Leaving::New(Box::new(crate::empty())));
@@ -384,7 +384,25 @@ impl Editor {
                 self.document.redo();
             }
             ui.separator();
-            let play = can(ui, self.blocking() == 0, "Playtest");
+            let a = self.adventure();
+            let pictures = a.pictures.len() < limits::LIST;
+            let sounds = a.sounds.len() < limits::LIST;
+            if can(ui, pictures, "Import picture").clicked() {
+                self.want = Some(Want::Import(Slot::New));
+            }
+            if can(ui, sounds, "Import sound").clicked() {
+                self.want = Some(Want::Sound(None));
+            }
+            ui.separator();
+            let play = ui.add_enabled(
+                self.blocking() == 0,
+                egui::Button::new(
+                    RichText::new("Playtest")
+                        .strong()
+                        .color(egui::Color32::WHITE),
+                )
+                .fill(egui::Color32::from_rgb(27, 102, 96)),
+            );
             if play
                 .on_disabled_hover_text("Fix the errors below first")
                 .clicked()

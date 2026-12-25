@@ -76,7 +76,7 @@ zooming. Record mistakes before deciding which changes to extend.
   pre-pass save and a custom adventure with missing optional artwork.
   Keep unrelated help, achievements and campaign expansion separate.
 
-## Current project score
+## Walkthrough baseline
 
 Equal weighting across the five goals below. This is a design assessment
 from walkthrough frames, repository evidence and prior reported checks.
@@ -90,5 +90,17 @@ It does not certify release readiness or fresh device performance.
 | Interface and accessibility | 6 | Useful books and contextual actions. Dense labels compete with news and touch controls. |
 | Visual finish | 6 | Recognizable buildings and lively streets. Repeating ground, temporary fortifications and reused story imagery break consistency. |
 
-**Overall 37/50, or 7.4/10.** Revisit after the street review and battle
-replacement using the same scenes and scoring categories.
+**Baseline 37/50, or 7.4/10.**
+
+## After the visual pass
+
+| Area | /10 | Evidence and remaining gap |
+| --- | ---: | --- |
+| Playable city and campaign | 8 | Black Sails can still be played through all four chapters. Balance needs human playtesting. |
+| Creation and publishing | 9 | The editor previews turns, steps and anchors. An imported gate matched between playtest and a Linux export. Check other export targets separately. |
+| Engineering and portability | 8 | The tablet accepted the update in place. A fresh busy-town benchmark with sound is still due. |
+| Interface and accessibility | 7 | Grouped town totals, clearer inspections, reduced motion and selected squad direction markers. Check larger type and narrow landscape screens. |
+| Visual finish | 8 | Painted terrain, campaigns, portraits, defenses and troops. The new figures have only two poses per heading, and towers can obscure the gate from behind. |
+
+**Current assessment 40/50, or 8.0/10.** The largest remaining visual gains
+are smoother walking cycles and clearer overlaps in crowded battles.

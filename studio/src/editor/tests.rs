@@ -593,3 +593,36 @@ fn sounds_are_brought_in_replaced_and_borrowed_from_the_game() {
     let package = screen.editor.package();
     assert!(package.write().is_ok());
 }
+
+#[test]
+fn sprite_preview_controls_do_not_edit_the_game() {
+    let game = Adventure::read(include_str!("../../../adventures/black-sails.json")).unwrap();
+    let mut screen = Screen::new(game.clone());
+    screen
+        .editor
+        .go(Place::Walker(find(&game.walkers, "hoplite").unwrap()));
+    screen.settle();
+    screen.click("Pause");
+    screen.click("Up left");
+    let first = screen.sees("1 / 2");
+    screen.click("Next frame");
+    assert!(screen.sees(if first { "2 / 2" } else { "1 / 2" }));
+    screen.click("Previous frame");
+    assert!(screen.sees(if first { "1 / 2" } else { "2 / 2" }));
+    screen.click("Play");
+    assert!(screen.sees("Pause"));
+    screen
+        .editor
+        .go(Place::Building(find(&game.buildings, "gate").unwrap()));
+    screen.settle();
+    screen.click("Back");
+    assert!(screen.sees("Street scale"));
+    assert_eq!(*screen.a(), game);
+    assert!(!screen.editor.document.can_undo() && !screen.editor.unsaved());
+    screen.click("Import picture");
+    assert_eq!(screen.editor.want.take(), Some(Want::Import(Slot::New)));
+    screen.click("Import sound");
+    assert_eq!(screen.editor.want.take(), Some(Want::Sound(None)));
+    screen.click("Playtest");
+    assert_eq!(screen.editor.want.take(), Some(Want::Play));
+}

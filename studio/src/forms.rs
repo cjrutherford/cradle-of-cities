@@ -884,13 +884,7 @@ fn walker(ui: &mut Ui, w: &mut Walker, a: &Adventure) {
         picture(ui, "Picture", &mut w.sprite, own, pictures::of_walkers());
         sounds::choice(ui, "Sounds like", &mut w.sound, a, "nothing");
     });
-    ui.horizontal(|ui| {
-        for side in 0..4 {
-            if let Some(texture) = pictures::walker(ui, own, &w.sprite, side) {
-                ui.add(egui::Image::new(&texture).fit_to_exact_size(vec2(110.0, 150.0)));
-            }
-        }
-    });
+    pictures::preview(ui, own, &w.sprite, None);
     ui.weak("The colour is used while no picture is chosen.");
 }
 
@@ -1251,44 +1245,45 @@ fn needs(ui: &mut Ui, needs: &mut Vec<Need>, a: &Adventure) {
 }
 
 fn look(ui: &mut Ui, id: &str, look: &mut Look, size: i32, own: &[Picture]) {
-    ui.horizontal_top(|ui| {
-        fields(ui, id, |ui| {
-            ui.label("Shape");
-            ui.horizontal(|ui| {
-                ui.radio_value(&mut look.shape, Shape::Block, "block");
-                ui.radio_value(&mut look.shape, Shape::Courtyard, "courtyard");
-                ui.radio_value(&mut look.shape, Shape::Field, "field");
+    ui.horizontal_wrapped(|ui| {
+        ui.vertical(|ui| {
+            fields(ui, id, |ui| {
+                ui.label("Shape");
+                ui.horizontal(|ui| {
+                    ui.radio_value(&mut look.shape, Shape::Block, "block");
+                    ui.radio_value(&mut look.shape, Shape::Courtyard, "courtyard");
+                    ui.radio_value(&mut look.shape, Shape::Field, "field");
+                });
+                ui.end_row();
+                let (walls, roof) = match look.shape {
+                    Shape::Field => ("Crops", "Soil"),
+                    _ => ("Walls", "Roof"),
+                };
+                colour(ui, walls, &mut look.walls);
+                colour(ui, roof, &mut look.roof);
+                number(
+                    ui,
+                    "Height",
+                    &mut look.height,
+                    limits::HEIGHT,
+                    "tenths of a tile",
+                );
+                picture(
+                    ui,
+                    "Picture",
+                    &mut look.sprite,
+                    own,
+                    pictures::of_buildings(),
+                );
             });
-            ui.end_row();
-            let (walls, roof) = match look.shape {
-                Shape::Field => ("Crops", "Soil"),
-                _ => ("Walls", "Roof"),
-            };
-            colour(ui, walls, &mut look.walls);
-            colour(ui, roof, &mut look.roof);
-            number(
-                ui,
-                "Height",
-                &mut look.height,
-                limits::HEIGHT,
-                "tenths of a tile",
-            );
-            picture(
-                ui,
-                "Picture",
-                &mut look.sprite,
-                own,
-                pictures::of_buildings(),
-            );
         });
-        let picture = pictures::own(ui, own, &look.sprite);
-        match picture.or_else(|| pictures::building(ui, &look.sprite)) {
-            Some(texture) => {
-                let area = vec2(180.0, 150.0);
-                ui.add(egui::Image::new(&texture).fit_to_exact_size(area));
-            }
-            None => preview(ui, look, size),
-        }
+        ui.vertical(|ui| {
+            ui.push_id(id, |ui| {
+                if !pictures::preview(ui, own, &look.sprite, Some(size)) {
+                    preview(ui, look, size);
+                }
+            });
+        });
     });
 }
 
@@ -1404,6 +1399,9 @@ fn own_picture(ui: &mut Ui, p: &mut Picture, want: &mut Option<Want>) {
     ];
     let steps = p.steps();
     let sides = p.files.len() / steps;
+    if p.walk.is_some() {
+        pictures::preview(ui, std::slice::from_ref(p), &p.id, None);
+    }
     if p.walk.is_some() && sides == 4 {
         if ui.button("Choose one image with all steps").clicked() {
             *want = Some(Want::Import(Slot::Steps {
