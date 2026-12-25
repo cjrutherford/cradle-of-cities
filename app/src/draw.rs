@@ -17,6 +17,7 @@ use crate::relief::{CORNERS, LEVEL, SIDES};
 use crate::trips::Trip;
 use crate::{Art, Begin, Look, Turns, World};
 
+mod effects;
 mod field;
 
 /// Counts changes to the map, so the ground is redrawn only when needed.
@@ -82,6 +83,7 @@ pub fn setup(
     old.iter().for_each(|e| commands.entity(e).despawn());
     let image = images.add(art.0.image.clone());
     commands.insert_resource(Drawn(image.clone()));
+    commands.insert_resource(effects::Effects::default());
     let material = ColorMaterial {
         texture: Some(image),
         alpha_mode: AlphaMode2d::Blend,
@@ -600,6 +602,7 @@ fn draw_marks(
 }
 
 fn draw_things(
+    mut effects: ResMut<effects::Effects>,
     world: Res<World>,
     art: Res<Art>,
     turns: Res<Turns>,
@@ -612,12 +615,20 @@ fn draw_things(
 ) {
     let view = world.view(&turns);
     let mut things = Vec::new();
+    if let World::Game(town) = &*world {
+        effects.update(town, &play, clock.delta_secs());
+        effects.landscape(&world, view, art.0.ball(), &mut things);
+    }
     for (i, b) in buildings(&world).iter().enumerate() {
         let tint = 0.88 + (i % 5) as f32 * 0.03;
         let mark = marks.buildings.iter().find(|m| m.0 == b.id);
         let colour = mark.map_or(Color::srgb(tint, tint, tint), |m| m.1);
         let colour = colour.with_alpha(finished(&world, b.id));
-        things.push(building(&world, b, i, colour, &art, &turns));
+        let mut shape = building(&world, b, i, colour, &art, &turns);
+        if matches!(&*world, World::Game(_)) {
+            effects.feedback(b.id, &mut shape, mark.is_none(), art.0.ball(), &mut things);
+        }
+        things.push(shape);
     }
     let t = play.within_step(fixed.overstep_fraction());
     let now = (t, clock.elapsed_secs());

@@ -141,6 +141,7 @@ pub struct Play {
     pub picks: bool,
     /// The player turned it to the next level.
     pub dial: Option<Dial>,
+    pub reduced_motion: bool,
     /// What they just did, for it to be heard.
     pub did: Option<Moment>,
     pub leaving: Leaving,
@@ -209,6 +210,7 @@ impl Default for Play {
             stall: None,
             picks: false,
             dial: None,
+            reduced_motion: false,
             did: None,
             leaving: Leaving::No,
             goals_folded: false,
@@ -292,6 +294,7 @@ pub enum Action {
     Answer(bool),
     /// Louder, quieter or not at all.
     Loudness(Dial),
+    ToggleMotion,
 }
 
 /// A button on screen.
@@ -851,6 +854,17 @@ impl Play {
             }
             Action::Pick => self.picks = true,
             Action::Loudness(dial) => self.dial = Some(dial),
+            Action::ToggleMotion => {
+                self.reduced_motion = !self.reduced_motion;
+                let value = if self.reduced_motion {
+                    "reduced"
+                } else {
+                    "full"
+                };
+                if let Err(problem) = crate::saves::store::write("motion", value) {
+                    self.notice = Some(format!("Could not save motion preference: {problem}"));
+                }
+            }
             Action::Turn
             | Action::Show(_)
             | Action::Next

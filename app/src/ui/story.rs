@@ -51,6 +51,7 @@ struct Key {
     window: IVec2,
     games: (usize, usize),
     levels: Levels,
+    reduced_motion: bool,
 }
 
 #[derive(Resource, Default)]
@@ -151,6 +152,7 @@ fn show(
         window: window.size().as_ivec2(),
         games: (games.all.len(), games.now),
         levels: *levels,
+        reduced_motion: play.reduced_motion,
     });
     if !shown.turns_to(key) {
         return;
@@ -328,7 +330,7 @@ impl<'a> Teller<'a> {
     }
 
     fn sound(&mut self, c: &mut ChildSpawnerCommands) {
-        self.list(c, "Sound", |me, c| {
+        self.list(c, "Sound and motion", |me, c| {
             let levels = me.levels;
             let all = if levels.on { "on" } else { "off" };
             let one = |name: &str, level: Level| format!("{name}: {}", level.name());
@@ -340,6 +342,15 @@ impl<'a> Teller<'a> {
             ] {
                 c.spawn(me.kit.choice(&label, Action::Loudness(dial)));
             }
+            let mode = if me.play.reduced_motion {
+                "reduced"
+            } else {
+                "full"
+            };
+            c.spawn(
+                me.kit
+                    .choice(&format!("Town effects: {mode}"), Action::ToggleMotion),
+            );
         });
     }
 
@@ -466,7 +477,7 @@ impl<'a> Teller<'a> {
                 if self.shops {
                     c.spawn(self.kit.words("Workshop", Action::Workshop(Stall::Open)));
                 }
-                c.spawn(self.kit.words("Sound", Action::Show(Stage::Sound)));
+                c.spawn(self.kit.words("Settings", Action::Show(Stage::Sound)));
             });
         });
     }

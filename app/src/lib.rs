@@ -336,6 +336,7 @@ pub fn run(all: Vec<Package>, canvas: &str, keep: Keep) {
         }
         World::Game(town)
     };
+    play.reduced_motion = saves::store::read("motion").as_deref() == Some("reduced");
     let turns = Turns(after("--turn").and_then(|t| t.parse().ok()).unwrap_or(0));
     let mut centre = first_view(&world, &turns);
     // `--look 12,30` looks at that tile.
@@ -575,6 +576,7 @@ fn try_change_town(world: &mut bevy::ecs::world::World) -> Result<(), String> {
     let centre = first_view(&town, world.resource::<Turns>());
     world.insert_resource(art);
     world.insert_resource(town);
+    play.reduced_motion = world.resource::<play::Play>().reduced_motion;
     world.insert_resource(play);
     let mut games = world.resource_mut::<Games>();
     // Only once the player is somewhere else, so that a failure loses nothing.
