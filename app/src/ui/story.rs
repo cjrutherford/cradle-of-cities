@@ -61,6 +61,7 @@ struct Shown {
     key: Option<Option<Key>>,
     /// Of the pictures in the town.
     layout: Handle<TextureAtlasLayout>,
+    emblem: Option<Handle<Image>>,
     /// Imported files and built-in illustrations, cached separately from town sprites.
     own: HashMap<String, Option<(Handle<Image>, Vec2)>>,
 }
@@ -407,7 +408,7 @@ impl<'a> Teller<'a> {
             ));
         }
         let name = &self.adventure().name;
-        let own = "Jank City Builder";
+        let own = "Cradle of Cities";
         let new = self.town.ticks() == 0;
         let now = self.games.now;
         let campaign = self.adventure().campaign.as_ref().filter(|_| new);
@@ -431,6 +432,25 @@ impl<'a> Teller<'a> {
         .with_children(|c| {
             let size = (self.size.x / 11.0).clamp(30.0, 58.0);
             let size = if tall { size } else { size.min(38.0) };
+            // Standalone games keep their creator's identity. Leave space for
+            // the menu and notices on compact landscape screens.
+            if crate::alone::name().is_none() && self.size.y >= 560.0 {
+                let emblem = self.shown.emblem.get_or_insert_with(|| {
+                    let png = include_bytes!("../../../pictures/brand/icon.png");
+                    let pixels = package::picture::decode(png).expect("built-in emblem");
+                    self.images.add(crate::art::alone(pixels))
+                });
+                let side = px((self.size.y * 0.12).min(96.0));
+                c.spawn((
+                    ImageNode::new(emblem.clone()),
+                    Node {
+                        width: side,
+                        height: side,
+                        border_radius: BorderRadius::all(percent(50)),
+                        ..default()
+                    },
+                ));
+            }
             let title = crate::alone::name().unwrap_or(own);
             c.spawn((
                 self.kit.bold(title, size, GOLD),

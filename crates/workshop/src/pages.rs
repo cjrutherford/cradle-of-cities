@@ -109,12 +109,12 @@ fn page(title: &str, who: Option<&Account>, body: Html) -> Html {
             head {
                 meta charset="utf-8";
                 meta name="viewport" content="width=device-width, initial-scale=1";
-                title { (title) " - Jank City workshop" }
+                title { (title) " - Cradle of Cities Workshop" }
                 link rel="stylesheet" href="/style.css";
             }
             body {
                 header {
-                    strong { a href="/" { "Jank City workshop" } }
+                    strong { a href="/" { "Cradle of Cities Workshop" } }
                     a href="/rules" { "Rules" }
                     @match name {
                         Some(name) => a href="/me" { (name) },

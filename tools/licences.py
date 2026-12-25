@@ -28,7 +28,7 @@ while todo:
             used.add(need["pkg"])
             todo.append(need["pkg"])
 
-print("This program is made with Jank City Builder.\n")
+print("This program is made with Cradle of Cities.\n")
 print((root / "LICENSE").read_text())
 print("The letters are Noto Serif.\n")
 print((root / "app/fonts/LICENSE.txt").read_text())

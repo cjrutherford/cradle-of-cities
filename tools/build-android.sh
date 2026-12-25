@@ -20,7 +20,11 @@ mkdir -p "$work/lib/$abi" dist
 cp "target/android/$target/release/libapp.so" "$work/lib/$abi/"
 javac -Xlint:all,-options -Werror --release 11 -cp "$platform" -d "$work/java" app/android/java/dev/jankcity/*.java
 "$tools_dir/d8" --release --min-api 28 --lib "$platform" --output "$work" "$work"/java/dev/jankcity/*.class
-"$tools_dir/aapt2" link -o "$work/app.apk" -I "$platform" --manifest app/android/AndroidManifest.xml
+mkdir -p "$work/res/drawable-nodpi"
+cp -R app/android/res/. "$work/res/"
+cp pictures/brand/icon.png "$work/res/drawable-nodpi/emblem.png"
+"$tools_dir/aapt2" compile --dir "$work/res" -o "$work/icons.zip"
+"$tools_dir/aapt2" link -o "$work/app.apk" -I "$platform" --manifest app/android/AndroidManifest.xml "$work/icons.zip"
 (cd "$work" && zip -q -0 app.apk "lib/$abi/libapp.so" classes.dex)
 "$tools_dir/zipalign" -P 16 -f 4 "$work/app.apk" "$work/aligned.apk"
 

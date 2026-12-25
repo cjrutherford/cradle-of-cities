@@ -4,7 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a202b">
-<title>Jank City Builder · Play in your browser</title>
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<title>Cradle of Cities · Play in your browser</title>
 <meta name="description" content="Build a harbour city, trade across the islands and face the gods in eight original campaigns. Play free in your browser.">
 <style>
 * { box-sizing:border-box }
@@ -14,8 +16,9 @@ main { position:fixed; inset:0; overflow:auto; background:linear-gradient(90deg,
 article { min-height:100%; margin:auto; max-width:1600px; padding: max(2rem,env(safe-area-inset-top)) 8vw max(2rem,env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:2rem; justify-content:space-between }
 header,footer,button,small { font:600 14px/1.45 system-ui,sans-serif }
 header { color:#ffda8e; letter-spacing:.2em; text-transform:uppercase; display:flex; align-items:center; gap:1em }
-header::before { content:''; width:3em; height:1px; background:currentColor }
+header img { width:clamp(52px,7vw,94px); border-radius:50% }
 h1 { font:normal clamp(3.5rem,8.5vw,8.7rem)/.91 Georgia,serif; margin:0; letter-spacing:-.045em; text-shadow:0 3px 16px #07192399 }
+h1 em { font-size:.68em }
 h1 span { color:#ffc873 }
 p { max-width:29em; font:clamp(1.1rem,1.6vw,1.45rem)/1.5 Georgia,serif; margin:1.4em 0 }
 button { font-size:1.08rem; padding:1em 2em; background:#ffce80; color:#19262b; border:1px solid #ffe5b4; border-radius:5px; cursor:pointer; box-shadow:0 3px 12px #08172166 }
@@ -33,12 +36,12 @@ a { color:inherit; text-underline-offset:.3em }
 </style>
 </head>
 <body>
-<canvas id="game" tabindex="-1" aria-label="Jank City Builder"></canvas>
+<canvas id="game" tabindex="-1" aria-label="Cradle of Cities"></canvas>
 <main>
 <article>
-<header>8 campaigns &nbsp;·&nbsp; 80 episodes</header>
+<header><img src="icon.png" alt="">8 campaigns &nbsp;·&nbsp; 80 episodes</header>
 <section>
-<h1>Jank City<br><span>Builder</span></h1>
+<h1>Cradle <em>of</em><br><span>Cities</span></h1>
 <p>Raise a city on the Aegean coast. Feed your people, trade with distant islands and find out what the gods demand.</p>
 <button type="button" id="play">Play in browser &nbsp; ▸</button>
 <small role="status" id="note">Mouse or touch · Progress saves in this browser.</small>

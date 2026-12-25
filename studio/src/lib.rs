@@ -121,7 +121,7 @@ pub fn main() {
     maker.open = args.iter().any(|a| a == "--make");
 
     let window = Window {
-        title: "Jank City Builder Studio".into(),
+        title: "Cradle of Cities Studio".into(),
         canvas: Some(CANVAS.into()),
         fit_canvas_to_parent: true,
         // Blocking everything would also block paste. The web page blocks the rest.

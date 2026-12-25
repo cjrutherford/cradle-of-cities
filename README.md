@@ -1,4 +1,6 @@
-# Jank City Builder (working title)
+<img src="pictures/brand/icon.png" width="96" alt="">
+
+# Cradle of Cities
 
 [Play in your browser](https://cjrutherford.github.io/jank-city-builder/) · [Browser release instructions](docs/github-pages.md)
 

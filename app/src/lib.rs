@@ -297,7 +297,7 @@ pub fn run(all: Vec<Package>, canvas: &str, keep: Keep) {
     let window = Window {
         title: match alone::name() {
             Some(name) => name.into(),
-            None => format!("{} - Jank City Builder", adventure.name),
+            None => format!("{} - Cradle of Cities", adventure.name),
         },
         canvas: Some(canvas.into()),
         fit_canvas_to_parent: true,

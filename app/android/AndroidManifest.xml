@@ -5,7 +5,7 @@
   <uses-feature android:glEsVersion="0x00030000" android:required="true" />
   <!-- Only to ask the workshop, when the player opens it. -->
   <uses-permission android:name="android.permission.INTERNET" />
-  <application android:label="Jank City M0" android:hasCode="true">
+  <application android:label="Cradle of Cities" android:icon="@mipmap/cradle" android:hasCode="true">
     <activity android:name="dev.jankcity.Game" android:exported="true"
         android:launchMode="singleTask"
         android:configChanges="orientation|keyboardHidden|screenSize|screenLayout|smallestScreenSize|density|uiMode"

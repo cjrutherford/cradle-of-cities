@@ -16,7 +16,7 @@
 | Studio | Desktop only, on the creator's own computer, for now. The web Studio works but is neither built nor offered until there is public access. Mobile Studio is deferred, with no milestone |
 | Art source | AI-generated 3D models, baked to sprites. Try generating on the owner's NVIDIA server (Shangri-La) first |
 | Art style | Each game's creator decides. Our first game is painterly |
-| Name | Jank City Builder, as a throwaway working title |
+| Name | Cradle of Cities, with a shared Studio and Workshop |
 | Repository | Public on GitHub. MIT for code |
 | Publishing | Hosted workshop and standalone export |
 | Standalone targets | Web, Windows, macOS, Linux, Android, iOS |
@@ -507,4 +507,4 @@ building, healing or reinforcement during a battle, and no fog.
    our art and adventures. The current grant covers code only.
 2. **Model generator:** TripoSG fits the RTX 5060 and its terms are clear. Still to
    settle: walkers, which need movement.
-3. **Final name:** needed before a store listing or workshop launch.
+3. **Name clearance:** check Cradle of Cities before a store listing.
