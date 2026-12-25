@@ -12,8 +12,16 @@ tools/picturegen/run.sh tools/picturegen/first-city.json pictures/            # 
 tools/picturegen/run.sh tools/picturegen/first-city.json pictures/ granary    # one
 ```
 
-What the game still shows as plain blocks is in `black-sails.json` and `soldiers.json`,
-each thing twice (`-b`) to choose from. The queue paints whatever is missing from
+The shipped military and watch artwork uses ImageGen sheets made from the local
+reference paintings. It occupies rows 3428 onward in `pictures/greek.png`.
+The four painted turns per building and the two steps per heading for each
+figure are indexed in `pictures/greek.json`. The two left/right pairs of
+headings share mirrored poses. The older clay recipe below does not include
+these additions. Bake into `dist/` and transfer only the sprites you want to
+replace, keeping the atlas rectangles, stands and feet together.
+
+The reference manifests are `black-sails.json` and `soldiers.json`, with two
+variants per subject (`-b`). The queue paints whatever is missing from
 `dist/pictures` when nobody else is using the graphics card. It never stops anything
 to make room, and can be started again at any time:
 
@@ -35,11 +43,11 @@ cargo run --release -p baker -- dist/models/greek-pack.json dist/models/greek
 # 3. Every side painted, then put in the places of the clay.
 python3 tools/picturegen/turns.py split dist/models/large tools/picturegen/first-city.json dist/sides
 tools/picturegen/run.sh dist/sides/turns.json dist/sides
-python3 tools/picturegen/turns.py join dist/models/greek dist/sides pictures/greek
+python3 tools/picturegen/turns.py join dist/models/greek dist/sides dist/greek
 # If a plot came out leaning, so that its lower edges do not follow the tile lines:
-python3 tools/picturegen/level.py pictures/greek olive-grove
+python3 tools/picturegen/level.py dist/greek olive-grove
 # 4. Where each one meets the ground, so that the game stands it on its tiles.
-python3 tools/picturegen/stand.py pictures/greek dist/stands.png
+python3 tools/picturegen/stand.py dist/greek dist/stands.png
 ```
 
 A generated model that leans gets `"level": true` in both packs, and `join` closes holes

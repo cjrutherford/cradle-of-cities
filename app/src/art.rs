@@ -15,7 +15,7 @@ use crate::iso::{TILE_H, TILE_W};
 /// Every phone and browser can use a texture this wide.
 const WIDTH: u32 = 2048;
 const WALKER_FRAMES: usize = 4;
-const WALKER: UVec2 = UVec2::new(12, 24);
+pub const WALKER: UVec2 = UVec2::new(12, 24);
 /// Its place among the pictures, after the walkers.
 const BALL: usize = WALKER_FRAMES;
 const BALL_PX: u32 = 32;
@@ -673,19 +673,6 @@ mod tests {
                 .with_baked(crate::PICTURE_LIST, crate::PICTURES)
                 .unwrap();
             for b in &adventure.buildings {
-                // Drawn as plain blocks until they are painted.
-                let plain = [
-                    "Watch post",
-                    "Copper mine",
-                    "Smithy",
-                    "Horse ranch",
-                    "Wall",
-                    "Gate",
-                    "Tower",
-                ];
-                if plain.contains(&b.name.as_str()) {
-                    continue;
-                }
                 for look in b.looks() {
                     assert!(known(&look.sprite), "{}: {:?}", b.name, look.sprite);
                 }

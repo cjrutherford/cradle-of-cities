@@ -153,6 +153,10 @@ fn soldiers(
         left.min(1.0),
         side,
     );
+    if chosen {
+        let forward = (view.project(x + ahead.x, y + ahead.y) - view.project(x, y)).normalize();
+        super::facing(things, art, over, view.depth(x, y) + 0.5, forward);
+    }
 }
 
 /// The place to hold, where the chosen squads stand, and where they go.

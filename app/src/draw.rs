@@ -829,6 +829,24 @@ fn bar(
     }
 }
 
+/// Point in the projected direction of travel, clear of the strength bar.
+fn facing(things: &mut Vec<Thing>, art: &Art, over: Vec2, depth: f32, forward: Vec2) {
+    let tip = over + forward * (12.0 + forward.x.abs() * 10.0);
+    for (diameter, colour) in [(5.0, Color::srgb(0.16, 0.1, 0.07)), (3.0, CHOSEN)] {
+        for n in -3_i32..=3 {
+            let offset = forward.perp() * n as f32 - forward * n.abs() as f32;
+            things.push(Thing {
+                depth: depth + 0.1,
+                front: [depth + 0.6; 2],
+                centre: tip + offset * 1.6,
+                size: Vec2::splat(diameter),
+                index: art.0.ball(),
+                colour,
+            });
+        }
+    }
+}
+
 /// Each squad as a block of men, fewer as they fall, with a ball over them that
 /// tells whose they are. What is being broken has a bar for what still stands.
 fn soldiers(
@@ -907,6 +925,10 @@ fn soldiers(
         let left = squad.count as f32 / troop.squad as f32;
         let depth = view.depth(x, y) + 0.5;
         bar(things, art, over, depth, 26.0, left.min(1.0), side);
+        if chosen {
+            let forward = (view.project(x + dx, y + dy) - view.project(x, y)).normalize();
+            facing(things, art, over, depth, forward);
+        }
     }
 }
 

@@ -17,6 +17,8 @@ mod field;
 pub mod ground;
 pub mod illustrations;
 mod iso;
+pub use art::WALKER;
+pub use iso::{TILE_H, TILE_W};
 mod opened;
 mod place;
 mod play;
@@ -44,7 +46,7 @@ use bevy::winit::WinitSettings;
 
 use bench::Bench;
 use content::Adventure;
-use iso::{TILE_H, TILE_W, View};
+use iso::View;
 use package::Package;
 use sim::town::{self, Town};
 use sim::{City, TICKS_PER_SECOND};

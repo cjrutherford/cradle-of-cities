@@ -442,8 +442,8 @@ of it in four chapters, played to the end by one test and made in the Studio's w
 another.
 
 *Kept simple on purpose:* a rival's army is whole again for each battle; battles at another
-city are out of sight; friends are not asked for soldiers. *Still to do:* the wall, gate,
-tower, mine, smithy, ranch and soldiers have no paintings, and need a second sheet.
+city are out of sight; friends are not asked for soldiers.
+The town and battlefield share the painted fortifications and soldiers in the Greek atlas.
 
 **M5: Workshop.** Service, login, moderation, definition and asset editors.
 *Gate: three outside creators publish an adventure without developer help.*

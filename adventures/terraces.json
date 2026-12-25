@@ -569,7 +569,7 @@
       "id": "new-walker",
       "name": "Watchman",
       "speed": "fast",
-      "sprite": "trader",
+      "sprite": "watchman",
       "colour": [
         176,
         58,
@@ -1209,6 +1209,7 @@
       "jobs": 3,
       "road_reach": 1,
       "look": {
+        "sprite": "watch-post",
         "shape": "block",
         "walls": [
           230,

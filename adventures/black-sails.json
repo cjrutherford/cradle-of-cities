@@ -703,7 +703,7 @@
       "id": "watchman",
       "name": "Watchman",
       "speed": "fast",
-      "sprite": "trader",
+      "sprite": "watchman",
       "colour": [
         176,
         58,
@@ -827,7 +827,7 @@
       "id": "militiaman",
       "name": "Militiaman",
       "speed": "normal",
-      "sprite": "settler",
+      "sprite": "militiaman",
       "colour": [
         214,
         170,
@@ -862,7 +862,7 @@
       "id": "archer",
       "name": "Archer",
       "speed": "normal",
-      "sprite": "settler",
+      "sprite": "archer",
       "colour": [
         96,
         150,
@@ -897,7 +897,7 @@
       "id": "hoplite",
       "name": "Hoplite",
       "speed": "normal",
-      "sprite": "heracles",
+      "sprite": "hoplite",
       "colour": [
         200,
         150,
@@ -932,7 +932,7 @@
       "id": "rider",
       "name": "Rider",
       "speed": "fast",
-      "sprite": "heracles",
+      "sprite": "rider",
       "colour": [
         90,
         120,
@@ -968,7 +968,7 @@
       "id": "raider",
       "name": "Raider",
       "speed": "normal",
-      "sprite": "settler",
+      "sprite": "raider",
       "colour": [
         60,
         60,
@@ -996,7 +996,7 @@
       "id": "corsair",
       "name": "Corsair",
       "speed": "normal",
-      "sprite": "trader",
+      "sprite": "corsair",
       "colour": [
         120,
         36,
@@ -1669,7 +1669,7 @@
       "jobs": 8,
       "road_reach": 1,
       "look": {
-        "sprite": "",
+        "sprite": "copper-mine",
         "shape": "field",
         "walls": [
           150,
@@ -1709,7 +1709,7 @@
       "jobs": 6,
       "road_reach": 1,
       "look": {
-        "sprite": "",
+        "sprite": "smithy",
         "shape": "block",
         "walls": [
           176,
@@ -1760,7 +1760,7 @@
       "jobs": 6,
       "road_reach": 1,
       "look": {
-        "sprite": "",
+        "sprite": "horse-ranch",
         "shape": "field",
         "walls": [
           156,
@@ -1986,7 +1986,7 @@
       "jobs": 3,
       "road_reach": 1,
       "look": {
-        "sprite": "",
+        "sprite": "watch-post",
         "shape": "block",
         "walls": [
           214,
@@ -2172,7 +2172,7 @@
       "jobs": 0,
       "road_reach": 1,
       "look": {
-        "sprite": "",
+        "sprite": "wall",
         "shape": "block",
         "walls": [
           206,
@@ -2202,7 +2202,7 @@
       "jobs": 0,
       "road_reach": 1,
       "look": {
-        "sprite": "",
+        "sprite": "gate",
         "shape": "block",
         "walls": [
           186,
@@ -2233,7 +2233,7 @@
       "jobs": 6,
       "road_reach": 1,
       "look": {
-        "sprite": "",
+        "sprite": "tower",
         "shape": "block",
         "walls": [
           214,
