@@ -1,0 +1,3087 @@
+{
+  "format": 1,
+  "name": "The Oracle’s Warning",
+  "description": "Follow the western road. Store grain and bring 150 people into the valley.",
+  "rules": {
+    "money": 2500,
+    "currency": "dr",
+    "road_cost": 4,
+    "roadblock_cost": 4,
+    "days_per_month": 40,
+    "workers_per_100": 40,
+    "wages": 6,
+    "roaming": "patrol",
+    "settler": "settler",
+    "settlers_at_once": 4,
+    "days_to_grow": 20,
+    "days_to_shrink": 60,
+    "tax_service": "tax",
+    "road_sprite": "road",
+    "cliff_sprite": "cliff"
+  },
+  "terrain": [
+    {
+      "id": "grass",
+      "name": "grass",
+      "symbol": ".",
+      "buildable": true,
+      "colour": [
+        143,
+        174,
+        93
+      ],
+      "sprite": "grass",
+      "sound": "wind-over-grass"
+    },
+    {
+      "id": "meadow",
+      "name": "meadow",
+      "symbol": "m",
+      "buildable": true,
+      "colour": [
+        195,
+        184,
+        98
+      ],
+      "sprite": "meadow",
+      "sound": "wind-over-grass"
+    },
+    {
+      "id": "stony",
+      "name": "stony ground",
+      "symbol": "s",
+      "buildable": true,
+      "colour": [
+        179,
+        166,
+        140
+      ],
+      "sprite": "stony",
+      "sound": "wind-over-rock"
+    },
+    {
+      "id": "forest",
+      "name": "forest",
+      "symbol": "f",
+      "buildable": false,
+      "colour": [
+        86,
+        118,
+        63
+      ],
+      "sprite": "forest",
+      "sound": "birds-in-the-trees"
+    },
+    {
+      "id": "water",
+      "name": "water",
+      "symbol": "w",
+      "buildable": false,
+      "colour": [
+        91,
+        147,
+        171
+      ],
+      "sprite": "water",
+      "sound": "waves"
+    }
+  ],
+  "goods": [
+    {
+      "id": "food",
+      "name": "food",
+      "monthly_use": 60,
+      "colour": [
+        240,
+        196,
+        64
+      ]
+    },
+    {
+      "id": "fleece",
+      "name": "fleece",
+      "monthly_use": 10,
+      "colour": [
+        250,
+        248,
+        240
+      ]
+    },
+    {
+      "id": "olives",
+      "name": "olives",
+      "monthly_use": 10,
+      "colour": [
+        92,
+        128,
+        48
+      ]
+    },
+    {
+      "id": "oil",
+      "name": "oil",
+      "monthly_use": 5,
+      "colour": [
+        176,
+        214,
+        60
+      ]
+    },
+    {
+      "id": "marble",
+      "name": "marble",
+      "monthly_use": 10,
+      "colour": [
+        150,
+        190,
+        214
+      ]
+    }
+  ],
+  "services": [
+    {
+      "id": "water",
+      "name": "water",
+      "days": 120
+    },
+    {
+      "id": "culture",
+      "name": "festivals",
+      "days": 120
+    },
+    {
+      "id": "tax",
+      "name": "tax collection",
+      "days": 120
+    },
+    {
+      "id": "watch",
+      "name": "fire watch",
+      "days": 120
+    },
+    {
+      "id": "inspection",
+      "name": "inspections",
+      "days": 120
+    },
+    {
+      "id": "health",
+      "name": "health care",
+      "days": 120
+    },
+    {
+      "id": "athletics",
+      "name": "athletics",
+      "days": 120
+    },
+    {
+      "id": "learning",
+      "name": "education",
+      "days": 120
+    },
+    {
+      "id": "games",
+      "name": "stadium games",
+      "days": 120
+    }
+  ],
+  "walkers": [
+    {
+      "id": "settler",
+      "name": "Settler",
+      "speed": "normal",
+      "sprite": "settler",
+      "colour": [
+        232,
+        220,
+        192
+      ],
+      "sayings": [
+        {
+          "when": "monster",
+          "text": "Nobody said anything about a monster.",
+          "voice": {
+            "file": "0d8c8aae3e45ad7a.ogg",
+            "says": "Nobody said anything about a monster."
+          }
+        },
+        {
+          "when": {
+            "idle": {
+              "above": 25
+            }
+          },
+          "text": "They say there is no work here. I hope they are wrong.",
+          "voice": {
+            "file": "8b63a74af7714112.ogg",
+            "says": "They say there is no work here. I hope they are wrong."
+          }
+        },
+        {
+          "text": "Is this the place? It looks smaller than they said.",
+          "voice": {
+            "file": "e69bafff79f2d727.ogg",
+            "says": "Is this the place? It looks smaller than they said."
+          }
+        },
+        {
+          "text": "All I own is on my back, and my back knows it.",
+          "voice": {
+            "file": "ae07d789d9510e4e.ogg",
+            "says": "All I own is on my back, and my back knows it."
+          }
+        },
+        {
+          "text": "A roof, a hearth and a good neighbour. I ask for no more.",
+          "voice": {
+            "file": "53857f4ae726f99b.ogg",
+            "says": "A roof, a hearth and a good neighbour. I ask for no more."
+          }
+        }
+      ]
+    },
+    {
+      "id": "carter",
+      "name": "Carter",
+      "speed": "normal",
+      "sprite": "carter",
+      "colour": [
+        154,
+        106,
+        58
+      ],
+      "sayings": [
+        {
+          "when": "monster",
+          "text": "If it eats the cart, I am not paying for it.",
+          "voice": {
+            "file": "883ee37008af41b3.ogg",
+            "says": "If it eats the cart, I am not paying for it."
+          }
+        },
+        {
+          "when": {
+            "short": {
+              "good": "food"
+            }
+          },
+          "text": "This is all there was. Make it last.",
+          "voice": {
+            "file": "788616c18220657c.ogg",
+            "says": "This is all there was. Make it last."
+          }
+        },
+        {
+          "when": {
+            "unfilled": {
+              "below": 75
+            }
+          },
+          "text": "There should be three of us on this road.",
+          "voice": {
+            "file": "dd26600f54d320d8.ogg",
+            "says": "There should be three of us on this road."
+          }
+        },
+        {
+          "text": "Heavy? Try it uphill.",
+          "voice": {
+            "file": "4562256efdfe4fd3.ogg",
+            "says": "Heavy? Try it uphill."
+          }
+        },
+        {
+          "text": "A good road is worth two strong arms.",
+          "voice": {
+            "file": "69ff1c2b6a32098c.ogg",
+            "says": "A good road is worth two strong arms."
+          }
+        },
+        {
+          "text": "Mind your toes, I cannot stop this quickly.",
+          "voice": {
+            "file": "98eb7780528c2462.ogg",
+            "says": "Mind your toes, I cannot stop this quickly."
+          }
+        }
+      ]
+    },
+    {
+      "id": "porter",
+      "name": "Porter",
+      "speed": "normal",
+      "sprite": "porter",
+      "colour": [
+        201,
+        139,
+        47
+      ],
+      "sayings": [
+        {
+          "when": {
+            "short": {
+              "good": "fleece"
+            }
+          },
+          "text": "The shelves for fleece are bare. I looked twice.",
+          "voice": {
+            "file": "b918a72732d468ba.ogg",
+            "says": "The shelves for fleece are bare. I looked twice."
+          }
+        },
+        {
+          "when": {
+            "short": {
+              "good": "oil"
+            }
+          },
+          "text": "Not a drop of oil to fetch. I looked twice.",
+          "voice": {
+            "file": "a7ace3b494c80036.ogg",
+            "says": "Not a drop of oil to fetch. I looked twice."
+          }
+        },
+        {
+          "when": {
+            "unfilled": {
+              "below": 75
+            }
+          },
+          "text": "Too many jars, too few hands.",
+          "voice": {
+            "file": "3c237da52125de13.ogg",
+            "says": "Too many jars, too few hands."
+          }
+        },
+        {
+          "text": "From the storehouse to the market and back. My feet know the way.",
+          "voice": {
+            "file": "efc45c2b295aec42.ogg",
+            "says": "From the storehouse to the market and back. My feet know the way."
+          }
+        },
+        {
+          "text": "Do not make me laugh. These jars break.",
+          "voice": {
+            "file": "11c18b7c37d7720d.ogg",
+            "says": "Do not make me laugh. These jars break."
+          }
+        },
+        {
+          "text": "If you want it carried, build it closer.",
+          "voice": {
+            "file": "e26d887c648dd978.ogg",
+            "says": "If you want it carried, build it closer."
+          }
+        }
+      ]
+    },
+    {
+      "id": "seller",
+      "name": "Market seller",
+      "speed": "normal",
+      "sprite": "seller",
+      "colour": [
+        197,
+        80,
+        58
+      ],
+      "sayings": [
+        {
+          "when": {
+            "short": {
+              "good": "food"
+            }
+          },
+          "text": "No bread left. Do not look at me like that.",
+          "voice": {
+            "file": "33e4a8d2945229bf.ogg",
+            "says": "No bread left. Do not look at me like that."
+          }
+        },
+        {
+          "when": {
+            "short": {
+              "good": "fleece"
+            }
+          },
+          "text": "Fleece? Ask the sheep, I have none.",
+          "voice": {
+            "file": "6495df72c6d0d0e5.ogg",
+            "says": "Fleece? Ask the sheep, I have none."
+          }
+        },
+        {
+          "when": {
+            "short": {
+              "good": "oil"
+            }
+          },
+          "text": "The last of the oil went this morning.",
+          "voice": {
+            "file": "193bee5a1c14fa96.ogg",
+            "says": "The last of the oil went this morning."
+          }
+        },
+        {
+          "when": "debt",
+          "text": "The town cannot pay me, and still I walk.",
+          "voice": {
+            "file": "15d9d4de50898386.ogg",
+            "says": "The town cannot pay me, and still I walk."
+          }
+        },
+        {
+          "when": {
+            "idle": {
+              "above": 25
+            }
+          },
+          "text": "Everyone looks, and nobody has a coin.",
+          "voice": {
+            "file": "283ebeb2811de9eb.ogg",
+            "says": "Everyone looks, and nobody has a coin."
+          }
+        },
+        {
+          "text": "Fresh today! Well, fresh this week.",
+          "voice": {
+            "file": "18569adeecaf3cf6.ogg",
+            "says": "Fresh today! Well, fresh this week."
+          }
+        },
+        {
+          "text": "I know every door in this street, and who owes me.",
+          "voice": {
+            "file": "7b76715a7b260ae6.ogg",
+            "says": "I know every door in this street, and who owes me."
+          }
+        },
+        {
+          "text": "Feel the weight of that. No, with both hands.",
+          "voice": {
+            "file": "a9e39dd95c1e0dfb.ogg",
+            "says": "Feel the weight of that. No, with both hands."
+          }
+        }
+      ]
+    },
+    {
+      "id": "water-carrier",
+      "name": "Water carrier",
+      "speed": "normal",
+      "sprite": "water-carrier",
+      "colour": [
+        63,
+        127,
+        181
+      ],
+      "sayings": [
+        {
+          "when": "struck",
+          "text": "For the fire, not for drinking! Out of my way!",
+          "voice": {
+            "file": "bee5938062c53e10.ogg",
+            "says": "For the fire, not for drinking! Out of my way!"
+          }
+        },
+        {
+          "when": "shrinking",
+          "text": "I pass empty houses. Some doors I never reach in time.",
+          "voice": {
+            "file": "9a0f73d5d444f098.ogg",
+            "says": "I pass empty houses. Some doors I never reach in time."
+          }
+        },
+        {
+          "text": "Cold water! Straight from the fountain!",
+          "voice": {
+            "file": "42b3b09cc9760de8.ogg",
+            "says": "Cold water! Straight from the fountain!"
+          }
+        },
+        {
+          "text": "Everyone loves me at noon.",
+          "voice": {
+            "file": "4238eed8ee774e12.ogg",
+            "says": "Everyone loves me at noon."
+          }
+        },
+        {
+          "text": "Half of it I carry, half of it I wear.",
+          "voice": {
+            "file": "e1113255a7447449.ogg",
+            "says": "Half of it I carry, half of it I wear."
+          }
+        }
+      ]
+    },
+    {
+      "id": "tax-collector",
+      "name": "Tax collector",
+      "speed": "normal",
+      "sprite": "tax-collector",
+      "colour": [
+        109,
+        74,
+        143
+      ],
+      "sayings": [
+        {
+          "when": "debt",
+          "text": "The chest is empty. Yes, I looked under it.",
+          "voice": {
+            "file": "fb2fb530c1913dc8.ogg",
+            "says": "The chest is empty. Yes, I looked under it."
+          }
+        },
+        {
+          "when": {
+            "idle": {
+              "above": 25
+            }
+          },
+          "text": "No work, no wages, no taxes. It is all very sad.",
+          "voice": {
+            "file": "28b92ddc1fa35756.ogg",
+            "says": "No work, no wages, no taxes. It is all very sad."
+          }
+        },
+        {
+          "text": "It is not my money. I only carry it.",
+          "voice": {
+            "file": "6bfbf2b4e41da0da.ogg",
+            "says": "It is not my money. I only carry it."
+          }
+        },
+        {
+          "text": "Strange how nobody is ever at home.",
+          "voice": {
+            "file": "edb0bb0b0180530b.ogg",
+            "says": "Strange how nobody is ever at home."
+          }
+        },
+        {
+          "text": "One for the town, one for the town, and one for the town.",
+          "voice": {
+            "file": "6e5ac9e2021ff784.ogg",
+            "says": "One for the town, one for the town, and one for the town."
+          }
+        }
+      ]
+    },
+    {
+      "id": "priestess",
+      "name": "Priestess of Demeter",
+      "speed": "normal",
+      "sprite": "priestess",
+      "colour": [
+        240,
+        220,
+        120
+      ],
+      "sayings": [
+        {
+          "when": "monster",
+          "text": "The lion is no beast of hers. Pray, and send for a hero.",
+          "voice": {
+            "file": "28afd4d70eca754d.ogg",
+            "says": "The lion is no beast of hers. Pray, and send for a hero."
+          }
+        },
+        {
+          "when": {
+            "displeased": {
+              "god": "demeter",
+              "below": 40
+            }
+          },
+          "text": "The goddess is silent. Bring her more, and soon.",
+          "voice": {
+            "file": "4372a838f069161c.ogg",
+            "says": "The goddess is silent. Bring her more, and soon."
+          }
+        },
+        {
+          "when": {
+            "short": {
+              "good": "food"
+            }
+          },
+          "text": "She sees the empty granary. So do I.",
+          "voice": {
+            "file": "d7079f446c275478.ogg",
+            "says": "She sees the empty granary. So do I."
+          }
+        },
+        {
+          "text": "Demeter gave us the grain. We give her thanks.",
+          "voice": {
+            "file": "2fb9b2cfbd5801fe.ogg",
+            "says": "Demeter gave us the grain. We give her thanks."
+          }
+        },
+        {
+          "text": "Walk softly. The fields are listening.",
+          "voice": {
+            "file": "cdfdf31f4c58fe23.ogg",
+            "says": "Walk softly. The fields are listening."
+          }
+        },
+        {
+          "text": "A good harvest begins at the altar.",
+          "voice": {
+            "file": "7bee34957fe200a1.ogg",
+            "says": "A good harvest begins at the altar."
+          }
+        }
+      ]
+    },
+    {
+      "id": "trader",
+      "name": "Trader",
+      "speed": "normal",
+      "sprite": "trader",
+      "colour": [
+        70,
+        110,
+        150
+      ],
+      "sayings": [
+        {
+          "when": "monster",
+          "text": "I have seen three seas, and never teeth like that.",
+          "voice": {
+            "file": "f8ac7e7e910bf534.ogg",
+            "says": "I have seen three seas, and never teeth like that."
+          }
+        },
+        {
+          "when": "debt",
+          "text": "No money? Then we have nothing to talk about.",
+          "voice": {
+            "file": "9cfa850b186015e5.ogg",
+            "says": "No money? Then we have nothing to talk about."
+          }
+        },
+        {
+          "text": "I buy low, I sell high, and I walk a great deal.",
+          "voice": {
+            "file": "e5ed9f602859587d.ogg",
+            "says": "I buy low, I sell high, and I walk a great deal."
+          }
+        },
+        {
+          "text": "The road is long, but it pays.",
+          "voice": {
+            "file": "20a92cdb3368dd0c.ogg",
+            "says": "The road is long, but it pays."
+          }
+        },
+        {
+          "text": "In the next town they would thank me for this price.",
+          "voice": {
+            "file": "fad97b32ae34972a.ogg",
+            "says": "In the next town they would thank me for this price."
+          }
+        }
+      ]
+    },
+    {
+      "id": "heracles",
+      "name": "Heracles",
+      "speed": "normal",
+      "sprite": "heracles",
+      "colour": [
+        214,
+        150,
+        60
+      ],
+      "sayings": [
+        {
+          "when": "monster",
+          "text": "Where is it? Point, and stand back.",
+          "voice": {
+            "file": "7bbdee7c7dfa925d.ogg",
+            "says": "Where is it? Point, and stand back."
+          }
+        },
+        {
+          "text": "A lion? I had hoped for something larger.",
+          "voice": {
+            "file": "8ce90a86d37a9732.ogg",
+            "says": "A lion? I had hoped for something larger."
+          }
+        },
+        {
+          "text": "You keep a clean town. I know what a dirty stable costs.",
+          "voice": {
+            "file": "d98256fd3758ff95.ogg",
+            "says": "You keep a clean town. I know what a dirty stable costs."
+          }
+        },
+        {
+          "text": "Is there anything to eat? I mean, a lot of it.",
+          "voice": {
+            "file": "11d924c22f88e868.ogg",
+            "says": "Is there anything to eat? I mean, a lot of it."
+          }
+        }
+      ]
+    },
+    {
+      "id": "lion",
+      "name": "Lion of the hills",
+      "speed": "normal",
+      "sprite": "lion",
+      "colour": [
+        196,
+        142,
+        40
+      ],
+      "sayings": [
+        {
+          "text": "Rrrraaaargh!"
+        },
+        {
+          "text": "Hrrrm. Rrrrr?"
+        },
+        {
+          "text": "Grrrrr."
+        }
+      ],
+      "sound": "a-lion-roars"
+    },
+    {
+      "id": "watchman",
+      "name": "Watchman",
+      "speed": "fast",
+      "sprite": "watchman",
+      "colour": [
+        176,
+        58,
+        46
+      ],
+      "sayings": [
+        {
+          "when": "monster",
+          "text": "I carry a bucket. Nobody told me about claws.",
+          "voice": {
+            "file": "fcda54fe4d18df73.ogg",
+            "says": "I carry a bucket. Nobody told me about claws."
+          }
+        },
+        {
+          "when": "struck",
+          "text": "Fire! Make way, make way!",
+          "voice": {
+            "file": "2caec89e7785da77.ogg",
+            "says": "Fire! Make way, make way!"
+          }
+        },
+        {
+          "when": {
+            "unfilled": {
+              "below": 75
+            }
+          },
+          "text": "One of us for all these streets? Pray for rain.",
+          "voice": {
+            "file": "6f0edd4ad6bdabbc.ogg",
+            "says": "One of us for all these streets? Pray for rain."
+          }
+        },
+        {
+          "text": "No smoke today. That is how I like it.",
+          "voice": {
+            "file": "ae41f525e04dadf9.ogg",
+            "says": "No smoke today. That is how I like it."
+          }
+        },
+        {
+          "text": "Who left a lamp burning by the straw?",
+          "voice": {
+            "file": "3ea9770ca77a38e1.ogg",
+            "says": "Who left a lamp burning by the straw?"
+          }
+        },
+        {
+          "text": "You sleep well because I do not.",
+          "voice": {
+            "file": "708c1feeba9a1fcf.ogg",
+            "says": "You sleep well because I do not."
+          }
+        }
+      ]
+    },
+    {
+      "id": "inspector",
+      "name": "Building inspector",
+      "speed": "fast",
+      "sprite": "tax-collector",
+      "colour": [
+        230,
+        220,
+        190
+      ],
+      "sayings": [
+        {
+          "text": "A narrow crack today can bring a whole roof down tomorrow."
+        }
+      ]
+    },
+    {
+      "id": "physician",
+      "name": "Physician",
+      "speed": "fast",
+      "sprite": "priestess",
+      "colour": [
+        230,
+        220,
+        190
+      ],
+      "sayings": [
+        {
+          "text": "Open the shutters. I will see the fever patients first."
+        }
+      ]
+    },
+    {
+      "id": "trainer",
+      "name": "Trainer",
+      "speed": "normal",
+      "sprite": "settler",
+      "colour": [
+        230,
+        220,
+        190
+      ],
+      "sayings": [
+        {
+          "text": "Twice round the yard, then we wrestle."
+        }
+      ]
+    },
+    {
+      "id": "teacher",
+      "name": "Teacher",
+      "speed": "normal",
+      "sprite": "trader",
+      "colour": [
+        230,
+        220,
+        190
+      ],
+      "sayings": [
+        {
+          "text": "Bring your wax tablets to the shade."
+        }
+      ]
+    },
+    {
+      "id": "athlete",
+      "name": "Athlete",
+      "speed": "normal",
+      "sprite": "heracles",
+      "colour": [
+        230,
+        220,
+        190
+      ],
+      "sayings": [
+        {
+          "text": "The games begin at sunrise. Come cheer for your street!"
+        }
+      ]
+    }
+  ],
+  "buildings": [
+    {
+      "id": "house",
+      "name": "House",
+      "description": "Settlers move in by themselves. A house grows as it gets what it needs from walkers passing on nearby roads.",
+      "category": "Homes",
+      "size": 2,
+      "cost": 10,
+      "jobs": 0,
+      "road_reach": 2,
+      "look": {
+        "sprite": "house-1",
+        "shape": "block",
+        "walls": [
+          216,
+          195,
+          154
+        ],
+        "roof": [
+          185,
+          138,
+          85
+        ],
+        "height": 6
+      },
+      "home": {
+        "levels": [
+          {
+            "name": "Hut",
+            "room": 8,
+            "tax": 0,
+            "needs": [],
+            "look": {
+              "sprite": "house-1",
+              "shape": "block",
+              "walls": [
+                205,
+                178,
+                134
+              ],
+              "roof": [
+                169,
+                138,
+                82
+              ],
+              "height": 5
+            }
+          },
+          {
+            "name": "Cottage",
+            "room": 14,
+            "tax": 3,
+            "needs": [
+              {
+                "good": {
+                  "good": "food",
+                  "percent": 1
+                }
+              }
+            ],
+            "look": {
+              "sprite": "house-2",
+              "shape": "block",
+              "walls": [
+                224,
+                205,
+                166
+              ],
+              "roof": [
+                185,
+                118,
+                74
+              ],
+              "height": 7
+            }
+          },
+          {
+            "name": "Homestead",
+            "room": 20,
+            "tax": 6,
+            "needs": [
+              {
+                "service": {
+                  "service": "water"
+                }
+              },
+              {
+                "good": {
+                  "good": "food",
+                  "percent": 40
+                }
+              }
+            ],
+            "look": {
+              "sprite": "house-3",
+              "shape": "block",
+              "walls": [
+                236,
+                224,
+                196
+              ],
+              "roof": [
+                191,
+                104,
+                69
+              ],
+              "height": 9
+            }
+          },
+          {
+            "name": "Terrace house",
+            "room": 26,
+            "tax": 8,
+            "needs": [
+              {
+                "good": {
+                  "good": "fleece",
+                  "percent": 20
+                }
+              }
+            ],
+            "look": {
+              "sprite": "house-4",
+              "shape": "block",
+              "walls": [
+                242,
+                234,
+                214
+              ],
+              "roof": [
+                192,
+                95,
+                62
+              ],
+              "height": 12
+            }
+          },
+          {
+            "name": "Courtyard house",
+            "room": 32,
+            "tax": 10,
+            "needs": [
+              {
+                "service": {
+                  "service": "culture"
+                }
+              },
+              {
+                "good": {
+                  "good": "oil",
+                  "percent": 20
+                }
+              }
+            ],
+            "look": {
+              "sprite": "house-5",
+              "shape": "courtyard",
+              "walls": [
+                248,
+                243,
+                230
+              ],
+              "roof": [
+                196,
+                85,
+                58
+              ],
+              "height": 13
+            }
+          },
+          {
+            "name": "Garden house",
+            "room": 36,
+            "tax": 12,
+            "needs": [
+              {
+                "service": {
+                  "service": "health"
+                }
+              },
+              {
+                "service": {
+                  "service": "inspection"
+                }
+              }
+            ],
+            "look": {
+              "sprite": "house-5",
+              "shape": "courtyard",
+              "walls": [
+                248,
+                243,
+                230
+              ],
+              "roof": [
+                196,
+                85,
+                58
+              ],
+              "height": 13
+            }
+          },
+          {
+            "name": "Scholars’ house",
+            "room": 40,
+            "tax": 14,
+            "needs": [
+              {
+                "service": {
+                  "service": "athletics"
+                }
+              },
+              {
+                "service": {
+                  "service": "learning"
+                }
+              }
+            ],
+            "look": {
+              "sprite": "house-5",
+              "shape": "courtyard",
+              "walls": [
+                248,
+                243,
+                230
+              ],
+              "roof": [
+                196,
+                85,
+                58
+              ],
+              "height": 13
+            }
+          },
+          {
+            "name": "Festival house",
+            "room": 44,
+            "tax": 16,
+            "needs": [
+              {
+                "service": {
+                  "service": "games"
+                }
+              }
+            ],
+            "look": {
+              "sprite": "house-5",
+              "shape": "courtyard",
+              "walls": [
+                248,
+                243,
+                230
+              ],
+              "roof": [
+                196,
+                85,
+                58
+              ],
+              "height": 13
+            }
+          }
+        ]
+      },
+      "risks": [
+        {
+          "hazard": "fire",
+          "percent": 4
+        },
+        {
+          "hazard": "collapse",
+          "percent": 2
+        },
+        {
+          "hazard": "epidemic",
+          "percent": 2
+        }
+      ]
+    },
+    {
+      "id": "wheat-farm",
+      "name": "Wheat farm",
+      "description": "Grows food on meadow. The more meadow it covers, the faster it grows.",
+      "category": "Food",
+      "size": 3,
+      "cost": 60,
+      "jobs": 10,
+      "road_reach": 1,
+      "look": {
+        "sprite": "wheat-farm",
+        "shape": "field",
+        "walls": [
+          217,
+          184,
+          74
+        ],
+        "roof": [
+          169,
+          132,
+          54
+        ],
+        "height": 3
+      },
+      "makes": {
+        "good": "food",
+        "amount": 50,
+        "days": 20,
+        "uses": [],
+        "terrain": "meadow",
+        "batches_kept": 2,
+        "walker": "carter",
+        "load": 50
+      },
+      "appeal": {
+        "amount": -4,
+        "reach": 3
+      },
+      "sound": "sickles-in-the-wheat"
+    },
+    {
+      "id": "granary",
+      "name": "Granary",
+      "description": "Keeps food until a market fetches it.",
+      "category": "Food",
+      "size": 4,
+      "cost": 100,
+      "jobs": 6,
+      "road_reach": 1,
+      "look": {
+        "sprite": "granary",
+        "shape": "block",
+        "walls": [
+          233,
+          220,
+          192
+        ],
+        "roof": [
+          181,
+          100,
+          63
+        ],
+        "height": 14
+      },
+      "stores": {
+        "goods": [
+          "food"
+        ],
+        "room": 800
+      },
+      "appeal": {
+        "amount": -6,
+        "reach": 3
+      },
+      "risks": [
+        {
+          "hazard": "fire",
+          "percent": 8
+        },
+        {
+          "hazard": "collapse",
+          "percent": 2
+        }
+      ],
+      "sound": "grain-pours"
+    },
+    {
+      "id": "sheep-pasture",
+      "name": "Sheep pasture",
+      "description": "Raises sheep for fleece, on any open ground.",
+      "category": "Industry",
+      "size": 3,
+      "cost": 90,
+      "jobs": 6,
+      "road_reach": 1,
+      "look": {
+        "sprite": "pasture",
+        "shape": "field",
+        "walls": [
+          238,
+          234,
+          223
+        ],
+        "roof": [
+          143,
+          174,
+          93
+        ],
+        "height": 3
+      },
+      "makes": {
+        "good": "fleece",
+        "amount": 20,
+        "days": 20,
+        "uses": [],
+        "terrain": null,
+        "batches_kept": 2,
+        "walker": "carter",
+        "load": 20
+      },
+      "appeal": {
+        "amount": -10,
+        "reach": 5
+      },
+      "sound": "sheep"
+    },
+    {
+      "id": "olive-grove",
+      "name": "Olive grove",
+      "description": "Grows olives on stony ground, for a press.",
+      "category": "Industry",
+      "size": 3,
+      "cost": 100,
+      "jobs": 6,
+      "road_reach": 1,
+      "look": {
+        "sprite": "olive-grove",
+        "shape": "field",
+        "walls": [
+          111,
+          133,
+          81
+        ],
+        "roof": [
+          138,
+          122,
+          85
+        ],
+        "height": 6
+      },
+      "makes": {
+        "good": "olives",
+        "amount": 20,
+        "days": 20,
+        "uses": [],
+        "terrain": "stony",
+        "batches_kept": 2,
+        "walker": "carter",
+        "load": 20
+      },
+      "sound": "leaves-and-baskets"
+    },
+    {
+      "id": "olive-press",
+      "name": "Olive press",
+      "description": "Presses olives into oil.",
+      "category": "Industry",
+      "size": 2,
+      "cost": 140,
+      "jobs": 6,
+      "road_reach": 1,
+      "look": {
+        "sprite": "olive-press",
+        "shape": "block",
+        "walls": [
+          226,
+          210,
+          174
+        ],
+        "roof": [
+          127,
+          138,
+          74
+        ],
+        "height": 9
+      },
+      "makes": {
+        "good": "oil",
+        "amount": 10,
+        "days": 20,
+        "uses": [
+          {
+            "good": "olives",
+            "amount": 20
+          }
+        ],
+        "terrain": null,
+        "batches_kept": 4,
+        "walker": "carter",
+        "load": 20
+      },
+      "appeal": {
+        "amount": -8,
+        "reach": 4
+      },
+      "risks": [
+        {
+          "hazard": "fire",
+          "percent": 12
+        },
+        {
+          "hazard": "collapse",
+          "percent": 2
+        }
+      ],
+      "sound": "the-press-creaks"
+    },
+    {
+      "id": "storehouse",
+      "name": "Storehouse",
+      "description": "Keeps fleece, oil and marble until someone fetches them.",
+      "category": "Industry",
+      "size": 3,
+      "cost": 100,
+      "jobs": 6,
+      "road_reach": 1,
+      "look": {
+        "sprite": "storehouse",
+        "shape": "block",
+        "walls": [
+          217,
+          199,
+          160
+        ],
+        "roof": [
+          138,
+          91,
+          60
+        ],
+        "height": 11
+      },
+      "stores": {
+        "goods": [
+          "fleece",
+          "oil",
+          "marble"
+        ],
+        "room": 200
+      },
+      "appeal": {
+        "amount": -5,
+        "reach": 3
+      },
+      "risks": [
+        {
+          "hazard": "fire",
+          "percent": 8
+        },
+        {
+          "hazard": "collapse",
+          "percent": 2
+        }
+      ],
+      "sound": "jars-are-set-down"
+    },
+    {
+      "id": "trading-post",
+      "name": "Trading post",
+      "description": "Traders come here to buy and to sell. It keeps what they bring, and what you have agreed to sell.",
+      "category": "Industry",
+      "size": 3,
+      "cost": 120,
+      "jobs": 8,
+      "road_reach": 1,
+      "look": {
+        "sprite": "trading-post",
+        "shape": "courtyard",
+        "walls": [
+          226,
+          206,
+          170
+        ],
+        "roof": [
+          70,
+          110,
+          150
+        ],
+        "height": 8
+      },
+      "stores": {
+        "goods": [
+          "fleece",
+          "oil",
+          "marble"
+        ],
+        "room": 300
+      },
+      "trades": true,
+      "appeal": {
+        "amount": -3,
+        "reach": 2
+      },
+      "risks": [
+        {
+          "hazard": "fire",
+          "percent": 6
+        },
+        {
+          "hazard": "collapse",
+          "percent": 2
+        }
+      ],
+      "sound": "jars-are-set-down"
+    },
+    {
+      "id": "market",
+      "name": "Market",
+      "description": "Fetches food, fleece and oil, and sends a seller past the houses.",
+      "category": "Services",
+      "size": 2,
+      "cost": 60,
+      "jobs": 5,
+      "road_reach": 1,
+      "look": {
+        "sprite": "market",
+        "shape": "courtyard",
+        "walls": [
+          234,
+          217,
+          180
+        ],
+        "roof": [
+          197,
+          80,
+          58
+        ],
+        "height": 7
+      },
+      "fetches": {
+        "goods": [
+          "food",
+          "fleece",
+          "oil"
+        ],
+        "room": 1000,
+        "walker": "porter",
+        "load": 600
+      },
+      "round": {
+        "walker": "seller",
+        "tiles": 60,
+        "rest_days": 3,
+        "goods": [
+          "food",
+          "fleece",
+          "oil"
+        ],
+        "load": 1000,
+        "services": []
+      },
+      "appeal": {
+        "amount": -3,
+        "reach": 2
+      },
+      "risks": [
+        {
+          "hazard": "fire",
+          "percent": 6
+        },
+        {
+          "hazard": "collapse",
+          "percent": 2
+        }
+      ],
+      "sound": "a-market"
+    },
+    {
+      "id": "fountain",
+      "name": "Fountain",
+      "description": "Sends a water carrier past the houses.",
+      "category": "Services",
+      "size": 1,
+      "cost": 40,
+      "jobs": 3,
+      "road_reach": 1,
+      "look": {
+        "sprite": "fountain",
+        "shape": "block",
+        "walls": [
+          223,
+          229,
+          226
+        ],
+        "roof": [
+          91,
+          147,
+          171
+        ],
+        "height": 5
+      },
+      "round": {
+        "walker": "water-carrier",
+        "tiles": 60,
+        "rest_days": 3,
+        "goods": [],
+        "load": 100,
+        "services": [
+          "water"
+        ]
+      },
+      "appeal": {
+        "amount": 3,
+        "reach": 3
+      },
+      "sound": "a-fountain"
+    },
+    {
+      "id": "tax-office",
+      "name": "Tax office",
+      "description": "Houses pay only where the tax collector has called.",
+      "category": "Services",
+      "size": 2,
+      "cost": 50,
+      "jobs": 4,
+      "road_reach": 1,
+      "look": {
+        "sprite": "tax-office",
+        "shape": "block",
+        "walls": [
+          239,
+          230,
+          210
+        ],
+        "roof": [
+          109,
+          74,
+          143
+        ],
+        "height": 12
+      },
+      "round": {
+        "walker": "tax-collector",
+        "tiles": 60,
+        "rest_days": 8,
+        "goods": [],
+        "load": 100,
+        "services": [
+          "tax"
+        ]
+      },
+      "sound": "coins"
+    },
+    {
+      "id": "watch-post",
+      "name": "Fire station",
+      "description": "Watchmen patrol roads to prevent fires and rush to burning buildings. Check Risks for their last visit.",
+      "category": "Services",
+      "size": 1,
+      "cost": 40,
+      "jobs": 3,
+      "road_reach": 1,
+      "look": {
+        "sprite": "fire-station",
+        "shape": "block",
+        "walls": [
+          214,
+          190,
+          150
+        ],
+        "roof": [
+          176,
+          58,
+          46
+        ],
+        "height": 14
+      },
+      "round": {
+        "walker": "watchman",
+        "tiles": 60,
+        "rest_days": 3,
+        "goods": [],
+        "load": 100,
+        "services": [
+          "watch"
+        ]
+      }
+    },
+    {
+      "id": "temple",
+      "name": "Temple of Demeter",
+      "description": "Built of marble, load by load. When it is finished, a priestess walks out from it and the goddess can be given offerings and asked for help.",
+      "category": "Sacred",
+      "size": 4,
+      "cost": 300,
+      "jobs": 8,
+      "road_reach": 1,
+      "look": {
+        "sprite": "temple",
+        "shape": "block",
+        "walls": [
+          246,
+          243,
+          234
+        ],
+        "roof": [
+          214,
+          170,
+          90
+        ],
+        "height": 16
+      },
+      "round": {
+        "walker": "priestess",
+        "tiles": 60,
+        "rest_days": 6,
+        "goods": [],
+        "load": 100,
+        "services": [
+          "culture"
+        ]
+      },
+      "site": {
+        "goods": [
+          {
+            "good": "marble",
+            "amount": 60
+          },
+          {
+            "good": "food",
+            "amount": 100
+          }
+        ],
+        "walker": "porter",
+        "load": 20
+      },
+      "appeal": {
+        "amount": 10,
+        "reach": 6
+      },
+      "sound": "temple-bells"
+    },
+    {
+      "id": "heros-hall",
+      "name": "Hero's hall",
+      "description": "A hearth, a bed and a rack for clubs. A hero who is called to the town lives here.",
+      "category": "Sacred",
+      "size": 3,
+      "cost": 250,
+      "jobs": 6,
+      "road_reach": 1,
+      "look": {
+        "sprite": "heros-hall",
+        "shape": "courtyard",
+        "walls": [
+          222,
+          200,
+          160
+        ],
+        "roof": [
+          150,
+          60,
+          44
+        ],
+        "height": 11
+      },
+      "site": {
+        "goods": [
+          {
+            "good": "marble",
+            "amount": 20
+          },
+          {
+            "good": "fleece",
+            "amount": 20
+          }
+        ],
+        "walker": "porter",
+        "load": 20
+      },
+      "appeal": {
+        "amount": 4,
+        "reach": 3
+      }
+    },
+    {
+      "id": "architects-office",
+      "name": "Architects' office",
+      "description": "Inspectors maintain nearby buildings and repair cracks before a collapse.",
+      "category": "Services",
+      "size": 2,
+      "cost": 55,
+      "jobs": 3,
+      "road_reach": 1,
+      "look": {
+        "sprite": "architects-office",
+        "shape": "courtyard",
+        "walls": [
+          230,
+          215,
+          185
+        ],
+        "roof": [
+          176,
+          58,
+          46
+        ],
+        "height": 10
+      },
+      "round": {
+        "walker": "inspector",
+        "tiles": 60,
+        "rest_days": 3,
+        "goods": [],
+        "load": 100,
+        "services": [
+          "inspection"
+        ]
+      }
+    },
+    {
+      "id": "infirmary",
+      "name": "Infirmary",
+      "description": "Physicians visit homes, prevent fever and treat outbreaks.",
+      "category": "Services",
+      "size": 2,
+      "cost": 65,
+      "jobs": 4,
+      "road_reach": 1,
+      "look": {
+        "sprite": "infirmary",
+        "shape": "courtyard",
+        "walls": [
+          230,
+          215,
+          185
+        ],
+        "roof": [
+          176,
+          58,
+          46
+        ],
+        "height": 10
+      },
+      "round": {
+        "walker": "physician",
+        "tiles": 60,
+        "rest_days": 3,
+        "goods": [],
+        "load": 100,
+        "services": [
+          "health"
+        ]
+      }
+    },
+    {
+      "id": "gymnasium",
+      "name": "Gymnasium",
+      "description": "Trainers bring athletics to homes on their route.",
+      "category": "Culture",
+      "size": 3,
+      "cost": 80,
+      "jobs": 5,
+      "road_reach": 1,
+      "look": {
+        "sprite": "gymnasium",
+        "shape": "courtyard",
+        "walls": [
+          230,
+          215,
+          185
+        ],
+        "roof": [
+          176,
+          58,
+          46
+        ],
+        "height": 10
+      },
+      "round": {
+        "walker": "trainer",
+        "tiles": 60,
+        "rest_days": 3,
+        "goods": [],
+        "load": 100,
+        "services": [
+          "athletics"
+        ]
+      }
+    },
+    {
+      "id": "academy",
+      "name": "Academy",
+      "description": "Teachers bring education to homes along the road.",
+      "category": "Culture",
+      "size": 3,
+      "cost": 110,
+      "jobs": 6,
+      "road_reach": 1,
+      "look": {
+        "sprite": "academy",
+        "shape": "courtyard",
+        "walls": [
+          230,
+          215,
+          185
+        ],
+        "roof": [
+          176,
+          58,
+          46
+        ],
+        "height": 10
+      },
+      "round": {
+        "walker": "teacher",
+        "tiles": 60,
+        "rest_days": 3,
+        "goods": [],
+        "load": 100,
+        "services": [
+          "learning"
+        ]
+      }
+    },
+    {
+      "id": "stadium",
+      "name": "Stadium",
+      "description": "Athletes bring the games to the highest housing tier.",
+      "category": "Culture",
+      "size": 4,
+      "cost": 160,
+      "jobs": 8,
+      "road_reach": 1,
+      "look": {
+        "sprite": "stadium",
+        "shape": "courtyard",
+        "walls": [
+          230,
+          215,
+          185
+        ],
+        "roof": [
+          176,
+          58,
+          46
+        ],
+        "height": 10
+      },
+      "round": {
+        "walker": "athlete",
+        "tiles": 60,
+        "rest_days": 3,
+        "goods": [],
+        "load": 100,
+        "services": [
+          "games"
+        ]
+      }
+    }
+  ],
+  "goals": [
+    {
+      "people": {
+        "count": 150
+      }
+    },
+    {
+      "buildings": {
+        "building": "granary",
+        "count": 1
+      }
+    }
+  ],
+  "events": [
+    {
+      "id": "word-spreads",
+      "name": "Word spreads",
+      "text": "A harbour with bread and water. Families set out to see it.",
+      "when": {
+        "reached": {
+          "goal": {
+            "people": {
+              "count": 80
+            }
+          }
+        }
+      },
+      "effects": [
+        {
+          "settlers": {
+            "people": 20
+          }
+        }
+      ]
+    },
+    {
+      "id": "help-from-home",
+      "name": "Help from home",
+      "text": "The chest is empty, and wages are due. The city you came from sends what it can, this once.",
+      "when": {
+        "poor": {
+          "below": 0
+        }
+      },
+      "effects": [
+        {
+          "money": {
+            "amount": 250
+          }
+        }
+      ]
+    },
+    {
+      "id": "demeters-anger",
+      "name": "Demeter turns away",
+      "text": "The ears are thin and the goddess does not answer. She has been forgotten, and she shows it in the wheat.",
+      "when": {
+        "displeased": {
+          "god": "demeter",
+          "below": 20,
+          "percent": 25
+        }
+      },
+      "effects": [
+        {
+          "output": {
+            "buildings": [
+              "wheat-farm"
+            ],
+            "percent": 50,
+            "months": 2
+          }
+        }
+      ],
+      "sound": "thunder"
+    },
+    {
+      "id": "tracks",
+      "name": "Tracks on the steps",
+      "text": "The lion crosses the temple road.",
+      "chapter": "guest",
+      "when": {
+        "month": {
+          "month": 3,
+          "every": 6
+        }
+      },
+      "effects": [
+        {
+          "monster": {
+            "monster": "lion"
+          }
+        }
+      ]
+    }
+  ],
+  "sounds": [
+    {
+      "id": "a-chapter-begins",
+      "name": "A chapter begins",
+      "file": "ff5e6835c6abf18a.ogg"
+    },
+    {
+      "id": "a-fountain",
+      "name": "A fountain",
+      "file": "27671ecfdb80d1a6.ogg"
+    },
+    {
+      "id": "a-home-gets-better",
+      "name": "A home gets better",
+      "file": "dee1a39309746209.ogg"
+    },
+    {
+      "id": "a-home-gets-worse",
+      "name": "A home gets worse",
+      "file": "b503b490f59f1c78.ogg"
+    },
+    {
+      "id": "a-lion-roars",
+      "name": "A lion roars",
+      "file": "20cffefaf374dea2.ogg"
+    },
+    {
+      "id": "a-market",
+      "name": "A market",
+      "file": "4d8b6f08db6db155.ogg"
+    },
+    {
+      "id": "alarm",
+      "name": "Alarm",
+      "file": "848bd3cc2582276a.ogg"
+    },
+    {
+      "id": "birds-in-the-trees",
+      "name": "Birds in the trees",
+      "file": "a18857fd66ab33e3.ogg"
+    },
+    {
+      "id": "bronze-and-marble",
+      "name": "Bronze and marble",
+      "file": "e47c26b02680f767.ogg"
+    },
+    {
+      "id": "button",
+      "name": "Button",
+      "file": "7a534375540a0ccb.ogg"
+    },
+    {
+      "id": "coins",
+      "name": "Coins",
+      "file": "f5dc750750ccc01b.ogg"
+    },
+    {
+      "id": "defeat",
+      "name": "Defeat",
+      "file": "ef4583e5c2db11c1.ogg"
+    },
+    {
+      "id": "enemies-come",
+      "name": "Enemies come",
+      "file": "36ec0e06e724c949.ogg"
+    },
+    {
+      "id": "falling-stones",
+      "name": "Falling stones",
+      "file": "3a5053b57b291447.ogg"
+    },
+    {
+      "id": "fire",
+      "name": "Fire",
+      "file": "d78404bc03bee14e.ogg"
+    },
+    {
+      "id": "grain-pours",
+      "name": "Grain pours",
+      "file": "d0d691f2c638f43b.ogg"
+    },
+    {
+      "id": "hammer-and-stone",
+      "name": "Hammer and stone",
+      "file": "c2b78dcf331d9f45.ogg"
+    },
+    {
+      "id": "jars-are-set-down",
+      "name": "Jars are set down",
+      "file": "da2cc5664a66423f.ogg"
+    },
+    {
+      "id": "lamps-in-the-evening",
+      "name": "Lamps in the evening",
+      "file": "b9432a775c6bfcf4.ogg"
+    },
+    {
+      "id": "leaves-and-baskets",
+      "name": "Leaves and baskets",
+      "file": "0ef437b91fe9f99b.ogg"
+    },
+    {
+      "id": "morning-at-the-harbour",
+      "name": "Morning at the harbour",
+      "file": "8714125b88269dcf.ogg"
+    },
+    {
+      "id": "news",
+      "name": "News",
+      "file": "f6e92537dc8cefea.ogg"
+    },
+    {
+      "id": "sheep",
+      "name": "Sheep",
+      "file": "1153be87de97c852.ogg"
+    },
+    {
+      "id": "shields",
+      "name": "Shields",
+      "file": "dd90d65b8dd81c44.ogg"
+    },
+    {
+      "id": "sickles-in-the-wheat",
+      "name": "Sickles in the wheat",
+      "file": "21ad88e47e124c6a.ogg"
+    },
+    {
+      "id": "temple-bells",
+      "name": "Temple bells",
+      "file": "060c846a13755e39.ogg"
+    },
+    {
+      "id": "the-barley-dance",
+      "name": "The barley dance",
+      "file": "90a1b84f1557256b.ogg"
+    },
+    {
+      "id": "the-press-creaks",
+      "name": "The press creaks",
+      "file": "969608fcab1e6c35.ogg"
+    },
+    {
+      "id": "the-town-has-done-it",
+      "name": "The town has done it",
+      "file": "99856a058a4efae7.ogg"
+    },
+    {
+      "id": "the-town-is-lost",
+      "name": "The town is lost",
+      "file": "267b8b3d1d4d4eb1.ogg"
+    },
+    {
+      "id": "the-voyage",
+      "name": "The voyage",
+      "file": "c8299f0b28a95755.ogg"
+    },
+    {
+      "id": "thunder",
+      "name": "Thunder",
+      "file": "db0a4a9b6864fad9.ogg"
+    },
+    {
+      "id": "victory",
+      "name": "Victory",
+      "file": "80aef7b8e244c8c7.ogg"
+    },
+    {
+      "id": "waves",
+      "name": "Waves",
+      "file": "53e2f2fd008f69a7.ogg"
+    },
+    {
+      "id": "wind-over-grass",
+      "name": "Wind over grass",
+      "file": "25a5e4f4becaecf1.ogg"
+    },
+    {
+      "id": "wind-over-rock",
+      "name": "Wind over rock",
+      "file": "6c7dbfd87fbd8e1e.ogg"
+    }
+  ],
+  "music": [
+    {
+      "sound": "morning-at-the-harbour",
+      "during": "town"
+    },
+    {
+      "sound": "the-barley-dance",
+      "during": "town"
+    },
+    {
+      "sound": "lamps-in-the-evening",
+      "during": "town"
+    },
+    {
+      "sound": "shields",
+      "during": "battle"
+    },
+    {
+      "sound": "the-voyage",
+      "during": "story"
+    }
+  ],
+  "cues": [
+    {
+      "on": "press",
+      "sound": "button"
+    },
+    {
+      "on": "build",
+      "sound": "hammer-and-stone"
+    },
+    {
+      "on": "clear",
+      "sound": "falling-stones"
+    },
+    {
+      "on": "better",
+      "sound": "a-home-gets-better"
+    },
+    {
+      "on": "worse",
+      "sound": "a-home-gets-worse"
+    },
+    {
+      "on": "event",
+      "sound": "news"
+    },
+    {
+      "on": "hazard",
+      "sound": "alarm"
+    },
+    {
+      "on": "monster",
+      "sound": "a-lion-roars"
+    },
+    {
+      "on": "monster_beaten",
+      "sound": "victory"
+    },
+    {
+      "on": "invasion",
+      "sound": "enemies-come"
+    },
+    {
+      "on": "victory",
+      "sound": "victory"
+    },
+    {
+      "on": "defeat",
+      "sound": "defeat"
+    },
+    {
+      "on": "chapter",
+      "sound": "a-chapter-begins"
+    },
+    {
+      "on": "won",
+      "sound": "the-town-has-done-it"
+    },
+    {
+      "on": "lost",
+      "sound": "the-town-is-lost"
+    }
+  ],
+  "map": {
+    "ground": [
+      "wwwwwwwwwwwww...................................................",
+      "wwwwwwwwwwwwww.............................................fff..",
+      "wwwwwwwwwwwwww...........................................fffffff",
+      "wwwwwwwwwwwwwww......ff..................................fffffff",
+      "wwwwwwwwwwwwwww.....ffff........sss..ssss...............ffffffff",
+      "wwwwwwwwwwwwwww...fffffffff....sssssssssss..............ffffffff",
+      "wwwwwwwwwwwwwww...fffffffff...sssssssssssss.............ffffffff",
+      "wwwwwwwwwwwwwww...fffffffff..ssssssssssssss.............ffffffff",
+      "wwwwwwwwwwwwww...ffffffffff..ssssssssssssss..............ffffff.",
+      "wwwwwwwwwwwwww...ffffffffff...sssssssssssss...........sss..fff..",
+      "wwwwwwwwwwwwww....fffffffff....ssssssssssss..........ssssss.....",
+      "wwwwwwwwwwwwww.....ffffffff.....ssssssssss.........sssssssss....",
+      "wwwwwwwwwwwww.......fffff........ssssss..........sssssssssss....",
+      "wwwwwwwwwwwww........ff..........................ssssssssssss...",
+      "wwwwwwwwwwwww....................mmmmmm..........ssssssssssss...",
+      "wwwwwwwwwwwww...................mmmmmmmmmm........sssssssssss...",
+      "wwwwwwwwwwwww..................mmmmmmmmmmmm.ffffffsssssssssss...",
+      "wwwwwwwwwwwww................mmmmmmmmmmmmmmmfffffffssssssssss...",
+      "wwwwwwwwwwwww...........f...mmmmmmmmmmmmmmmmffffffffssssssss....",
+      "wwwwwwwwwwwww.........fffffmmmmmmmmmmmmmmmmmmffffff.....ss......",
+      "wwwwwwwwwwwwww........fffffmmmmmmmmmmmmmmmmmmfffff..............",
+      "wwwwwwwwwwwwww........fffffmmmmmmmmmmmmmmmmmm...................",
+      "wwwwwwwwwwwwww..........f...mmmmmmmmmmmmmmmmm...................",
+      "wwwwwwwwwwwwww..............mmmmmmmmmmmmmmmm....................",
+      "wwwwwwwwwwwwww................mmmmmmmmmmmmmm....................",
+      "wwwwwwwwwwwwww..................mmmmmmmmmmm.....................",
+      "wwwwwwwwwwwwww....................mmmm..........................",
+      "wwwwwwwwww......................................................",
+      "wwwwwwwwww......................................................",
+      "wwwwwwwww.......................................................",
+      "wwwwwwww........................................................",
+      "wwwwwwww........................................................",
+      "wwwwwww.........................................................",
+      "wwwwww..........................................................",
+      "wwwww......................................................ffff.",
+      "wwww......................................................fffff.",
+      "wwwwwwww.................................................fffffff",
+      "wwwwwww..................................................fffffff",
+      "wwwwwww..................................................fffffff",
+      "wwwwww..................................................ffffffff",
+      "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+      "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+      "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+      "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+      "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+      "mmmmmmmmmmmmmmmmmmmmmwwwwwwwwwmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+      "ssssssssssssssssssswwwwwwwwwwwwwssssssssssssssssssssssssssssssss",
+      "sssssssssssssssssswwwwwwwwwwwwwwwsssssssssssssssssssssssssssssss",
+      "ssssssssssssssssswwwwwwwwwwwwwwwwwwsssssssssssssssssssssssssssss",
+      "ssssssssssssssswwwwwwwwwwwwwwwwwwwwwssssssssssssssssssssssssssss",
+      "sssssssssssssswwwwwwwwwwwwwwwwwwwwwwwsssssssssssssssssssssssssss",
+      "ssssssssssssswwwwwwwwwwwwwwwwwwwwwwwwwsssssssssssssssssssssssssw",
+      "sssssssssssswwwwwwwwwwwwwwwwwwwwwwwwwwwsssssssssssssssssssssssww",
+      "ssssssssssswwwwwwwwwwwwwwwwwwwwwwwwwwwwwwsssssssssssssssssssswww",
+      "sssssssssswwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwsssssssssssssssssswwww",
+      "sssssssswwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwssssssssssssssswwwwww",
+      "ssssssswwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwsssssssssssswwwwwww",
+      "ssssswwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwssssssssswwwwwwwww",
+      "swwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+      "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+      "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+      "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+      "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+      "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"
+    ],
+    "roads": [
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "..................................##############################",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................",
+      "................................................................"
+    ],
+    "entrance": [
+      63,
+      30
+    ]
+  },
+  "chapters": [
+    {
+      "id": "white",
+      "name": "Stone from Paros",
+      "text": "Open Paros, buy marble and sell fleece. Keep the first two shipments out of the hands of speculators.",
+      "goals": [
+        {
+          "joined": {
+            "city": "paros"
+          }
+        },
+        {
+          "buildings": {
+            "building": "trading-post",
+            "count": 1
+          }
+        },
+        {
+          "stored": {
+            "good": "marble",
+            "amount": 60
+          }
+        }
+      ],
+      "sustain": 2,
+      "mastery": {
+        "money": {
+          "amount": 800
+        }
+      },
+      "buildings": [
+        "trading-post"
+      ]
+    },
+    {
+      "id": "steps",
+      "name": "The Hundred Steps",
+      "text": "Raise the temple of Demeter. The builders need food and marble. Offer grain through World and keep the priestesses working.",
+      "goals": [
+        {
+          "buildings": {
+            "building": "temple",
+            "count": 1
+          }
+        },
+        {
+          "favour": {
+            "god": "demeter",
+            "amount": 65
+          }
+        }
+      ],
+      "sustain": 4,
+      "mastery": {
+        "stored": {
+          "good": "food",
+          "amount": 400
+        }
+      },
+      "buildings": [
+        "temple"
+      ],
+      "scene": "steps"
+    },
+    {
+      "id": "ash",
+      "name": "The Year of Ash",
+      "text": "Ash covers the wheat fields for eight months. Keep a reserve of food for the valley. Ask Demeter for grain if the bins run low.",
+      "goals": [
+        {
+          "stored": {
+            "good": "food",
+            "amount": 200
+          }
+        },
+        {
+          "people": {
+            "count": 270
+          }
+        },
+        {
+          "favour": {
+            "god": "demeter",
+            "amount": 50
+          }
+        }
+      ],
+      "sustain": 5,
+      "mastery": {
+        "money": {
+          "amount": 1200
+        }
+      },
+      "effects": [
+        {
+          "output": {
+            "buildings": [
+              "wheat-farm"
+            ],
+            "percent": 45,
+            "months": 8
+          }
+        }
+      ],
+      "months": 30
+    },
+    {
+      "id": "flood",
+      "name": "The Broken Aqueduct",
+      "text": "The spring has torn through the public cistern. Restore the water supply and pay the masons. Oil from the high slopes will fund repairs.",
+      "goals": [
+        {
+          "buildings": {
+            "building": "fountain",
+            "count": 1
+          }
+        },
+        {
+          "stored": {
+            "good": "oil",
+            "amount": 20
+          }
+        },
+        {
+          "money": {
+            "amount": 4800
+          }
+        }
+      ],
+      "sustain": 4,
+      "mastery": {
+        "favour": {
+          "god": "demeter",
+          "amount": 90
+        }
+      },
+      "effects": [
+        {
+          "money": {
+            "amount": -350
+          }
+        },
+        {
+          "output": {
+            "buildings": [
+              "olive-press"
+            ],
+            "percent": 65,
+            "months": 6
+          }
+        }
+      ],
+      "scene": "flood"
+    },
+    {
+      "id": "guest",
+      "name": "The Uninvited Guest",
+      "text": "A lion prowls the fallen wall. Build a hero’s hall and summon Heracles in World. Keep marble, fleece and food ready for his arrival.",
+      "goals": [
+        {
+          "beaten": {
+            "monster": "lion",
+            "count": 1
+          }
+        },
+        {
+          "people": {
+            "count": 320
+          }
+        }
+      ],
+      "mastery": {
+        "favour": {
+          "god": "demeter",
+          "amount": 85
+        }
+      },
+      "buildings": [
+        "heros-hall"
+      ]
+    },
+    {
+      "id": "refuge",
+      "name": "The Third Warning",
+      "text": "Take in the coastal families. Send gifts of oil to Corinth, open its route, export oil and found Kyrene with food, oil and marble.",
+      "goals": [
+        {
+          "joined": {
+            "city": "corinth"
+          }
+        },
+        {
+          "joined": {
+            "city": "kyrene"
+          }
+        },
+        {
+          "exported": {
+            "good": "oil",
+            "amount": 100
+          }
+        },
+        {
+          "favour": {
+            "god": "demeter",
+            "amount": 65
+          }
+        }
+      ],
+      "sustain": 4,
+      "mastery": {
+        "people": {
+          "count": 470
+        }
+      },
+      "effects": [
+        {
+          "settlers": {
+            "people": 40
+          }
+        }
+      ]
+    },
+    {
+      "id": "dawn",
+      "name": "A Grain of Wheat",
+      "text": "Leave a sanctuary that can carry the valley through another lean season. Hold a full treasury and the favour of Demeter.",
+      "goals": [
+        {
+          "people": {
+            "count": 400
+          }
+        },
+        {
+          "money": {
+            "amount": 9200
+          }
+        },
+        {
+          "favour": {
+            "god": "demeter",
+            "amount": 80
+          }
+        }
+      ],
+      "sustain": 7,
+      "mastery": {
+        "money": {
+          "amount": 11000
+        }
+      },
+      "effects": [
+        {
+          "output": {
+            "buildings": [
+              "wheat-farm"
+            ],
+            "percent": 140,
+            "months": 12
+          }
+        }
+      ]
+    }
+  ],
+  "gods": [
+    {
+      "id": "demeter",
+      "name": "Demeter",
+      "text": "She makes the wheat stand up. When she is pleased it stands higher, and when she is forgotten it lies down.",
+      "favour": 50,
+      "monthly": -2,
+      "sanctuary": "temple",
+      "worship": 4,
+      "offering": {
+        "good": "food",
+        "amount": 50,
+        "favour": 8
+      },
+      "prayers": [
+        {
+          "name": "A rich harvest",
+          "text": "She walks through the fields at night, and in the morning the ears are heavy.",
+          "favour": 30,
+          "effects": [
+            {
+              "output": {
+                "buildings": [
+                  "wheat-farm"
+                ],
+                "percent": 170,
+                "months": 3
+              }
+            }
+          ]
+        },
+        {
+          "name": "Bread for the hungry",
+          "text": "The granary doors are open, and nobody remembers filling it.",
+          "favour": 20,
+          "effects": [
+            {
+              "goods": {
+                "good": "food",
+                "amount": 150
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "heroes": [
+    {
+      "id": "heracles",
+      "name": "Heracles",
+      "text": "He has done this before, or will. He is fond of bread, of oil on his arms, and of towns that Demeter likes.",
+      "walker": "heracles",
+      "hall": "heros-hall",
+      "needs": [
+        {
+          "people": {
+            "count": 140
+          }
+        },
+        {
+          "favour": {
+            "god": "demeter",
+            "amount": 50
+          }
+        },
+        {
+          "stored": {
+            "good": "food",
+            "amount": 200
+          }
+        }
+      ]
+    }
+  ],
+  "monsters": [
+    {
+      "id": "lion",
+      "name": "Lion of the hills",
+      "text": "No spear goes through its skin. It wrecks three buildings and then goes home, until it is hungry again.",
+      "walker": "lion",
+      "heroes": [
+        "heracles"
+      ],
+      "days": 12,
+      "wrecks": 3
+    }
+  ],
+  "cities": [
+    {
+      "id": "paros",
+      "name": "Paros",
+      "text": "An island made of marble, with very little else on it.",
+      "x": 58,
+      "y": 52,
+      "standing": 50,
+      "trades_from": 30,
+      "cost": 200,
+      "walker": "trader",
+      "months": 2,
+      "buys": [
+        {
+          "good": "fleece",
+          "amount": 40,
+          "price": 30
+        }
+      ],
+      "sells": [
+        {
+          "good": "marble",
+          "amount": 40,
+          "price": 40
+        }
+      ],
+      "gift": {
+        "good": "food",
+        "amount": 50,
+        "favour": 8
+      }
+    },
+    {
+      "id": "corinth",
+      "name": "Corinth",
+      "text": "Rich, busy, and proud of both. They buy only from towns they have heard good things about.",
+      "x": 40,
+      "y": 34,
+      "standing": 30,
+      "trades_from": 50,
+      "cost": 300,
+      "walker": "trader",
+      "months": 3,
+      "buys": [
+        {
+          "good": "oil",
+          "amount": 40,
+          "price": 90
+        },
+        {
+          "good": "fleece",
+          "amount": 40,
+          "price": 40
+        }
+      ],
+      "sells": [],
+      "gift": {
+        "good": "oil",
+        "amount": 10,
+        "favour": 10
+      }
+    },
+    {
+      "id": "kyrene",
+      "name": "Kyrene",
+      "text": "A green coast, a spring, and nobody there yet.",
+      "x": 36,
+      "y": 84,
+      "standing": 60,
+      "trades_from": 0,
+      "cost": 600,
+      "walker": "trader",
+      "months": 3,
+      "buys": [],
+      "sells": [
+        {
+          "good": "fleece",
+          "amount": 30,
+          "price": 0
+        }
+      ],
+      "founding": {
+        "needs": [
+          {
+            "people": {
+              "count": 180
+            }
+          },
+          {
+            "favour": {
+              "god": "demeter",
+              "amount": 40
+            }
+          }
+        ],
+        "goods": [
+          {
+            "good": "food",
+            "amount": 200
+          },
+          {
+            "good": "oil",
+            "amount": 20
+          },
+          {
+            "good": "marble",
+            "amount": 20
+          }
+        ]
+      }
+    }
+  ],
+  "difficulties": [
+    {
+      "id": "gentle",
+      "name": "Gentle",
+      "text": "More money, cheaper building, and little goes wrong.",
+      "money": 150,
+      "prices": 80,
+      "wages": 80,
+      "tax": 115,
+      "needs": 80,
+      "harm": 50,
+      "time": 150
+    },
+    {
+      "id": "standard",
+      "name": "Standard",
+      "text": "The adventure as it was made."
+    },
+    {
+      "id": "hard",
+      "name": "Hard",
+      "text": "Less to begin with, and everything costs more.",
+      "money": 80,
+      "prices": 125,
+      "wages": 125,
+      "tax": 90,
+      "needs": 115,
+      "harm": 150
+    },
+    {
+      "id": "harsh",
+      "name": "Harsh",
+      "text": "For people who have built many towns. Every coin counts.",
+      "money": 65,
+      "prices": 150,
+      "wages": 150,
+      "tax": 80,
+      "needs": 130,
+      "harm": 200,
+      "time": 80
+    }
+  ],
+  "ruins": [
+    {
+      "id": "bankruptcy",
+      "name": "Bankruptcy",
+      "text": "Nobody will lend the town another coin. Its people pack up and go.",
+      "when": {
+        "money": {
+          "below": 0
+        }
+      },
+      "months": 6
+    }
+  ],
+  "hazards": [
+    {
+      "id": "fire",
+      "name": "Fire",
+      "text": "Smoke over the roofs! A building burns.",
+      "service": "watch",
+      "days": 12,
+      "spreads": 2,
+      "colour": [
+        255,
+        122,
+        36
+      ],
+      "sound": "fire"
+    },
+    {
+      "id": "collapse",
+      "kind": "collapse",
+      "name": "Structural failure",
+      "text": "Cracks are spreading. Send an inspector before the building collapses.",
+      "service": "inspection",
+      "days": 20,
+      "spreads": 0,
+      "colour": [
+        202,
+        168,
+        115
+      ]
+    },
+    {
+      "id": "epidemic",
+      "kind": "illness",
+      "name": "Epidemic",
+      "text": "Fever may spread to nearby homes. A physician can stop it before residents flee.",
+      "service": "health",
+      "days": 16,
+      "spreads": 12,
+      "colour": [
+        50,
+        211,
+        178
+      ]
+    }
+  ],
+  "picture": "story-oracle",
+  "speakers": [
+    {
+      "id": "lykos",
+      "name": "Lykos, a trader",
+      "portrait": "story-lykos"
+    },
+    {
+      "id": "nikias",
+      "name": "Nikias, the oldest settler",
+      "portrait": "story-nikias"
+    },
+    {
+      "id": "myrto",
+      "name": "Myrto, who sells at the market",
+      "portrait": "story-myrto"
+    },
+    {
+      "id": "kleon",
+      "name": "Kleon, keeper of the chest",
+      "portrait": "story-kleon"
+    },
+    {
+      "id": "theano",
+      "name": "Theano, priestess of Demeter",
+      "portrait": "story-theano"
+    },
+    {
+      "id": "heracles",
+      "name": "Heracles",
+      "portrait": "story-heracles"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "first",
+      "name": "The Split Fig",
+      "pages": [
+        {
+          "text": "I cut open a fig this morning. Ash, water and a single grain of wheat fell out. Take the road west. Establish a granary and bring 150 people into the valley.",
+          "picture": "story-oracle",
+          "speaker": "theano"
+        }
+      ]
+    },
+    {
+      "id": "steps",
+      "name": "The Hundred Steps",
+      "pages": [
+        {
+          "text": "The first warning smells of burning straw. Store grain before the sky turns black.",
+          "picture": "story-sanctuary",
+          "speaker": "theano"
+        }
+      ]
+    },
+    {
+      "id": "flood",
+      "name": "The Broken Aqueduct",
+      "pages": [
+        {
+          "text": "The spring has moved. Half the street came out with buckets before the paving stones lifted.",
+          "picture": "story-well",
+          "speaker": "nikias"
+        }
+      ]
+    },
+    {
+      "id": "final",
+      "name": "Epilogue",
+      "pages": [
+        {
+          "text": "The third warning was a seed. We planted it beside the new spring. This morning every child in the valley came to see the first green shoot.",
+          "picture": "story-oracle",
+          "speaker": "theano"
+        }
+      ]
+    }
+  ],
+  "campaign": {
+    "name": "The Oracle’s Warning",
+    "picture": "story-oracle",
+    "chart": "story-islands",
+    "text": "Theano hears three warnings at the southern cliffs. Feed the valley, build a sanctuary and prepare for each disaster before it strikes.",
+    "challenge": "Moderate"
+  },
+  "opening": "first",
+  "ending": "final"
+}

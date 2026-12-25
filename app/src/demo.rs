@@ -150,7 +150,10 @@ fn salt(town: &Town) -> Vec<Command> {
 }
 
 fn orders(town: &Town) -> Vec<Command> {
-    if town.rules().adventure.name == "The Salt Kings" {
+    if matches!(
+        town.rules().adventure.name.as_str(),
+        "The Salt Kings" | "The Sunken Kingdom"
+    ) {
         return salt(town);
     }
     if matches!(
@@ -168,10 +171,16 @@ fn orders(town: &Town) -> Vec<Command> {
     ) {
         return vine_road(town);
     }
-    if town.rules().adventure.name == "The Lion of the Hills" {
+    if matches!(
+        town.rules().adventure.name.as_str(),
+        "The Lion of the Hills" | "The Oracle’s Warning" | "The Labours of the Crown"
+    ) {
         return lion(town);
     }
-    if town.rules().adventure.name == "The Black Sails" {
+    if matches!(
+        town.rules().adventure.name.as_str(),
+        "The Black Sails" | "The Broken League" | "Children of the Forge"
+    ) {
         return sails(town);
     }
     let kinds = &town.rules().adventure.buildings;
@@ -367,6 +376,14 @@ fn lion(town: &Town) -> Vec<Command> {
     all.push(build("fountain", 44, 29));
     all.push(build("tax-office", 46, 28));
     all.push(build("watch-post", 45, 29));
+    let sacred = adventure.name != "The Lion of the Hills";
+    if sacred {
+        all.extend([
+            build("architects-office", 34, 31),
+            build("infirmary", 28, 31),
+            build("watch-post", 39, 31),
+        ]);
+    }
     all.push(build("wheat-farm", 37, 17));
     all.extend(homes(28, 48, 3));
     all.push(build("storehouse", 33, 27));
@@ -383,12 +400,23 @@ fn lion(town: &Town) -> Vec<Command> {
     all.push(line((36, 14), (36, 6)));
     all.push(build("olive-grove", 37, 8));
     all.push(build("olive-press", 37, 13));
+    if sacred {
+        all.extend([
+            build("architects-office", 34, 15),
+            build("watch-post", 37, 15),
+            build("trading-post", 33, 12),
+            build("olive-grove", 33, 8),
+            build("olive-press", 37, 11),
+        ]);
+    }
     all.push(build("temple", 30, 31));
     all.push(offer());
     all.push(offer());
     all.push(offer());
     all.push(build("heros-hall", 36, 31));
-    all.push(build("olive-grove", 33, 8));
+    if !sacred {
+        all.push(build("olive-grove", 33, 8));
+    }
     all.extend(homes(31, 58, 2));
     all.push(Command::Errand(Errand::Summon { hero: 0 }));
     all.push(build("market", 58, 28));
@@ -425,6 +453,13 @@ fn sails(town: &Town) -> Vec<Command> {
     all.push(build("fountain", 31, 18));
     all.push(build("tax-office", 30, 20));
     all.push(build("watch-post", 31, 19));
+    let expanded = adventure.name != "The Black Sails";
+    if expanded {
+        all.extend([
+            build("architects-office", 30, 12),
+            build("infirmary", 33, 15),
+        ]);
+    }
     all.push(build("wheat-farm", 22, 8));
     all.extend(homes(33, 30, 2));
     all.extend(homes(30, 22, 5));
@@ -444,14 +479,42 @@ fn sails(town: &Town) -> Vec<Command> {
     all.push(build("sheep-pasture", 36, 5));
     // The old families, with wine and arms.
     all.push(line((33, 8), (52, 8)));
+    if expanded {
+        all.extend([
+            build("architects-office", 45, 6),
+            build("watch-post", 47, 7),
+            Command::Roadblock((33, 8)),
+        ]);
+    }
+    if adventure.name == "The Broken League" {
+        all.push(build("trading-post", 48, 9));
+        all.push(Command::Errand(Errand::Join { city: 1 }));
+    }
+    if adventure.name == "Children of the Forge" {
+        all.push(build("copper-mine", 42, 9));
+        all.push(build("smithy", 45, 9));
+        all.push(build("trading-post", 48, 9));
+        all.push(Command::Errand(Errand::Join { city: 1 }));
+        all.push(Command::Errand(Errand::Deal {
+            city: 1,
+            sells: false,
+            deal: 0,
+            on: true,
+        }));
+    }
     all.push(build("vineyard", 39, 9));
     all.push(build("winery", 36, 9));
-    all.push(build("copper-mine", 42, 9));
-    all.push(build("smithy", 45, 9));
+    if adventure.name != "Children of the Forge" {
+        all.push(build("copper-mine", 42, 9));
+        all.push(build("smithy", 45, 9));
+    }
     all.push(build("fountain", 31, 37));
     all.push(build("market", 30, 34));
     all.push(build("tax-office", 30, 32));
     all.push(build("watch-post", 31, 38));
+    if expanded {
+        all.push(build("architects-office", 33, 35));
+    }
     for y in [37, 41] {
         all.push(build("statue", 33, y));
         all.push(build("estate", 33, y + 1));
@@ -462,6 +525,9 @@ fn sails(town: &Town) -> Vec<Command> {
     all.push(build("garden", 29, 42));
     all.push(build("statue", 31, 42));
     all.push(build("wheat-farm", 19, 8));
+    if adventure.name == "Children of the Forge" {
+        return all;
+    }
     all.push(Command::Errand(Errand::March {
         city: content::find(&adventure.cities, "melaina").expect("one of its cities"),
         share: 100,
@@ -473,7 +539,10 @@ fn sails(town: &Town) -> Vec<Command> {
 fn is_time(town: &Town, order: &Command) -> bool {
     let marches = matches!(order, Command::Errand(Errand::March { .. }));
     let quiet = || town.under_attack().is_none() && town.threats().next().is_none();
-    let last = || town.chapter() == town.rules().adventure.chapters.len();
+    let last = || {
+        town.chapter() == town.rules().adventure.chapters.len()
+            || town.later_chapter().is_some_and(|c| c.id == "siege")
+    };
     !marches || last() && quiet() && town.soldiers_free().iter().sum::<i32>() >= 40
 }
 
@@ -765,66 +834,110 @@ mod tests {
     use super::*;
     use sim::town::Outcome;
 
+    fn play_campaign(
+        a: &content::Adventure,
+        level: &str,
+        months: usize,
+        route: &[usize],
+    ) -> (Town, Vec<usize>) {
+        let mut choices = route.iter().copied();
+        let mut town = Town::at(a, level, crate::SEED).unwrap();
+        let mut queue = orders(&town).into_iter().peekable();
+        let mut capital = None;
+        let mut days = 0;
+        let mut durations = Vec::new();
+        let mut ready = Vec::new();
+        for _ in 0..months * 40 {
+            let chapter = town.chapter();
+            if days == 0 && town.reached().iter().all(|(n, w)| n >= w) {
+                ready.push(chapter + 1);
+            }
+            while queue
+                .next_if(|o| is_time(&town, o) && town.apply(o).is_ok())
+                .is_some()
+            {}
+            if town
+                .later_chapter()
+                .is_some_and(|c| matches!(c.id.as_str(), "raid" | "wreck"))
+                && !town.is_mustered()
+            {
+                let _ = town.apply(&Command::Errand(Errand::Muster { on: true }));
+            }
+            for _ in 0..TICKS_PER_DAY {
+                pass(&mut town);
+            }
+            days += 1;
+            while town.news().is_some()
+                && !town.choosing_colony()
+                && town.apply(&Command::Answer(false)).is_ok()
+            {}
+            if town.outcome() == Outcome::Lost {
+                break;
+            }
+            if town.chapter() != chapter || town.outcome() == Outcome::Won {
+                durations.push(days);
+                town = Town::load(&town.save()).unwrap();
+                days = 0;
+                if town.choosing_colony() {
+                    town = town.embark(choices.next().unwrap()).unwrap();
+                    capital = Some(queue);
+                    queue = orders(&town).into_iter().peekable();
+                } else if town.outcome() == Outcome::Won {
+                    if let Some(saved) = capital.take() {
+                        town = town.return_home().unwrap();
+                        queue = saved;
+                    } else {
+                        break;
+                    }
+                }
+            }
+        }
+        println!(
+            "{} {level}: {:?}, days {durations:?}, met on entry {ready:?}, uncompleted days {days}, funds {}, reached {:?}, distinctions {:?}",
+            a.name,
+            town.outcome(),
+            town.money(),
+            town.reached(),
+            town.distinctions()
+        );
+
+        (town, durations)
+    }
+
+    #[test]
+    fn new_campaigns_can_be_won() {
+        for a in crate::games().into_iter().filter(|a| {
+            matches!(
+                a.name.as_str(),
+                "Children of the Forge"
+                    | "The Oracle’s Warning"
+                    | "The Labours of the Crown"
+                    | "The Broken League"
+                    | "The Sunken Kingdom"
+            )
+        }) {
+            let routes: &[&[usize]] = if a.name == "The Sunken Kingdom" {
+                &[&[0, 0], &[0, 1], &[1, 0], &[1, 1]]
+            } else {
+                &[&[]]
+            };
+            for route in routes {
+                let (town, days) = play_campaign(&a, "standard", 180, route);
+                assert_eq!(town.outcome(), Outcome::Won, "{} {route:?}", a.name);
+                assert!(town.colony().is_none());
+                assert_eq!(days.len(), 1 + a.chapters.len());
+                assert!(days.iter().all(|&d| d > 1), "{} {days:?}", a.name);
+            }
+        }
+    }
+
     /// Repeatable pacing probe. The builder knows the layout and never pauses to plan.
     #[test]
     #[ignore = "campaign pacing report, run with --ignored --nocapture"]
     fn campaign_pacing() {
         for a in crate::games().into_iter().filter(|a| !a.goals.is_empty()) {
             for level in ["standard", "hard"] {
-                let mut town = Town::at(&a, level, crate::SEED).unwrap();
-                let mut queue = orders(&town).into_iter().peekable();
-                let mut capital = None;
-                let mut days = 0;
-                let mut durations = Vec::new();
-                let mut ready = Vec::new();
-                for _ in 0..120 * 40 {
-                    let chapter = town.chapter();
-                    if days == 0 && town.reached().iter().all(|(n, w)| n >= w) {
-                        ready.push(chapter + 1);
-                    }
-                    while queue
-                        .next_if(|o| is_time(&town, o) && town.apply(o).is_ok())
-                        .is_some()
-                    {}
-                    if a.name == "The Salt Kings" && chapter == 5 && !town.is_mustered() {
-                        let _ = town.apply(&Command::Errand(Errand::Muster { on: true }));
-                    }
-                    for _ in 0..TICKS_PER_DAY {
-                        pass(&mut town);
-                    }
-                    days += 1;
-                    while town.news().is_some()
-                        && !town.choosing_colony()
-                        && town.apply(&Command::Answer(false)).is_ok()
-                    {}
-                    if town.outcome() == Outcome::Lost {
-                        break;
-                    }
-                    if town.chapter() != chapter || town.outcome() == Outcome::Won {
-                        durations.push(days);
-                        days = 0;
-                        if town.choosing_colony() {
-                            town = town.embark(0).unwrap();
-                            capital = Some(queue);
-                            queue = orders(&town).into_iter().peekable();
-                        } else if town.outcome() == Outcome::Won {
-                            if let Some(saved) = capital.take() {
-                                town = town.return_home().unwrap();
-                                queue = saved;
-                            } else {
-                                break;
-                            }
-                        }
-                    }
-                }
-                println!(
-                    "{} {level}: {:?}, days {durations:?}, met on entry {ready:?}, uncompleted days {days}, funds {}, reached {:?}, distinctions {:?}",
-                    a.name,
-                    town.outcome(),
-                    town.money(),
-                    town.reached(),
-                    town.distinctions()
-                );
+                play_campaign(&a, level, 120, &[0, 0]);
             }
         }
     }

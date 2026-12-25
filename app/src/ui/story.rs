@@ -710,7 +710,7 @@ impl<'a> Teller<'a> {
 
     /// A numbered path through the campaign. The same numbers label the list below.
     fn chart(&mut self, c: &mut ChildSpawnerCommands, game: usize, chart: &str, chain: &[usize]) {
-        let Some(Found { image, .. }) = self.find(game, chart) else {
+        let Some(Found { mut image, size }) = self.find(game, chart) else {
             return;
         };
         let mut points = Vec::new();
@@ -721,12 +721,19 @@ impl<'a> Teller<'a> {
             }
         }
         let next = points.iter().position(|p| !*p);
-        let cols = points.len().min(if self.size.x < 480.0 { 6 } else { 8 });
-        let rows = points.len().div_ceil(cols);
+        let capacity = if self.size.x < 480.0 { 6 } else { 8 };
+        let rows = points.len().div_ceil(capacity);
+        let cols = points.len().div_ceil(rows);
         if rows > 5 {
             return;
         }
         let h = (self.size.x.min(WIDE) - 12.) * 0.40;
+        // The path uses the whole panel, so crop the painting to the same aspect.
+        if image.texture_atlas.is_none() {
+            let panel = Vec2::new(1., 0.40);
+            let visible = panel / (panel / size).max_element();
+            image.rect = Some(Rect::from_center_size(size * 0.5, visible));
+        }
         let pos = |i: usize| {
             let row = i / cols;
             let col = if row.is_multiple_of(2) {

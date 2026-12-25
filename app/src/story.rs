@@ -346,15 +346,39 @@ mod tests {
         let (campaigns, alone) = games.sorted();
         assert_eq!(
             names(&games, &campaigns),
-            ["First City", "The Long Table", "The Salt Kings"]
+            [
+                "First City",
+                "The Long Table",
+                "The Salt Kings",
+                "Children of the Forge",
+                "The Oracle’s Warning",
+                "The Labours of the Crown",
+                "The Broken League",
+                "The Sunken Kingdom"
+            ]
         );
+        let counts = campaigns
+            .iter()
+            .map(|&id| {
+                games
+                    .chain(id)
+                    .iter()
+                    .map(|&i| 1 + games.all[i].adventure.chapters.len())
+                    .sum::<usize>()
+            })
+            .collect::<Vec<_>>();
+        assert_eq!(counts, [14, 7, 8, 9, 8, 10, 12, 12]);
         let crown = games.chain(campaigns[1]);
         assert_eq!(names(&games, &crown), ["The Long Table", "The Last Seat"]);
         let chain = games.chain(campaigns[0]);
         assert_eq!(chain.len(), 5);
         assert_eq!(names(&games, &chain)[4], "The Black Sails");
         assert_eq!(
-            chain.len() + crown.len() + games.chain(campaigns[2]).len() + alone.len(),
+            campaigns
+                .iter()
+                .map(|&id| games.chain(id).len())
+                .sum::<usize>()
+                + alone.len(),
             games.all.len()
         );
         // One that leads back to its beginning ends there.
