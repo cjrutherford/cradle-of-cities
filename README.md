@@ -39,6 +39,18 @@ adb shell am start -n dev.jankcity.m0/dev.jankcity.Game --ez bench true
 This is an original work. It recreates a style of play, and uses no names, art,
 audio, text or data files from the Sierra/Impressions games.
 
+## Following a supply chain
+
+Tap a home and open **Now** to see a route for a missing good. For oil, plant an
+olive grove, build a press nearby, let a storehouse collect the oil and give the
+market a road past the homes. A new press needs 20 olives for each 10 oil. Its
+cart delivers the finished oil. Open **Supply** to check actual delivery routes.
+
+The town books compare monthly production capacity with demand from both homes
+and workshops. A curing shed needs food and sea salt, so the fish catch has to
+cover the families and the curing sheds together. The forecast assumes enough
+inputs and room to unload. Imports and exports are separate.
+
 ## Finding city services
 
 Start a new **First City: at your leisure** to try all the services. The guided
@@ -56,8 +68,8 @@ introduction stays simple. Saved towns keep the rules of their original adventur
   needs a shorter route.
 - Tap a home and open **Now** for its next upgrade. Beyond the existing
   levels, homes need inspections and health care, then athletics and education,
-  then stadium games. Find the **Gymnasium**, **Academy** and **Stadium** under
-  **Culture**. The **Theatre** remains under **Services**.
+  then stadium games. Open **Build → Culture** for the **Theatre**, **Gymnasium**,
+  **Academy** and **Stadium** as they unlock.
 
 In Studio, choose the hazard type, protective service, response time and spread.
 Assign risks to buildings, restrict illness to homes, and add service requirements

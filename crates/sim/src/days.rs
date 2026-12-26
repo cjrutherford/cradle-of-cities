@@ -165,11 +165,22 @@ impl Town {
     /// What comes of a good in a month with the workers there are now, as long
     /// as nothing runs out and there is room for it.
     pub fn harvest(&self, good: GoodId) -> i32 {
+        self.monthly_batches(|m| (m.good == good).then_some(m.amount))
+    }
+
+    /// Inputs needed to run workshops at the same pace assumed by harvest.
+    /// This is a forecast, independent of current stocks and actual deliveries.
+    pub fn workshop_demand(&self, good: GoodId) -> i32 {
+        self.monthly_batches(|m| m.uses.iter().find(|&&(g, _)| g == good).map(|&(_, n)| n))
+    }
+
+    fn monthly_batches(&self, quantity: impl Fn(&crate::rules::Makes) -> Option<i32>) -> i32 {
         let all = self.buildings.iter().filter_map(|(&id, b)| {
             let kind = self.kind(b);
-            let makes = kind.makes.as_ref().filter(|m| m.good == good)?;
+            let makes = kind.makes.as_ref()?;
+            let amount = quantity(makes)?;
             let worth = i64::from(b.pace(kind.jobs) * b.ground) * i64::from(self.output(b.kind));
-            let done = worth * i64::from(self.rules.month) * i64::from(makes.amount);
+            let done = worth * i64::from(self.rules.month) * i64::from(amount);
             let batch = kind.jobs.max(1) * kind.size * kind.size * makes.ticks;
             // In hundredths, so that small makers add up.
             self.is_built(id).then(|| done / i64::from(batch))

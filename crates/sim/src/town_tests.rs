@@ -273,6 +273,9 @@ fn makers_come_before_stores_and_stop_without_ingredients() {
     let press = find(&town, "press")[0];
     let olives = content::find(&adventure().goods, "olives").unwrap();
     assert_eq!(town.status(press), Some(Status::NoIngredient(olives)));
+    assert_eq!(town.harvest(olives), 0);
+    assert!(town.workshop_demand(olives) > 0);
+    assert_eq!(town.workshop_demand(FOOD), 0);
 }
 
 #[test]

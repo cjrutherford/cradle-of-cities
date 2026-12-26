@@ -97,6 +97,8 @@ pub struct Play {
     pub tool: Tool,
     /// The category of buildings on show.
     pub menu: Option<usize>,
+    /// Building IDs grouped by the displayed menus, refreshed with the town UI.
+    pub build_groups: Vec<Vec<KindId>>,
     pub coverage: Option<usize>,
     /// The last one that was open.
     last_menu: Option<usize>,
@@ -194,6 +196,7 @@ impl Default for Play {
         Self {
             tool: Tool::Look,
             menu: None,
+            build_groups: Vec::new(),
             coverage: None,
             last_menu: None,
             plan: None,
@@ -842,7 +845,7 @@ impl Play {
                 self.last_menu = Some(category);
             }
             Action::Build => {
-                let known = crate::ui::known_categories(town);
+                let known = crate::ui::known_categories(town, &self.build_groups);
                 let last = self.last_menu.filter(|&m| known.get(m) == Some(&true));
                 if let Some(category) = last.or_else(|| known.iter().position(|&k| k)) {
                     self.menu = None;

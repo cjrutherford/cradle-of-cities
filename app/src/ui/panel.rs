@@ -7,7 +7,7 @@ use sim::rules::{GoodId, Need};
 use sim::town::{Building, Town};
 
 use super::words::{self, capital, wages};
-use super::{army, books, threats};
+use super::{army, books, economy, threats};
 use crate::play::{Action, Page, Tool};
 
 /// How good or bad something is. Its words say so too, not only its colour.
@@ -160,21 +160,42 @@ fn serves(town: &Town, kind: usize, need: Need) -> bool {
 
 fn remedy(town: &Town, status: Status) -> Option<(String, Action)> {
     let kinds = &town.rules().kinds;
-    let makes = |good: GoodId| {
-        build(town, |k| {
-            kinds[k].makes.as_ref().is_some_and(|m| m.good == good)
-        })
+    let work = || Some(("Check staffing".to_string(), Action::Page(Page::Work)));
+    let supply = |good: GoodId, stored: bool, delivery: bool| {
+        if !delivery || town.stored(good) == 0 {
+            let route = economy::route(town, good, stored);
+            if let Some(missing) = route.missing(town) {
+                return build(town, |k| k == missing);
+            }
+            if route.steps.iter().any(|&k| !town.has_working(k)) {
+                return work();
+            }
+            if let Some(city) = route.import {
+                return Some((format!("Trade with {city}"), Action::Page(Page::World)));
+            }
+        }
+        if delivery {
+            let delivers = |k| serves(town, k, Need::Good(good, 0));
+            if !town.buildings().any(|(_, b)| delivers(b.kind)) {
+                return build(town, delivers);
+            }
+        }
+        // A complete chain can still be short of workers, stock or road access.
+        // Do not prescribe another building just because a cart hasn't arrived.
+        Some(("Check supply".into(), Action::Page(Page::Books)))
     };
-    let work = || Some(("See who works where".to_string(), Action::Page(Page::Work)));
     match status {
         Status::NoRoad => Some(("Lead a road here".into(), Action::Link)),
         Status::NoWorkers | Status::FewWorkers | Status::Closed => work(),
         Status::AwaitingSettlers if !town.draws_settlers() => work(),
-        // Somebody comes, and has none of it.
         Status::Missing {
             need: Need::Good(good, _),
-            passes: true,
-        } => makes(good),
+            passes,
+        } => supply(good, true, !passes),
+        Status::Slipping {
+            need: Need::Good(good, _),
+            ..
+        } => supply(good, true, true),
         Status::Missing { passes: true, .. } => None,
         Status::Missing { need, .. } => build(town, |k| serves(town, k, need)),
         Status::Slipping {
@@ -188,13 +209,13 @@ fn remedy(town: &Town, status: Status) -> Option<(String, Action)> {
             build(town, |k| k == best)
         }
         Status::Slipping { need, .. } => build(town, |k| serves(town, k, need)),
-        Status::NoIngredient(good)
-        | Status::Low(good)
+        Status::NoIngredient(good) => supply(good, false, false),
+        Status::Low(good)
         | Status::Unbuilt {
             good,
             stored: false,
             ..
-        } => makes(good),
+        } => supply(good, true, false),
         Status::NowhereToSend(good) => build(town, |k| kinds[k].takes[good]),
         Status::StoresFull(good) => build(town, |k| kinds[k].stores[good]),
         _ => None,
@@ -289,7 +310,14 @@ fn check(town: &Town, b: &Building, need: Need) -> Row {
             let more = match (met, stock) {
                 (true, _) => format!("{stock} in the house"),
                 (false, 0) if from.is_empty() => "nobody brings it".into(),
-                (false, 0) => format!("from the {from}"),
+                (false, 0) => {
+                    let route = economy::route(town, good, true).describe(adventure);
+                    if route.is_empty() {
+                        format!("from the {from}")
+                    } else {
+                        format!("{route} > {}", capital(&from))
+                    }
+                }
                 (false, _) => format!("only {stock} in the house"),
             };
             (&adventure.goods[good].name, more)
@@ -325,6 +353,28 @@ fn workplace(town: &Town, id: u32, b: &Building) -> Vec<Row> {
         };
         rows.push(meter("Workers", b.workers, kind.jobs, tone));
     }
+    if let Some(recipe) = economy::batch(adventure, b.kind) {
+        rows.push(Row::Text(recipe));
+    }
+    let made = kind.makes.as_ref().map(|m| m.good);
+    let mut goods: Vec<_> = adventure
+        .goods
+        .iter()
+        .enumerate()
+        .filter(|(g, _)| kind.room[*g] > 0 || b.stock[*g] > 0)
+        .collect();
+    goods.sort_by_key(|(g, _)| Some(*g) == made);
+    for (good, about) in goods {
+        let room = town.space(id, b, good).max(b.stock[good]);
+        let has = b.stock[good];
+        let bad = if made == Some(good) {
+            has >= room
+        } else {
+            has == 0
+        };
+        let tone = if bad { Tone::Bad } else { Tone::Plain };
+        rows.push(meter(&about.name, has, room, tone));
+    }
     if let Some((good, done)) = town.batch_done(id) {
         rows.push(Row::Meter {
             name: format!("Next {}", adventure.goods[good].name.to_lowercase()),
@@ -332,21 +382,6 @@ fn workplace(town: &Town, id: u32, b: &Building) -> Vec<Row> {
             part: done as f32 / 100.0,
             tone: Tone::Plain,
         });
-    }
-    let made = kind.makes.as_ref().map(|m| m.good);
-    for (good, about) in adventure.goods.iter().enumerate() {
-        let room = town.space(id, b, good).max(b.stock[good]);
-        if kind.room[good] == 0 && b.stock[good] == 0 {
-            continue;
-        }
-        // A maker waits for what it uses, and stops when it has no room.
-        let has = b.stock[good];
-        let bad = match made {
-            Some(made) if made == good => has >= room,
-            _ => has == 0,
-        };
-        let tone = if bad { Tone::Bad } else { Tone::Plain };
-        rows.push(meter(&about.name, has, room, tone));
     }
     let output = town.output(b.kind);
     if kind.makes.is_some() && output != 100 {
@@ -454,6 +489,24 @@ mod tests {
                 town.clone()
             })
         })
+    }
+
+    #[test]
+    fn oil_shortage_points_upstream_before_suggesting_a_market() {
+        let town = crate::new_town(crate::games().remove(0)).unwrap();
+        let a = &town.rules().adventure;
+        let oil = content::find(&a.goods, "oil").unwrap();
+        let grove = content::find(&a.buildings, "olive-grove").unwrap();
+        for passes in [true, false] {
+            let status = Status::Missing {
+                need: Need::Good(oil, 20),
+                passes,
+            };
+            assert_eq!(
+                remedy(&town, status).unwrap().1,
+                Action::Tool(Tool::Build(grove))
+            );
+        }
     }
 
     #[test]

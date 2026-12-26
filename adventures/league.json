@@ -317,10 +317,10 @@
               "good": "food"
             }
           },
-          "text": "This is all there was. Make it last.",
+          "text": "Light cart today. I could pull it with one hand.",
           "voice": {
-            "file": "788616c18220657c.ogg",
-            "says": "This is all there was. Make it last."
+            "file": "55f41d40a3536876.ogg",
+            "says": "Light cart today. I could pull it with one hand."
           }
         },
         {
@@ -329,10 +329,10 @@
               "below": 75
             }
           },
-          "text": "There should be three of us on this road.",
+          "text": "I’ve done this run twice today. Where’s the other driver?",
           "voice": {
-            "file": "dd26600f54d320d8.ogg",
-            "says": "There should be three of us on this road."
+            "file": "9973ccb4dcbd8050.ogg",
+            "says": "I’ve done this run twice today. Where’s the other driver?"
           }
         },
         {
@@ -383,10 +383,10 @@
               "good": "fleece"
             }
           },
-          "text": "The shelves for fleece are bare. I looked twice.",
+          "text": "I promised the weaver a bundle of fleece. There’s barely enough here to stuff a sandal.",
           "voice": {
-            "file": "b918a72732d468ba.ogg",
-            "says": "The shelves for fleece are bare. I looked twice."
+            "file": "1cfe4ff715a5176c.ogg",
+            "says": "I promised the weaver a bundle of fleece. There’s barely enough here to stuff a sandal."
           }
         },
         {
@@ -395,10 +395,10 @@
               "good": "oil"
             }
           },
-          "text": "Not a drop of oil to fetch. I looked twice.",
+          "text": "Empty jars again. Has anyone seen the cart from the olive press?",
           "voice": {
-            "file": "a7ace3b494c80036.ogg",
-            "says": "Not a drop of oil to fetch. I looked twice."
+            "file": "f8eeb7dec9949478.ogg",
+            "says": "Empty jars again. Has anyone seen the cart from the olive press?"
           }
         },
         {
@@ -461,10 +461,10 @@
               "good": "food"
             }
           },
-          "text": "No bread left. Do not look at me like that.",
+          "text": "That was the last loaf. Can you see the porter coming?",
           "voice": {
-            "file": "33e4a8d2945229bf.ogg",
-            "says": "No bread left. Do not look at me like that."
+            "file": "9492c89e30c4e0cb.ogg",
+            "says": "That was the last loaf. Can you see the porter coming?"
           }
         },
         {
@@ -473,10 +473,10 @@
               "good": "fleece"
             }
           },
-          "text": "Fleece? Ask the sheep, I have none.",
+          "text": "I’m out of fleece. Save your place in line and I’ll call when it comes.",
           "voice": {
-            "file": "6495df72c6d0d0e5.ogg",
-            "says": "Fleece? Ask the sheep, I have none."
+            "file": "0ae75887d0f54b82.ogg",
+            "says": "I’m out of fleece. Save your place in line and I’ll call when it comes."
           }
         },
         {
@@ -505,10 +505,10 @@
               "above": 25
             }
           },
-          "text": "Everyone looks, and nobody has a coin.",
+          "text": "Three people asked the price of a loaf. All three put it back.",
           "voice": {
-            "file": "283ebeb2811de9eb.ogg",
-            "says": "Everyone looks, and nobody has a coin."
+            "file": "84103c80891989be.ogg",
+            "says": "Three people asked the price of a loaf. All three put it back."
           }
         },
         {
@@ -605,10 +605,10 @@
         },
         {
           "when": "debt",
-          "text": "The chest is empty. Yes, I looked under it.",
+          "text": "I could hear the last coin rolling about in there. Now even that’s gone.",
           "voice": {
-            "file": "fb2fb530c1913dc8.ogg",
-            "says": "The chest is empty. Yes, I looked under it."
+            "file": "24cbd0ca4a28e62a.ogg",
+            "says": "I could hear the last coin rolling about in there. Now even that’s gone."
           }
         },
         {
@@ -629,10 +629,10 @@
               "above": 25
             }
           },
-          "text": "No work, no wages, no taxes. It is all very sad.",
+          "text": "Half the street’s looking for work. What am I supposed to collect?",
           "voice": {
-            "file": "28b92ddc1fa35756.ogg",
-            "says": "No work, no wages, no taxes. It is all very sad."
+            "file": "056c3dff002e9e9c.ogg",
+            "says": "Half the street’s looking for work. What am I supposed to collect?"
           }
         },
         {
@@ -1057,7 +1057,11 @@
       ],
       "sayings": [
         {
-          "text": "A narrow crack today can bring a whole roof down tomorrow."
+          "text": "A narrow crack today can bring a whole roof down tomorrow.",
+          "voice": {
+            "file": "b38135cabaeb0521.ogg",
+            "says": "A narrow crack today can bring a whole roof down tomorrow."
+          }
         }
       ]
     },
@@ -1073,7 +1077,11 @@
       ],
       "sayings": [
         {
-          "text": "Open the shutters. I will see the fever patients first."
+          "text": "Open the shutters. I will see the fever patients first.",
+          "voice": {
+            "file": "d7ebd6d6a5d58499.ogg",
+            "says": "Open the shutters. I will see the fever patients first."
+          }
         }
       ]
     },
@@ -1089,7 +1097,11 @@
       ],
       "sayings": [
         {
-          "text": "Twice round the yard, then we wrestle."
+          "text": "Twice round the yard, then we wrestle.",
+          "voice": {
+            "file": "8d2d119faad54b0d.ogg",
+            "says": "Twice round the yard, then we wrestle."
+          }
         }
       ]
     },
@@ -1105,7 +1117,11 @@
       ],
       "sayings": [
         {
-          "text": "Bring your wax tablets to the shade."
+          "text": "Bring your wax tablets to the shade.",
+          "voice": {
+            "file": "46c1b361ca4e6768.ogg",
+            "says": "Bring your wax tablets to the shade."
+          }
         }
       ]
     },
@@ -1121,7 +1137,11 @@
       ],
       "sayings": [
         {
-          "text": "The games begin at sunrise. Come cheer for your street!"
+          "text": "The games begin at sunrise. Come cheer for your street!",
+          "voice": {
+            "file": "60cb78edb0fa9050.ogg",
+            "says": "The games begin at sunrise. Come cheer for your street!"
+          }
         }
       ]
     }
@@ -2370,8 +2390,8 @@
     {
       "id": "theatre",
       "name": "Theatre",
-      "description": "Sends actors out to bring people a play.",
-      "category": "Services",
+      "description": "Actors bring plays to homes along their route. Place the theatre near the houses it serves.",
+      "category": "Culture",
       "size": 4,
       "cost": 250,
       "jobs": 8,
@@ -4224,7 +4244,11 @@
             "invasion": "raid"
           }
         }
-      ]
+      ],
+      "voice": {
+        "file": "40e190f873fffe86.ogg",
+        "says": "Raise two towers by the southern shore and repel the first landing. A gate keeps the road through a wall open."
+      }
     },
     {
       "id": "gate",
@@ -4254,6 +4278,10 @@
         "money": {
           "amount": 1300
         }
+      },
+      "voice": {
+        "file": "06b9fafeff6d26a0.ogg",
+        "says": "Join the towers with a gate and walls. Keep the militia ready while masons seal the gaps."
       }
     },
     {
@@ -4289,12 +4317,16 @@
           }
         }
       ],
-      "scene": "partner"
+      "scene": "partner",
+      "voice": {
+        "file": "24e7140cb1101ef7.ogg",
+        "says": "Chalkis will sit out the war in exchange for trade. Build a trading post and open its route in World."
+      }
     },
     {
       "id": "bronze",
       "name": "A Bronze Vote",
-      "text": "Prepare wine, arms and attractive estates. Recruit twelve hoplites and twelve archers from fleece-supplied terrace houses.",
+      "text": "Plant vines and press the grapes into wine. Mine copper and forge arms. Supply estates with both to raise hoplites. Terrace houses supplied with fleece provide archers.",
       "goals": [
         {
           "soldiers": {
@@ -4327,7 +4359,11 @@
             "amount": 400
           }
         }
-      ]
+      ],
+      "voice": {
+        "file": "2d40f4b3a87bcc33.ogg",
+        "says": "Plant vines and press the grapes into wine. Mine copper and forge arms. Supply estates with both to raise hoplites. Terrace houses supplied with fleece provide archers."
+      }
     },
     {
       "id": "fleet",
@@ -4352,7 +4388,11 @@
             "invasion": "fleet"
           }
         }
-      ]
+      ],
+      "voice": {
+        "file": "20f1f788ece64dec.ogg",
+        "says": "The fleet is landing in the eastern bay. Defeat it before committing soldiers abroad."
+      }
     },
     {
       "id": "council",
@@ -4376,6 +4416,10 @@
           "troop": "hoplites",
           "count": 18
         }
+      },
+      "voice": {
+        "file": "36c0e918aa427d70.ogg",
+        "says": "The remaining cities ask for a common war chest. Keep the estates supplied while the council meets."
       }
     },
     {
@@ -4401,7 +4445,11 @@
             "invasion": "raid"
           }
         }
-      ]
+      ],
+      "voice": {
+        "file": "a8761b2474d7a7be.ogg",
+        "says": "The southern shore is under attack again. Hold it until the last boat has crossed."
+      }
     },
     {
       "id": "winter",
@@ -4432,7 +4480,11 @@
             "amount": -850
           }
         }
-      ]
+      ],
+      "voice": {
+        "file": "4aa6b88278de965e.ogg",
+        "says": "The fleet needs repairs. Cover the levy and keep the army supplied through winter."
+      }
     },
     {
       "id": "siege",
@@ -4450,7 +4502,11 @@
           "amount": 4200
         }
       },
-      "scene": "siege"
+      "scene": "siege",
+      "voice": {
+        "file": "ecd5f24622e8db5b.ogg",
+        "says": "Choose Melaina in World and march with a force that can break its walls. Leave time for the soldiers to return."
+      }
     },
     {
       "id": "tribute",
@@ -4481,7 +4537,11 @@
             "amount": -1000
           }
         }
-      ]
+      ],
+      "voice": {
+        "file": "1ccfb2e7b83a3049.ogg",
+        "says": "Spend the first tribute on reconstruction. Restore the city’s defences and fill the chest again."
+      }
     },
     {
       "id": "assembly",
@@ -4515,6 +4575,10 @@
         "money": {
           "amount": 9400
         }
+      },
+      "voice": {
+        "file": "8e963a7a686e1dd8.ogg",
+        "says": "Bring the delegates home. Maintain the league treasury and a permanent garrison on the strait."
       }
     }
   ],
@@ -4557,9 +4621,31 @@
       "name": "The Torn Treaty",
       "pages": [
         {
-          "text": "There are seven seals on this treaty. Someone has cut out the middle one and taken the gold. Settle 160 people and establish a tax office before the messengers return.",
+          "text": "Hold this up to the light. Six seals on the treaty, and a neat little hole where Melaina’s ought to be.",
           "picture": "story-league",
-          "speaker": "kleon"
+          "speaker": "kleon",
+          "voice": {
+            "file": "8de83aa0d9555023.ogg",
+            "says": "Hold this up to the light. Six seals on the treaty, and a neat little hole where Melaina’s ought to be."
+          }
+        },
+        {
+          "picture": "story-league",
+          "speaker": "nikias",
+          "text": "How much did they take?",
+          "voice": {
+            "file": "a8067c2347379686.ogg",
+            "says": "How much did they take?"
+          }
+        },
+        {
+          "picture": "story-league",
+          "speaker": "kleon",
+          "text": "Everything down to the hinges on the chest. I’ll need a tax office before the next ship comes in.",
+          "voice": {
+            "file": "bb04629f3fb4d9ae.ogg",
+            "says": "Everything down to the hinges on the chest. I’ll need a tax office before the next ship comes in."
+          }
         }
       ]
     },
@@ -4568,9 +4654,22 @@
       "name": "The Abstaining City",
       "pages": [
         {
-          "text": "Their captain will meet you at the quay with an empty cup. He buys wine. His smiths sell arms.",
+          "text": "The captain from Chalkis asked what we drink here. I poured him a cup. He ordered twenty jars.",
           "picture": "story-league",
-          "speaker": "lykos"
+          "speaker": "lykos",
+          "voice": {
+            "file": "2d3effc423056002.ogg",
+            "says": "The captain from Chalkis asked what we drink here. I poured him a cup. He ordered twenty jars."
+          }
+        },
+        {
+          "picture": "story-league",
+          "speaker": "kleon",
+          "text": "Good. Get the wine to the trading post. And find out how much he wants for those arms.",
+          "voice": {
+            "file": "b75a4e8ca6b39e25.ogg",
+            "says": "Good. Get the wine to the trading post. And find out how much he wants for those arms."
+          }
         }
       ]
     },
@@ -4579,9 +4678,13 @@
       "name": "The Siege of Melaina",
       "pages": [
         {
-          "text": "The stolen seal is inside the fortress. Bring it back and the other six cities will sign.",
+          "text": "The seal’s in the fortress at Melaina. Bring it home. I’ve kept a place for it on the treaty.",
           "picture": "story-black-sails",
-          "speaker": "kleon"
+          "speaker": "kleon",
+          "voice": {
+            "file": "41b9ff13e601709b.ogg",
+            "says": "The seal’s in the fortress at Melaina. Bring it home. I’ve kept a place for it on the treaty."
+          }
         }
       ]
     },
@@ -4590,9 +4693,13 @@
       "name": "Epilogue",
       "pages": [
         {
-          "text": "Seven cities pressed seven seals into the wax. Each kept a copy. I buried the old treaty under the new council floor.",
+          "text": "Seven seals. Seven copies. And this time, seven different chests.",
           "picture": "story-league",
-          "speaker": "kleon"
+          "speaker": "kleon",
+          "voice": {
+            "file": "101bd39afda2d781.ogg",
+            "says": "Seven seals. Seven copies. And this time, seven different chests."
+          }
         }
       ]
     }

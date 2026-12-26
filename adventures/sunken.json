@@ -259,10 +259,10 @@
               "good": "food"
             }
           },
-          "text": "This is all there was. Make it last.",
+          "text": "Light cart today. I could pull it with one hand.",
           "voice": {
-            "file": "788616c18220657c.ogg",
-            "says": "This is all there was. Make it last."
+            "file": "55f41d40a3536876.ogg",
+            "says": "Light cart today. I could pull it with one hand."
           }
         },
         {
@@ -271,10 +271,10 @@
               "below": 75
             }
           },
-          "text": "There should be three of us on this road.",
+          "text": "I’ve done this run twice today. Where’s the other driver?",
           "voice": {
-            "file": "dd26600f54d320d8.ogg",
-            "says": "There should be three of us on this road."
+            "file": "9973ccb4dcbd8050.ogg",
+            "says": "I’ve done this run twice today. Where’s the other driver?"
           }
         },
         {
@@ -317,10 +317,10 @@
               "good": "fleece"
             }
           },
-          "text": "The shelves for fleece are bare. I looked twice.",
+          "text": "I promised the weaver a bundle of fleece. There’s barely enough here to stuff a sandal.",
           "voice": {
-            "file": "b918a72732d468ba.ogg",
-            "says": "The shelves for fleece are bare. I looked twice."
+            "file": "1cfe4ff715a5176c.ogg",
+            "says": "I promised the weaver a bundle of fleece. There’s barely enough here to stuff a sandal."
           }
         },
         {
@@ -329,10 +329,10 @@
               "good": "oil"
             }
           },
-          "text": "Not a drop of oil to fetch. I looked twice.",
+          "text": "Empty jars again. Has anyone seen the cart from the olive press?",
           "voice": {
-            "file": "a7ace3b494c80036.ogg",
-            "says": "Not a drop of oil to fetch. I looked twice."
+            "file": "f8eeb7dec9949478.ogg",
+            "says": "Empty jars again. Has anyone seen the cart from the olive press?"
           }
         },
         {
@@ -387,10 +387,10 @@
               "good": "food"
             }
           },
-          "text": "No bread left. Do not look at me like that.",
+          "text": "That was the last loaf. Can you see the porter coming?",
           "voice": {
-            "file": "33e4a8d2945229bf.ogg",
-            "says": "No bread left. Do not look at me like that."
+            "file": "9492c89e30c4e0cb.ogg",
+            "says": "That was the last loaf. Can you see the porter coming?"
           }
         },
         {
@@ -399,10 +399,10 @@
               "good": "fleece"
             }
           },
-          "text": "Fleece? Ask the sheep, I have none.",
+          "text": "I’m out of fleece. Save your place in line and I’ll call when it comes.",
           "voice": {
-            "file": "6495df72c6d0d0e5.ogg",
-            "says": "Fleece? Ask the sheep, I have none."
+            "file": "0ae75887d0f54b82.ogg",
+            "says": "I’m out of fleece. Save your place in line and I’ll call when it comes."
           }
         },
         {
@@ -431,10 +431,10 @@
               "above": 25
             }
           },
-          "text": "Everyone looks, and nobody has a coin.",
+          "text": "Three people asked the price of a loaf. All three put it back.",
           "voice": {
-            "file": "283ebeb2811de9eb.ogg",
-            "says": "Everyone looks, and nobody has a coin."
+            "file": "84103c80891989be.ogg",
+            "says": "Three people asked the price of a loaf. All three put it back."
           }
         },
         {
@@ -515,10 +515,10 @@
       "sayings": [
         {
           "when": "debt",
-          "text": "The chest is empty. Yes, I looked under it.",
+          "text": "I could hear the last coin rolling about in there. Now even that’s gone.",
           "voice": {
-            "file": "fb2fb530c1913dc8.ogg",
-            "says": "The chest is empty. Yes, I looked under it."
+            "file": "24cbd0ca4a28e62a.ogg",
+            "says": "I could hear the last coin rolling about in there. Now even that’s gone."
           }
         },
         {
@@ -527,10 +527,10 @@
               "above": 25
             }
           },
-          "text": "No work, no wages, no taxes. It is all very sad.",
+          "text": "Half the street’s looking for work. What am I supposed to collect?",
           "voice": {
-            "file": "28b92ddc1fa35756.ogg",
-            "says": "No work, no wages, no taxes. It is all very sad."
+            "file": "056c3dff002e9e9c.ogg",
+            "says": "Half the street’s looking for work. What am I supposed to collect?"
           }
         },
         {
@@ -614,7 +614,11 @@
       ],
       "sayings": [
         {
-          "text": "Keep those water jars full. I can smell smoke."
+          "text": "Keep those water jars full. I can smell smoke.",
+          "voice": {
+            "file": "7adb9662a896bba9.ogg",
+            "says": "Keep those water jars full. I can smell smoke."
+          }
         }
       ]
     },
@@ -630,7 +634,11 @@
       ],
       "sayings": [
         {
-          "text": "A narrow crack today can bring a whole roof down tomorrow."
+          "text": "A narrow crack today can bring a whole roof down tomorrow.",
+          "voice": {
+            "file": "b38135cabaeb0521.ogg",
+            "says": "A narrow crack today can bring a whole roof down tomorrow."
+          }
         }
       ]
     },
@@ -646,7 +654,11 @@
       ],
       "sayings": [
         {
-          "text": "Open the shutters. I will see the fever patients first."
+          "text": "Open the shutters. I will see the fever patients first.",
+          "voice": {
+            "file": "d7ebd6d6a5d58499.ogg",
+            "says": "Open the shutters. I will see the fever patients first."
+          }
         }
       ]
     },
@@ -662,7 +674,11 @@
       ],
       "sayings": [
         {
-          "text": "Twice round the yard, then we wrestle."
+          "text": "Twice round the yard, then we wrestle.",
+          "voice": {
+            "file": "8d2d119faad54b0d.ogg",
+            "says": "Twice round the yard, then we wrestle."
+          }
         }
       ]
     },
@@ -678,7 +694,11 @@
       ],
       "sayings": [
         {
-          "text": "Bring your wax tablets to the shade."
+          "text": "Bring your wax tablets to the shade.",
+          "voice": {
+            "file": "46c1b361ca4e6768.ogg",
+            "says": "Bring your wax tablets to the shade."
+          }
         }
       ]
     },
@@ -694,7 +714,11 @@
       ],
       "sayings": [
         {
-          "text": "The games begin at sunrise. Come cheer for your street!"
+          "text": "The games begin at sunrise. Come cheer for your street!",
+          "voice": {
+            "file": "60cb78edb0fa9050.ogg",
+            "says": "The games begin at sunrise. Come cheer for your street!"
+          }
         }
       ]
     },
@@ -1495,8 +1519,8 @@
     {
       "id": "theatre",
       "name": "Theatre",
-      "description": "Sends actors out to bring people a play.",
-      "category": "Services",
+      "description": "Actors bring plays to homes along their route. Place the theatre near the houses it serves.",
+      "category": "Culture",
       "size": 4,
       "cost": 250,
       "jobs": 8,
@@ -2592,9 +2616,22 @@
       "name": "The Waterline",
       "pages": [
         {
-          "text": "We tied red cloth to the roofs as the water rose. The western road is still dry. Put three fishing wharves along it and bring 320 people ashore.",
+          "text": "We tied red cloth to the rooftops so the boats could find us. By dawn the water was licking our heels.",
           "picture": "story-sunken",
-          "speaker": "myrto"
+          "speaker": "myrto",
+          "voice": {
+            "file": "2a23b5c2cacdfca6.ogg",
+            "says": "We tied red cloth to the rooftops so the boats could find us. By dawn the water was licking our heels."
+          }
+        },
+        {
+          "picture": "story-sunken",
+          "speaker": "lykos",
+          "text": "I can get three boats alongside the western road. Give us wharves and somewhere dry to put the catch.",
+          "voice": {
+            "file": "d62bac620091d778.ogg",
+            "says": "I can get three boats alongside the western road. Give us wharves and somewhere dry to put the catch."
+          }
         }
       ]
     },
@@ -2603,9 +2640,22 @@
       "name": "A Fleet of Barrels",
       "pages": [
         {
-          "text": "We found the old bell tower by following a school of silver fish. Send boats now and the divers can bring the bells home.",
+          "text": "I found the old bell tower. The fish were swimming in and out of the windows.",
           "picture": "story-harbour",
-          "speaker": "lykos"
+          "speaker": "lykos",
+          "voice": {
+            "file": "faf463f42aa7b45c.ogg",
+            "says": "I found the old bell tower. The fish were swimming in and out of the windows."
+          }
+        },
+        {
+          "picture": "story-harbour",
+          "speaker": "myrto",
+          "text": "My mother rang those bells the night I was born. What would it cost to bring them up?",
+          "voice": {
+            "file": "2b9df32543d3dfa5.ogg",
+            "says": "My mother rang those bells the night I was born. What would it cost to bring them up?"
+          }
         }
       ]
     },
@@ -2614,9 +2664,13 @@
       "name": "Epilogue",
       "pages": [
         {
-          "text": "The bells rang at dawn. A little boy asked why we called this place the new city. He has never known another.",
+          "text": "The bells rang at dawn. A little boy asked me why we still call this the new city. It’s the only home he’s ever known.",
           "picture": "story-sunken",
-          "speaker": "myrto"
+          "speaker": "myrto",
+          "voice": {
+            "file": "a5ba4f2bbaa2b6fa.ogg",
+            "says": "The bells rang at dawn. A little boy asked me why we still call this the new city. It’s the only home he’s ever known."
+          }
         }
       ]
     }
@@ -2625,7 +2679,7 @@
     {
       "id": "jetty",
       "name": "The Last Dry Jetty",
-      "text": "Build a harbour with a clear passage to the open sea. Open Aster and Lyra, build saltworks and ship the first cargoes to Aster.",
+      "text": "Build saltworks, then a harbour with a clear channel to the sea. Open routes to Aster and Lyra in World. Sell salt to Aster and let its ships collect the cargo.",
       "goals": [
         {
           "joined": {
@@ -2652,7 +2706,11 @@
       "buildings": [
         "harbour",
         "saltworks"
-      ]
+      ],
+      "voice": {
+        "file": "c389423fff69df7a.ogg",
+        "says": "Build saltworks, then a harbour with a clear channel to the sea. Open routes to Aster and Lyra in World. Sell salt to Aster and let its ships collect the cargo."
+      }
     },
     {
       "id": "wall",
@@ -2693,7 +2751,11 @@
             "months": 5
           }
         }
-      ]
+      ],
+      "voice": {
+        "file": "7a151653d114cabf.ogg",
+        "says": "Protect the harbour with a separate patrol of inspectors and firefighters. Extend the road to a second district and finance a sea wall."
+      }
     },
     {
       "id": "dive",
@@ -3050,7 +3112,11 @@
             }
           ]
         }
-      ]
+      ],
+      "voice": {
+        "file": "7261a4b1821baf4b.ogg",
+        "says": "Choose a landing. Build three fishing wharves and a granary. Meet the population goal and hold it before the deadline. The capital waits for your return."
+      }
     },
     {
       "id": "court",
@@ -3086,7 +3152,11 @@
             "amount": -1000
           }
         }
-      ]
+      ],
+      "voice": {
+        "file": "d48b601e61145eea.ogg",
+        "says": "Restore the treasury and keep two districts supplied. The displaced court takes its share on arrival."
+      }
     },
     {
       "id": "raid",
@@ -3111,12 +3181,16 @@
             "invasion": "corsairs"
           }
         }
-      ]
+      ],
+      "voice": {
+        "file": "e0d687c2f768fe47.ogg",
+        "says": "Muster the militia. Drive the wreckers from the west pier before they strip the new settlement."
+      }
     },
     {
       "id": "barrels",
       "name": "A Fleet of Barrels",
-      "text": "Build a curing shed and sell salt fish to Lyra. Settle a third district while the relief fleet loads.",
+      "text": "Supply a curing shed with food and salt. Ship the salt fish to Lyra from your harbour. Open the route to Nisi as the third district grows.",
       "goals": [
         {
           "exported": {
@@ -3145,7 +3219,11 @@
       "buildings": [
         "curing-shed"
       ],
-      "scene": "barrels"
+      "scene": "barrels",
+      "voice": {
+        "file": "4f7396cf20e53440.ogg",
+        "says": "Supply a curing shed with food and salt. Ship the salt fish to Lyra from your harbour. Open the route to Nisi as the third district grows."
+      }
     },
     {
       "id": "bells",
@@ -3502,7 +3580,11 @@
             }
           ]
         }
-      ]
+      ],
+      "voice": {
+        "file": "7261a4b1821baf4b.ogg",
+        "says": "Choose a landing. Build three fishing wharves and a granary. Meet the population goal and hold it before the deadline. The capital waits for your return."
+      }
     },
     {
       "id": "hunger",
@@ -3543,7 +3625,11 @@
             "months": 6
           }
         }
-      ]
+      ],
+      "voice": {
+        "file": "3c0a0e0d03cb1254.ogg",
+        "says": "The deep current has changed. Support the fishing districts through a poor season while the ships carry relief."
+      }
     },
     {
       "id": "wreck",
@@ -3568,7 +3654,11 @@
             "invasion": "corsairs"
           }
         }
-      ]
+      ],
+      "voice": {
+        "file": "5ea990f074cdab73.ogg",
+        "says": "A false light draws enemy ships to the pier. Muster the militia and repel the second landing."
+      }
     },
     {
       "id": "raised",
@@ -3605,7 +3695,11 @@
             "amount": -6000
           }
         }
-      ]
+      ],
+      "voice": {
+        "file": "a261b34f9e0f3d5e.ogg",
+        "says": "Finance a high causeway. Keep the port open and send cargoes to all three islands."
+      }
     },
     {
       "id": "haven",
@@ -3640,6 +3734,10 @@
         "money": {
           "amount": 65000
         }
+      },
+      "voice": {
+        "file": "74d6a81d84af7fdb.ogg",
+        "says": "Ring the recovered bells. Keep 2,000 residents safe and supply the archipelago long enough to prove the coast can endure."
       }
     }
   ],

@@ -137,7 +137,12 @@ fn lay(c: &mut ChildSpawnerCommands, kit: &Kit, row: &Row) {
                 c.spawn(rest(JustifyContent::FlexStart))
                     .with_child(kit.bold(what, 13.0, shade));
                 let shade = if *met { QUIET } else { SHORT };
-                c.spawn(kit.text(more, 13.0, shade));
+                c.spawn(Node {
+                    max_width: percent(64),
+                    justify_content: JustifyContent::FlexEnd,
+                    ..default()
+                })
+                .with_child(kit.text(more, 13.0, shade));
             });
         }
         Row::Pair(what, about) => {

@@ -209,10 +209,10 @@
               "good": "food"
             }
           },
-          "text": "This is all there was. Make it last.",
+          "text": "Light cart today. I could pull it with one hand.",
           "voice": {
-            "file": "788616c18220657c.ogg",
-            "says": "This is all there was. Make it last."
+            "file": "55f41d40a3536876.ogg",
+            "says": "Light cart today. I could pull it with one hand."
           }
         },
         {
@@ -221,10 +221,10 @@
               "below": 75
             }
           },
-          "text": "There should be three of us on this road.",
+          "text": "I’ve done this run twice today. Where’s the other driver?",
           "voice": {
-            "file": "dd26600f54d320d8.ogg",
-            "says": "There should be three of us on this road."
+            "file": "9973ccb4dcbd8050.ogg",
+            "says": "I’ve done this run twice today. Where’s the other driver?"
           }
         },
         {
@@ -267,10 +267,10 @@
               "good": "fleece"
             }
           },
-          "text": "The shelves for fleece are bare. I looked twice.",
+          "text": "I promised the weaver a bundle of fleece. There’s barely enough here to stuff a sandal.",
           "voice": {
-            "file": "b918a72732d468ba.ogg",
-            "says": "The shelves for fleece are bare. I looked twice."
+            "file": "1cfe4ff715a5176c.ogg",
+            "says": "I promised the weaver a bundle of fleece. There’s barely enough here to stuff a sandal."
           }
         },
         {
@@ -279,10 +279,10 @@
               "good": "oil"
             }
           },
-          "text": "Not a drop of oil to fetch. I looked twice.",
+          "text": "Empty jars again. Has anyone seen the cart from the olive press?",
           "voice": {
-            "file": "a7ace3b494c80036.ogg",
-            "says": "Not a drop of oil to fetch. I looked twice."
+            "file": "f8eeb7dec9949478.ogg",
+            "says": "Empty jars again. Has anyone seen the cart from the olive press?"
           }
         },
         {
@@ -337,10 +337,10 @@
               "good": "food"
             }
           },
-          "text": "No bread left. Do not look at me like that.",
+          "text": "That was the last loaf. Can you see the porter coming?",
           "voice": {
-            "file": "33e4a8d2945229bf.ogg",
-            "says": "No bread left. Do not look at me like that."
+            "file": "9492c89e30c4e0cb.ogg",
+            "says": "That was the last loaf. Can you see the porter coming?"
           }
         },
         {
@@ -349,10 +349,10 @@
               "good": "fleece"
             }
           },
-          "text": "Fleece? Ask the sheep, I have none.",
+          "text": "I’m out of fleece. Save your place in line and I’ll call when it comes.",
           "voice": {
-            "file": "6495df72c6d0d0e5.ogg",
-            "says": "Fleece? Ask the sheep, I have none."
+            "file": "0ae75887d0f54b82.ogg",
+            "says": "I’m out of fleece. Save your place in line and I’ll call when it comes."
           }
         },
         {
@@ -381,10 +381,10 @@
               "above": 25
             }
           },
-          "text": "Everyone looks, and nobody has a coin.",
+          "text": "Three people asked the price of a loaf. All three put it back.",
           "voice": {
-            "file": "283ebeb2811de9eb.ogg",
-            "says": "Everyone looks, and nobody has a coin."
+            "file": "84103c80891989be.ogg",
+            "says": "Three people asked the price of a loaf. All three put it back."
           }
         },
         {
@@ -465,10 +465,10 @@
       "sayings": [
         {
           "when": "debt",
-          "text": "The chest is empty. Yes, I looked under it.",
+          "text": "I could hear the last coin rolling about in there. Now even that’s gone.",
           "voice": {
-            "file": "fb2fb530c1913dc8.ogg",
-            "says": "The chest is empty. Yes, I looked under it."
+            "file": "24cbd0ca4a28e62a.ogg",
+            "says": "I could hear the last coin rolling about in there. Now even that’s gone."
           }
         },
         {
@@ -477,10 +477,10 @@
               "above": 25
             }
           },
-          "text": "No work, no wages, no taxes. It is all very sad.",
+          "text": "Half the street’s looking for work. What am I supposed to collect?",
           "voice": {
-            "file": "28b92ddc1fa35756.ogg",
-            "says": "No work, no wages, no taxes. It is all very sad."
+            "file": "056c3dff002e9e9c.ogg",
+            "says": "Half the street’s looking for work. What am I supposed to collect?"
           }
         },
         {
@@ -1063,8 +1063,8 @@
     {
       "id": "theatre",
       "name": "Theatre",
-      "description": "Sends actors out to bring people a play.",
-      "category": "Services",
+      "description": "Actors bring plays to homes along their route. Place the theatre near the houses it serves.",
+      "category": "Culture",
       "size": 4,
       "cost": 250,
       "jobs": 8,
@@ -1659,7 +1659,7 @@
   },
   "hints": [
     {
-      "text": "Settlers arrive by the road. Tap Build, Homes, then House, and place four houses beside it.",
+      "text": "Choose Build, then Homes, then House. Place four houses beside the road. Leave the yellow meadow free for wheat.",
       "until": {
         "buildings": {
           "building": "house",
@@ -1668,7 +1668,7 @@
       }
     },
     {
-      "text": "Let time run with Play. Settlers will walk in and fill the houses.",
+      "text": "Press Play. Settlers follow the road to empty houses.",
       "until": {
         "people": {
           "count": 20
@@ -1676,7 +1676,7 @@
       }
     },
     {
-      "text": "People need food. Wheat grows on the yellow meadow. Tap Build, then Food, choose the wheat farm, and lead a road to it.",
+      "text": "Under Food, choose Wheat farm. Build on the yellow meadow and connect the farm to the road.",
       "until": {
         "buildings": {
           "building": "wheat-farm",
@@ -1685,7 +1685,7 @@
       }
     },
     {
-      "text": "Wheat needs a granary. Place one beside the same road, near the farm.",
+      "text": "Carts need a place to unload. Build a granary by the road near the wheat farm.",
       "until": {
         "buildings": {
           "building": "granary",
@@ -1694,7 +1694,7 @@
       }
     },
     {
-      "text": "Build a market under Services, near the houses. Its sellers fetch food and carry it past every home they walk by.",
+      "text": "Under Services, build a market near the houses. Porters fetch food from the granary. Sellers deliver it along their route.",
       "until": {
         "buildings": {
           "building": "market",
@@ -1703,7 +1703,7 @@
       }
     },
     {
-      "text": "A house that gets food becomes a cottage, and holds more people. Wait for three of them.",
+      "text": "Let the sellers make their rounds. Three huts need food to grow into cottages.",
       "until": {
         "homes": {
           "building": "house",
@@ -1713,7 +1713,7 @@
       }
     },
     {
-      "text": "Homes want water next. A fountain, under Services, sends out someone who carries it.",
+      "text": "Build a fountain under Services. Its water carrier needs a road past the cottages.",
       "until": {
         "buildings": {
           "building": "fountain",
@@ -1722,7 +1722,7 @@
       }
     },
     {
-      "text": "Everyone at work is paid each month, so money runs down. A month, at the top, shows what is left after wages. A tax office sends a collector past your homes. Build one near them.",
+      "text": "Wages come out every month. Put a tax office on the housing road so its collector can reach the cottages.",
       "until": {
         "buildings": {
           "building": "tax-office",
@@ -1731,7 +1731,7 @@
       }
     },
     {
-      "text": "Grow to 100 people. More people means more workers and more tax. A second farm keeps them fed.",
+      "text": "Grow to 100 people. Add houses along the market route and a second wheat farm if food runs low.",
       "until": {
         "people": {
           "count": 100
@@ -1739,7 +1739,7 @@
       }
     },
     {
-      "text": "Homes with food and water now ask for fleece. Build a sheep pasture, under Industry.",
+      "text": "Homesteads need fleece to grow. Choose Sheep pasture under Industry and connect it to the road.",
       "until": {
         "buildings": {
           "building": "sheep-pasture",
@@ -1748,7 +1748,7 @@
       }
     },
     {
-      "text": "Fleece is kept in a storehouse. Build one by the road, and the market will fetch from it. One pasture clothes about eight homes.",
+      "text": "Build a storehouse for the fleece. The market collects fleece here and food at the granary.",
       "until": {
         "buildings": {
           "building": "storehouse",
@@ -1757,7 +1757,7 @@
       }
     },
     {
-      "text": "Wait for three terrace houses. Tap a house to see what it is missing.",
+      "text": "Wait for three terrace houses. Tap a home to check its food, water and fleece.",
       "until": {
         "homes": {
           "building": "house",
@@ -1767,7 +1767,7 @@
       }
     },
     {
-      "text": "The best homes want olive oil. Olives grow on stony ground. Build an olive grove there.",
+      "text": "Courtyard houses need oil and plays. Start with an olive grove on stony ground.",
       "until": {
         "buildings": {
           "building": "olive-grove",
@@ -1776,7 +1776,7 @@
       }
     },
     {
-      "text": "Build an olive press by the road. It turns olives into oil.",
+      "text": "Build an olive press near the grove. Carts bring olives straight to the press, then take the oil to a storehouse for the market.",
       "until": {
         "buildings": {
           "building": "olive-press",
@@ -1785,7 +1785,7 @@
       }
     },
     {
-      "text": "They want plays as well. A theatre costs more than anything else, so save for it, then build it near the homes.",
+      "text": "Choose Build, then Culture, then Theatre. Place it on the housing road. Actors need to pass the same homes that receive oil.",
       "until": {
         "buildings": {
           "building": "theatre",
@@ -1794,7 +1794,7 @@
       }
     },
     {
-      "text": "Now it is up to you. Reach the goals shown below.",
+      "text": "Keep the market supplied and the actors on their route until five homes have courtyards.",
       "until": {
         "homes": {
           "building": "house",
@@ -1890,59 +1890,59 @@
       "name": "The arrival",
       "pages": [
         {
-          "text": "The old city had more people than bread. So it did what cities do. It chose some of its young and some of its stubborn, gave them seed and a little silver, and pointed down the road.",
+          "text": "On the morning we left, the baker cut every loaf in half. One half for the people staying behind. One for the road.",
           "look_at": [
             2,
             32
           ],
+          "picture": "story-arrival",
           "voice": {
-            "file": "28eaf6842c86b3ac.ogg",
-            "says": "The old city had more people than bread. So it did what cities do. It chose some of its young and some of its stubborn, gave them seed and a little silver, and pointed down the road."
-          },
-          "picture": "story-arrival"
+            "file": "1a7c63fb710c8e4e.ogg",
+            "says": "On the morning we left, the baker cut every loaf in half. One half for the people staying behind. One for the road."
+          }
         },
         {
-          "text": "Here. Look at that grass. Where grass grows like that, wheat will too.",
+          "text": "See that yellow strip by the river? My father could have grown wheat there with a stick.",
           "speaker": "nikias",
           "look_at": [
             8,
             22
           ],
           "voice": {
-            "file": "16e61426d3ac2038.ogg",
-            "says": "Here. Look at that grass. Where grass grows like that, wheat will too."
+            "file": "2cb3b06eaf6db47c.ogg",
+            "says": "See that yellow strip by the river? My father could have grown wheat there with a stick."
           }
         },
         {
-          "text": "There is a river for the sheep and stone for the oven. All that is missing is a town.",
+          "text": "If we put the houses up here, we can leave the whole meadow to the farmers.",
           "speaker": "nikias",
           "look_at": [
             50,
             25
           ],
           "voice": {
-            "file": "1bec71df9ca841b1.ogg",
-            "says": "There is a river for the sheep and stone for the oven. All that is missing is a town."
+            "file": "fbfb53ad1dd2760b.ogg",
+            "says": "If we put the houses up here, we can leave the whole meadow to the farmers."
           }
         },
         {
-          "text": "Build houses by the road, and people will come to live in them. Then keep them fed. A family that has bread and water stays, and builds a better house. One that has not packs up and goes.",
+          "text": "And leave me a spot on the road between the granary and the houses. I’m the one who’ll be hauling bread to every door.",
           "speaker": "myrto",
           "look_at": [
             10,
             32
           ],
           "voice": {
-            "file": "aac46b6f0eecaed8.ogg",
-            "says": "Build houses by the road, and people will come to live in them. Then keep them fed. A family that has bread and water stays, and builds a better house. One that has not packs up and goes."
+            "file": "14c3da6b1206ed62.ogg",
+            "says": "And leave me a spot on the road between the granary and the houses. I’m the one who’ll be hauling bread to every door."
           }
         },
         {
-          "text": "And mind the chest. It is not deep.",
+          "text": "Four houses to start, then. I can pay the carpenters. I’d quite like to eat tomorrow, too.",
           "speaker": "kleon",
           "voice": {
-            "file": "3939f427daf3cca2.ogg",
-            "says": "And mind the chest. It is not deep."
+            "file": "be72ad26d70114d4.ogg",
+            "says": "Four houses to start, then. I can pay the carpenters. I’d quite like to eat tomorrow, too."
           }
         }
       ]
@@ -1952,28 +1952,28 @@
       "name": "A town with a name",
       "pages": [
         {
-          "text": "I counted the doors this morning. Then I counted them again, because I did not believe it.",
+          "text": "I had to buy a second slate for the tax rolls. Best money I’ve spent all year.",
           "speaker": "kleon",
+          "picture": "story-bread",
           "voice": {
-            "file": "b5521182a81d95d4.ogg",
-            "says": "I counted the doors this morning. Then I counted them again, because I did not believe it."
-          },
-          "picture": "story-bread"
-        },
-        {
-          "text": "Traders have a name for this place now. They used to say \"the huts by the river\". Now they say \"the city\", and they do not smile when they say it.",
-          "speaker": "myrto",
-          "voice": {
-            "file": "7e4aeb650adbe41b.ogg",
-            "says": "Traders have a name for this place now. They used to say \"the huts by the river\". Now they say \"the city\", and they do not smile when they say it."
+            "file": "b59998371e4a5807.ogg",
+            "says": "I had to buy a second slate for the tax rolls. Best money I’ve spent all year."
           }
         },
         {
-          "text": "The valley will be full before my grandchildren are grown. There is a hill behind it. I have been looking at that hill.",
+          "text": "A trader asked me the way to the city this morning. I told him he was standing in it.",
+          "speaker": "myrto",
+          "voice": {
+            "file": "1dbf186b4f36dc74.ogg",
+            "says": "A trader asked me the way to the city this morning. I told him he was standing in it."
+          }
+        },
+        {
+          "text": "Remember when I asked you to leave the meadow clear? Come up the hill tomorrow. There’s something I want to show you.",
           "speaker": "nikias",
           "voice": {
-            "file": "67f80f4bb51a94e5.ogg",
-            "says": "The valley will be full before my grandchildren are grown. There is a hill behind it. I have been looking at that hill."
+            "file": "a55546cba4d990ca.ogg",
+            "says": "Remember when I asked you to leave the meadow clear? Come up the hill tomorrow. There’s something I want to show you."
           }
         }
       ]

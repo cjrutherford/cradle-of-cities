@@ -2,6 +2,7 @@
 
 mod army;
 mod books;
+mod economy;
 mod far;
 mod field;
 mod icons;
@@ -423,6 +424,7 @@ fn pictured(index: usize, size: Vec2, fits: Vec2) -> (TextureAtlas, [Val; 2]) {
 
 fn setup(
     mut commands: Commands,
+    mut play: ResMut<Play>,
     world: Res<World>,
     games: Res<Games>,
     shelf: Option<Res<Shelf>>,
@@ -464,7 +466,9 @@ fn setup(
         )
     };
     let adventure = &town.rules().adventure;
-    let categories = categories(adventure);
+    let current = &games.all[games.now].adventure;
+    let (categories, groups) = build_menus(adventure, current);
+    play.build_groups = groups;
 
     let screen = Node {
         position_type: PositionType::Absolute,
@@ -601,7 +605,7 @@ fn setup(
                         answers(c, &kit);
                     });
                     field::orders(below, &kit, adventure);
-                    for (i, category) in categories.iter().enumerate() {
+                    for (i, group) in play.build_groups.iter().enumerate() {
                         let tray = card(Node {
                             max_width: percent(100),
                             flex_shrink: 0.0,
@@ -610,10 +614,8 @@ fn setup(
                         });
                         below.spawn((Needs::Menu(i), tray)).with_children(|c| {
                             strip(c, (), JustifyContent::Center, |r| {
-                                for (kind, b) in adventure.buildings.iter().enumerate() {
-                                    if b.category != *category {
-                                        continue;
-                                    }
+                                for &kind in group {
+                                    let b = &adventure.buildings[kind];
                                     let build = Action::Tool(Tool::Build(kind));
                                     let press = button(build, UiRect::axes(px(4), px(6)), 88.0);
                                     r.spawn((Needs::Known(kind), press)).with_children(|c| {
@@ -688,8 +690,7 @@ fn setup(
                     strip(bar, Needs::Categories, JustifyContent::Center, |r| {
                         r.spawn(kit.tool(Icon::Clear, "Close", Action::Tool(Tool::Look)));
                         for (i, category) in categories.iter().enumerate() {
-                            let all = &adventure.buildings;
-                            let shown = all.iter().position(|b| b.category == *category);
+                            let shown = play.build_groups[i][0];
                             let press = button(Action::Menu(i), UiRect::axes(px(5), px(4)), LEAST);
                             r.spawn((Needs::KnownIn(i), press)).with_children(|c| {
                                 let icon = match *category {
@@ -705,7 +706,7 @@ fn setup(
                                 if let Some(i) = icon {
                                     c.spawn(kit.painted(i, 28.0));
                                 } else {
-                                    c.spawn(picture(shown.unwrap_or(0), Vec2::new(38.0, 28.0)));
+                                    c.spawn(picture(shown, Vec2::new(38.0, 28.0)));
                                 }
                                 c.spawn(kit.text(category, 13.0, TEXT));
                             });
@@ -976,25 +977,39 @@ fn aim() -> Node {
     }
 }
 
-/// In the order the adventure first mentions them.
-fn categories(adventure: &Adventure) -> Vec<&str> {
-    let mut all: Vec<&str> = Vec::new();
-    for b in &adventure.buildings {
-        if !all.contains(&b.category.as_str()) {
-            all.push(&b.category);
-        }
+/// A saved town keeps its own building IDs and unlocks. Use the current
+/// adventure's menu labels for matching buildings, even after a category move.
+pub(crate) fn build_menus<'a>(
+    saved: &'a Adventure,
+    current: &'a Adventure,
+) -> (Vec<&'a str>, Vec<Vec<usize>>) {
+    let mut categories = Vec::new();
+    let mut indices = Vec::new();
+    for b in &saved.buildings {
+        let category = content::find(&current.buildings, &b.id).map_or(b.category.as_str(), |k| {
+            current.buildings[k].category.as_str()
+        });
+        let index = categories
+            .iter()
+            .position(|&name| name == category)
+            .unwrap_or_else(|| {
+                categories.push(category);
+                categories.len() - 1
+            });
+        indices.push(index);
     }
-    all
+    let mut groups = vec![Vec::new(); categories.len()];
+    for k in economy::order(saved) {
+        groups[indices[k]].push(k);
+    }
+    (categories, groups)
 }
 
-/// Whether the story has come to any building of each.
-pub fn known_categories(town: &Town) -> Vec<bool> {
-    let adventure = &town.rules().adventure;
-    let known = |category: &&str| {
-        let mut all = adventure.buildings.iter().enumerate();
-        all.any(|(kind, b)| b.category == *category && town.is_known(kind))
-    };
-    categories(adventure).iter().map(known).collect()
+pub fn known_categories(town: &Town, groups: &[Vec<usize>]) -> Vec<bool> {
+    groups
+        .iter()
+        .map(|group| group.iter().any(|&k| town.is_known(k)))
+        .collect()
 }
 
 fn write_lines(
@@ -1102,7 +1117,7 @@ fn show_state(
     let afield = matches!(*world, World::Field(_));
     let news = town.news();
     let asks = news.is_some_and(|n| n.asks().is_some());
-    let known = known_categories(town);
+    let known = known_categories(town, &play.build_groups);
     let words::Said { title, text } = words::message(&play, town);
     let remark = !words::remark(town).is_empty();
     let hint = town.hint().is_some();
@@ -1374,4 +1389,37 @@ fn write_speed(
         "{fps:.0} fps  {BENCH_WALKERS} walkers  {state}\n{}",
         bench.report
     );
+}
+
+#[cfg(test)]
+mod menu_tests {
+    use super::*;
+
+    #[test]
+    fn theatre_moves_to_culture_without_changing_saved_ids_or_unlocks() {
+        let mut checked = 0;
+        for current in crate::games() {
+            let Some(k) = content::find(&current.buildings, "theatre") else {
+                continue;
+            };
+            assert_eq!(current.buildings[k].category, "Culture");
+            let mut saved = current.clone();
+            saved.buildings[k].category = "Services".into();
+            let (names, groups) = build_menus(&saved, &current);
+            let culture = names.iter().position(|&s| s == "Culture").unwrap();
+            assert!(groups[culture].contains(&k));
+            assert_eq!(groups.iter().flatten().filter(|&&id| id == k).count(), 1);
+            let town = crate::new_town(saved.clone()).unwrap();
+            if current.name == "First City" {
+                assert!(known_categories(&town, &groups)[culture]);
+            }
+            let (names, groups) = build_menus(&saved, &saved);
+            assert_eq!(
+                names[groups.iter().position(|g| g.contains(&k)).unwrap()],
+                "Services"
+            );
+            checked += 1;
+        }
+        assert!(checked > 0);
+    }
 }

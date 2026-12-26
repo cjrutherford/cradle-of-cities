@@ -13,7 +13,8 @@ pub fn page(sheet: &mut ChildSpawnerCommands, kit: &Kit, adventure: &Adventure) 
         .with_children(|c| {
             c.spawn((Needs::Mood, Line::Mood, kit.text("", 13.0, GOLD)));
             c.spawn((Line::Labour, kit.text("", 13.0, TEXT)));
-            for (kind, b) in adventure.buildings.iter().enumerate() {
+            for kind in super::economy::order(adventure) {
+                let b = &adventure.buildings[kind];
                 if b.jobs == 0 {
                     continue;
                 }

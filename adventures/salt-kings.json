@@ -259,10 +259,10 @@
               "good": "food"
             }
           },
-          "text": "This is all there was. Make it last.",
+          "text": "Light cart today. I could pull it with one hand.",
           "voice": {
-            "file": "788616c18220657c.ogg",
-            "says": "This is all there was. Make it last."
+            "file": "55f41d40a3536876.ogg",
+            "says": "Light cart today. I could pull it with one hand."
           }
         },
         {
@@ -271,10 +271,10 @@
               "below": 75
             }
           },
-          "text": "There should be three of us on this road.",
+          "text": "I’ve done this run twice today. Where’s the other driver?",
           "voice": {
-            "file": "dd26600f54d320d8.ogg",
-            "says": "There should be three of us on this road."
+            "file": "9973ccb4dcbd8050.ogg",
+            "says": "I’ve done this run twice today. Where’s the other driver?"
           }
         },
         {
@@ -317,10 +317,10 @@
               "good": "fleece"
             }
           },
-          "text": "The shelves for fleece are bare. I looked twice.",
+          "text": "I promised the weaver a bundle of fleece. There’s barely enough here to stuff a sandal.",
           "voice": {
-            "file": "b918a72732d468ba.ogg",
-            "says": "The shelves for fleece are bare. I looked twice."
+            "file": "1cfe4ff715a5176c.ogg",
+            "says": "I promised the weaver a bundle of fleece. There’s barely enough here to stuff a sandal."
           }
         },
         {
@@ -329,10 +329,10 @@
               "good": "oil"
             }
           },
-          "text": "Not a drop of oil to fetch. I looked twice.",
+          "text": "Empty jars again. Has anyone seen the cart from the olive press?",
           "voice": {
-            "file": "a7ace3b494c80036.ogg",
-            "says": "Not a drop of oil to fetch. I looked twice."
+            "file": "f8eeb7dec9949478.ogg",
+            "says": "Empty jars again. Has anyone seen the cart from the olive press?"
           }
         },
         {
@@ -387,10 +387,10 @@
               "good": "food"
             }
           },
-          "text": "No bread left. Do not look at me like that.",
+          "text": "That was the last loaf. Can you see the porter coming?",
           "voice": {
-            "file": "33e4a8d2945229bf.ogg",
-            "says": "No bread left. Do not look at me like that."
+            "file": "9492c89e30c4e0cb.ogg",
+            "says": "That was the last loaf. Can you see the porter coming?"
           }
         },
         {
@@ -399,10 +399,10 @@
               "good": "fleece"
             }
           },
-          "text": "Fleece? Ask the sheep, I have none.",
+          "text": "I’m out of fleece. Save your place in line and I’ll call when it comes.",
           "voice": {
-            "file": "6495df72c6d0d0e5.ogg",
-            "says": "Fleece? Ask the sheep, I have none."
+            "file": "0ae75887d0f54b82.ogg",
+            "says": "I’m out of fleece. Save your place in line and I’ll call when it comes."
           }
         },
         {
@@ -431,10 +431,10 @@
               "above": 25
             }
           },
-          "text": "Everyone looks, and nobody has a coin.",
+          "text": "Three people asked the price of a loaf. All three put it back.",
           "voice": {
-            "file": "283ebeb2811de9eb.ogg",
-            "says": "Everyone looks, and nobody has a coin."
+            "file": "84103c80891989be.ogg",
+            "says": "Three people asked the price of a loaf. All three put it back."
           }
         },
         {
@@ -515,10 +515,10 @@
       "sayings": [
         {
           "when": "debt",
-          "text": "The chest is empty. Yes, I looked under it.",
+          "text": "I could hear the last coin rolling about in there. Now even that’s gone.",
           "voice": {
-            "file": "fb2fb530c1913dc8.ogg",
-            "says": "The chest is empty. Yes, I looked under it."
+            "file": "24cbd0ca4a28e62a.ogg",
+            "says": "I could hear the last coin rolling about in there. Now even that’s gone."
           }
         },
         {
@@ -527,10 +527,10 @@
               "above": 25
             }
           },
-          "text": "No work, no wages, no taxes. It is all very sad.",
+          "text": "Half the street’s looking for work. What am I supposed to collect?",
           "voice": {
-            "file": "28b92ddc1fa35756.ogg",
-            "says": "No work, no wages, no taxes. It is all very sad."
+            "file": "056c3dff002e9e9c.ogg",
+            "says": "Half the street’s looking for work. What am I supposed to collect?"
           }
         },
         {
@@ -614,7 +614,11 @@
       ],
       "sayings": [
         {
-          "text": "Keep those water jars full. I can smell smoke."
+          "text": "Keep those water jars full. I can smell smoke.",
+          "voice": {
+            "file": "7adb9662a896bba9.ogg",
+            "says": "Keep those water jars full. I can smell smoke."
+          }
         }
       ]
     },
@@ -630,7 +634,11 @@
       ],
       "sayings": [
         {
-          "text": "A narrow crack today can bring a whole roof down tomorrow."
+          "text": "A narrow crack today can bring a whole roof down tomorrow.",
+          "voice": {
+            "file": "b38135cabaeb0521.ogg",
+            "says": "A narrow crack today can bring a whole roof down tomorrow."
+          }
         }
       ]
     },
@@ -646,7 +654,11 @@
       ],
       "sayings": [
         {
-          "text": "Open the shutters. I will see the fever patients first."
+          "text": "Open the shutters. I will see the fever patients first.",
+          "voice": {
+            "file": "d7ebd6d6a5d58499.ogg",
+            "says": "Open the shutters. I will see the fever patients first."
+          }
         }
       ]
     },
@@ -662,7 +674,11 @@
       ],
       "sayings": [
         {
-          "text": "Twice round the yard, then we wrestle."
+          "text": "Twice round the yard, then we wrestle.",
+          "voice": {
+            "file": "8d2d119faad54b0d.ogg",
+            "says": "Twice round the yard, then we wrestle."
+          }
         }
       ]
     },
@@ -678,7 +694,11 @@
       ],
       "sayings": [
         {
-          "text": "Bring your wax tablets to the shade."
+          "text": "Bring your wax tablets to the shade.",
+          "voice": {
+            "file": "46c1b361ca4e6768.ogg",
+            "says": "Bring your wax tablets to the shade."
+          }
         }
       ]
     },
@@ -694,7 +714,11 @@
       ],
       "sayings": [
         {
-          "text": "The games begin at sunrise. Come cheer for your street!"
+          "text": "The games begin at sunrise. Come cheer for your street!",
+          "voice": {
+            "file": "60cb78edb0fa9050.ogg",
+            "says": "The games begin at sunrise. Come cheer for your street!"
+          }
         }
       ]
     },
@@ -1495,8 +1519,8 @@
     {
       "id": "theatre",
       "name": "Theatre",
-      "description": "Sends actors out to bring people a play.",
-      "category": "Services",
+      "description": "Actors bring plays to homes along their route. Place the theatre near the houses it serves.",
+      "category": "Culture",
       "size": 4,
       "cost": 250,
       "jobs": 8,
@@ -2482,7 +2506,7 @@
       }
     },
     {
-      "text": "Supply a loop of sixteen houses with markets, water, fleece and a tax office.",
+      "text": "Send the catch to a granary. Add a market, fountain and tax office on the housing loop. Grow to 300 people.",
       "until": {
         "people": {
           "count": 300
@@ -2595,11 +2619,24 @@
       "pages": [
         {
           "picture": "story-salt-kings",
-          "text": "The tide took our barley. In the morning the children found silver fish in the furrows. That was the year our village turned to the sea.",
+          "text": "The tide took our barley. In the morning the children found silver fish in the furrows.",
           "look_at": [
             14,
             32
-          ]
+          ],
+          "voice": {
+            "file": "e7635ff7c7519830.ogg",
+            "says": "The tide took our barley. In the morning the children found silver fish in the furrows."
+          }
+        },
+        {
+          "picture": "story-salt-kings",
+          "speaker": "lykos",
+          "text": "Bring me some timber for a wharf. If the sea wants that field, it can feed us in return.",
+          "voice": {
+            "file": "625af5a47a9b6f08.ogg",
+            "says": "Bring me some timber for a wharf. If the sea wants that field, it can feed us in return."
+          }
         }
       ]
     },
@@ -2609,11 +2646,16 @@
       "pages": [
         {
           "picture": "story-salt-kings",
-          "text": "They brought us a crown made of salt. We set it on the quay and waited for the tide. By dawn the boats were sailing under their own colours again.",
+          "text": "They made me a crown of salt. I left it on the quay at high tide. By morning we were all captains again.",
           "look_at": [
             14,
             32
-          ]
+          ],
+          "speaker": "lykos",
+          "voice": {
+            "file": "4f820acc8b96214c.ogg",
+            "says": "They made me a crown of salt. I left it on the quay at high tide. By morning we were all captains again."
+          }
         }
       ]
     }
@@ -2622,7 +2664,7 @@
     {
       "id": "sails",
       "name": "The First Sails",
-      "text": "Build a harbour and saltworks on the coast. Open routes to Aster and Lyra in World. Sell 120 salt to Aster and wait for its ships to collect the cargo.",
+      "text": "Build saltworks by the sea and a harbour with a clear channel. Open routes to Aster and Lyra in World. Sell salt to Aster. Only cargo collected by its ships counts.",
       "goals": [
         {
           "buildings": {
@@ -2655,6 +2697,10 @@
         "money": {
           "amount": 1000
         }
+      },
+      "voice": {
+        "file": "f5a15c5a69dc8146.ogg",
+        "says": "Build saltworks by the sea and a harbour with a clear channel. Open routes to Aster and Lyra in World. Sell salt to Aster. Only cargo collected by its ships counts."
       }
     },
     {
@@ -2685,6 +2731,10 @@
           "good": "food",
           "amount": 200
         }
+      },
+      "voice": {
+        "file": "d3fd6811c72069a8.ogg",
+        "says": "Grow the port to 400 people. Keep the treasury solvent while Aster collects salt. Leave space along the shore for fishing boats."
       }
     },
     {
@@ -3036,12 +3086,16 @@
         "people": {
           "count": 480
         }
+      },
+      "voice": {
+        "file": "015528a121f77280.ogg",
+        "says": "Settle 350 people and put two wharves to work within 24 months. Your capital waits. If time runs out, choose another expedition."
       }
     },
     {
       "id": "fortune",
       "name": "A Merchant’s Fortune",
-      "text": "Bring 1,200 people to the capital and build a reserve of 12,500 dr. Keep the dyers supplied while the city grows.",
+      "text": "The salt trade must now support a town of twelve hundred. Ship twelve hundred measures of salt and set aside twelve thousand five hundred drachmas.",
       "goals": [
         {
           "money": {
@@ -3065,6 +3119,10 @@
         "people": {
           "count": 1400
         }
+      },
+      "voice": {
+        "file": "ef41d6624635ee32.ogg",
+        "says": "The salt trade must now support a town of twelve hundred. Ship twelve hundred measures of salt and set aside twelve thousand five hundred drachmas."
       }
     },
     {
@@ -3090,12 +3148,16 @@
         "money": {
           "amount": 15000
         }
+      },
+      "voice": {
+        "file": "f57f5b98e3af6d39.ogg",
+        "says": "Muster the militia. Repel the landing before the corsairs seize our salt. If they get past us, they will return."
       }
     },
     {
       "id": "famine",
       "name": "The Hungry Islands",
-      "text": "Lyra has lost its harvest. Build a curing shed on the supply road to pack food and salt. In World, sell salt fish to Lyra.",
+      "text": "Lyra’s harvest failed. A curing shed needs both food and salt. Keep it close to the wharves and saltworks. Send the salt fish to the harbour and sell it to Lyra.",
       "goals": [
         {
           "exported": {
@@ -3123,6 +3185,10 @@
           "good": "food",
           "amount": 400
         }
+      },
+      "voice": {
+        "file": "da3adb900bba39f6.ogg",
+        "says": "Lyra’s harvest failed. A curing shed needs both food and salt. Keep it close to the wharves and saltworks. Send the salt fish to the harbour and sell it to Lyra."
       }
     },
     {
@@ -3173,6 +3239,10 @@
         "money": {
           "amount": 55000
         }
+      },
+      "voice": {
+        "file": "4f7e135a0241805a.ogg",
+        "says": "Open the southern route to Nisi and build three prosperous districts. Leave enough hands to keep the wharves working."
       }
     }
   ],
@@ -3322,6 +3392,13 @@
         }
       ],
       "gift": null
+    }
+  ],
+  "speakers": [
+    {
+      "id": "lykos",
+      "name": "Lykos, a trader",
+      "portrait": "story-lykos"
     }
   ]
 }

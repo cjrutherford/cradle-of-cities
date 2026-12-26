@@ -626,6 +626,19 @@ pub fn show(part: &str, town: &mut Town, play: &mut Play) -> Result<(), String> 
         play.act(Action::Coverage(service), town);
         return Ok(());
     }
+    // Open a named category without depending on the designer's menu order.
+    if let Some(name) = part.strip_prefix("menu:") {
+        let a = &town.rules().adventure;
+        let (categories, groups) = crate::ui::build_menus(a, a);
+        let known = crate::ui::known_categories(town, &groups);
+        let category = categories
+            .iter()
+            .enumerate()
+            .position(|(i, label)| known[i] && label.eq_ignore_ascii_case(name))
+            .ok_or_else(|| format!("No unlocked build menu named {name}"))?;
+        play.act(Action::Menu(category), town);
+        return Ok(());
+    }
     // `market:risks` is the market, with that tab open.
     if let Some((part, tab)) = part.split_once(':') {
         show(part, town, play)?;

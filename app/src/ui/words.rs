@@ -197,7 +197,7 @@ pub fn message(play: &Play, town: &Town) -> Said {
             let (price, ground) = (town.price(kind), needs_ground(town, kind));
             let mut cost = format!("{price} {currency}");
             if wages(town, b.jobs) > 0 {
-                cost += &format!(", and wages of {} a month", wages(town, b.jobs));
+                cost += &format!(" + {} {currency} a month in wages", wages(town, b.jobs));
             }
             if let Some(site) = &b.site {
                 let goods: Vec<_> = site
@@ -208,6 +208,10 @@ pub fn message(play: &Play, town: &Town) -> Said {
                 cost += &format!(", and {} from the stores", goods.join(", "));
             }
             let mut about = format!("{cost}. {}\n{ground}", b.description);
+            if let Some(batch) = super::economy::batch(adventure, kind) {
+                about.push('\n');
+                about.push_str(&batch);
+            }
             if town.rules().kinds[kind].minds_appeal() {
                 about += " Green ground has appeal, red ground repels.";
             }
@@ -511,9 +515,11 @@ fn begun(town: &Town, chapter: usize) -> Said {
     let mut lines = vec![begun.text.clone()];
     let done: Vec<_> = begun.effects.iter().map(|e| effect(town, e)).collect();
     lines.push(done.join(". "));
-    let kinds = adventure.buildings.iter().zip(&town.rules().kinds);
-    let new = kinds.filter(|(_, k)| k.chapter == chapter + 1);
-    let new: Vec<_> = new.map(|(b, _)| b.name.as_str()).collect();
+    let new: Vec<_> = super::economy::order(adventure)
+        .into_iter()
+        .filter(|&k| town.rules().kinds[k].chapter == chapter + 1)
+        .map(|k| adventure.buildings[k].name.as_str())
+        .collect();
     if !new.is_empty() {
         lines.push(format!("New to build: {}", new.join(", ")));
     }
@@ -636,7 +642,7 @@ pub fn why(town: &Town, b: &Building, status: Status) -> String {
         Status::Struck { hazard, days } => {
             return super::threats::struck(adventure, hazard, days);
         }
-        Status::NoRoad => "No road joins it to the way into town.",
+        Status::NoRoad => "Connect this building to the road into town.",
         Status::AwaitingSettlers => "Waiting for settlers to arrive.",
         Status::Missing { need, passes } => {
             let what = match need {
@@ -647,9 +653,9 @@ pub fn why(town: &Town, b: &Building, status: Status) -> String {
             let from = bringers(adventure, need).join(" or ");
             return match (passes, from.is_empty()) {
                 (true, _) => {
-                    format!("Needs {what} to grow. The {from} comes by with none to spare.")
+                    format!("Needs {what} to grow. The {from} reached this home empty-handed.")
                 }
-                (false, false) => format!("Needs {what} to grow. No {from} serves this road."),
+                (false, false) => format!("Needs {what} to grow. Check the route from the {from}."),
                 (false, true) => format!("Needs {what} to grow, and nothing here provides it."),
             };
         }
@@ -679,23 +685,49 @@ pub fn why(town: &Town, b: &Building, status: Status) -> String {
         }
         Status::Low(id) => return format!("Needs more {} to grow.", good(id)),
         Status::Improving => "Has what it needs, and is about to grow.",
-        Status::Thriving => "Thriving. This is as grand as it gets.",
+        Status::Thriving => "This home has reached its highest level.",
         Status::Closed => "Closed by you, so nobody works here.",
-        Status::NoWorkers => "Nobody to work here. More people are needed.",
+        Status::NoWorkers => "No workers here. Check staffing and available labour.",
         Status::FewWorkers => "Short of workers, so it runs slowly.",
-        Status::NoIngredient(id) => return format!("Waiting for {}.", good(id)),
+        Status::NoIngredient(id) => {
+            let route = super::economy::route(town, id, false);
+            if let Some(k) = route.missing(town) {
+                return format!(
+                    "Waiting for {}. Build a {} on this road.",
+                    good(id),
+                    adventure.buildings[k].name.to_lowercase()
+                );
+            }
+            let source = route.steps.last().map(|&k| &adventure.buildings[k].name);
+            return match source {
+                Some(name) => format!(
+                    "Waiting for {}. Check the road and cart from the {}.",
+                    good(id),
+                    name.to_lowercase()
+                ),
+                None => format!("Waiting for {}.", good(id)),
+            };
+        }
         Status::NowhereToSend(id) => {
-            let takers = adventure.buildings.iter();
-            let takers = takers.filter(|k| k.takes().any(|g| *g == adventure.goods[id].id));
-            let takers: Vec<_> = takers.map(|k| k.name.to_lowercase()).collect();
+            let takers: Vec<_> = town
+                .rules()
+                .kinds
+                .iter()
+                .enumerate()
+                .filter(|(k, b)| town.is_known(*k) && b.takes[id])
+                .map(|(k, _)| adventure.buildings[k].name.to_lowercase())
+                .collect();
+            if takers.is_empty() {
+                return format!("No building can take {} yet.", good(id));
+            }
             return format!(
-                "No working {} to send {} to.",
-                takers.join(" or "),
-                good(id)
+                "No delivery point for {}. Check roads and workers at the {}.",
+                good(id),
+                takers.join(" or ")
             );
         }
         Status::StoresFull(id) => return format!("Everywhere that takes {} is full.", good(id)),
-        Status::NothingToHandOut => "Has nothing to hand out yet.",
+        Status::NothingToHandOut => "Out of stock. Check supplies and the road to storage.",
         Status::Working if town.kind(b).jobs == 0 => "",
         Status::Working => "Working well.",
     };

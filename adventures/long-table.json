@@ -239,10 +239,10 @@
               "good": "food"
             }
           },
-          "text": "This is all there was. Make it last.",
+          "text": "Light cart today. I could pull it with one hand.",
           "voice": {
-            "file": "788616c18220657c.ogg",
-            "says": "This is all there was. Make it last."
+            "file": "55f41d40a3536876.ogg",
+            "says": "Light cart today. I could pull it with one hand."
           }
         },
         {
@@ -251,10 +251,10 @@
               "below": 75
             }
           },
-          "text": "There should be three of us on this road.",
+          "text": "I’ve done this run twice today. Where’s the other driver?",
           "voice": {
-            "file": "dd26600f54d320d8.ogg",
-            "says": "There should be three of us on this road."
+            "file": "9973ccb4dcbd8050.ogg",
+            "says": "I’ve done this run twice today. Where’s the other driver?"
           }
         },
         {
@@ -297,10 +297,10 @@
               "good": "fleece"
             }
           },
-          "text": "The shelves for fleece are bare. I looked twice.",
+          "text": "I promised the weaver a bundle of fleece. There’s barely enough here to stuff a sandal.",
           "voice": {
-            "file": "b918a72732d468ba.ogg",
-            "says": "The shelves for fleece are bare. I looked twice."
+            "file": "1cfe4ff715a5176c.ogg",
+            "says": "I promised the weaver a bundle of fleece. There’s barely enough here to stuff a sandal."
           }
         },
         {
@@ -309,10 +309,10 @@
               "good": "oil"
             }
           },
-          "text": "Not a drop of oil to fetch. I looked twice.",
+          "text": "Empty jars again. Has anyone seen the cart from the olive press?",
           "voice": {
-            "file": "a7ace3b494c80036.ogg",
-            "says": "Not a drop of oil to fetch. I looked twice."
+            "file": "f8eeb7dec9949478.ogg",
+            "says": "Empty jars again. Has anyone seen the cart from the olive press?"
           }
         },
         {
@@ -367,10 +367,10 @@
               "good": "food"
             }
           },
-          "text": "No bread left. Do not look at me like that.",
+          "text": "That was the last loaf. Can you see the porter coming?",
           "voice": {
-            "file": "33e4a8d2945229bf.ogg",
-            "says": "No bread left. Do not look at me like that."
+            "file": "9492c89e30c4e0cb.ogg",
+            "says": "That was the last loaf. Can you see the porter coming?"
           }
         },
         {
@@ -379,10 +379,10 @@
               "good": "fleece"
             }
           },
-          "text": "Fleece? Ask the sheep, I have none.",
+          "text": "I’m out of fleece. Save your place in line and I’ll call when it comes.",
           "voice": {
-            "file": "6495df72c6d0d0e5.ogg",
-            "says": "Fleece? Ask the sheep, I have none."
+            "file": "0ae75887d0f54b82.ogg",
+            "says": "I’m out of fleece. Save your place in line and I’ll call when it comes."
           }
         },
         {
@@ -411,10 +411,10 @@
               "above": 25
             }
           },
-          "text": "Everyone looks, and nobody has a coin.",
+          "text": "Three people asked the price of a loaf. All three put it back.",
           "voice": {
-            "file": "283ebeb2811de9eb.ogg",
-            "says": "Everyone looks, and nobody has a coin."
+            "file": "84103c80891989be.ogg",
+            "says": "Three people asked the price of a loaf. All three put it back."
           }
         },
         {
@@ -495,10 +495,10 @@
       "sayings": [
         {
           "when": "debt",
-          "text": "The chest is empty. Yes, I looked under it.",
+          "text": "I could hear the last coin rolling about in there. Now even that’s gone.",
           "voice": {
-            "file": "fb2fb530c1913dc8.ogg",
-            "says": "The chest is empty. Yes, I looked under it."
+            "file": "24cbd0ca4a28e62a.ogg",
+            "says": "I could hear the last coin rolling about in there. Now even that’s gone."
           }
         },
         {
@@ -507,10 +507,10 @@
               "above": 25
             }
           },
-          "text": "No work, no wages, no taxes. It is all very sad.",
+          "text": "Half the street’s looking for work. What am I supposed to collect?",
           "voice": {
-            "file": "28b92ddc1fa35756.ogg",
-            "says": "No work, no wages, no taxes. It is all very sad."
+            "file": "056c3dff002e9e9c.ogg",
+            "says": "Half the street’s looking for work. What am I supposed to collect?"
           }
         },
         {
@@ -594,7 +594,11 @@
       ],
       "sayings": [
         {
-          "text": "Keep those water jars full. I can smell smoke."
+          "text": "Keep those water jars full. I can smell smoke.",
+          "voice": {
+            "file": "7adb9662a896bba9.ogg",
+            "says": "Keep those water jars full. I can smell smoke."
+          }
         }
       ]
     },
@@ -610,7 +614,11 @@
       ],
       "sayings": [
         {
-          "text": "A narrow crack today can bring a whole roof down tomorrow."
+          "text": "A narrow crack today can bring a whole roof down tomorrow.",
+          "voice": {
+            "file": "b38135cabaeb0521.ogg",
+            "says": "A narrow crack today can bring a whole roof down tomorrow."
+          }
         }
       ]
     },
@@ -626,7 +634,11 @@
       ],
       "sayings": [
         {
-          "text": "Open the shutters. I will see the fever patients first."
+          "text": "Open the shutters. I will see the fever patients first.",
+          "voice": {
+            "file": "d7ebd6d6a5d58499.ogg",
+            "says": "Open the shutters. I will see the fever patients first."
+          }
         }
       ]
     },
@@ -642,7 +654,11 @@
       ],
       "sayings": [
         {
-          "text": "Twice round the yard, then we wrestle."
+          "text": "Twice round the yard, then we wrestle.",
+          "voice": {
+            "file": "8d2d119faad54b0d.ogg",
+            "says": "Twice round the yard, then we wrestle."
+          }
         }
       ]
     },
@@ -658,7 +674,11 @@
       ],
       "sayings": [
         {
-          "text": "Bring your wax tablets to the shade."
+          "text": "Bring your wax tablets to the shade.",
+          "voice": {
+            "file": "46c1b361ca4e6768.ogg",
+            "says": "Bring your wax tablets to the shade."
+          }
         }
       ]
     },
@@ -674,7 +694,11 @@
       ],
       "sayings": [
         {
-          "text": "The games begin at sunrise. Come cheer for your street!"
+          "text": "The games begin at sunrise. Come cheer for your street!",
+          "voice": {
+            "file": "60cb78edb0fa9050.ogg",
+            "says": "The games begin at sunrise. Come cheer for your street!"
+          }
         }
       ]
     }
@@ -1334,8 +1358,8 @@
     {
       "id": "theatre",
       "name": "Theatre",
-      "description": "Sends actors out to bring people a play.",
-      "category": "Services",
+      "description": "Actors bring plays to homes along their route. Place the theatre near the houses it serves.",
+      "category": "Culture",
       "size": 4,
       "cost": 250,
       "jobs": 8,
@@ -2059,7 +2083,7 @@
       }
     },
     {
-      "text": "Put a market at the short end near a granary. A roadblock lets buyers and carts pass. Add a fountain and a tax office inside the loop.",
+      "text": "Grow wheat, store it in a granary and put the market at the short end of the loop. Add a fountain and tax office inside. Buyers and carts can cross a roadblock.",
       "until": {
         "homes": {
           "building": "house",
@@ -2174,20 +2198,29 @@
       "name": "Sixteen stakes",
       "pages": [
         {
-          "text": "At dawn the boatmen drove sixteen stakes into the bank. By noon the millers had pulled up eight. Leave a road between the rows, they said. We have to get the bread in.",
+          "text": "At dawn the boatmen drove sixteen stakes into the bank. By noon the millers had pulled up eight.",
           "picture": "story-harbour",
           "look_at": [
             25,
             29
-          ]
+          ],
+          "voice": {
+            "file": "872b5948a414f045.ogg",
+            "says": "At dawn the boatmen drove sixteen stakes into the bank. By noon the millers had pulled up eight."
+          }
         },
         {
           "picture": "story-river-quarter",
-          "text": "Lay the loop first. Keep the granary west of the markets. The office sends inspectors and the infirmary provides care. Leave room for the games.",
+          "text": "I pulled up the other eight. Now we can run a road round the houses and get the bread in. You can have your stakes back.",
           "look_at": [
             25,
             29
-          ]
+          ],
+          "speaker": "myrto",
+          "voice": {
+            "file": "dbf4136ce04756a2.ogg",
+            "says": "I pulled up the other eight. Now we can run a road round the houses and get the bread in. You can have your stakes back."
+          }
         }
       ]
     },
@@ -2201,7 +2234,11 @@
           "look_at": [
             35,
             29
-          ]
+          ],
+          "voice": {
+            "file": "703319817c8d160b.ogg",
+            "says": "The runners ate at one long table. At the far end sat a messenger from the coast, holding a wreath and an invitation for next year."
+          }
         }
       ]
     }
@@ -2259,12 +2296,16 @@
           "good": "food",
           "amount": 300
         }
+      },
+      "voice": {
+        "file": "67efab8aa2d4f22e.ogg",
+        "says": "Floodwater has spoiled the seed. Wheat production falls by a third for four months. Keep the neighbourhood fed and put fleece in the hands of the weavers."
       }
     },
     {
       "id": "clean-bill",
       "name": "A clean bill",
-      "text": "The judges will only stay where physicians make rounds and inspectors check the roofs. Their lamps will need oil, too.",
+      "text": "Send inspectors from an architects’ office and physicians from an infirmary. The judges also expect plays and oil. Plant olives, press them and stock the storehouse for your market.",
       "goals": [
         {
           "homes": {
@@ -2311,6 +2352,10 @@
         "people": {
           "count": 580
         }
+      },
+      "voice": {
+        "file": "f5e66e2c40a8a5f0.ogg",
+        "says": "Send inspectors from an architects’ office and physicians from an infirmary. The judges also expect plays and oil. Plant olives, press them and stock the storehouse for your market."
       }
     },
     {
@@ -2359,7 +2404,18 @@
           "good": "food",
           "amount": 550
         }
+      },
+      "voice": {
+        "file": "1d5d6ae5da9083f4.ogg",
+        "says": "The runners have arrived. Open the stadium, teach the children and leave enough in the treasury to pay the prize."
       }
+    }
+  ],
+  "speakers": [
+    {
+      "id": "myrto",
+      "name": "Myrto, who sells at the market",
+      "portrait": "story-myrto"
     }
   ]
 }

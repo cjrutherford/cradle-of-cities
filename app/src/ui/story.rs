@@ -1170,7 +1170,9 @@ impl<'a> Teller<'a> {
                 c.spawn(me.kit.text(&effects, 14.0, FADED));
             }
             let kinds = &me.town.rules().kinds;
-            let mut new = (0..kinds.len()).filter(|&k| kinds[k].chapter == chapter + 1);
+            let mut new = super::economy::order(a)
+                .into_iter()
+                .filter(|&k| kinds[k].chapter == chapter + 1);
             if let Some(first) = new.next() {
                 c.spawn(me.kit.bold("New to build", 15.0, FADED));
                 let node = Node {

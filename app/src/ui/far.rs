@@ -344,13 +344,15 @@ pub fn about(town: &Town, who: Who) -> words::Said {
                 let good = content::find(&adventure.goods, id);
                 good.map_or("", |g| adventure.goods[g].name.as_str())
             };
-            for (does, sells, deals) in [("Buys", false, &city.buys), ("Sells", true, &city.sells)]
-            {
+            for (does, sells, deals) in [
+                ("You can sell", false, &city.buys),
+                ("You can buy", true, &city.sells),
+            ] {
                 let all: Vec<_> = deals
                     .iter()
                     .enumerate()
                     .map(|(deal, d)| match d.price {
-                        0 => format!("{} {} for nothing", d.amount, good(&d.good)),
+                        0 => format!("{} {} free", d.amount, good(&d.good)),
                         _ if town.deals_in(i, sells, deal) => {
                             format!("up to {} {} (agreed)", d.amount, good(&d.good))
                         }
@@ -362,13 +364,13 @@ pub fn about(town: &Town, who: Who) -> words::Said {
                 }
             }
             if let Some(days) = town.days_to_visit(i) {
-                lines.push(format!("Days to its next visit: {days}"));
+                lines.push(format!("Next visit in {days} days"));
                 lines.extend(super::army::city(town, i));
                 if !town.kinds_that_trade().any(|k| town.has_working(k)) {
                     let mut posts = town.kinds_that_trade();
                     let post = posts.next().map(|k| adventure.buildings[k].name.as_str());
                     let post = post.unwrap_or("trading post").to_lowercase();
-                    lines.push(format!("Its trader needs a working {post}."));
+                    lines.push(format!("Staff a {post} to receive traders."));
                 }
             } else if city.army.is_some() {
                 lines.extend(super::army::city(town, i));

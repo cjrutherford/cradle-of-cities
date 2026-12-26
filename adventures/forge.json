@@ -317,10 +317,10 @@
               "good": "food"
             }
           },
-          "text": "This is all there was. Make it last.",
+          "text": "Light cart today. I could pull it with one hand.",
           "voice": {
-            "file": "788616c18220657c.ogg",
-            "says": "This is all there was. Make it last."
+            "file": "55f41d40a3536876.ogg",
+            "says": "Light cart today. I could pull it with one hand."
           }
         },
         {
@@ -329,10 +329,10 @@
               "below": 75
             }
           },
-          "text": "There should be three of us on this road.",
+          "text": "I’ve done this run twice today. Where’s the other driver?",
           "voice": {
-            "file": "dd26600f54d320d8.ogg",
-            "says": "There should be three of us on this road."
+            "file": "9973ccb4dcbd8050.ogg",
+            "says": "I’ve done this run twice today. Where’s the other driver?"
           }
         },
         {
@@ -383,10 +383,10 @@
               "good": "fleece"
             }
           },
-          "text": "The shelves for fleece are bare. I looked twice.",
+          "text": "I promised the weaver a bundle of fleece. There’s barely enough here to stuff a sandal.",
           "voice": {
-            "file": "b918a72732d468ba.ogg",
-            "says": "The shelves for fleece are bare. I looked twice."
+            "file": "1cfe4ff715a5176c.ogg",
+            "says": "I promised the weaver a bundle of fleece. There’s barely enough here to stuff a sandal."
           }
         },
         {
@@ -395,10 +395,10 @@
               "good": "oil"
             }
           },
-          "text": "Not a drop of oil to fetch. I looked twice.",
+          "text": "Empty jars again. Has anyone seen the cart from the olive press?",
           "voice": {
-            "file": "a7ace3b494c80036.ogg",
-            "says": "Not a drop of oil to fetch. I looked twice."
+            "file": "f8eeb7dec9949478.ogg",
+            "says": "Empty jars again. Has anyone seen the cart from the olive press?"
           }
         },
         {
@@ -461,10 +461,10 @@
               "good": "food"
             }
           },
-          "text": "No bread left. Do not look at me like that.",
+          "text": "That was the last loaf. Can you see the porter coming?",
           "voice": {
-            "file": "33e4a8d2945229bf.ogg",
-            "says": "No bread left. Do not look at me like that."
+            "file": "9492c89e30c4e0cb.ogg",
+            "says": "That was the last loaf. Can you see the porter coming?"
           }
         },
         {
@@ -473,10 +473,10 @@
               "good": "fleece"
             }
           },
-          "text": "Fleece? Ask the sheep, I have none.",
+          "text": "I’m out of fleece. Save your place in line and I’ll call when it comes.",
           "voice": {
-            "file": "6495df72c6d0d0e5.ogg",
-            "says": "Fleece? Ask the sheep, I have none."
+            "file": "0ae75887d0f54b82.ogg",
+            "says": "I’m out of fleece. Save your place in line and I’ll call when it comes."
           }
         },
         {
@@ -505,10 +505,10 @@
               "above": 25
             }
           },
-          "text": "Everyone looks, and nobody has a coin.",
+          "text": "Three people asked the price of a loaf. All three put it back.",
           "voice": {
-            "file": "283ebeb2811de9eb.ogg",
-            "says": "Everyone looks, and nobody has a coin."
+            "file": "84103c80891989be.ogg",
+            "says": "Three people asked the price of a loaf. All three put it back."
           }
         },
         {
@@ -605,10 +605,10 @@
         },
         {
           "when": "debt",
-          "text": "The chest is empty. Yes, I looked under it.",
+          "text": "I could hear the last coin rolling about in there. Now even that’s gone.",
           "voice": {
-            "file": "fb2fb530c1913dc8.ogg",
-            "says": "The chest is empty. Yes, I looked under it."
+            "file": "24cbd0ca4a28e62a.ogg",
+            "says": "I could hear the last coin rolling about in there. Now even that’s gone."
           }
         },
         {
@@ -629,10 +629,10 @@
               "above": 25
             }
           },
-          "text": "No work, no wages, no taxes. It is all very sad.",
+          "text": "Half the street’s looking for work. What am I supposed to collect?",
           "voice": {
-            "file": "28b92ddc1fa35756.ogg",
-            "says": "No work, no wages, no taxes. It is all very sad."
+            "file": "056c3dff002e9e9c.ogg",
+            "says": "Half the street’s looking for work. What am I supposed to collect?"
           }
         },
         {
@@ -1057,7 +1057,11 @@
       ],
       "sayings": [
         {
-          "text": "A narrow crack today can bring a whole roof down tomorrow."
+          "text": "A narrow crack today can bring a whole roof down tomorrow.",
+          "voice": {
+            "file": "b38135cabaeb0521.ogg",
+            "says": "A narrow crack today can bring a whole roof down tomorrow."
+          }
         }
       ]
     },
@@ -1073,7 +1077,11 @@
       ],
       "sayings": [
         {
-          "text": "Open the shutters. I will see the fever patients first."
+          "text": "Open the shutters. I will see the fever patients first.",
+          "voice": {
+            "file": "d7ebd6d6a5d58499.ogg",
+            "says": "Open the shutters. I will see the fever patients first."
+          }
         }
       ]
     },
@@ -1089,7 +1097,11 @@
       ],
       "sayings": [
         {
-          "text": "Twice round the yard, then we wrestle."
+          "text": "Twice round the yard, then we wrestle.",
+          "voice": {
+            "file": "8d2d119faad54b0d.ogg",
+            "says": "Twice round the yard, then we wrestle."
+          }
         }
       ]
     },
@@ -1105,7 +1117,11 @@
       ],
       "sayings": [
         {
-          "text": "Bring your wax tablets to the shade."
+          "text": "Bring your wax tablets to the shade.",
+          "voice": {
+            "file": "46c1b361ca4e6768.ogg",
+            "says": "Bring your wax tablets to the shade."
+          }
         }
       ]
     },
@@ -1121,7 +1137,11 @@
       ],
       "sayings": [
         {
-          "text": "The games begin at sunrise. Come cheer for your street!"
+          "text": "The games begin at sunrise. Come cheer for your street!",
+          "voice": {
+            "file": "60cb78edb0fa9050.ogg",
+            "says": "The games begin at sunrise. Come cheer for your street!"
+          }
         }
       ]
     }
@@ -2370,8 +2390,8 @@
     {
       "id": "theatre",
       "name": "Theatre",
-      "description": "Sends actors out to bring people a play.",
-      "category": "Services",
+      "description": "Actors bring plays to homes along their route. Place the theatre near the houses it serves.",
+      "category": "Culture",
       "size": 4,
       "cost": 250,
       "jobs": 8,
@@ -4171,12 +4191,16 @@
         "tower",
         "wall",
         "gate"
-      ]
+      ],
+      "voice": {
+        "file": "3fae965347f156f6.ogg",
+        "says": "Protect the furnace road with two towers. A storehouse will take fleece from the shepherds."
+      }
     },
     {
       "id": "ore",
       "name": "The Green Vein",
-      "text": "Follow the northern road east. The pale stone holds copper. Put a mine and a smithy together so the ore travels a short way.",
+      "text": "Mine copper on the stony ground east of the road. Build a smithy nearby, then store the finished arms in a storehouse.",
       "goals": [
         {
           "buildings": {
@@ -4208,7 +4232,11 @@
         "copper-mine",
         "smithy"
       ],
-      "scene": "ore"
+      "scene": "ore",
+      "voice": {
+        "file": "d37aa6b4e18444b8.ogg",
+        "says": "Mine copper on the stony ground east of the road. Build a smithy nearby, then store the finished arms in a storehouse."
+      }
     },
     {
       "id": "contract",
@@ -4240,12 +4268,16 @@
       },
       "buildings": [
         "trading-post"
-      ]
+      ],
+      "voice": {
+        "file": "0b9eec5bf3a8188e.ogg",
+        "says": "Build a trading post close to the smithy. Open Chalkis and sell arms. Buyers collect from the post, so give it the shortest road from the forge."
+      }
     },
     {
       "id": "wine",
       "name": "The Cup and the Hammer",
-      "text": "The furnace crews have pooled their wages for a vineyard. Make wine and keep exporting through the heat.",
+      "text": "Plant a vineyard on stony ground. Send the grapes to a winery and the wine to a storehouse. Keep the arms shipments moving.",
       "goals": [
         {
           "buildings": {
@@ -4286,12 +4318,16 @@
             "months": 6
           }
         }
-      ]
+      ],
+      "voice": {
+        "file": "2e57b427afe92a81.ogg",
+        "says": "Plant a vineyard on stony ground. Send the grapes to a winery and the wine to a storehouse. Keep the arms shipments moving."
+      }
     },
     {
       "id": "citizens",
       "name": "A Seat for the Smiths",
-      "text": "Invite estate families. Equip twelve hoplites with local arms and wine while meeting the next order.",
+      "text": "Leave some arms and wine in local stores for the market. Estates need both to become villas and raise hoplites. Keep enough arms at the trading post to fill the next order.",
       "goals": [
         {
           "soldiers": {
@@ -4316,7 +4352,11 @@
         "estate",
         "horse-ranch"
       ],
-      "scene": "citizens"
+      "scene": "citizens",
+      "voice": {
+        "file": "f666fb44bae4e790.ogg",
+        "says": "Leave some arms and wine in local stores for the market. Estates need both to become villas and raise hoplites. Keep enough arms at the trading post to fill the next order."
+      }
     },
     {
       "id": "bell",
@@ -4356,7 +4396,11 @@
             "months": 6
           }
         }
-      ]
+      ],
+      "voice": {
+        "file": "bbb2526eaf16df3e.ogg",
+        "says": "A furnace lining gives way. Pay the repair bill, rebuild the reserve and fill the next order."
+      }
     },
     {
       "id": "seal",
@@ -4387,12 +4431,16 @@
           "good": "arms",
           "amount": 60
         }
+      },
+      "voice": {
+        "file": "3e1c3cceafa01296.ogg",
+        "says": "Two guilds now share one seal. Keep the hoplites armed and meet the overseas quota."
       }
     },
     {
       "id": "heirs",
       "name": "The Last Apprentices",
-      "text": "Fund a school of master smiths. Leave the next generation a full order book and a solvent city.",
+      "text": "The apprentices are ready to take over. Fill the last orders and leave them enough silver to keep the furnaces burning.",
       "goals": [
         {
           "exported": {
@@ -4427,7 +4475,11 @@
             "months": 8
           }
         }
-      ]
+      ],
+      "voice": {
+        "file": "f10ea0423060762d.ogg",
+        "says": "The apprentices are ready to take over. Fill the last orders and leave them enough silver to keep the furnaces burning."
+      }
     }
   ],
   "picture": "story-forge",
@@ -4469,9 +4521,22 @@
       "name": "The Copper Lake",
       "pages": [
         {
-          "text": "We paid for our freedom with the last batch of shields. Now we own a crater, a sack of seed and every hour of our day. Feed the first 180 workers and their families.",
+          "text": "The last cart of shields paid for our freedom. We followed it out through the gates. First time I’ve ever seen the guards step aside.",
           "picture": "story-forge",
-          "speaker": "myrto"
+          "speaker": "myrto",
+          "voice": {
+            "file": "57a4233d34ea0fbe.ogg",
+            "says": "The last cart of shields paid for our freedom. We followed it out through the gates. First time I’ve ever seen the guards step aside."
+          }
+        },
+        {
+          "picture": "story-forge",
+          "speaker": "kleon",
+          "text": "We’ve enough silver to get a farm going. Get the grain under cover and give Myrto a market. The furnaces can wait until we’ve eaten.",
+          "voice": {
+            "file": "45b45bfd27d59a65.ogg",
+            "says": "We’ve enough silver to get a farm going. Get the grain under cover and give Myrto a market. The furnaces can wait until we’ve eaten."
+          }
         }
       ]
     },
@@ -4480,9 +4545,22 @@
       "name": "The Green Vein",
       "pages": [
         {
-          "text": "I have weighed the green stones. Two baskets of ore for each basket of arms. Budget for the carts as well.",
+          "text": "Twenty measures of copper go in. Ten sets of arms come out. Where does the rest go?",
           "picture": "story-forge",
-          "speaker": "kleon"
+          "speaker": "kleon",
+          "voice": {
+            "file": "8fedea5e9a5385bc.ogg",
+            "says": "Twenty measures of copper go in. Ten sets of arms come out. Where does the rest go?"
+          }
+        },
+        {
+          "picture": "story-forge",
+          "speaker": "myrto",
+          "text": "Ask the smith. And put his forge next to the mine, unless you fancy pushing that cart yourself.",
+          "voice": {
+            "file": "745f7ff11a9df0c9.ogg",
+            "says": "Ask the smith. And put his forge next to the mine, unless you fancy pushing that cart yourself."
+          }
         }
       ]
     },
@@ -4491,9 +4569,22 @@
       "name": "A Seat for the Smiths",
       "pages": [
         {
-          "text": "The smiths want their sons to carry the shields they make. Leave enough in town for them.",
+          "text": "My grandson brought home a shield today. Made it himself. By sundown a man from Chalkis had bought it.",
           "picture": "story-statue",
-          "speaker": "nikias"
+          "speaker": "nikias",
+          "voice": {
+            "file": "ed1ad355c7953b9a.ogg",
+            "says": "My grandson brought home a shield today. Made it himself. By sundown a man from Chalkis had bought it."
+          }
+        },
+        {
+          "picture": "story-statue",
+          "speaker": "myrto",
+          "text": "I’ll keep some here for the families on the hill. Tell the wine merchants I’ll need a few jars as well.",
+          "voice": {
+            "file": "b4c2225156f65d94.ogg",
+            "says": "I’ll keep some here for the families on the hill. Tell the wine merchants I’ll need a few jars as well."
+          }
         }
       ]
     },
@@ -4502,9 +4593,13 @@
       "name": "Epilogue",
       "pages": [
         {
-          "text": "This morning a girl stamped her own name on the face of a shield. We used to stamp the name of our owner. Keep this one here.",
+          "text": "A girl stamped her name on a shield this morning. We used to stamp the name of the man who owned us. I bought that one for the guildhall.",
           "picture": "story-forge",
-          "speaker": "myrto"
+          "speaker": "myrto",
+          "voice": {
+            "file": "70606775394c78ab.ogg",
+            "says": "A girl stamped her name on a shield this morning. We used to stamp the name of the man who owned us. I bought that one for the guildhall."
+          }
         }
       ]
     }

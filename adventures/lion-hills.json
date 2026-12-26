@@ -265,10 +265,10 @@
               "good": "food"
             }
           },
-          "text": "This is all there was. Make it last.",
+          "text": "Light cart today. I could pull it with one hand.",
           "voice": {
-            "file": "788616c18220657c.ogg",
-            "says": "This is all there was. Make it last."
+            "file": "55f41d40a3536876.ogg",
+            "says": "Light cart today. I could pull it with one hand."
           }
         },
         {
@@ -277,10 +277,10 @@
               "below": 75
             }
           },
-          "text": "There should be three of us on this road.",
+          "text": "I’ve done this run twice today. Where’s the other driver?",
           "voice": {
-            "file": "dd26600f54d320d8.ogg",
-            "says": "There should be three of us on this road."
+            "file": "9973ccb4dcbd8050.ogg",
+            "says": "I’ve done this run twice today. Where’s the other driver?"
           }
         },
         {
@@ -323,10 +323,10 @@
               "good": "fleece"
             }
           },
-          "text": "The shelves for fleece are bare. I looked twice.",
+          "text": "I promised the weaver a bundle of fleece. There’s barely enough here to stuff a sandal.",
           "voice": {
-            "file": "b918a72732d468ba.ogg",
-            "says": "The shelves for fleece are bare. I looked twice."
+            "file": "1cfe4ff715a5176c.ogg",
+            "says": "I promised the weaver a bundle of fleece. There’s barely enough here to stuff a sandal."
           }
         },
         {
@@ -335,10 +335,10 @@
               "good": "oil"
             }
           },
-          "text": "Not a drop of oil to fetch. I looked twice.",
+          "text": "Empty jars again. Has anyone seen the cart from the olive press?",
           "voice": {
-            "file": "a7ace3b494c80036.ogg",
-            "says": "Not a drop of oil to fetch. I looked twice."
+            "file": "f8eeb7dec9949478.ogg",
+            "says": "Empty jars again. Has anyone seen the cart from the olive press?"
           }
         },
         {
@@ -393,10 +393,10 @@
               "good": "food"
             }
           },
-          "text": "No bread left. Do not look at me like that.",
+          "text": "That was the last loaf. Can you see the porter coming?",
           "voice": {
-            "file": "33e4a8d2945229bf.ogg",
-            "says": "No bread left. Do not look at me like that."
+            "file": "9492c89e30c4e0cb.ogg",
+            "says": "That was the last loaf. Can you see the porter coming?"
           }
         },
         {
@@ -405,10 +405,10 @@
               "good": "fleece"
             }
           },
-          "text": "Fleece? Ask the sheep, I have none.",
+          "text": "I’m out of fleece. Save your place in line and I’ll call when it comes.",
           "voice": {
-            "file": "6495df72c6d0d0e5.ogg",
-            "says": "Fleece? Ask the sheep, I have none."
+            "file": "0ae75887d0f54b82.ogg",
+            "says": "I’m out of fleece. Save your place in line and I’ll call when it comes."
           }
         },
         {
@@ -437,10 +437,10 @@
               "above": 25
             }
           },
-          "text": "Everyone looks, and nobody has a coin.",
+          "text": "Three people asked the price of a loaf. All three put it back.",
           "voice": {
-            "file": "283ebeb2811de9eb.ogg",
-            "says": "Everyone looks, and nobody has a coin."
+            "file": "84103c80891989be.ogg",
+            "says": "Three people asked the price of a loaf. All three put it back."
           }
         },
         {
@@ -529,10 +529,10 @@
       "sayings": [
         {
           "when": "debt",
-          "text": "The chest is empty. Yes, I looked under it.",
+          "text": "I could hear the last coin rolling about in there. Now even that’s gone.",
           "voice": {
-            "file": "fb2fb530c1913dc8.ogg",
-            "says": "The chest is empty. Yes, I looked under it."
+            "file": "24cbd0ca4a28e62a.ogg",
+            "says": "I could hear the last coin rolling about in there. Now even that’s gone."
           }
         },
         {
@@ -541,10 +541,10 @@
               "above": 25
             }
           },
-          "text": "No work, no wages, no taxes. It is all very sad.",
+          "text": "Half the street’s looking for work. What am I supposed to collect?",
           "voice": {
-            "file": "28b92ddc1fa35756.ogg",
-            "says": "No work, no wages, no taxes. It is all very sad."
+            "file": "056c3dff002e9e9c.ogg",
+            "says": "Half the street’s looking for work. What am I supposed to collect?"
           }
         },
         {
@@ -826,7 +826,11 @@
       ],
       "sayings": [
         {
-          "text": "A narrow crack today can bring a whole roof down tomorrow."
+          "text": "A narrow crack today can bring a whole roof down tomorrow.",
+          "voice": {
+            "file": "b38135cabaeb0521.ogg",
+            "says": "A narrow crack today can bring a whole roof down tomorrow."
+          }
         }
       ]
     },
@@ -842,7 +846,11 @@
       ],
       "sayings": [
         {
-          "text": "Open the shutters. I will see the fever patients first."
+          "text": "Open the shutters. I will see the fever patients first.",
+          "voice": {
+            "file": "d7ebd6d6a5d58499.ogg",
+            "says": "Open the shutters. I will see the fever patients first."
+          }
         }
       ]
     },
@@ -858,7 +866,11 @@
       ],
       "sayings": [
         {
-          "text": "Twice round the yard, then we wrestle."
+          "text": "Twice round the yard, then we wrestle.",
+          "voice": {
+            "file": "8d2d119faad54b0d.ogg",
+            "says": "Twice round the yard, then we wrestle."
+          }
         }
       ]
     },
@@ -874,7 +886,11 @@
       ],
       "sayings": [
         {
-          "text": "Bring your wax tablets to the shade."
+          "text": "Bring your wax tablets to the shade.",
+          "voice": {
+            "file": "46c1b361ca4e6768.ogg",
+            "says": "Bring your wax tablets to the shade."
+          }
         }
       ]
     },
@@ -890,7 +906,11 @@
       ],
       "sayings": [
         {
-          "text": "The games begin at sunrise. Come cheer for your street!"
+          "text": "The games begin at sunrise. Come cheer for your street!",
+          "voice": {
+            "file": "60cb78edb0fa9050.ogg",
+            "says": "The games begin at sunrise. Come cheer for your street!"
+          }
         }
       ]
     }
@@ -1971,7 +1991,7 @@
       }
     },
     {
-      "text": "A sheep pasture gives fleece. Homes want it, and so do other cities.",
+      "text": "Raise sheep for fleece. A storehouse supplies the market. Keep some fleece for trade.",
       "until": {
         "buildings": {
           "building": "sheep-pasture",
@@ -1980,7 +2000,7 @@
       }
     },
     {
-      "text": "Traders need a place to come to. Build a trading post on the road.",
+      "text": "Build a trading post close to the pasture. Traders collect fleece there and bring marble back.",
       "until": {
         "buildings": {
           "building": "trading-post",
@@ -1998,7 +2018,7 @@
       }
     },
     {
-      "text": "Open World at the bottom of the screen, choose Paros, and pay for the route.",
+      "text": "In World, open the route to Paros. Sell fleece and buy marble.",
       "until": {
         "joined": {
           "city": "paros"
@@ -2614,15 +2634,15 @@
         "temple"
       ],
       "scene": "house-of-marble",
-      "voice": {
-        "file": "83d8814a96945b0c.ogg",
-        "says": "Ships have been seen, and so has a shadow on the hills. The old women say that Demeter should be on your side before it comes down. She has asked for a house of marble."
-      },
       "sustain": 3,
       "mastery": {
         "money": {
           "amount": 500
         }
+      },
+      "voice": {
+        "file": "83d8814a96945b0c.ogg",
+        "says": "Ships have been seen, and so has a shadow on the hills. The old women say that Demeter should be on your side before it comes down. She has asked for a house of marble."
       }
     },
     {
@@ -2674,14 +2694,14 @@
         "heros-hall"
       ],
       "scene": "the-lion",
-      "voice": {
-        "file": "fa53249f6118b6ad.ogg",
-        "says": "It has begun. Herders found tracks as wide as shields. The lion will come by the road, and it will not stop at sheep. Only one man is known to have killed such a beast with his hands."
-      },
       "mastery": {
         "people": {
           "count": 440
         }
+      },
+      "voice": {
+        "file": "fa53249f6118b6ad.ogg",
+        "says": "It has begun. Herders found tracks as wide as shields. The lion will come by the road, and it will not stop at sheep. Only one man is known to have killed such a beast with his hands."
       }
     },
     {
@@ -2730,15 +2750,15 @@
         }
       ],
       "scene": "across-the-sea",
-      "voice": {
-        "file": "eda322449b261239.ogg",
-        "says": "The skin hangs in the hall, and ships put in every month now. Some of the young people look at the water more than at the fields. South of the sea there is a green coast that nobody has built on."
-      },
       "sustain": 5,
       "mastery": {
         "money": {
           "amount": 2600
         }
+      },
+      "voice": {
+        "file": "eda322449b261239.ogg",
+        "says": "The skin hangs in the hall, and ships put in every month now. Some of the young people look at the water more than at the fields. South of the sea there is a green coast that nobody has built on."
       }
     }
   ],
@@ -3076,11 +3096,11 @@
             10,
             34
           ],
+          "picture": "story-lion-hills",
           "voice": {
             "file": "8b2e1dc30cd77a9d.ogg",
             "says": "A sheltered bay, deep water and a good road. In ten years nobody has tied up a ship here."
-          },
-          "picture": "story-lion-hills"
+          }
         },
         {
           "text": "Build a trading post, and I will bring the ships. Paros has marble, and Paros is always hungry. That is what I call a good neighbour.",

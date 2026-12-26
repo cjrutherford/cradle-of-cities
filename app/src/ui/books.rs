@@ -29,8 +29,8 @@ pub fn rows(town: &Town) -> Vec<Row> {
     for (name, change, lost) in [
         ("Tax", last.tax, false),
         ("Wages", -last.wages, false),
-        ("Built and traded", last.other, false),
-        ("Altogether", all, all < 0),
+        ("Trade, building and other", last.other, false),
+        ("Net change", all, all < 0),
     ] {
         rows.push(Row::Sum {
             name: name.into(),
@@ -48,14 +48,28 @@ pub fn rows(town: &Town) -> Vec<Row> {
 pub fn goods(town: &Town, minds: impl Fn(usize) -> bool) -> Vec<Row> {
     let mut rows = Vec::new();
     for (good, about) in town.rules().adventure.goods.iter().enumerate() {
-        let (used, made) = (town.eaten(good), town.harvest(good));
-        if minds(good) && used > 0 {
+        if !minds(good) {
+            continue;
+        }
+        let homes = town.eaten(good);
+        let workshops = town.workshop_demand(good);
+        let used = homes.saturating_add(workshops);
+        if used > 0 {
+            let made = town.harvest(good);
             if rows.is_empty() {
-                let heading = "Made and used in the town, a month";
-                rows.push(Row::Heading(heading.into()));
+                rows.push(Row::Heading("Monthly output vs. demand".into()));
+                rows.push(Row::Text(
+                    "At current staffing, with supplies and space available. Excludes trade."
+                        .into(),
+                ));
             }
             let tone = if made < used { Tone::Bad } else { Tone::Good };
             rows.push(meter(&about.name, made, used, tone));
+            if workshops > 0 {
+                rows.push(Row::Text(format!(
+                    "{homes} for homes + {workshops} for workshops"
+                )));
+            }
         }
     }
     rows

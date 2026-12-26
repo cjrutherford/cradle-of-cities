@@ -265,10 +265,10 @@
               "good": "food"
             }
           },
-          "text": "This is all there was. Make it last.",
+          "text": "Light cart today. I could pull it with one hand.",
           "voice": {
-            "file": "788616c18220657c.ogg",
-            "says": "This is all there was. Make it last."
+            "file": "55f41d40a3536876.ogg",
+            "says": "Light cart today. I could pull it with one hand."
           }
         },
         {
@@ -277,10 +277,10 @@
               "below": 75
             }
           },
-          "text": "There should be three of us on this road.",
+          "text": "I’ve done this run twice today. Where’s the other driver?",
           "voice": {
-            "file": "dd26600f54d320d8.ogg",
-            "says": "There should be three of us on this road."
+            "file": "9973ccb4dcbd8050.ogg",
+            "says": "I’ve done this run twice today. Where’s the other driver?"
           }
         },
         {
@@ -323,10 +323,10 @@
               "good": "fleece"
             }
           },
-          "text": "The shelves for fleece are bare. I looked twice.",
+          "text": "I promised the weaver a bundle of fleece. There’s barely enough here to stuff a sandal.",
           "voice": {
-            "file": "b918a72732d468ba.ogg",
-            "says": "The shelves for fleece are bare. I looked twice."
+            "file": "1cfe4ff715a5176c.ogg",
+            "says": "I promised the weaver a bundle of fleece. There’s barely enough here to stuff a sandal."
           }
         },
         {
@@ -335,10 +335,10 @@
               "good": "oil"
             }
           },
-          "text": "Not a drop of oil to fetch. I looked twice.",
+          "text": "Empty jars again. Has anyone seen the cart from the olive press?",
           "voice": {
-            "file": "a7ace3b494c80036.ogg",
-            "says": "Not a drop of oil to fetch. I looked twice."
+            "file": "f8eeb7dec9949478.ogg",
+            "says": "Empty jars again. Has anyone seen the cart from the olive press?"
           }
         },
         {
@@ -393,10 +393,10 @@
               "good": "food"
             }
           },
-          "text": "No bread left. Do not look at me like that.",
+          "text": "That was the last loaf. Can you see the porter coming?",
           "voice": {
-            "file": "33e4a8d2945229bf.ogg",
-            "says": "No bread left. Do not look at me like that."
+            "file": "9492c89e30c4e0cb.ogg",
+            "says": "That was the last loaf. Can you see the porter coming?"
           }
         },
         {
@@ -405,10 +405,10 @@
               "good": "fleece"
             }
           },
-          "text": "Fleece? Ask the sheep, I have none.",
+          "text": "I’m out of fleece. Save your place in line and I’ll call when it comes.",
           "voice": {
-            "file": "6495df72c6d0d0e5.ogg",
-            "says": "Fleece? Ask the sheep, I have none."
+            "file": "0ae75887d0f54b82.ogg",
+            "says": "I’m out of fleece. Save your place in line and I’ll call when it comes."
           }
         },
         {
@@ -437,10 +437,10 @@
               "above": 25
             }
           },
-          "text": "Everyone looks, and nobody has a coin.",
+          "text": "Three people asked the price of a loaf. All three put it back.",
           "voice": {
-            "file": "283ebeb2811de9eb.ogg",
-            "says": "Everyone looks, and nobody has a coin."
+            "file": "84103c80891989be.ogg",
+            "says": "Three people asked the price of a loaf. All three put it back."
           }
         },
         {
@@ -529,10 +529,10 @@
       "sayings": [
         {
           "when": "debt",
-          "text": "The chest is empty. Yes, I looked under it.",
+          "text": "I could hear the last coin rolling about in there. Now even that’s gone.",
           "voice": {
-            "file": "fb2fb530c1913dc8.ogg",
-            "says": "The chest is empty. Yes, I looked under it."
+            "file": "24cbd0ca4a28e62a.ogg",
+            "says": "I could hear the last coin rolling about in there. Now even that’s gone."
           }
         },
         {
@@ -541,10 +541,10 @@
               "above": 25
             }
           },
-          "text": "No work, no wages, no taxes. It is all very sad.",
+          "text": "Half the street’s looking for work. What am I supposed to collect?",
           "voice": {
-            "file": "28b92ddc1fa35756.ogg",
-            "says": "No work, no wages, no taxes. It is all very sad."
+            "file": "056c3dff002e9e9c.ogg",
+            "says": "Half the street’s looking for work. What am I supposed to collect?"
           }
         },
         {
@@ -826,7 +826,11 @@
       ],
       "sayings": [
         {
-          "text": "A narrow crack today can bring a whole roof down tomorrow."
+          "text": "A narrow crack today can bring a whole roof down tomorrow.",
+          "voice": {
+            "file": "b38135cabaeb0521.ogg",
+            "says": "A narrow crack today can bring a whole roof down tomorrow."
+          }
         }
       ]
     },
@@ -842,7 +846,11 @@
       ],
       "sayings": [
         {
-          "text": "Open the shutters. I will see the fever patients first."
+          "text": "Open the shutters. I will see the fever patients first.",
+          "voice": {
+            "file": "d7ebd6d6a5d58499.ogg",
+            "says": "Open the shutters. I will see the fever patients first."
+          }
         }
       ]
     },
@@ -858,7 +866,11 @@
       ],
       "sayings": [
         {
-          "text": "Twice round the yard, then we wrestle."
+          "text": "Twice round the yard, then we wrestle.",
+          "voice": {
+            "file": "8d2d119faad54b0d.ogg",
+            "says": "Twice round the yard, then we wrestle."
+          }
         }
       ]
     },
@@ -874,7 +886,11 @@
       ],
       "sayings": [
         {
-          "text": "Bring your wax tablets to the shade."
+          "text": "Bring your wax tablets to the shade.",
+          "voice": {
+            "file": "46c1b361ca4e6768.ogg",
+            "says": "Bring your wax tablets to the shade."
+          }
         }
       ]
     },
@@ -890,7 +906,11 @@
       ],
       "sayings": [
         {
-          "text": "The games begin at sunrise. Come cheer for your street!"
+          "text": "The games begin at sunrise. Come cheer for your street!",
+          "voice": {
+            "file": "60cb78edb0fa9050.ogg",
+            "says": "The games begin at sunrise. Come cheer for your street!"
+          }
         }
       ]
     }
@@ -2437,7 +2457,7 @@
     {
       "id": "white",
       "name": "Stone from Paros",
-      "text": "Open Paros, buy marble and sell fleece. Keep the first two shipments out of the hands of speculators.",
+      "text": "Raise sheep for fleece. Build a trading post, open the route to Paros and sell fleece there. Buy marble on the return trip and keep it in storage.",
       "goals": [
         {
           "joined": {
@@ -2465,7 +2485,11 @@
       },
       "buildings": [
         "trading-post"
-      ]
+      ],
+      "voice": {
+        "file": "1c420d863809d054.ogg",
+        "says": "Raise sheep for fleece. Build a trading post, open the route to Paros and sell fleece there. Buy marble on the return trip and keep it in storage."
+      }
     },
     {
       "id": "steps",
@@ -2495,7 +2519,11 @@
       "buildings": [
         "temple"
       ],
-      "scene": "steps"
+      "scene": "steps",
+      "voice": {
+        "file": "3387db98ee068b86.ogg",
+        "says": "Raise the temple of Demeter. The builders need food and marble. Offer grain through World and keep the priestesses working."
+      }
     },
     {
       "id": "ash",
@@ -2537,12 +2565,16 @@
           }
         }
       ],
-      "months": 30
+      "months": 30,
+      "voice": {
+        "file": "7121b5c2c4bd07ee.ogg",
+        "says": "Ash covers the wheat fields for eight months. Keep a reserve of food for the valley. Ask Demeter for grain if the bins run low."
+      }
     },
     {
       "id": "flood",
       "name": "The Broken Aqueduct",
-      "text": "The spring has torn through the public cistern. Restore the water supply and pay the masons. Oil from the high slopes will fund repairs.",
+      "text": "The flood damaged the cistern. Keep a fountain working and set aside money for repairs. Grow olives on stony ground, press them into oil and keep a supply in storage.",
       "goals": [
         {
           "buildings": {
@@ -2585,7 +2617,11 @@
           }
         }
       ],
-      "scene": "flood"
+      "scene": "flood",
+      "voice": {
+        "file": "db2b5828f359203d.ogg",
+        "says": "The flood damaged the cistern. Keep a fountain working and set aside money for repairs. Grow olives on stony ground, press them into oil and keep a supply in storage."
+      }
     },
     {
       "id": "guest",
@@ -2612,7 +2648,11 @@
       },
       "buildings": [
         "heros-hall"
-      ]
+      ],
+      "voice": {
+        "file": "efe8c1fae30a1d03.ogg",
+        "says": "A lion prowls the fallen wall. Build a hero’s hall and summon Heracles in World. Keep marble, fleece and food ready for his arrival."
+      }
     },
     {
       "id": "refuge",
@@ -2654,7 +2694,11 @@
             "people": 40
           }
         }
-      ]
+      ],
+      "voice": {
+        "file": "0984d17e802ddd67.ogg",
+        "says": "Take in the coastal families. Send gifts of oil to Corinth, open its route, export oil and found Kyrene with food, oil and marble."
+      }
     },
     {
       "id": "dawn",
@@ -2694,7 +2738,11 @@
             "months": 12
           }
         }
-      ]
+      ],
+      "voice": {
+        "file": "43b0099441f3f50d.ogg",
+        "says": "Leave a sanctuary that can carry the valley through another lean season. Hold a full treasury and the favour of Demeter."
+      }
     }
   ],
   "gods": [
@@ -3035,9 +3083,31 @@
       "name": "The Split Fig",
       "pages": [
         {
-          "text": "I cut open a fig this morning. Ash, water and a single grain of wheat fell out. Take the road west. Establish a granary and bring 150 people into the valley.",
+          "text": "A farmer brought me a basket of figs. Inside the first I found ash. Inside the second, water.",
           "picture": "story-oracle",
-          "speaker": "theano"
+          "speaker": "theano",
+          "voice": {
+            "file": "5fa640b18540122f.ogg",
+            "says": "A farmer brought me a basket of figs. Inside the first I found ash. Inside the second, water."
+          }
+        },
+        {
+          "picture": "story-oracle",
+          "speaker": "nikias",
+          "text": "And the third?",
+          "voice": {
+            "file": "bf0d2a418f0ca0fa.ogg",
+            "says": "And the third?"
+          }
+        },
+        {
+          "picture": "story-oracle",
+          "speaker": "theano",
+          "text": "A single grain of wheat. I’d like a roof over our grain before we find out what the ash means.",
+          "voice": {
+            "file": "313c59766afc2458.ogg",
+            "says": "A single grain of wheat. I’d like a roof over our grain before we find out what the ash means."
+          }
         }
       ]
     },
@@ -3046,9 +3116,13 @@
       "name": "The Hundred Steps",
       "pages": [
         {
-          "text": "The first warning smells of burning straw. Store grain before the sky turns black.",
+          "text": "From the top step I can see the smoke. Bring the wheat in early. Leave the offerings to me.",
           "picture": "story-sanctuary",
-          "speaker": "theano"
+          "speaker": "theano",
+          "voice": {
+            "file": "bb63720c579b0ff5.ogg",
+            "says": "From the top step I can see the smoke. Bring the wheat in early. Leave the offerings to me."
+          }
         }
       ]
     },
@@ -3057,9 +3131,22 @@
       "name": "The Broken Aqueduct",
       "pages": [
         {
-          "text": "The spring has moved. Half the street came out with buckets before the paving stones lifted.",
+          "text": "We heard water running under the paving stones. Then the whole street lifted.",
           "picture": "story-well",
-          "speaker": "nikias"
+          "speaker": "nikias",
+          "voice": {
+            "file": "c102f3962f81d6c4.ogg",
+            "says": "We heard water running under the paving stones. Then the whole street lifted."
+          }
+        },
+        {
+          "picture": "story-well",
+          "speaker": "theano",
+          "text": "The spring’s found a new way down the hill. Find a mason who can persuade it to stop at the fountain.",
+          "voice": {
+            "file": "013371e99c40981c.ogg",
+            "says": "The spring’s found a new way down the hill. Find a mason who can persuade it to stop at the fountain."
+          }
         }
       ]
     },
@@ -3068,9 +3155,13 @@
       "name": "Epilogue",
       "pages": [
         {
-          "text": "The third warning was a seed. We planted it beside the new spring. This morning every child in the valley came to see the first green shoot.",
+          "text": "I planted that grain beside the new spring. This morning a child brought me a fistful of wheat and asked how many warnings I could read in it.",
           "picture": "story-oracle",
-          "speaker": "theano"
+          "speaker": "theano",
+          "voice": {
+            "file": "52b639d823d16dc9.ogg",
+            "says": "I planted that grain beside the new spring. This morning a child brought me a fistful of wheat and asked how many warnings I could read in it."
+          }
         }
       ]
     }
