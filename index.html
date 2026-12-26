@@ -55,7 +55,7 @@ const button = document.querySelector('#play');
 const canvas = document.querySelector('#game');
 const note = document.querySelector('#note');
 const panel = document.querySelector('main');
-const size = 90645502;
+const size = 94783780;
 note.textContent += ' Game size ' + Math.ceil(size / 1e6) + ' MB.';
 function failed(message) {
   panel.hidden = false;
@@ -81,8 +81,8 @@ button.onclick = async () => {
     for (const event of ['pointerdown','touchend','keydown']) addEventListener(event, wake, true);
   }
   try {
-    const {default:init} = await import('./pkg/app.js?v=3c67368d9d761236');
-    const response = await fetch('./pkg/app_bg.wasm?v=3c67368d9d761236');
+    const {default:init} = await import('./pkg/app.js?v=ee766fb99f79a8b0');
+    const response = await fetch('./pkg/app_bg.wasm?v=ee766fb99f79a8b0');
     if (!response.ok) throw Error('Download failed (' + response.status + ')');
     let input = response;
     if (response.body && window.TransformStream) {
