@@ -321,6 +321,9 @@ fn story(screen: &mut Screen, same: &Same) {
         screen.click("Begins a campaign");
         screen.fill("Campaign", &campaign.name);
         screen.fill("About it", &campaign.text);
+        if !campaign.civilization.is_empty() {
+            screen.fill("Civilization", &campaign.civilization);
+        }
         if !campaign.challenge.is_empty() {
             screen.fill("Difficulty label", &campaign.challenge);
         }
@@ -480,6 +483,8 @@ fn building(screen: &mut Screen, same: &Same, i: usize) {
         screen.click_last("Remove");
         amounts(screen, same, "Add material", &s.goods);
         screen.pick("Brought by", 0, same.walker(&s.walker));
+        screen.number("Construction", 0, s.days);
+        screen.number("Crew", 0, s.crew);
         screen.number("Carries", screen.last("Carries"), s.load);
     }
     if b.trades {
