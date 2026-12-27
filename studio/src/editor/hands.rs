@@ -151,6 +151,8 @@ impl Screen {
             Goal::Favour { .. } => "Favour of a god",
             Goal::Hero { .. } => "A hero",
             Goal::Beaten { .. } => "Monsters beaten",
+            Goal::Served { .. } => "Residents served",
+            Goal::TradeSurplus { .. } => "Trade surplus",
             Goal::Joined { .. } => "A city",
             Goal::Soldiers { .. } => "Soldiers",
             Goal::Repelled { .. } => "Invasions beaten",
@@ -199,6 +201,18 @@ impl Screen {
                 self.number(kind, self.in_row(row, kind), count);
                 let invasions = &self.a().invasions;
                 let (all, to) = (names(invasions), find(invasions, &invasion).unwrap());
+                named(self, all, to);
+            }
+            Goal::Served { service, count } => {
+                self.number(kind, self.in_row(row, kind), count);
+                let services = &self.a().services;
+                let (all, to) = (names(services), find(services, &service).unwrap());
+                named(self, all, to);
+            }
+            Goal::TradeSurplus { city, amount } => {
+                self.number(kind, self.in_row(row, kind), amount);
+                let cities = &self.a().cities;
+                let (all, to) = (names(cities), find(cities, &city).unwrap());
                 named(self, all, to);
             }
             Goal::Joined { city } | Goal::Ruled { city } => {

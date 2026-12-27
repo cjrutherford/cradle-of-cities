@@ -505,6 +505,16 @@ impl Town {
         let adventure = &self.rules.adventure;
         match goal {
             Goal::People { count } => (self.people(), *count),
+            Goal::Served { service, count } => {
+                let people = content::find(&adventure.services, service).map_or(0, |s| {
+                    self.buildings
+                        .values()
+                        .filter(|b| b.people > 0 && self.has_service(b, s))
+                        .map(|b| b.people)
+                        .sum()
+                });
+                (people, *count)
+            }
             Goal::Money { amount } => (self.money, *amount),
             Goal::Residents {
                 building,
@@ -569,6 +579,13 @@ impl Town {
             Goal::Beaten { monster, count } => {
                 let monster = content::find(&adventure.monsters, monster);
                 (monster.map_or(0, |m| self.beaten(m)), *count)
+            }
+            Goal::TradeSurplus { city, amount } => {
+                let net = content::find(&adventure.cities, city)
+                    .and_then(|c| self.world.surplus.get(&c))
+                    .copied()
+                    .unwrap_or_default();
+                (net, *amount)
             }
             Goal::Joined { city } => {
                 let city = content::find(&adventure.cities, city);
@@ -718,6 +735,7 @@ impl Town {
 
     fn advance(&mut self) {
         self.chapter += 1;
+        self.world.surplus.values_mut().for_each(|n| *n = 0);
         self.world.produced.values_mut().for_each(|n| *n = 0);
         self.streak = 0;
         self.chapter_began = self.tick;

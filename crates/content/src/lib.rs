@@ -773,6 +773,11 @@ pub enum Goal {
     Money {
         amount: i32,
     },
+    /// People whose homes have current coverage from a service walker.
+    Served {
+        service: String,
+        count: i32,
+    },
     /// Count actual people living at or above this zero-based level.
     Residents {
         building: String,
@@ -783,6 +788,11 @@ pub enum Goal {
         building: String,
         level: usize,
         count: i32,
+    },
+    /// Sales less purchases on this route since the chapter began.
+    TradeSurplus {
+        city: String,
+        amount: i32,
     },
     /// Total traded away.
     Exported {

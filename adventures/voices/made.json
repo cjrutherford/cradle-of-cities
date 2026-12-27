@@ -24,6 +24,11 @@
   "speed": 1.0,
   "voice": "am_michael"
  },
+ "059ebf609ca2af05.ogg": {
+  "says": "The bells are aboard, but the fleet still needs provisions. Put three wharves to work and keep two hundred baskets of fish in the granary for a full month. Leave room for the cargo back home.",
+  "speed": 0.92,
+  "voice": "bm_george"
+ },
  "05dc564edc941fa1.ogg": {
   "says": "The brothers argued all night over whose head the crown would fit. By dawn the smith had fastened it above the gate. Fits perfectly.",
   "speed": 1.0,
@@ -339,11 +344,6 @@
   "speed": 1.05,
   "voice": "bf_lily"
  },
- "3c0a0e0d03cb1254.ogg": {
-  "says": "The deep current has changed. Support the fishing districts through a poor season while the ships carry relief.",
-  "speed": 0.92,
-  "voice": "bm_george"
- },
  "3c237da52125de13.ogg": {
   "says": "Too many jars, too few hands.",
   "speed": 1.05,
@@ -351,6 +351,11 @@
  },
  "3d09b8f6e8329995.ogg": {
   "says": "The boatmen will take linen for their sails. Build two flax yards, then send bolts to the storehouse for the market.",
+  "speed": 0.92,
+  "voice": "bm_george"
+ },
+ "3d6f8aa2cdd3b7dc.ogg": {
+  "says": "Carry the festival into every district. Send the temple procession past the houses, keep the schools and wrestling courts open, and fill the finest villas for four months.",
   "speed": 0.92,
   "voice": "bm_george"
  },
@@ -544,6 +549,11 @@
   "speed": 0.92,
   "voice": "bm_george"
  },
+ "58175ca799f1e9b4.ogg": {
+  "says": "Chalkis is evacuating its harbour. Hold the southern landing until the ferries reach us. Keep the road to our ally open and maintain both companies for three months.",
+  "speed": 0.92,
+  "voice": "bm_george"
+ },
  "586b9e2b28d8d030.ogg": {
   "says": "I gave them a comedy. They wept.",
   "speed": 1.05,
@@ -674,11 +684,6 @@
   "speed": 1.05,
   "voice": "bf_lily"
  },
- "6fe3d56b84c330db.ogg": {
-  "says": "The procession has outgrown our streets. Bring schools, wrestling courts and festival temples to both districts. Settle the southern floodplain before the river rises again.",
-  "speed": 0.92,
-  "voice": "bm_george"
- },
  "703319817c8d160b.ogg": {
   "says": "The runners ate at one long table. At the far end sat a messenger from the coast, holding a wreath and an invitation for next year.",
   "speed": 0.92,
@@ -696,11 +701,6 @@
  },
  "7121b5c2c4bd07ee.ogg": {
   "says": "Ash covers the wheat fields for eight months. Keep a reserve of food for the valley. Ask Demeter for grain if the bins run low.",
-  "speed": 0.92,
-  "voice": "bm_george"
- },
- "7261a4b1821baf4b.ogg": {
-  "says": "Choose a landing. Build three fishing wharves and a granary. Meet the population goal and hold it before the deadline. The capital waits for your return.",
   "speed": 0.92,
   "voice": "bm_george"
  },
@@ -743,6 +743,11 @@
   "says": "Where is it? Point, and stand back.",
   "speed": 1.0,
   "voice": "am_michael"
+ },
+ "7bcf93558b5ba10c.ogg": {
+  "says": "The capital needs fish. Staff three wharves, fill a granary and keep enough food in reserve for the return voyage. We sail when the settlement can spare the cargo.",
+  "speed": 0.92,
+  "voice": "bm_george"
  },
  "7bee34957fe200a1.ogg": {
   "says": "A good harvest begins at the altar.",
@@ -914,6 +919,11 @@
   "speed": 0.92,
   "voice": "bm_george"
  },
+ "a0710301924237af.ogg": {
+  "says": "The causeway has emptied the treasury. Staff the harbour and turn a profit on every route. Sell salt to Aster and Nisi, and send salt fish to Lyra. Only new trade counts toward the causeway.",
+  "speed": 0.92,
+  "voice": "bm_george"
+ },
  "a07a52c5c596faa7.ogg": {
   "says": "We came here for peace, and now this?",
   "speed": 1.05,
@@ -923,11 +933,6 @@
   "says": "Empty jars again. Has anyone seen the cart from the oil press?",
   "speed": 1.05,
   "voice": "bf_lily"
- },
- "a261b34f9e0f3d5e.ogg": {
-  "says": "Finance a high causeway. Keep the port open and send cargoes to all three islands.",
-  "speed": 0.92,
-  "voice": "bm_george"
  },
  "a32250cde56eb74f.ogg": {
   "says": "Then somebody has to do the work for them. Build homes for those people first, and build them well away.",
@@ -968,11 +973,6 @@
   "says": "How much did they take?",
   "speed": 0.9,
   "voice": "am_santa"
- },
- "a8761b2474d7a7be.ogg": {
-  "says": "The southern shore is under attack again. Hold it until the last boat has crossed.",
-  "speed": 0.92,
-  "voice": "bm_george"
  },
  "a95269188bc6ebed.ogg": {
   "says": "A prisoner has told where they come from: Melaina, a rock with a harbour behind it. Go there, and end this.",
@@ -1478,6 +1478,11 @@
   "says": "I carry a bucket. Nobody told me about claws.",
   "speed": 1.05,
   "voice": "bf_lily"
+ },
+ "fd0e5be60591bd2e.ogg": {
+  "says": "Storms have closed the salt routes to Aster and Nisi. The fishing boats are coming back half empty. Feed the city, rebuild the granary reserve and keep relief ships sailing to Lyra until the sea clears.",
+  "speed": 0.92,
+  "voice": "bm_george"
  },
  "fd9b5d79e10fa65f.ogg": {
   "says": "Trade fleece for marble. Finish the temple and win Demeter’s favour with offerings from your granary.",

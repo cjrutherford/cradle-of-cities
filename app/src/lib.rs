@@ -4,6 +4,20 @@
 // Bevy systems take each thing they use as an argument.
 #![allow(clippy::too_many_arguments)]
 
+macro_rules! built_in_art {
+    ($name:expr) => {{
+        #[cfg(web_art)]
+        let data = include_bytes!(concat!(env!("OUT_DIR"), "/", $name, ".webp"));
+        #[cfg(not(web_art))]
+        let data = include_bytes!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../pictures/",
+            $name,
+            ".png"
+        ));
+        data
+    }};
+}
 mod alone;
 #[cfg(target_os = "android")]
 mod android;
@@ -103,10 +117,10 @@ impl World {
 
 /// The pictures that come with the game, for any adventure to name, and the list
 /// of what they are. `tools/picturegen` tells how they were made.
-pub const PICTURES: &[u8] = include_bytes!("../../pictures/greek.png");
+pub const PICTURES: &[u8] = built_in_art!("greek");
 const PICTURE_LIST: &str = include_str!("../../pictures/greek.json");
 
-pub const NILE_PICTURES: &[u8] = include_bytes!("../../pictures/nile.png");
+pub const NILE_PICTURES: &[u8] = built_in_art!("nile");
 const NILE_LIST: &str = include_str!("../../pictures/nile.json");
 
 pub fn nile_pictures() -> atlas::Atlas {

@@ -97,18 +97,64 @@ The flood affects production without changing roads or flooding homes.
 
 Supply linen from flax yards, then grow sesame on the gravel south of the
 village and press it for oil. Reserve space along a housing loop for the
-festival temple, scribal school and wrestling court.
+festival temple, scribal school and wrestling court. The last procession
+needs 1,300 residents with a current temple festival visit, including any
+lower-grade homes reached by the walker. It also needs 960 residents in
+Festival villas. Check the route when coverage expires even with both
+temples fully staffed. Hold the goals for four months.
 
 Run `cargo test -p app --lib nile_` to check seasonal output and play all
 five chapters on Standard with save and reload at every chapter boundary.
 
-## Two journeys in The Sunken Kingdom
+## The Broken League · The Evacuation
 
-On the first voyage, Amber Reef brings home 1,500 drachmas and Tern Haven increases salt output by 80% for 18 months. Settle 360 people and hold the objectives for three months within 22 months.
+Intercept the raiders on the southern shore while the ferries from Chalkis
+cross. The earlier landing does not count. A successful defence improves
+standing with Chalkis by ten. Keep its route open and maintain at least
+12 hoplites and 12 archers for three months. Leave wine and weapons for
+the estates and keep fleece deliveries moving in the ordinary district.
 
-On the second, Bell Rock brings home 3,000 drachmas and Lantern Key increases fish production by 80% for 24 months. Settle 480 people and hold the objectives for four months within 20 months. The capital waits during each expedition. Both choices remain available on the second journey.
+## The Sunken Kingdom · Island supplies
+
+Both voyages need three fully staffed fishing wharves and a granary.
+The capital waits during each expedition. Cargo goes into available storage
+on return, so leave granary space before setting out.
+
+| Voyage | Residents | Food in stores | Hold | Standard deadline | Additional reward by landing |
+| --- | ---: | ---: | --- | --- | --- |
+| The First Sounding | 360 | 120 | 3 months | 22 months | Amber Reef pays 1,500 dr. Tern Haven raises salt output 80% for 18 months. |
+| The Drowned Bells | 480 | 200 | 1 month | 26 months | Bell Rock pays 3,000 dr. Lantern Key raises fishing output 80% for 24 months. |
+
+### The Long Swell
+
+The storm costs up to 100 stored food, halves fishing output for six months
+and interrupts both salt routes until the chapter ends. Lantern Key's
+bonus combines with the storm for 90% of normal output while both apply.
+Produce 5,400 food locally, earn 540 dr from Lyra, and keep 1,750 people
+and 18,000 dr. Hold all goals for six months. A reserve of 500 food on
+the last day earns the distinction. Both salt routes reopen for The False Beacon.
+
+### The Raised Road
+
+After paying 6,000 dr for the causeway, rebuild the treasury to 30,000 dr
+and fully staff a harbour. Earn a trade surplus of 660 dr with Aster, 540
+with Lyra and 320 with Nisi. Hold all five goals for five months.
+Supply both salt buyers while reserving enough salt for Lyra's cured fish.
+
+## Studio objectives
+
+**Trade surplus** measures sales less purchases for a single city since
+the chapter began. Route fees, taxes and rewards do not affect the counter.
+**Residents served** counts occupants while their last service visit is
+current. Choose a service and a population target. Both goals support
+chapter holds, hints and mastery.
 
 ## Checking a campaign
+
+Run `cargo test -p app --lib -- objective_routes --ignored --nocapture`
+to play The Broken League, The Measure of the Nile and all four island
+combinations of The Sunken Kingdom on Standard and Hard. This builder has
+a 216-month test limit. In-game expedition deadlines still apply.
 
 Run `cargo test -p app --lib new_campaigns_can_be_won -- --nocapture` for the five new stories on Standard. The test saves and reloads the town at each episode boundary, plays all four island combinations, and requires victory back in the capital. It rejects episodes that finish in a single day. The builder knows the map and places orders immediately, so its times are a check on feasibility. Player pacing will vary.
 

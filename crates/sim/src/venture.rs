@@ -385,6 +385,13 @@ impl Town {
                 let Some(b) = self.buildings.get_mut(&post) else {
                     return;
                 };
+                if let Some(net) = self.world.surplus.get_mut(&city) {
+                    *net = if sells {
+                        net.saturating_sub(price)
+                    } else {
+                        net.saturating_add(price)
+                    };
+                }
                 if sells {
                     b.stock[good] += amount;
                     self.totals[good].made += i64::from(amount);

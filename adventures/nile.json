@@ -2730,7 +2730,7 @@
     {
       "id": "procession",
       "name": "The first procession",
-      "text": "The procession has outgrown our streets. Bring schools, wrestling courts and festival temples to both districts. Settle the southern floodplain before the river rises again.",
+      "text": "Carry the festival into every district. Send the temple procession past the houses, keep the schools and wrestling courts open, and fill the finest villas for four months.",
       "goals": [
         {
           "working": {
@@ -2748,6 +2748,12 @@
           "working": {
             "building": "gymnasium",
             "count": 2
+          }
+        },
+        {
+          "served": {
+            "service": "games",
+            "count": 1300
           }
         },
         {
@@ -2779,8 +2785,8 @@
       ],
       "sustain": 4,
       "voice": {
-        "file": "6fe3d56b84c330db.ogg",
-        "says": "The procession has outgrown our streets. Bring schools, wrestling courts and festival temples to both districts. Settle the southern floodplain before the river rises again."
+        "file": "3d6f8aa2cdd3b7dc.ogg",
+        "says": "Carry the festival into every district. Send the temple procession past the houses, keep the schools and wrestling courts open, and fill the finest villas for four months."
       }
     }
   ]

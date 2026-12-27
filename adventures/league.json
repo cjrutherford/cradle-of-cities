@@ -2944,7 +2944,7 @@
       "effects": [
         {
           "invasion": {
-            "invasion": "raid"
+            "invasion": "convoy"
           }
         }
       ]
@@ -3578,11 +3578,11 @@
       "id": "hard",
       "name": "Hard",
       "text": "Less to begin with, and everything costs more.",
-      "money": 80,
-      "prices": 125,
-      "wages": 125,
-      "tax": 90,
-      "needs": 115,
+      "money": 90,
+      "prices": 115,
+      "wages": 110,
+      "tax": 100,
+      "needs": 105,
       "harm": 150,
       "foes": 130
     },
@@ -3908,6 +3908,51 @@
       ],
       "mode": "field",
       "field": "bay"
+    },
+    {
+      "id": "convoy",
+      "name": "The Chalkis crossing",
+      "text": "The last ferries from Chalkis are crossing the strait. Intercept the raiders on the southern shore before they reach the boats.",
+      "city": "melaina",
+      "forces": [
+        {
+          "troop": "raiders",
+          "count": 16
+        }
+      ],
+      "landing": "shore",
+      "days": 60,
+      "wrecks": 3,
+      "won": [
+        {
+          "money": {
+            "amount": 150
+          }
+        },
+        {
+          "mood": {
+            "change": 10
+          }
+        },
+        {
+          "standing": {
+            "city": "chalkis",
+            "change": 10
+          }
+        }
+      ],
+      "lost": [
+        {
+          "money": {
+            "amount": -250
+          }
+        },
+        {
+          "mood": {
+            "change": -10
+          }
+        }
+      ]
     }
   ],
   "battlefields": [
@@ -4553,12 +4598,29 @@
     {
       "id": "second",
       "name": "The Evacuation",
-      "text": "The southern shore is under attack again. Hold it until the last boat has crossed.",
+      "text": "Chalkis is evacuating its harbour. Hold the southern landing until the ferries reach us. Keep the road to our ally open and maintain both companies for three months.",
       "goals": [
         {
           "repelled": {
-            "invasion": "raid",
-            "count": 2
+            "invasion": "convoy",
+            "count": 1
+          }
+        },
+        {
+          "joined": {
+            "city": "chalkis"
+          }
+        },
+        {
+          "soldiers": {
+            "troop": "hoplites",
+            "count": 12
+          }
+        },
+        {
+          "soldiers": {
+            "troop": "archers",
+            "count": 12
           }
         }
       ],
@@ -4570,13 +4632,14 @@
       "effects": [
         {
           "invasion": {
-            "invasion": "raid"
+            "invasion": "convoy"
           }
         }
       ],
+      "sustain": 3,
       "voice": {
-        "file": "a8761b2474d7a7be.ogg",
-        "says": "The southern shore is under attack again. Hold it until the last boat has crossed."
+        "file": "58175ca799f1e9b4.ogg",
+        "says": "Chalkis is evacuating its harbour. Hold the southern landing until the ferries reach us. Keep the road to our ally open and maintain both companies for three months."
       }
     },
     {

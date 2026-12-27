@@ -55,7 +55,10 @@ impl Same {
             Goal::Repelled { invasion, .. } => {
                 *invasion = twin(&self.0.invasions, &made.invasions, invasion);
             }
-            Goal::Joined { city } | Goal::Ruled { city } => {
+            Goal::Served { service, .. } => {
+                *service = twin(&self.0.services, &made.services, service)
+            }
+            Goal::TradeSurplus { city, .. } | Goal::Joined { city } | Goal::Ruled { city } => {
                 *city = twin(&self.0.cities, &made.cities, city)
             }
         }

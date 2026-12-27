@@ -1532,6 +1532,7 @@ fn preview(ui: &mut Ui, look: &Look, size: i32) {
 
 /// What goals choose from.
 struct Known<'a> {
+    services: &'a [Service],
     buildings: &'a [Building],
     goods: &'a [Good],
     gods: &'a [God],
@@ -1546,6 +1547,7 @@ struct Known<'a> {
 impl<'a> Known<'a> {
     fn of(a: &'a Adventure) -> Self {
         Known {
+            services: &a.services,
             buildings: &a.buildings,
             goods: &a.goods,
             gods: &a.gods,
@@ -2093,6 +2095,7 @@ fn can(ui: &mut Ui, allowed: bool, text: &str) -> bool {
 /// What kind of goal it is, and its numbers.
 fn goal(ui: &mut Ui, salt: (&str, usize), goal: &mut Goal, known: &Known) {
     let &Known {
+        services,
         buildings,
         goods,
         gods,
@@ -2181,6 +2184,20 @@ fn goal(ui: &mut Ui, salt: (&str, usize), goal: &mut Goal, known: &Known) {
             Goal::Beaten {
                 monster: first_id(monsters),
                 count: 1,
+            },
+        ),
+        (
+            "Residents served",
+            Goal::Served {
+                service: first_id(services),
+                count,
+            },
+        ),
+        (
+            "Trade surplus",
+            Goal::TradeSurplus {
+                city: first_id(cities),
+                amount: 100,
             },
         ),
         (
@@ -2292,6 +2309,16 @@ fn goal(ui: &mut Ui, salt: (&str, usize), goal: &mut Goal, known: &Known) {
         Goal::Ruled { city } => {
             pick(ui, (salt, "ruled"), city, cities);
             ui.label("ruled by the town");
+        }
+        Goal::Served { service, count } => {
+            drag(ui, count, limits::COUNT);
+            pick(ui, (salt, "service"), service, services);
+            ui.label("residents receiving service");
+        }
+        Goal::TradeSurplus { city, amount } => {
+            drag(ui, amount, limits::COUNT);
+            pick(ui, (salt, "partner"), city, cities);
+            ui.label("net sales this chapter");
         }
         Goal::Joined { city } => {
             pick(ui, (salt, "city"), city, cities);

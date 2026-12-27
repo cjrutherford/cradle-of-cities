@@ -97,8 +97,8 @@ pub fn known(name: &str) -> Option<RgbaImage> {
     static ALL: OnceLock<RgbaImage> = OnceLock::new();
     let g = list().grounds.iter().find(|g| g.name == name)?;
     let all = ALL.get_or_init(|| {
-        let bytes = include_bytes!("../../pictures/ground.png");
-        let image = image::load_from_memory_with_format(bytes, image::ImageFormat::Png);
+        let bytes = built_in_art!("ground");
+        let image = image::load_from_memory(bytes);
         image.expect("the game's own pictures are readable").into()
     });
     let side = list().side;

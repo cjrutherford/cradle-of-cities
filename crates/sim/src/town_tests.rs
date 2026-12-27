@@ -528,6 +528,23 @@ fn roads_cost_only_what_is_new() {
 }
 
 #[test]
+fn service_coverage_counts_residents_until_the_last_visit_expires() {
+    let mut town = build_reference(Roaming::Patrol, |_| {});
+    let goal = Goal::Served {
+        service: town.rules().adventure.services[0].id.clone(),
+        count: 10,
+    };
+    let house = find(&town, "house")[0];
+    town.buildings.get_mut(&house).unwrap().people = 6;
+    assert_eq!(town.progress(&goal), (0, 10));
+    town.buildings.get_mut(&house).unwrap().served[0] = Some(town.tick);
+    town.tick += town.rules.service_ticks[0];
+    assert_eq!(town.progress(&goal), (6, 10));
+    town.tick += 1;
+    assert_eq!(town.progress(&goal), (0, 10));
+}
+
+#[test]
 fn district_objectives_measure_occupancy_staff_and_local_batches() {
     let output = Goal::Produced {
         good: "food".into(),

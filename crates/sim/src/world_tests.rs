@@ -403,6 +403,10 @@ fn a_hero_comes_when_asked_and_beats_the_monster() {
 #[test]
 fn traders_pay_for_what_the_town_agreed_to_sell() {
     let mut town = legend(|a| {
+        a.goals.push(Goal::TradeSurplus {
+            city: a.cities[0].id.clone(),
+            amount: 1000,
+        });
         let store = find(&a.buildings, "storehouse").unwrap();
         a.buildings[store].stores.as_mut().unwrap().goods = vec!["olives".into()];
         let homes = a.buildings.iter_mut().filter_map(|b| b.home.as_mut());
@@ -421,11 +425,50 @@ fn traders_pay_for_what_the_town_agreed_to_sell() {
     };
     assert!(ask(&mut town, deal).is_ok());
     run(&mut town, 6 * MONTH);
+    let goal = town.rules().adventure.goals.last().unwrap();
+    assert_eq!(town.progress(goal), (town.money() - money, 1000));
+    assert_eq!(
+        Town::load(&town.save()).unwrap().progress(goal),
+        town.progress(goal)
+    );
     let earned = town.money() - money;
     assert!(
         earned > 0 && earned % 9 == 0 && earned <= 3 * 90,
         "{earned}"
     );
+}
+
+#[test]
+fn buying_from_a_partner_reduces_only_that_routes_surplus() {
+    let mut town = legend(|a| {
+        a.cities[0].buys.clear();
+        a.cities[0].sells.push(Deal {
+            good: "oil".into(),
+            amount: 10,
+            price: 90,
+        });
+        for city in &a.cities {
+            a.goals.push(Goal::TradeSurplus {
+                city: city.id.clone(),
+                amount: 1000,
+            });
+        }
+    });
+    build(&mut town, "post", (26, -3));
+    ask(&mut town, Errand::Join { city: 0 }).unwrap();
+    ask(
+        &mut town,
+        Errand::Deal {
+            city: 0,
+            sells: true,
+            deal: 0,
+            on: true,
+        },
+    )
+    .unwrap();
+    run(&mut town, 6 * MONTH);
+    assert!(town.world.surplus[&0] < 0);
+    assert_eq!(town.world.surplus[&1], 0);
 }
 
 #[test]

@@ -288,7 +288,11 @@ impl<'a> Teller<'a> {
                 },
                 None => painting?,
             };
-            let image = package::picture::decode(bytes).ok()?;
+            let image = if cfg!(web_art) && own.is_none() {
+                image::load_from_memory(bytes).ok()?.into_rgba8()
+            } else {
+                package::picture::decode(bytes).ok()?
+            };
             let size = Vec2::new(image.width() as f32, image.height() as f32);
             Some((images.add(crate::art::alone(image)), size))
         });

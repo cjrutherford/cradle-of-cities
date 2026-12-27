@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Print the licences of everything that is compiled into the game for a target.
 
-    licences.py TARGET-TRIPLE
+    licences.py TARGET-TRIPLE [--features app/compact-web]
 
 They must go with every copy of the program, so each exported game has them too.
 """
@@ -12,7 +12,7 @@ import sys
 
 root = pathlib.Path(__file__).resolve().parent.parent
 told = subprocess.run(
-    ["cargo", "metadata", "--locked", "--format-version=1", "--filter-platform", sys.argv[1]],
+    ["cargo", "metadata", "--locked", "--format-version=1", "--filter-platform", *sys.argv[1:]],
     cwd=root, check=True, stdout=subprocess.PIPE,
 )
 told = json.loads(told.stdout)

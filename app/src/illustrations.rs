@@ -4,7 +4,7 @@ macro_rules! paintings {
     ($($name:literal),+ $(,)?) => {
         const ART: &[(&str, &[u8])] = &[$((
             concat!("story-", $name),
-            include_bytes!(concat!("../../pictures/story/", $name, ".png")),
+            built_in_art!(concat!("story/", $name)),
         )),+];
     };
 }

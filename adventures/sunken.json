@@ -2761,7 +2761,7 @@
     {
       "id": "dive",
       "name": "The First Sounding",
-      "text": "Choose a landing. Build three fishing wharves and a granary. Meet the population goal and hold it before the deadline. The capital waits for your return.",
+      "text": "The capital needs fish. Staff three wharves, fill a granary and keep enough food in reserve for the return voyage. We sail when the settlement can spare the cargo.",
       "goals": [
         {
           "people": {
@@ -2769,7 +2769,7 @@
           }
         },
         {
-          "buildings": {
+          "working": {
             "building": "fish-wharf",
             "count": 3
           }
@@ -2778,6 +2778,12 @@
           "buildings": {
             "building": "granary",
             "count": 1
+          }
+        },
+        {
+          "stored": {
+            "good": "food",
+            "amount": 120
           }
         }
       ],
@@ -2791,7 +2797,7 @@
       "colonies": [
         {
           "name": "Amber Reef",
-          "text": "Salvage 1,500 dr for the capital.",
+          "text": "Salvage 1,500 dr for the capital. Deliver 120 food to the capital.",
           "map": {
             "ground": [
               "wwwwwwwwmmmmmmwwwwwwwwwwwwwwwwwwwwwwwwwwwmmmmmmmmmmmmwwwwwwwwwww",
@@ -2946,12 +2952,18 @@
               "money": {
                 "amount": 1500
               }
+            },
+            {
+              "goods": {
+                "good": "food",
+                "amount": 120
+              }
             }
           ]
         },
         {
           "name": "Tern Haven",
-          "text": "Increase salt output by 80% for 18 months.",
+          "text": "Increase salt output by 80% for 18 months. Deliver 120 food to the capital.",
           "map": {
             "ground": [
               "wwwwwwwwmmmmmmwwwwwwwwwwwwwwwwwwwwwwwwwwwsssswwwwwwwwwwwwwwwwwww",
@@ -3110,13 +3122,19 @@
                 "percent": 180,
                 "months": 18
               }
+            },
+            {
+              "goods": {
+                "good": "food",
+                "amount": 120
+              }
             }
           ]
         }
       ],
       "voice": {
-        "file": "7261a4b1821baf4b.ogg",
-        "says": "Choose a landing. Build three fishing wharves and a granary. Meet the population goal and hold it before the deadline. The capital waits for your return."
+        "file": "7bcf93558b5ba10c.ogg",
+        "says": "The capital needs fish. Staff three wharves, fill a granary and keep enough food in reserve for the return voyage. We sail when the settlement can spare the cargo."
       }
     },
     {
@@ -3229,7 +3247,7 @@
     {
       "id": "bells",
       "name": "The Drowned Bells",
-      "text": "Choose a landing. Build three fishing wharves and a granary. Meet the population goal and hold it before the deadline. The capital waits for your return.",
+      "text": "The bells are aboard, but the fleet still needs provisions. Put three wharves to work and keep two hundred baskets of fish in the granary for a full month. Leave room for the cargo back home.",
       "goals": [
         {
           "people": {
@@ -3237,7 +3255,7 @@
           }
         },
         {
-          "buildings": {
+          "working": {
             "building": "fish-wharf",
             "count": 3
           }
@@ -3247,19 +3265,25 @@
             "building": "granary",
             "count": 1
           }
+        },
+        {
+          "stored": {
+            "good": "food",
+            "amount": 200
+          }
         }
       ],
-      "sustain": 4,
+      "sustain": 1,
       "mastery": {
         "people": {
           "count": 560
         }
       },
-      "months": 20,
+      "months": 26,
       "colonies": [
         {
           "name": "Bell Rock",
-          "text": "Bring back 3,000 dr in bronze.",
+          "text": "Bring back 3,000 dr in bronze. Deliver 200 food to the capital.",
           "map": {
             "ground": [
               "wwwwwwwwmmmmmmwwwwwwwwwwwwwwwwwwwwwwwwwwwsssswwwwwwwwwwwwwwwwwww",
@@ -3408,18 +3432,24 @@
               }
             ]
           },
-          "money": 3000,
+          "money": 3400,
           "rewards": [
             {
               "money": {
                 "amount": 3000
+              }
+            },
+            {
+              "goods": {
+                "good": "food",
+                "amount": 200
               }
             }
           ]
         },
         {
           "name": "Lantern Key",
-          "text": "Increase fishing output by 80% for 24 months.",
+          "text": "Increase fishing output by 80% for 24 months. Deliver 200 food to the capital.",
           "map": {
             "ground": [
               "wwwwwwwwmmmmmmwwwwwwwwwwwwwwwwwwwwwwwwwwwmmmmmmmmmmmmwwwwwwwwwww",
@@ -3568,7 +3598,7 @@
               }
             ]
           },
-          "money": 3350,
+          "money": 3750,
           "rewards": [
             {
               "output": {
@@ -3578,19 +3608,25 @@
                 "percent": 180,
                 "months": 24
               }
+            },
+            {
+              "goods": {
+                "good": "food",
+                "amount": 200
+              }
             }
           ]
         }
       ],
       "voice": {
-        "file": "7261a4b1821baf4b.ogg",
-        "says": "Choose a landing. Build three fishing wharves and a granary. Meet the population goal and hold it before the deadline. The capital waits for your return."
+        "file": "059ebf609ca2af05.ogg",
+        "says": "The bells are aboard, but the fleet still needs provisions. Put three wharves to work and keep two hundred baskets of fish in the granary for a full month. Leave room for the cargo back home."
       }
     },
     {
       "id": "hunger",
       "name": "The Long Swell",
-      "text": "The deep current has changed. Support the fishing districts through a poor season while the ships carry relief.",
+      "text": "Storms have closed the salt routes to Aster and Nisi. The fishing boats are coming back half empty. Feed the city, rebuild the granary reserve and keep relief ships sailing to Lyra until the sea clears.",
       "goals": [
         {
           "people": {
@@ -3598,9 +3634,15 @@
           }
         },
         {
-          "exported": {
-            "good": "provisions",
-            "amount": 360
+          "produced": {
+            "good": "food",
+            "amount": 5400
+          }
+        },
+        {
+          "trade_surplus": {
+            "city": "lyra",
+            "amount": 540
           }
         },
         {
@@ -3609,7 +3651,7 @@
           }
         }
       ],
-      "sustain": 4,
+      "sustain": 6,
       "mastery": {
         "stored": {
           "good": "food",
@@ -3622,14 +3664,32 @@
             "buildings": [
               "fish-wharf"
             ],
-            "percent": 80,
+            "percent": 50,
             "months": 6
+          }
+        },
+        {
+          "goods": {
+            "good": "food",
+            "amount": -100
+          }
+        },
+        {
+          "standing": {
+            "city": "aster",
+            "change": -40
+          }
+        },
+        {
+          "standing": {
+            "city": "nisi",
+            "change": -40
           }
         }
       ],
       "voice": {
-        "file": "3c0a0e0d03cb1254.ogg",
-        "says": "The deep current has changed. Support the fishing districts through a poor season while the ships carry relief."
+        "file": "fd0e5be60591bd2e.ogg",
+        "says": "Storms have closed the salt routes to Aster and Nisi. The fishing boats are coming back half empty. Feed the city, rebuild the granary reserve and keep relief ships sailing to Lyra until the sea clears."
       }
     },
     {
@@ -3654,6 +3714,18 @@
           "invasion": {
             "invasion": "corsairs"
           }
+        },
+        {
+          "standing": {
+            "city": "aster",
+            "change": 40
+          }
+        },
+        {
+          "standing": {
+            "city": "nisi",
+            "change": 40
+          }
         }
       ],
       "voice": {
@@ -3664,7 +3736,7 @@
     {
       "id": "raised",
       "name": "The Raised Road",
-      "text": "Finance a high causeway. Keep the port open and send cargoes to all three islands.",
+      "text": "The causeway has emptied the treasury. Staff the harbour and turn a profit on every route. Sell salt to Aster and Nisi, and send salt fish to Lyra. Only new trade counts toward the causeway.",
       "goals": [
         {
           "money": {
@@ -3672,15 +3744,27 @@
           }
         },
         {
-          "exported": {
-            "good": "salt",
-            "amount": 3000
+          "working": {
+            "building": "harbour",
+            "count": 1
           }
         },
         {
-          "exported": {
-            "good": "provisions",
-            "amount": 560
+          "trade_surplus": {
+            "city": "aster",
+            "amount": 660
+          }
+        },
+        {
+          "trade_surplus": {
+            "city": "lyra",
+            "amount": 540
+          }
+        },
+        {
+          "trade_surplus": {
+            "city": "nisi",
+            "amount": 320
           }
         }
       ],
@@ -3698,8 +3782,8 @@
         }
       ],
       "voice": {
-        "file": "a261b34f9e0f3d5e.ogg",
-        "says": "Finance a high causeway. Keep the port open and send cargoes to all three islands."
+        "file": "a0710301924237af.ogg",
+        "says": "The causeway has emptied the treasury. Staff the harbour and turn a profit on every route. Sell salt to Aster and Nisi, and send salt fish to Lyra. Only new trade counts toward the causeway."
       }
     },
     {

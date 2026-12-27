@@ -1243,6 +1243,48 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "exercise each island choice and the allied defence on both difficulties"]
+    fn objective_routes() {
+        std::thread::scope(|scope| {
+            for a in crate::games().into_iter().filter(|a| {
+                matches!(
+                    a.name.as_str(),
+                    "The Broken League" | "The Sunken Kingdom" | "The Measure of the Nile"
+                )
+            }) {
+                if std::env::var("CAMPAIGN").is_ok_and(|name| !a.name.contains(&name)) {
+                    continue;
+                }
+                let routes: &[&[usize]] = if a.name == "The Sunken Kingdom" {
+                    &[&[0, 0], &[0, 1], &[1, 0], &[1, 1]]
+                } else {
+                    &[&[]]
+                };
+                for level in ["standard", "hard"] {
+                    if std::env::var("LEVEL").is_ok_and(|l| l != level) {
+                        continue;
+                    }
+                    for &route in routes {
+                        let a = a.clone();
+                        scope.spawn(move || {
+                            let (town, days) = play_campaign(&a, level, 216, route);
+                            assert_eq!(
+                                town.outcome(),
+                                Outcome::Won,
+                                "{} {level} {route:?} chapter {}",
+                                a.name,
+                                town.chapter() + 1
+                            );
+                            assert_eq!(days.len(), 1 + a.chapters.len());
+                            assert!(town.colony().is_none());
+                        });
+                    }
+                }
+            }
+        });
+    }
+
+    #[test]
     fn new_campaigns_can_be_won() {
         for a in crate::games().into_iter().filter(|a| {
             matches!(

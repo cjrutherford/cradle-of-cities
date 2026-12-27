@@ -460,7 +460,11 @@ impl Sheet {
     fn attach(mut self, mut list: atlas::Atlas, png: &[u8], compact: bool) -> Result<Self, String> {
         let baked = Image::from_buffer(
             png,
-            ImageType::Extension("png"),
+            ImageType::Extension(if png.starts_with(b"RIFF") {
+                "webp"
+            } else {
+                "png"
+            }),
             CompressedImageFormats::NONE,
             true,
             ImageSampler::Default,

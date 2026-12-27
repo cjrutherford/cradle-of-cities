@@ -780,6 +780,10 @@ impl<'a> Report<'a> {
         let kinds = &self.adventure.buildings;
         let count = match goal {
             Goal::People { count } => *count,
+            Goal::Served { service, count } => {
+                self.known(at, &self.adventure.services, service);
+                *count
+            }
             Goal::Money { amount } => *amount,
             Goal::Exported { good, amount }
             | Goal::Produced { good, amount }
@@ -825,6 +829,10 @@ impl<'a> Report<'a> {
             Goal::Beaten { monster, count } => {
                 self.known(at, &self.adventure.monsters, monster);
                 *count
+            }
+            Goal::TradeSurplus { city, amount } => {
+                self.known(at, &self.adventure.cities, city);
+                *amount
             }
             Goal::Joined { city } => {
                 self.known(at, &self.adventure.cities, city);
