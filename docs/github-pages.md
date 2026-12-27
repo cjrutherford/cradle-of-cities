@@ -23,6 +23,19 @@ player packages and the source PNGs retain their original formats. The
 release does not transcode speech, music or sound effects.
 
 The web build reports the raw and gzip sizes. Compare both against the prior
-release. GitHub checks the uncompressed file size and the publisher stops at
-100 MiB. The gzip figure estimates the transfer on hosts with compression.
+release. The gzip figure estimates the transfer on hosts with compression.
 Always check the opening illustration and enter a town after an encoder change.
+
+## Recovering interrupted downloads
+
+The build keeps the full module locally and packages it into pieces of at
+most 4 MiB for Pages. Each filename is its SHA-256 digest. The publisher
+checks the pieces and the generated page against the local build. The browser
+downloads up to three at a time, checks their sizes and, on HTTPS or localhost,
+their hashes. It retries a failed piece twice before showing an error.
+Compilation begins after the last piece arrives.
+
+Run `node --test app/web/download.test.mjs` with Node 22 or later to test
+interrupted and invalid responses. For a loader-only change, run
+`python3 tools/web-parts.py` against the matching local wasm-pack output,
+then test and publish as above.

@@ -55,7 +55,8 @@ const button = document.querySelector('#play');
 const canvas = document.querySelector('#game');
 const note = document.querySelector('#note');
 const panel = document.querySelector('main');
-const size = __WASM_BYTES__;
+const parts = __PARTS__;
+const size = parts.reduce((sum, [, n]) => sum + n, 0);
 note.textContent += ' Game size ' + Math.ceil(size / 1e6) + ' MB.';
 function failed(message) {
   panel.hidden = false;
@@ -81,23 +82,17 @@ button.onclick = async () => {
     for (const event of ['pointerdown','touchend','keydown']) addEventListener(event, wake, true);
   }
   try {
-    const {default:init} = await import('./pkg/app.js?v=__BUILD__');
-    const response = await fetch('./pkg/app_bg.wasm?v=__BUILD__');
-    if (!response.ok) throw Error('Download failed (' + response.status + ')');
-    let input = response;
-    if (response.body && window.TransformStream) {
-      let received = 0;
-      const stream = response.body.pipeThrough(new TransformStream({
-        transform(chunk, controller) {
-          received += chunk.byteLength;
-          note.textContent = received >= size ? 'Preparing the islands…' :
-            'Downloading game · ' + Math.floor(100 * received / size) + '%';
-          controller.enqueue(chunk);
-        }
-      }));
-      input = new Response(stream, {headers:{'Content-Type':'application/wasm'}});
-    }
-    await init({module_or_path:input});
+    note.textContent = 'Connecting…';
+    const [{default:init}, {download}] = await Promise.all([
+      import('./pkg/app.js?v=__BUILD__'),
+      import('./download.js?v=__BUILD__')
+    ]);
+    const bytes = await download(parts, (received, total, retrying) => {
+      const label = retrying ? 'Retrying download' : 'Downloading game';
+      note.textContent = label + ' · ' + Math.floor(100 * received / total) + '%';
+    });
+    note.textContent = 'Preparing the islands…';
+    await init({module_or_path:bytes});
   } catch (error) {
     if (!String(error).includes('Using exceptions for control flow')) {
       console.error(error);

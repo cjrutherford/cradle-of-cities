@@ -26,8 +26,7 @@ wasm-pack build "$crate" --target web --no-typescript --release --out-dir "$PWD/
 wasm="$out/pkg/${crate}_bg.wasm"
 cp pictures/brand/icon.png "$out/icon.png"
 if [ "$crate" = app ]; then
-  build=$(cat "$wasm" "$out/pkg/app.js" | sha256sum | cut -c1-16)
-  sed -e "s/__WASM_BYTES__/$(stat -c %s "$wasm")/g" -e "s/__BUILD__/$build/g" app/web/index.html > "$out/index.html"
+  python3 tools/web-parts.py
   cp pictures/story/islands.png "$out/cover.png"
   python3 tools/licences.py wasm32-unknown-unknown --features app/compact-web > "$out/LICENCES.txt"
   touch "$out/.nojekyll"
