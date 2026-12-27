@@ -2604,6 +2604,7 @@
   ],
   "picture": "story-salt-kings",
   "campaign": {
+    "civilization": "Greece",
     "name": "The Salt Kings",
     "picture": "story-salt-kings",
     "text": "A fishing village becomes the keeper of the island trade. Choose an outpost, face the corsairs and feed a hungry archipelago.",

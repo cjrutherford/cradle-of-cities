@@ -7,6 +7,7 @@
 mod alone;
 #[cfg(target_os = "android")]
 mod android;
+mod archive;
 mod art;
 mod bench;
 mod demo;
@@ -105,6 +106,13 @@ impl World {
 pub const PICTURES: &[u8] = include_bytes!("../../pictures/greek.png");
 const PICTURE_LIST: &str = include_str!("../../pictures/greek.json");
 
+pub const NILE_PICTURES: &[u8] = include_bytes!("../../pictures/nile.png");
+const NILE_LIST: &str = include_str!("../../pictures/nile.json");
+
+pub fn nile_pictures() -> atlas::Atlas {
+    serde_json::from_str(NILE_LIST).expect("the Nile atlas is readable")
+}
+
 pub fn pictures() -> atlas::Atlas {
     serde_json::from_str(PICTURE_LIST).expect("the game's own list is readable")
 }
@@ -127,6 +135,9 @@ fn games() -> Vec<Adventure> {
         include_str!("../../adventures/labours.json"),
         include_str!("../../adventures/league.json"),
         include_str!("../../adventures/sunken.json"),
+        include_str!("../../adventures/nile.json"),
+        include_str!("../../adventures/steps.json"),
+        include_str!("../../adventures/lanterns.json"),
     ];
     let read = |text| Adventure::read(text).expect("the game's own adventures are readable");
     texts.map(read).into()
@@ -327,7 +338,20 @@ pub fn run(all: Vec<Package>, canvas: &str, keep: Keep) {
         };
         demo::run(&mut town, ticks.parse().unwrap_or(0));
         if let Some(part) = after("--at") {
-            or_exit(demo::show(&part, &mut town, &mut play));
+            if let Some(label) = part.strip_prefix("games:") {
+                let (campaigns, _) = games.sorted();
+                let groups = games.civilizations(&campaigns);
+                let index = or_exit(
+                    groups
+                        .iter()
+                        .position(|(name, _)| name.eq_ignore_ascii_case(label))
+                        .ok_or_else(|| format!("Unknown civilization: {label}")),
+                );
+                or_exit(demo::show("games", &mut town, &mut play));
+                play.act(play::Action::Civilization(Some(index)), &mut town);
+            } else {
+                or_exit(demo::show(&part, &mut town, &mut play));
+            }
         }
         World::Game(town)
     } else if let Some(path) = after("--town") {
@@ -386,6 +410,7 @@ pub fn run(all: Vec<Package>, canvas: &str, keep: Keep) {
         ui::plugin,
         edges::plugin,
         saves::plugin,
+        archive::plugin,
         sound::plugin,
     ))
     .add_systems(
@@ -476,9 +501,9 @@ fn first_view(world: &World, turns: &Turns) -> Vec2 {
     }
 }
 
-/// A quarter of the map in from the edge that the entrance is on.
+/// Keep the first stretch of the entrance road in sight on large maps.
 fn inland((x, y): (i32, i32), size: i32) -> (i32, i32) {
-    let (far, step) = (size - 1, size / 4);
+    let (far, step) = (size - 1, (size / 4).min(16));
     match (x, y) {
         (0, _) => (step, y),
         (_, 0) => (x, step),
@@ -496,7 +521,7 @@ fn sheet(world: &World, package: &Package) -> Result<Art, String> {
     let art = art::Sheet::placeholders(adventure);
     let art = match after("--art") {
         Some(prefix) => baked_art(art, &prefix),
-        None => art.with_baked(PICTURE_LIST, PICTURES),
+        None => art.with_shipped(adventure),
     };
     let mut files = package.files.clone();
     saves::add_pictures(&mut files, adventure);
@@ -572,8 +597,12 @@ fn change_town(world: &mut bevy::ecs::world::World) {
     if let Err(problem) = try_change_town(world) {
         error!("{problem}");
         let mut play = world.resource_mut::<play::Play>();
+        play.notice = Some(if play.leaving == play::Leaving::Reset {
+            format!("Reset incomplete. Some saves may remain. {problem}")
+        } else {
+            format!("That game cannot begin. {problem}")
+        });
         play.leaving = play::Leaving::No;
-        play.notice = Some(format!("That game cannot begin. {problem}"));
     }
 }
 
@@ -581,16 +610,24 @@ fn try_change_town(world: &mut bevy::ecs::world::World) -> Result<(), String> {
     let leaving = world.resource::<play::Play>().leaving;
     let edits = world.resource::<draw::MapEdits>().0;
     let games = world.resource::<Games>();
+    let restored = match leaving {
+        play::Leaving::Restore(i) => Some(archive::validate(games, &archive::read(i)?)?),
+        _ => None,
+    };
     let now = match leaving {
+        play::Leaving::Restore(_) => restored.as_ref().unwrap().0,
         play::Leaving::To(game) => game,
-        play::Leaving::Remove => 0,
+        play::Leaving::Remove | play::Leaving::Reset => 0,
         _ => games.now,
     };
     let package = games.all.get(now).ok_or("There is no such game.")?.clone();
     let adventure = &package.adventure;
     let mut play = play::Play::default();
     let mut new_keeper = None;
-    let town = if matches!(leaving, play::Leaving::Sail(_) | play::Leaving::Home) {
+    let town = if let Some((_, town)) = restored {
+        play = play::Play::welcome_back(&town, adventure);
+        town
+    } else if matches!(leaving, play::Leaving::Sail(_) | play::Leaving::Home) {
         let old = world
             .resource::<World>()
             .town()
@@ -616,7 +653,7 @@ fn try_change_town(world: &mut bevy::ecs::world::World) -> Result<(), String> {
             new_keeper = Some(saves::Keeper::new(&games.slot(now)));
         }
         next
-    } else if leaving == play::Leaving::Again {
+    } else if matches!(leaving, play::Leaving::Again | play::Leaving::Reset) {
         new_town(adventure.clone())?
     } else if let play::Leaving::At(level) = leaving {
         let level = adventure.difficulties.get(level);
@@ -643,6 +680,27 @@ fn try_change_town(world: &mut bevy::ecs::world::World) -> Result<(), String> {
     }
     let town = World::Game(town);
     let art = sheet(&town, &package)?;
+    if matches!(leaving, play::Leaving::Restore(_)) {
+        let games = world.resource::<Games>();
+        if games.now != now
+            && let Some(old) = world.resource::<World>().town()
+            && !story::is_unbegun(old)
+        {
+            saves::store::write(&format!("{}.town", games.slot(games.now)), &old.save())?;
+        }
+        let slot = games.slot(now);
+        saves::store::write(&format!("{slot}.town"), &town.town().unwrap().save())?;
+        new_keeper = Some(saves::Keeper::new(&slot));
+    }
+    // Prepare the replacement before deleting anything. Never flush the outgoing town.
+    if leaving == play::Leaving::Reset {
+        if !world.contains_resource::<saves::Keeper>() {
+            return Err("Saving is disabled.".into());
+        }
+        new_keeper = Some(saves::reset(world.resource::<Games>())?);
+        play = play.with_title();
+        play.notice = Some("Progress reset.".into());
+    }
     // Only now, or a failure would keep this town in the place of the other.
     if let Some(mut keeper) = new_keeper {
         if matches!(leaving, play::Leaving::Sail(_) | play::Leaving::Home)

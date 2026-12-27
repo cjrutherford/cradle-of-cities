@@ -63,8 +63,8 @@ impl Town {
     pub fn workplaces(&self) -> Vec<Workplace> {
         let mut all: BTreeMap<KindId, Workplace> = BTreeMap::new();
         for (&id, b) in &self.buildings {
-            let jobs = self.kind(b).jobs;
-            if jobs == 0 || !self.is_built(id) || !self.connected(b) {
+            let jobs = self.positions(id, b);
+            if jobs == 0 || !self.connected(b) {
                 continue;
             }
             let place = all.entry(b.kind).or_insert(Workplace {
@@ -82,8 +82,12 @@ impl Town {
     }
 
     pub(crate) fn check_staffing(&self, kind: KindId) -> Result<(), Refusal> {
-        let kind = self.rules.kinds.get(kind);
-        let works = kind.is_some_and(|k| k.jobs > 0);
+        let works = self
+            .rules
+            .adventure
+            .buildings
+            .get(kind)
+            .is_some_and(|k| k.jobs > 0 || k.site.as_ref().is_some_and(|s| s.crew > 0));
         works.then_some(()).ok_or(Refusal::NothingThere)
     }
 

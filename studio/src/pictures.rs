@@ -14,6 +14,11 @@ fn list() -> &'static Atlas {
     LIST.get_or_init(app::pictures)
 }
 
+fn nile() -> &'static Atlas {
+    static LIST: OnceLock<Atlas> = OnceLock::new();
+    LIST.get_or_init(app::nile_pictures)
+}
+
 fn sheet() -> &'static Image {
     static SHEET: OnceLock<Image> = OnceLock::new();
     SHEET.get_or_init(|| {
@@ -30,11 +35,19 @@ fn sheet() -> &'static Image {
 }
 
 pub fn of_buildings() -> impl Iterator<Item = &'static str> {
-    list().buildings.iter().map(|b| b.name.as_str())
+    list()
+        .buildings
+        .iter()
+        .chain(&nile().buildings)
+        .map(|b| b.name.as_str())
 }
 
 pub fn of_walkers() -> impl Iterator<Item = &'static str> {
-    list().walkers.iter().map(|w| w.name.as_str())
+    list()
+        .walkers
+        .iter()
+        .chain(&nile().walkers)
+        .map(|w| w.name.as_str())
 }
 
 pub fn of_ground() -> impl Iterator<Item = &'static str> {
@@ -117,14 +130,20 @@ pub fn building(ui: &Ui, name: &str) -> Option<TextureHandle> {
 }
 
 fn building_turn(ui: &Ui, name: &str, side: usize) -> Option<TextureHandle> {
-    let r = list().buildings.iter().find(|b| b.name == name)?.turns[side];
+    let atlas = if name.starts_with("nile-") {
+        nile()
+    } else {
+        list()
+    };
+    let r = atlas.buildings.iter().find(|b| b.name == name)?.turns[side];
     let id = egui::Id::new(("picture", name, side));
     if let Some(ready) = ui.data(|d| d.get_temp(id)) {
         return Some(ready);
     }
+    let image = cut(name, r)?;
     let texture = ui
         .ctx()
-        .load_texture(name, cut(r)?, egui::TextureOptions::LINEAR);
+        .load_texture(name, image, egui::TextureOptions::LINEAR);
     ui.data_mut(|d| d.insert_temp(id, texture.clone()));
     Some(texture)
 }
@@ -152,6 +171,7 @@ fn frame_count(own: &[Picture], name: &str) -> usize {
     list()
         .walkers
         .iter()
+        .chain(&nile().walkers)
         .find(|w| w.name == name)
         .map_or(1, |w| w.headings[0].len())
 }
@@ -168,12 +188,17 @@ fn walker_frame(
         let at = side * p.steps() + now;
         return file(ui, p.files.get(at % p.files.len().max(1))?);
     }
-    let steps = &list().walkers.iter().find(|w| w.name == name)?.headings[side];
+    let steps = &list()
+        .walkers
+        .iter()
+        .chain(&nile().walkers)
+        .find(|w| w.name == name)?
+        .headings[side];
     let id = egui::Id::new(("walker", name, side, now));
     if let Some(ready) = ui.data(|d| d.get_temp(id)) {
         return Some(ready);
     }
-    let image = cut(*steps.get(now)?)?;
+    let image = cut(name, *steps.get(now)?)?;
     let texture = ui
         .ctx()
         .load_texture(name, image, egui::TextureOptions::LINEAR);
@@ -181,8 +206,28 @@ fn walker_frame(
     Some(texture)
 }
 
-fn cut(r: Rect) -> Option<ColorImage> {
-    let (sheet, width) = (sheet().data.as_ref()?, list().size[0] as usize);
+fn cut(name: &str, r: Rect) -> Option<ColorImage> {
+    if name.starts_with("nile-") {
+        static NILE: OnceLock<Image> = OnceLock::new();
+        let image = NILE.get_or_init(|| {
+            Image::from_buffer(
+                app::NILE_PICTURES,
+                ImageType::Extension("png"),
+                CompressedImageFormats::NONE,
+                true,
+                ImageSampler::Default,
+                RenderAssetUsages::MAIN_WORLD,
+            )
+            .expect("Nile art")
+        });
+        region(image, nile(), r)
+    } else {
+        region(sheet(), list(), r)
+    }
+}
+
+fn region(image: &Image, atlas: &Atlas, r: Rect) -> Option<ColorImage> {
+    let (sheet, width) = (image.data.as_ref()?, atlas.size[0] as usize);
     let [x, y, w, h] = [r.x, r.y, r.w, r.h].map(|n| n as usize);
     let rows = (y..y + h).flat_map(|row| &sheet[(row * width + x) * 4..][..w * 4]);
     let bytes: Vec<u8> = rows.copied().collect();
@@ -253,8 +298,13 @@ fn controls(ui: &mut Ui, id: egui::Id, building: bool, count: usize) -> Playback
 /// A footprint selects a building. Walkers stand at the centre of one tile.
 pub fn preview(ui: &mut Ui, own: &[Picture], name: &str, footprint: Option<i32>) -> bool {
     let custom = find(own, name).map(|i| &own[i]);
-    let building = list().buildings.iter().find(|b| b.name == name);
-    let person = list().walkers.iter().find(|w| w.name == name);
+    let atlas = if name.starts_with("nile-") {
+        nile()
+    } else {
+        list()
+    };
+    let building = atlas.buildings.iter().find(|b| b.name == name);
+    let person = atlas.walkers.iter().find(|w| w.name == name);
     let baked = if footprint.is_some() {
         building.is_some()
     } else {
@@ -303,11 +353,11 @@ pub fn preview(ui: &mut Ui, own: &[Picture], name: &str, footprint: Option<i32>)
                 egui::vec2(s.corner[0] as f32, s.corner[1] as f32),
             )
         } else {
-            (width / (b.tiles * list().px_per_tile) as f32, bottom)
+            (width / (b.tiles * atlas.px_per_tile) as f32, bottom)
         }
     } else if let Some(w) = person {
         (
-            app::TILE_W / list().px_per_tile as f32,
+            app::TILE_W / atlas.px_per_tile as f32,
             egui::vec2(w.feet[0] as f32, w.feet[1] as f32),
         )
     } else {

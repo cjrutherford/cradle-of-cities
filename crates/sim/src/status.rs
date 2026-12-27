@@ -14,6 +14,9 @@ pub enum Status {
         days: i32,
     },
     NoRoad,
+    Constructing {
+        remaining: i32,
+    },
     AwaitingSettlers,
     /// The next level needs this and the home has none of it. `passes` says
     /// whether someone who brings it has come by lately.
@@ -71,6 +74,21 @@ impl Town {
             });
         };
         if let Some(missing) = self.site(id) {
+            if self.positions(id, b) > 0 {
+                if self.staffing(b.kind) == Staffing::Closed {
+                    return Some(Status::Closed);
+                }
+                if b.workers == 0 {
+                    return Some(Status::NoWorkers);
+                }
+            }
+            if let Some((done, days)) = self.construction(id)
+                && missing.iter().all(|&n| n == 0)
+            {
+                return Some(Status::Constructing {
+                    remaining: days - done,
+                });
+            }
             // What cannot be had yet is what the player has to see to.
             let mut goods: Vec<GoodId> = (0..missing.len()).filter(|&g| missing[g] > 0).collect();
             goods.sort_by_key(|&g| self.stored(g) > 0);

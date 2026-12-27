@@ -71,3 +71,12 @@ export async function own() {
   if (!reply.ok) throw new Error(`${file} is missing`);
   return new Uint8Array(await reply.arrayBuffer());
 }
+
+export function downloadTown(text) {
+  const url = URL.createObjectURL(new Blob([text], { type: "application/octet-stream" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "Cradle.town";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}

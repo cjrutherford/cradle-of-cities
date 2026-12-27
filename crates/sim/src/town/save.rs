@@ -195,6 +195,12 @@ impl Town {
             let at = self.index(tile);
             self.cover[at] = cover;
         }
+        if roads
+            .iter()
+            .any(|&tile| self.water(tile) && !self.supported(tile, |t| self.is_road(t)))
+        {
+            return None;
+        }
         self.is_road(self.entrance).then_some(())
     }
 
@@ -209,7 +215,17 @@ impl Town {
                 true => (goods, services),
                 false => (0, 0),
             };
-            id <= self.next_id
+            let site_ok = self.site(id).is_none_or(|missing| {
+                kind.site.as_ref().is_some_and(|site| {
+                    missing.iter().zip(&site.goods).all(|(n, total)| n <= total)
+                        && self.world.work_days.get(&id).is_none_or(|&done| {
+                            self.construction(id)
+                                .is_some_and(|(_, days)| done < days * self.positions(id, b).max(1))
+                        })
+                })
+            });
+            site_ok
+                && id <= self.next_id
                 && b.stock.len() == goods
                 && b.used.len() == by_good
                 && b.offered.len() == by_good

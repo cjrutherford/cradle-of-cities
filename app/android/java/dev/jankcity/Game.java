@@ -16,6 +16,35 @@ import java.io.InputStream;
 public final class Game extends NativeActivity {
     private static final int PICKED = 1;
     private Uri file;
+    private static final int LOAD_TOWN = 2, SAVE_TOWN = 3;
+    private Uri town;
+    private byte[] export;
+
+    public synchronized Uri takeTown() {
+        Uri result = town;
+        town = null;
+        return result;
+    }
+
+    private void notice(String text) {
+        runOnUiThread(() -> android.widget.Toast.makeText(this, text, android.widget.Toast.LENGTH_LONG).show());
+    }
+
+    public void transferTown(byte[] bytes) {
+        runOnUiThread(() -> {
+            boolean save = bytes != null;
+            export = bytes;
+            Intent intent = new Intent(save ? Intent.ACTION_CREATE_DOCUMENT : Intent.ACTION_OPEN_DOCUMENT);
+            intent.addCategory(Intent.CATEGORY_OPENABLE).setType(save ? "application/octet-stream" : "*/*");
+            if (save) intent.putExtra(Intent.EXTRA_TITLE, "Cradle.town");
+            try {
+                startActivityForResult(intent, save ? SAVE_TOWN : LOAD_TOWN);
+            } catch (android.content.ActivityNotFoundException e) {
+                export = null;
+                notice("No file picker is available.");
+            }
+        });
+    }
 
     @Override
     protected void onCreate(Bundle before) {
@@ -47,6 +76,30 @@ public final class Game extends NativeActivity {
     @Override
     protected void onActivityResult(int request, int result, Intent answer) {
         super.onActivityResult(request, result, answer);
+        if (request == SAVE_TOWN || request == LOAD_TOWN) {
+            byte[] bytes = export;
+            export = null;
+            if (result != RESULT_OK || answer == null) return;
+            Uri uri = answer.getData();
+            if (uri == null || !ContentResolver.SCHEME_CONTENT.equals(uri.getScheme())) return;
+            if (request == LOAD_TOWN) {
+                synchronized (this) { town = uri; }
+            } else if (bytes != null) {
+                new Thread(() -> {
+                    try (java.io.OutputStream out = getContentResolver().openOutputStream(uri, "wt")) {
+                        if (out == null) throw new IOException();
+                        out.write(bytes);
+                    } catch (IOException | RuntimeException error) {
+                        notice("Could not export this town.");
+                        return;
+                    }
+                    notice("Town exported.");
+                }).start();
+            } else {
+                notice("Please export the town again.");
+            }
+            return;
+        }
         if (request == PICKED && result == RESULT_OK && answer != null) {
             hold(answer.getData());
         }

@@ -288,6 +288,9 @@ fn draw_ground(
                 _ => Kind::Terrain(0),
             },
             World::Game(town) => match town.cover((x, y)) {
+                Some(Cover::Road) if town.water((x, y)) => Kind::Bridge {
+                    along_y: town.is_road((x, y - 1)),
+                },
                 Some(Cover::Road | Cover::Gate(_)) => Kind::Road,
                 Some(Cover::Roadblock) => Kind::Roadblock,
                 _ => Kind::Terrain(town.terrain((x, y)).unwrap_or(0)),
@@ -644,6 +647,14 @@ fn draw_things(
         let colour = mark.map_or(Color::srgb(tint, tint, tint), |m| m.1);
         let colour = colour.with_alpha(finished(&world, b.id));
         let mut shape = building(&world, b, i, colour, &art, &turns);
+        if let World::Game(town) = &*world
+            && let Some((done, days)) = town.construction(b.id)
+        {
+            let above_base = (shape.size.y - b.size as f32 * TILE_H).max(0.0);
+            let lower = above_base * (1.0 - done as f32 / days as f32);
+            shape.size.y -= lower;
+            shape.centre.y -= lower * 0.5;
+        }
         if matches!(&*world, World::Game(_)) {
             effects.feedback(b.id, &mut shape, mark.is_none(), art.0.ball(), &mut things);
         }
@@ -720,6 +731,9 @@ fn finished(world: &World, id: u32) -> f32 {
     let World::Game(town) = world else {
         return 1.0;
     };
+    if let Some((done, days)) = town.construction(id) {
+        return 0.40 + 0.2 * (done * 3 / days) as f32;
+    }
     let site = town.site(id).zip(town.building(id));
     let Some((missing, b)) = site else { return 1.0 };
     let all = town
@@ -740,11 +754,12 @@ fn building(
     turns: &Turns,
 ) -> Thing {
     let view = world.view(turns);
-    let look = match b.look {
-        None => art.0.crowd_building(b.size, id),
-        Some((kind, level)) => art.0.building(kind, level),
+    let (look, facing) = match b.look {
+        None => (art.0.crowd_building(b.size, id), 0),
+        Some((kind, level)) => art.0.placed(kind, level, b.x, b.y),
     };
-    let (index, size) = look.turn(turns.0);
+    let angle = turns.0.wrapping_add(facing);
+    let (index, size) = look.turn(angle);
     let half = b.size as f32 / 2.0;
     let (cx, cy) = (b.x as f32 + half, b.y as f32 + half);
     // From the middle of the footprint to its nearest corner, and up again to
@@ -757,7 +772,7 @@ fn building(
     Thing {
         depth,
         front: [depth, depth + b.size as f32],
-        centre: view.project(cx, cy) + Vec2::Y * lift + look.shift(turns.0),
+        centre: view.project(cx, cy) + Vec2::Y * lift + look.shift(angle),
         size,
         index,
         colour,

@@ -42,6 +42,11 @@ impl Report<'_> {
                 site.load,
                 limits::AMOUNT,
             );
+            self.range(at, "Construction crew", site.crew, limits::CREW);
+            if site.crew > 0 && site.days == 0 {
+                self.error(at, "a crew needs at least one construction day.");
+            }
+            self.range(at, "Construction days", site.days, limits::REST_DAYS);
             self.amounts(at, "is built of", &site.goods);
         }
         if building.trades && building.stores.is_none() {

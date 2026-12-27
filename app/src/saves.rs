@@ -79,6 +79,95 @@ impl Keeper {
 /// Holds the slot of every adventure that the player has won, one on a line.
 const WON: &str = "won";
 
+/// Only remove save data belonging to this library. Imported packages and
+/// preferences share this storage, as can other games in the same browser.
+pub fn reset(games: &Games) -> Result<Keeper, String> {
+    for i in (0..games.all.len())
+        .filter(|&i| i != games.now)
+        .chain([games.now])
+    {
+        let slot = games.slot(i);
+        store::remove_save(&format!("{slot}.town.unreadable"))?;
+        store::remove_save(&format!("{slot}.town"))?;
+    }
+    crate::archive::clear()?;
+    store::remove_save(WON)?;
+    store::remove_save(LAST)?;
+    Ok(Keeper::new(&games.slot(0)))
+}
+
+#[cfg(test)]
+#[test]
+fn reset_preserves_imports_and_preferences() {
+    let all = crate::games().into_iter().map(Package::from).collect();
+    let games = Games {
+        all,
+        now: 1,
+        ours: 1,
+    };
+    for i in 0..2 {
+        let slot = games.slot(i);
+        win(&slot);
+        store::write(&format!("{slot}.town"), "save").unwrap();
+    }
+    store::write(LAST, &games.slot(1)).unwrap();
+    store::write("motion", "reduced").unwrap();
+    store::write("opened/custom.json", "custom").unwrap();
+    let keeper = reset(&games).unwrap();
+    assert!(won().is_empty());
+    assert!((0..2).all(|i| !is_begun(&games.slot(i))));
+    assert_eq!(games.last(), Some(0));
+    assert_eq!(keeper.name, format!("{}.town", games.slot(0)));
+    assert_eq!(store::read("motion").as_deref(), Some("reduced"));
+    assert_eq!(store::read("opened/custom.json").as_deref(), Some("custom"));
+}
+
+#[cfg(test)]
+#[test]
+fn reset_returns_to_title_without_autosaving_the_old_town() {
+    use bevy::ecs::system::RunSystemOnce;
+    let all: Vec<_> = crate::games()
+        .into_iter()
+        .take(2)
+        .map(Package::from)
+        .collect();
+    let games = Games {
+        all,
+        now: 1,
+        ours: 2,
+    };
+    let slot = games.slot(1);
+    let old = crate::new_town(games.all[1].adventure.clone()).unwrap();
+    store::write(&format!("{slot}.town"), &old.save()).unwrap();
+    let mut play = crate::play::Play::default();
+    play.leaving = crate::play::Leaving::Reset;
+    let mut app = App::new();
+    app.init_schedule(crate::Begin)
+        .insert_resource(games)
+        .insert_resource(World::Game(old))
+        .insert_resource(Keeper::new(&slot))
+        .insert_resource(play)
+        .insert_resource(MapEdits(0))
+        .insert_resource(crate::Turns(0))
+        .insert_resource(crate::Camera {
+            centre: Vec2::ZERO,
+            scale: 1.0,
+            show_all: false,
+        })
+        .init_resource::<crate::story::Eye>()
+        .init_resource::<Time<Fixed>>();
+    let world = app.world_mut();
+    crate::try_change_town(world).unwrap();
+    world.run_system_once(keep).unwrap();
+    let games = world.resource::<Games>();
+    assert_eq!(games.now, 0);
+    assert_eq!(
+        world.resource::<crate::play::Play>().stage(),
+        Some(crate::story::Stage::Title)
+    );
+    assert!(!is_begun(&slot) && !is_begun(&games.slot(0)));
+}
+
 pub fn won() -> Vec<String> {
     let all = store::read(WON).unwrap_or_default();
     all.lines().map(String::from).collect()
@@ -326,11 +415,16 @@ pub(crate) mod store {
         paths.into_iter().filter_map(read).collect()
     }
 
+    pub(crate) fn remove_save(name: &str) -> Result<(), String> {
+        let path = folder().ok_or("Save folder unavailable.")?.join(name);
+        match std::fs::remove_file(path) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e.to_string()),
+            _ => Ok(()),
+        }
+    }
+
     pub fn remove(name: &str) {
-        let path = folder().map(|f| f.join(name));
-        if let Some(Err(problem)) = path.map(std::fs::remove_file)
-            && problem.kind() != std::io::ErrorKind::NotFound
-        {
+        if let Err(problem) = remove_save(name) {
             bevy::log::error!("cannot remove {name}: {problem}");
         }
     }
@@ -372,7 +466,9 @@ pub(crate) mod store {
         async fn forget(name: String) -> Result<(), JsValue>;
         #[wasm_bindgen(catch, js_name = own)]
         async fn own_game() -> Result<JsValue, JsValue>;
-        #[wasm_bindgen(catch)]
+        #[wasm_bindgen(js_name = downloadTown, catch)]
+        fn download_town(text: &str) -> Result<(), JsValue>;
+        #[wasm_bindgen(catch, js_name = pick)]
         async fn pick(largest: usize) -> Result<JsValue, JsValue>;
     }
 
@@ -418,6 +514,10 @@ pub(crate) mod store {
     }
 
     /// The bytes of a file that the player chooses, unless they change their mind.
+    pub fn download(text: &str) -> Result<(), String> {
+        download_town(text).map_err(told)
+    }
+
     pub async fn chosen() -> Result<Option<Vec<u8>>, String> {
         let file = pick(package::LARGEST).await.map_err(told)?;
         Ok(file.dyn_ref::<Uint8Array>().map(Uint8Array::to_vec))
@@ -464,6 +564,13 @@ pub(crate) mod store {
                 error!("cannot remove {name}: {}", told(problem));
             }
         });
+    }
+
+    pub(crate) fn remove_save(name: &str) -> Result<(), String> {
+        storage()
+            .ok_or("Browser storage unavailable.")?
+            .remove_item(&key(name))
+            .map_err(told)
     }
 
     fn storage() -> Option<web_sys::Storage> {

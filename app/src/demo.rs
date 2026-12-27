@@ -32,6 +32,11 @@ fn quarter(town: &Town) -> Vec<Command> {
             (x, y),
         )
     };
+    let extra = if content::find(&town.rules().adventure.buildings, "basin").is_some() {
+        "basin"
+    } else {
+        "wheat-farm"
+    };
     let mut orders = vec![
         line((15, 32), (35, 32)),
         line((35, 32), (35, 26)),
@@ -54,8 +59,8 @@ fn quarter(town: &Town) -> Vec<Command> {
         build("watch-post", 17, 31),
         build("architects-office", 18, 30),
         build("infirmary", 20, 30),
-        build("wheat-farm", 4, 19),
-        build("wheat-farm", 8, 19),
+        build(extra, 4, 19),
+        build(extra, 8, 19),
         build("market", 14, 30),
         build("storehouse", 9, 33),
         line((8, 33), (8, 43)),
@@ -75,6 +80,81 @@ fn quarter(town: &Town) -> Vec<Command> {
         build("watch-post", 6, 31),
         build("architects-office", 5, 29),
     ]);
+    let name = town.rules().adventure.name.as_str();
+    let expanded = matches!(
+        name,
+        "The Measure of the Nile" | "The Long Table" | "The Six Steps" | "A Thousand Lamps"
+    );
+    if expanded && extra == "basin" {
+        orders.push(build("basin", 8, 25));
+    }
+    let district = orders.clone();
+    if name == "A Thousand Lamps" {
+        orders.extend([
+            line((12, 33), (12, 44)),
+            build("olive-grove", 13, 39),
+            build("olive-press", 13, 36),
+            build("olive-grove", 13, 42),
+            build("olive-press", 13, 34),
+        ]);
+    }
+    let stone = matches!(name, "The Six Steps" | "A Thousand Lamps");
+    if town.size() >= 128 && expanded {
+        orders.extend([line((3, 33), (3, 55)), line((4, 55), (28, 55))]);
+        if stone {
+            orders.push(build("quarry", 4, 45));
+        }
+        // The same service circuit fits each new district.
+        let add = |orders: &mut Vec<Command>, dx: i32, dy: i32| {
+            for mut cmd in district.clone() {
+                match &mut cmd {
+                    Command::Build(_, (x, y)) | Command::Roadblock((x, y)) => {
+                        *x += dx;
+                        *y += dy;
+                    }
+                    Command::Road(ts) => ts.iter_mut().for_each(|(x, y)| {
+                        *x += dx;
+                        *y += dy;
+                    }),
+                    _ => {}
+                }
+                orders.push(cmd);
+            }
+        };
+        orders.extend([
+            line((28, 55), (63, 55)),
+            line((63, 55), (63, 32)),
+            line((63, 32), (75, 32)),
+        ]);
+        if stone {
+            orders.extend([
+                build("quarry", 64, 45),
+                build("storehouse", 64, 49),
+                build("obelisk", 9, 53),
+            ]);
+            if name == "A Thousand Lamps" {
+                orders.push(build("obelisk", 12, 53));
+            }
+        }
+        add(&mut orders, 60, 0);
+        orders.extend([line((3, 55), (3, 84)), line((4, 84), (15, 84))]);
+        add(&mut orders, 0, 52);
+        if stone {
+            orders.push(if name == "The Six Steps" {
+                build("pyramid", 16, 50)
+            } else {
+                build("shrine", 23, 51)
+            });
+        }
+    }
+    if town.size() >= 128 && matches!(name, "The Measure of the Nile" | "The Long Table") {
+        // Build both neighbourhoods before the final cultural unlock.
+        let late = ["gymnasium", "academy", "stadium"]
+            .map(|id| content::find(&town.rules().adventure.buildings, id).unwrap());
+        let south = line((3, 55), (3, 84));
+        let third = orders.iter().position(|o| *o == south).unwrap();
+        orders[..third].sort_by_key(|cmd| matches!(cmd,Command::Build(k,_) if late.contains(k)));
+    }
     orders
 }
 
@@ -149,7 +229,7 @@ fn salt(town: &Town) -> Vec<Command> {
     v
 }
 
-fn orders(town: &Town) -> Vec<Command> {
+pub(super) fn orders(town: &Town) -> Vec<Command> {
     if matches!(
         town.rules().adventure.name.as_str(),
         "The Salt Kings" | "The Sunken Kingdom"
@@ -158,7 +238,11 @@ fn orders(town: &Town) -> Vec<Command> {
     }
     if matches!(
         town.rules().adventure.name.as_str(),
-        "First City: at your leisure" | "The Long Table"
+        "First City: at your leisure"
+            | "The Long Table"
+            | "The Measure of the Nile"
+            | "The Six Steps"
+            | "A Thousand Lamps"
     ) {
         return quarter(town);
     }
@@ -433,6 +517,15 @@ fn lion(town: &Town) -> Vec<Command> {
     all.push(join("kyrene"));
     all.push(offer());
     all.push(offer());
+    // The original harbour is on the east side of the expanded valley.
+    let offset = town.size() - 64;
+    for command in &mut all {
+        match command {
+            Command::Build(_, (x, _)) => *x += offset,
+            Command::Road(tiles) => tiles.iter_mut().for_each(|(x, _)| *x += offset),
+            _ => {}
+        }
+    }
     all
 }
 
@@ -537,6 +630,13 @@ fn sails(town: &Town) -> Vec<Command> {
 
 /// Nobody marches while raiders are expected at home.
 fn is_time(town: &Town, order: &Command) -> bool {
+    // Keep a reserve for food and services when opening the third district.
+    if let Command::Road(path) = order
+        && path.first() == Some(&(3, 55))
+        && path.last() == Some(&(3, 84))
+    {
+        return town.chapter() == town.rules().adventure.chapters.len() && town.money() >= 2600;
+    }
     let marches = matches!(order, Command::Errand(Errand::March { .. }));
     let quiet = || town.under_attack().is_none() && town.threats().next().is_none();
     let last = || {
@@ -905,6 +1005,20 @@ mod tests {
                 }
             }
         }
+        if town.outcome() != Outcome::Won {
+            println!(
+                "next {:?}, labour {:?}, people {}, homes {}, construction {:?}",
+                queue.peek().map(|c| (c, town.check(c))),
+                town.labour(),
+                town.people(),
+                town.buildings()
+                    .filter(|(_, b)| town.kind(b).is_home())
+                    .count(),
+                town.buildings()
+                    .filter_map(|(id, b)| Some((b.kind, town.construction(id)?, town.site(id))))
+                    .collect::<Vec<_>>()
+            );
+        }
         println!(
             "{} {level}: {:?}, days {durations:?}, met on entry {ready:?}, uncompleted days {days}, funds {}, reached {:?}, distinctions {:?}",
             a.name,
@@ -915,6 +1029,217 @@ mod tests {
         );
 
         (town, durations)
+    }
+
+    #[test]
+    #[ignore = "compare expanded districts on Standard and Hard"]
+    fn expansion_probe() {
+        std::thread::scope(|scope| {
+            for a in crate::games() {
+                if !matches!(
+                    a.name.as_str(),
+                    "The Six Steps"
+                        | "The Measure of the Nile"
+                        | "The Long Table"
+                        | "A Thousand Lamps"
+                ) {
+                    continue;
+                }
+                if let Ok(name) = std::env::var("CAMPAIGN")
+                    && !a.name.contains(&name)
+                {
+                    continue;
+                }
+                for level in ["standard", "hard"] {
+                    if std::env::var("LEVEL").is_ok_and(|l| l != level) {
+                        continue;
+                    }
+                    let a = a.clone();
+                    scope.spawn(move || {
+                        let (town, days) = play_campaign(&a, level, 192, &[]);
+                        assert_eq!(town.outcome(), Outcome::Won, "{} {level}", a.name);
+                        assert_eq!(days.len(), 1 + a.chapters.len());
+                        assert!(days.iter().all(|d| *d > 1));
+                        assert!(town.people() > 2 * 16 * 44);
+                        assert!((28..63).any(|x| town.bridge((x, 55))));
+                    });
+                }
+            }
+        });
+    }
+
+    #[test]
+    fn six_steps_quarry_tradeoff() {
+        let a = crate::games()
+            .into_iter()
+            .find(|a| a.name == "The Six Steps")
+            .unwrap();
+        let quarry = content::find(&a.buildings, "quarry").unwrap();
+        let limestone = content::find(&a.goods, "limestone").unwrap();
+        let town = Town::at(&a, "standard", crate::SEED).unwrap();
+        let plan = orders(&town);
+        let first = plan
+            .iter()
+            .position(|o| *o == Command::Build(quarry, (4, 45)))
+            .unwrap();
+        let end = plan
+            .iter()
+            .position(|o| *o == Command::Build(quarry, (64, 45)))
+            .unwrap();
+        let measure = |extra: &[Command]| {
+            let mut city = town.clone();
+            let mut queue = plan[..first].iter().chain(extra).peekable();
+            let mut hundred = None;
+            for day in 0..1800 {
+                while queue.next_if(|cmd| city.apply(cmd).is_ok()).is_some() {}
+                if city.totals(limestone).made >= 100 {
+                    hundred.get_or_insert(day);
+                }
+                if city.totals(limestone).made >= 200 {
+                    return (hundred.unwrap(), day);
+                }
+                for _ in 0..TICKS_PER_DAY {
+                    city.step();
+                }
+            }
+            panic!("No stone. Next order {:?}", queue.peek());
+        };
+        let compact = measure(&plan[first..=first]);
+        let split = measure(&[
+            Command::Build(quarry, (4, 44)),
+            Command::Build(quarry, (4, 47)),
+        ]);
+        let east = measure(&plan[first..=end]);
+        println!(
+            "Days from founding to cut 100 and 200 blocks: local {compact:?}, split west {split:?}, both banks {east:?}"
+        );
+        assert!(east.1 < split.1 && east.1 < compact.1);
+    }
+
+    fn nile() -> content::Adventure {
+        crate::games()
+            .into_iter()
+            .find(|a| a.name == "The Measure of the Nile")
+            .unwrap()
+    }
+
+    #[test]
+    fn expanded_maps_have_room_reachable_by_road() {
+        for a in crate::games() {
+            if a.map.size() == 112 {
+                continue;
+            } // existing maritime capitals
+            assert_eq!(a.map.size(), 128, "{}", a.name);
+            let town = Town::new(a.clone(), crate::SEED).unwrap();
+            let mut seen = std::collections::HashSet::from([town.entrance()]);
+            let mut queue = vec![town.entrance()];
+            while let Some((x, y)) = queue.pop() {
+                for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+                    let mut tile = (x + dx, y + dy);
+                    if town.water(tile) {
+                        while town.water(tile) {
+                            tile = (tile.0 + dx, tile.1 + dy);
+                        }
+                        let span = crate::route::corner_path((x, y), tile);
+                        if !crate::route::could_be_road(&town, &span) {
+                            continue;
+                        }
+                    }
+                    if town.terrain(tile).is_some_and(|i| a.terrain[i].buildable)
+                        && town.climbs((x, y), tile)
+                        && seen.insert(tile)
+                    {
+                        queue.push(tile);
+                    }
+                }
+            }
+            assert!(
+                seen.len() >= 11000,
+                "{}: {} accessible tiles",
+                a.name,
+                seen.len()
+            );
+        }
+    }
+
+    #[test]
+    fn nile_seasons_repeat_across_saves() {
+        let a = nile();
+        let field = content::find(&a.buildings, "wheat-farm").unwrap();
+        let basin = content::find(&a.buildings, "basin").unwrap();
+        let mut town = Town::at(&a, "standard", crate::SEED).unwrap();
+        for (month, rate) in [(1, 170), (5, 40), (9, 100), (13, 170), (17, 40)] {
+            let target = (month - 1) * town.rules().month as u64 + TICKS_PER_DAY as u64;
+            while town.ticks() < target {
+                town.step();
+            }
+            town = Town::load(&town.save()).unwrap();
+            assert_eq!(town.output(field), rate);
+            assert_eq!(town.output(basin), 100);
+        }
+    }
+
+    #[test]
+    fn pyramid_deliveries_survive_a_mid_build_save() {
+        let a = crate::games()
+            .into_iter()
+            .find(|a| a.name == "The Six Steps")
+            .unwrap();
+        let pyramid = content::find(&a.buildings, "pyramid").unwrap();
+        let stone = content::find(&a.goods, "limestone").unwrap();
+        let mut town = Town::at(&a, "standard", crate::SEED).unwrap();
+        let mut orders = orders(&town).into_iter().peekable();
+        let mut loaded = None;
+        for _ in 0..7200 {
+            while orders
+                .next_if(|command| is_time(&town, command) && town.apply(command).is_ok())
+                .is_some()
+            {}
+            for _ in 0..TICKS_PER_DAY {
+                town.step();
+            }
+            let site = town
+                .buildings()
+                .find(|(_, b)| b.kind == pyramid)
+                .map(|(id, _)| id);
+            if let Some(id) = site {
+                if loaded.is_none()
+                    && let Some(needs) = town.site(id)
+                    && (1..180).contains(&needs[stone])
+                {
+                    assert_eq!(town.reached()[0], (0, 1));
+                    let restored = Town::load(&town.save()).unwrap();
+                    assert_eq!(restored.site(id), Some(needs));
+                    town = restored;
+                    loaded = Some(id);
+                }
+                if town.is_built(id) {
+                    assert_eq!(loaded, Some(id));
+                    assert_eq!(town.reached()[0], (1, 1));
+                    return;
+                }
+            }
+        }
+        panic!("the pyramid never received all its deliveries");
+    }
+
+    #[test]
+    fn monument_campaigns_can_be_won() {
+        let games = crate::games();
+        for name in ["The Six Steps", "A Thousand Lamps", "The Long Table"] {
+            let a = games.iter().find(|a| a.name == name).unwrap();
+            let (town, days) = play_campaign(a, "standard", 180, &[]);
+            assert_eq!(town.outcome(), Outcome::Won, "{name}");
+            assert_eq!(days.len(), a.chapters.len() + 1);
+        }
+    }
+
+    #[test]
+    fn nile_campaign_can_be_won() {
+        let a = nile();
+        let (town, days) = play_campaign(&a, "standard", 180, &[]);
+        assert_eq!(town.outcome(), Outcome::Won);
+        assert_eq!(days.len(), 5);
     }
 
     #[test]
@@ -1137,7 +1462,7 @@ mod tests {
     #[test]
     fn a_sensible_town_completes_both_common_crown_adventures() {
         for (game, last) in [(7, 3), (8, 2)] {
-            let town = played(game, 60);
+            let town = played(game, if game == 7 { 120 } else { 60 });
             assert_eq!(town.chapter(), last);
             assert!(
                 town.outcome() == Outcome::Won,

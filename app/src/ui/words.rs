@@ -64,7 +64,31 @@ pub fn totals(town: &Town) -> Vec<Total> {
         }
     }
     let month = town.ticks() / rules.month as u64 + 1;
-    all.push(total("Month", month.to_string(), false));
+    // Read the calendar from the same recurring events that change farm output.
+    let season = adventure
+        .events
+        .iter()
+        .filter_map(|event| {
+            let content::When::Month {
+                month: start,
+                every: Some(12),
+            } = event.when
+            else {
+                return None;
+            };
+            if !matches!(event.id.as_str(), "akhet" | "peret" | "shemu")
+                || start as u64 > (month - 1) % 12 + 1
+            {
+                return None;
+            }
+            Some((start, event.name.split('·').next()?.trim()))
+        })
+        .max_by_key(|&(start, _)| start);
+    let date = season.map_or_else(
+        || month.to_string(),
+        |(_, name)| format!("{month} · {name}"),
+    );
+    all.push(total("Month", date, false));
     all
 }
 
@@ -88,6 +112,30 @@ pub fn message(play: &Play, town: &Town) -> Said {
         return Said::new(
             "Start again?",
             "This gives up your town and begins a new one. It cannot be brought back.",
+        );
+    }
+    if let Leaving::AskedArchive(op) = play.leaving {
+        use crate::archive::{Op, SLOTS};
+        return match op {
+            Op::Save(i) => Said::new(
+                format!("Overwrite {}?", SLOTS[i]),
+                "The previous save in this slot will be lost.",
+            ),
+            Op::Delete(i) => Said::new(
+                format!("Delete {}?", SLOTS[i]),
+                "This removes the manual save. Your autosave stays.",
+            ),
+            Op::Load(i) => Said::new(
+                format!("Load {}?", SLOTS[i]),
+                "This replaces the autosave for the saved adventure. Any later progress in that town will be lost.",
+            ),
+            _ => unreachable!(),
+        };
+    }
+    if play.leaving == Leaving::AskedReset {
+        return Said::new(
+            "Reset all progress?",
+            "Erase all manual saves, autosaves and campaign progress here? This cannot be undone. Your imported adventures and settings will stay.",
         );
     }
     if play.leaving == Leaving::AskedRemove {
@@ -133,6 +181,26 @@ pub fn message(play: &Play, town: &Town) -> Said {
                 title,
                 format!("{cost} {currency}.{touching} The appeal here is {appeal}."),
             ),
+            Ok(cost)
+                if let Command::Road(tiles) = plan
+                    && tiles.iter().any(|&t| town.water(t) && !town.is_road(t)) =>
+            {
+                Said::new(
+                    "Bridge",
+                    format!(
+                        "{cost} {currency} total. Gold marks the timber deck. Ships can pass underneath."
+                    ),
+                )
+            }
+            Ok(_)
+                if let Command::Remove(tiles) = plan
+                    && town.bridge_removal(tiles).iter().any(|&t| town.bridge(t)) =>
+            {
+                Said::new(
+                    "Remove bridge",
+                    "Clearing a deck or its approach removes the entire span marked in red.",
+                )
+            }
             Ok(cost) if play.draft().is_some() => Said::new(
                 "Road",
                 format!(
@@ -145,6 +213,21 @@ pub fn message(play: &Play, town: &Town) -> Said {
                 title,
                 format!("{cost} {currency}.{touching} Blue ground: where its walker goes."),
             ),
+            Ok(cost)
+                if let Some((kind, at)) = play.planned_building()
+                    && let Some(t) = place::required_ground(town, kind) =>
+            {
+                let n = town.rules().kinds[kind].size;
+                let count = place::coverage(town, kind, at);
+                Said::new(
+                    title,
+                    format!(
+                        "{cost} {currency}. {count}/{} tiles on {}.{touching}",
+                        n * n,
+                        adventure.terrain[t].name
+                    ),
+                )
+            }
             Ok(cost) if built.is_some() => {
                 Said::new(title, format!("{cost} {currency}.{touching}"))
             }
@@ -179,7 +262,10 @@ pub fn message(play: &Play, town: &Town) -> Said {
         Tool::Look => Said::default(),
         Tool::Road => {
             let about = match unlinked(town).count() {
-                0 => "Drag to lay a road, or tap where it starts. You can change it before it is built.".into(),
+                0 => format!(
+                    "Drag a road straight from bank to bank to build a bridge. Each water tile costs {} {currency}.",
+                    town.rules().adventure.rules.road_cost * sim::town::BRIDGE_COST
+                ),
                 1 => "No road reaches the building in orange. Tap it to lead one there.".into(),
                 n => format!(
                     "No road reaches the {n} buildings in orange. Tap one to lead a road there."
@@ -206,6 +292,16 @@ pub fn message(play: &Play, town: &Town) -> Said {
                     .map(|g| format!("{} {}", g.amount, name_of(&adventure.goods, &g.good)))
                     .collect();
                 cost += &format!(", and {} from the stores", goods.join(", "));
+                if site.crew > 0 {
+                    cost += &format!(
+                        ". {} builders, {} {currency} per month at full staffing",
+                        site.crew,
+                        wages(town, site.crew)
+                    );
+                }
+                if site.days > 0 {
+                    cost += &format!(". Three phases, {} work days", site.days);
+                }
             }
             let mut about = format!("{cost}. {}\n{ground}", b.description);
             if let Some(batch) = super::economy::batch(adventure, kind) {
@@ -260,7 +356,13 @@ fn needs_ground(town: &Town, kind: usize) -> String {
             "Tap a road. Your people pass, and enemies have to break it.".into()
         }
         _ if crate::play::in_rows(town, kind) => "Drag to lay a row of them.".into(),
-        Some(t) => format!("Tap some {} beside a road.", adventure.terrain[t].name),
+        Some(t) => {
+            let n = town.rules().kinds[kind].size;
+            format!(
+                "Blue marks {}. Cover at least one tile with a clear, level {n}×{n} plot. More gives higher output.",
+                adventure.terrain[t].name
+            )
+        }
         None if !needs_road => "Tap any free place.".into(),
         None => "Tap a place beside a road.".into(),
     }
@@ -399,15 +501,29 @@ fn worded(town: &Town, goals: &[Goal], reached: Vec<(i32, i32)>) -> Vec<(i32, i3
         let what = match goal {
             Goal::People { .. } => "people".into(),
             Goal::Money { .. } => adventure.rules.currency.clone(),
-            Goal::Homes {
+            Goal::Residents {
+                building, level, ..
+            }
+            | Goal::Homes {
                 building, level, ..
             } => {
                 let found = content::find(&adventure.buildings, building);
                 let home = found.and_then(|b| adventure.buildings[b].home.as_ref());
                 let level = home.and_then(|h| h.levels.get(*level));
-                format!("homes at {} or better", level.map_or("", |l| &l.name))
+                let unit = if matches!(goal, Goal::Residents { .. }) {
+                    "residents in"
+                } else {
+                    "homes at"
+                };
+                format!("{unit} {} or better", level.map_or("", |l| &l.name))
             }
             Goal::Exported { good, .. } => format!("{} exported", name_of(&adventure.goods, good)),
+            Goal::Produced { good, .. } => {
+                format!("{} made this chapter", name_of(&adventure.goods, good))
+            }
+            Goal::Working { building, .. } => {
+                format!("fully staffed {}", name_of(&adventure.buildings, building))
+            }
             Goal::Stored { good, .. } => {
                 let good = content::find(&adventure.goods, good);
                 format!("{} stored", good.map_or("", |g| &adventure.goods[g].name))
@@ -628,6 +744,9 @@ pub fn why(town: &Town, b: &Building, status: Status) -> String {
     let adventure = &town.rules().adventure;
     let good = |good: usize| &adventure.goods[good].name;
     let text = match status {
+        Status::Constructing { remaining } => {
+            return format!("All supplies delivered. {remaining} days of work left at full speed.");
+        }
         Status::Unbuilt {
             good: id,
             missing,

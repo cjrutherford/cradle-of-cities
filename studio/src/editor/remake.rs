@@ -36,12 +36,15 @@ impl Same {
     fn goal(&self, made: &Adventure, goal: &Goal) -> Goal {
         let mut goal = goal.clone();
         match &mut goal {
-            Goal::Homes { building, .. } | Goal::Buildings { building, .. } => {
+            Goal::Residents { building, .. }
+            | Goal::Homes { building, .. }
+            | Goal::Working { building, .. }
+            | Goal::Buildings { building, .. } => {
                 *building = self.building(made, building);
             }
-            Goal::Exported { good, .. } | Goal::Stored { good, .. } => {
-                *good = made.goods[self.good(good)].id.clone()
-            }
+            Goal::Exported { good, .. }
+            | Goal::Produced { good, .. }
+            | Goal::Stored { good, .. } => *good = made.goods[self.good(good)].id.clone(),
             Goal::People { .. } | Goal::Money { .. } => {}
             Goal::Favour { god, .. } => *god = twin(&self.0.gods, &made.gods, god),
             Goal::Hero { hero } => *hero = twin(&self.0.heroes, &made.heroes, hero),

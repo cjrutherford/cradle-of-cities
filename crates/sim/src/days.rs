@@ -65,6 +65,7 @@ impl Town {
             if !self.is_built(id) {
                 if (self.tick + u64::from(id)).is_multiple_of(day) {
                     self.send_builder(id);
+                    self.advance_site(id);
                 }
                 continue;
             }
@@ -397,6 +398,9 @@ impl Town {
         b.made -= batch;
         b.stock[makes.good] += makes.amount;
         self.totals[makes.good].made += i64::from(makes.amount);
+        if let Some(count) = self.world.produced.get_mut(&makes.good) {
+            *count = count.saturating_add(makes.amount);
+        }
         for &(good, amount) in &makes.uses {
             b.stock[good] -= amount;
             self.totals[good].used += i64::from(amount);

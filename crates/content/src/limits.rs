@@ -22,6 +22,7 @@ pub const DAYS: Range = 1..=1_000;
 pub const REST_DAYS: Range = 0..=1_000;
 pub const SETTLERS: Range = 1..=50;
 pub const SIZE: Range = 1..=6;
+pub const CREW: Range = 0..=500;
 pub const JOBS: Range = 0..=100;
 pub const ROAD_REACH: Range = 1..=4;
 pub const CLIMB: Range = 0..=crate::Map::HIGHEST;

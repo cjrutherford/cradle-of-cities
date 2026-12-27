@@ -443,6 +443,46 @@ fn nothing_works_without_a_road_and_each_building_says_so() {
 }
 
 #[test]
+fn bridge_carries_settlers_and_keeps_the_shipping_channel_open() {
+    let mut town = empty(|a| {
+        for x in 18..22 {
+            for y in 0..40 {
+                a.map.set_ground(x, y, 'w');
+            }
+        }
+    });
+    let water = content::find(&town.rules().adventure.terrain, "water").unwrap();
+    let before = town.money();
+    let path = |last| Command::Road((15..=last).map(|x| (x, 32)).collect());
+    assert_eq!(town.apply(&path(20)), Err(Refusal::NeedsBanks));
+    assert_eq!(town.money(), before);
+    let price = town.rules().adventure.rules.road_cost;
+    assert_eq!(town.apply(&path(25)), Ok(price * (6 + 4 * 4)));
+    assert_eq!(town.apply(&path(25)), Ok(0));
+    assert!(town.is_joined((25, 32)));
+    assert_eq!(
+        town.check(&Command::Road(vec![(19, 31)])),
+        Err(Refusal::NeedsBanks)
+    );
+    assert!(town.check(&Command::Roadblock((19, 32))).is_err());
+    let mut town = Town::load(&town.save()).unwrap();
+    let lane = town.sea_lane((17, 36), 1, water, 0).unwrap();
+    assert!(lane.iter().any(|&t| town.bridge(t)));
+    order(&mut town, Command::Build(kind("house"), (23, 33)));
+    run(&mut town, 1500);
+    assert!(town.people() > 0);
+    let mut other = town.clone();
+    order(&mut other, Command::Remove(vec![(17, 32)]));
+    assert!(!other.is_road((20, 32)));
+    order(&mut town, Command::Remove(vec![(20, 32)]));
+    assert!(!town.is_joined((25, 32)));
+    for x in 18..22 {
+        assert!(!town.is_road((x, 32)) && town.water((x, 32)));
+    }
+    assert!(town.is_road((17, 32)) && town.is_road((22, 32)));
+}
+
+#[test]
 fn refusals_change_nothing() {
     let mut town = empty(|_| {});
     let (_, y) = town.entrance();
@@ -460,7 +500,7 @@ fn refusals_change_nothing() {
             Refusal::NeedsTerrain(meadow),
         ),
         (Command::Build(kind("house"), (50, 0)), Refusal::BadGround),
-        (Command::Road(vec![(50, 1), (50, 0)]), Refusal::BadGround),
+        (Command::Road(vec![(50, 1), (50, 0)]), Refusal::NeedsBanks),
         (Command::Build(99, (4, 4)), Refusal::NothingThere),
         (Command::Roadblock((4, 4)), Refusal::NeedsRoad),
         (Command::Remove(vec![(4, 4)]), Refusal::NothingThere),
@@ -485,6 +525,63 @@ fn roads_cost_only_what_is_new() {
     let road = Command::Road(vec![(15, y), (16, y), (17, y), (17, y)]);
     assert_eq!(town.apply(&road), Ok(8));
     assert_eq!(town.apply(&road), Ok(0));
+}
+
+#[test]
+fn district_objectives_measure_occupancy_staff_and_local_batches() {
+    let output = Goal::Produced {
+        good: "food".into(),
+        amount: 1000,
+    };
+    let mut town = build_reference(Roaming::Patrol, |a| {
+        a.goals = vec![output.clone()];
+        a.chapters = vec![chapter("again", vec![output.clone()])];
+        a.events.clear();
+    });
+    let people = Goal::Residents {
+        building: "house".into(),
+        level: 0,
+        count: 100,
+    };
+    let active = Goal::Working {
+        building: "farm".into(),
+        count: 1,
+    };
+    assert_eq!(town.progress(&people).0, 0);
+    assert_eq!(town.progress(&active).0, 0);
+    let house = find(&town, "house")[0];
+    town.buildings.get_mut(&house).unwrap().people = 6;
+    assert_eq!(town.progress(&people).0, 6);
+    assert_eq!(
+        town.progress(&Goal::Residents {
+            building: "house".into(),
+            level: 1,
+            count: 100
+        })
+        .0,
+        0
+    );
+    let farm = find(&town, "farm")[0];
+    town.buildings.get_mut(&farm).unwrap().workers = town.rules().kinds[kind("farm")].jobs;
+    assert_eq!(town.progress(&active).0, 1);
+    town.apply(&Command::Staff(kind("farm"), Staffing::Closed))
+        .unwrap();
+    assert_eq!(town.progress(&active).0, 0);
+    town.apply(&Command::Staff(kind("farm"), Staffing::First))
+        .unwrap();
+    town.totals[0].made += 100;
+    assert_eq!(town.progress(&output).0, 0);
+    for _ in 0..5000 {
+        town.step();
+        if town.progress(&output).0 > 0 {
+            break;
+        }
+    }
+    assert!(town.progress(&output).0 > 0);
+    let mut loaded = Town::load(&town.save()).unwrap();
+    assert_eq!(loaded.progress(&output), town.progress(&output));
+    loaded.advance();
+    assert_eq!(loaded.progress(&output).0, 0);
 }
 
 #[test]

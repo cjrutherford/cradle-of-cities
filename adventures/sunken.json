@@ -2604,6 +2604,7 @@
   ],
   "picture": "story-sunken",
   "campaign": {
+    "civilization": "Greece",
     "name": "The Sunken Kingdom",
     "picture": "story-sunken",
     "chart": "story-islands",

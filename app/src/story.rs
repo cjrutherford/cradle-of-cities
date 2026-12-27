@@ -21,6 +21,8 @@ pub enum Stage {
     Adventures,
     /// How loud everything is.
     Sound,
+    Saves,
+    Slot(usize),
     /// The first page of the campaign that this game begins.
     Campaign(usize),
     /// By position in the adventure.
@@ -112,7 +114,14 @@ impl Play {
             _ if self.asks() => return None,
             (KeyCode::ArrowRight, Stage::Scene { .. }) => Action::Next,
             (_, Stage::Scene { .. }) if on => Action::Next,
-            (_, Stage::Adventures | Stage::Sound | Stage::Campaign(_)) if on => return None,
+            (
+                _,
+                Stage::Adventures
+                | Stage::Sound
+                | Stage::Saves
+                | Stage::Slot(_)
+                | Stage::Campaign(_),
+            ) if on => return None,
             _ if on => Action::Begin,
             (KeyCode::Escape, _) => Action::Leave,
             _ => return None,
@@ -137,6 +146,7 @@ impl Play {
                     }
                 }
             }
+            Action::Civilization(group) => self.civilization = group,
             Action::Choose(level) => self.level = Some(level),
             Action::Begin => match self.stages.last() {
                 Some(Stage::Briefing) if is_unbegun(town) => {
@@ -166,7 +176,12 @@ impl Play {
         self.stages.retain(|s| {
             !matches!(
                 s,
-                Stage::Title | Stage::Adventures | Stage::Sound | Stage::Campaign(_)
+                Stage::Title
+                    | Stage::Adventures
+                    | Stage::Sound
+                    | Stage::Saves
+                    | Stage::Slot(_)
+                    | Stage::Campaign(_)
             )
         });
     }
@@ -275,6 +290,29 @@ impl Games {
         all
     }
 
+    /// Group campaign heads only, preserving library order and original game IDs.
+    pub fn civilizations(&self, campaigns: &[usize]) -> Vec<(&str, Vec<usize>)> {
+        let mut groups: Vec<(&str, Vec<usize>)> = Vec::new();
+        for &game in campaigns {
+            let Some(campaign) = &self.all[game].adventure.campaign else {
+                continue;
+            };
+            let name = match campaign.civilization.trim() {
+                "" => "Other",
+                label => label,
+            };
+            if let Some((_, members)) = groups
+                .iter_mut()
+                .find(|(label, _)| label.eq_ignore_ascii_case(name))
+            {
+                members.push(game);
+            } else {
+                groups.push((name, vec![game]));
+            }
+        }
+        groups
+    }
+
     /// The games that begin a campaign, and those that are in none.
     pub fn sorted(&self) -> (Vec<usize>, Vec<usize>) {
         let begins = |i: &usize| self.all[*i].adventure.campaign.is_some();
@@ -341,6 +379,72 @@ mod tests {
     }
 
     #[test]
+    fn civilization_filters_keep_campaign_ids_and_back_navigation() {
+        let mut games = all();
+        let (heads, _) = games.sorted();
+        let groups = games.civilizations(&heads);
+        assert_eq!(groups[0].0, "Greece");
+        assert_eq!(groups[0].1.len(), 8);
+        assert_eq!(groups[1].0, "Egypt");
+        assert_eq!(
+            names(&games, &groups[1].1),
+            [
+                "The Measure of the Nile",
+                "The Six Steps",
+                "A Thousand Lamps"
+            ]
+        );
+        let egypt = groups[1].1[0];
+        let mut town = Town::new(games.all[0].adventure.clone(), 1).unwrap();
+        let mut play = Play::welcome(&town).with_title();
+        let before = town.checksum();
+        for action in [
+            Action::Show(Stage::Adventures),
+            Action::Civilization(Some(1)),
+            Action::Show(Stage::Campaign(egypt)),
+            Action::Leave,
+        ] {
+            play.act(action, &mut town);
+        }
+        assert_eq!(play.stage(), Some(Stage::Adventures));
+        assert_eq!(play.civilization, Some(1));
+        play.act(Action::Civilization(None), &mut town);
+        assert_eq!(play.civilization, None);
+        assert_eq!(town.checksum(), before);
+        assert_eq!(play.leaving, Leaving::No);
+
+        games.all[heads[0]]
+            .adventure
+            .campaign
+            .as_mut()
+            .unwrap()
+            .civilization
+            .clear();
+        games.all[heads[1]]
+            .adventure
+            .campaign
+            .as_mut()
+            .unwrap()
+            .civilization = " greece ".into();
+        let groups = games.civilizations(&heads);
+        assert_eq!(groups.len(), 3);
+        assert_eq!(groups[0], ("Other", vec![heads[0]]));
+        assert_eq!(groups[1].1.len(), 7);
+    }
+
+    #[test]
+    fn civilization_labels_do_not_mark_old_towns_as_changed() {
+        let mut a = crate::games().remove(0);
+        let mut old = a.clone();
+        old.campaign.as_mut().unwrap().civilization.clear();
+        let old = content::Adventure::read(&old.write()).unwrap();
+        let town = Town::at(&old, "standard", 1).unwrap();
+        assert!(!Play::welcome_back(&town, &a).stale);
+        a.rules.road_cost += 1;
+        assert!(Play::welcome_back(&town, &a).stale);
+    }
+
+    #[test]
     fn a_campaign_holds_all_that_follow_its_first() {
         let mut games = all();
         let (campaigns, alone) = games.sorted();
@@ -354,7 +458,10 @@ mod tests {
                 "The Oracle’s Warning",
                 "The Labours of the Crown",
                 "The Broken League",
-                "The Sunken Kingdom"
+                "The Sunken Kingdom",
+                "The Measure of the Nile",
+                "The Six Steps",
+                "A Thousand Lamps"
             ]
         );
         let counts = campaigns
@@ -367,7 +474,7 @@ mod tests {
                     .sum::<usize>()
             })
             .collect::<Vec<_>>();
-        assert_eq!(counts, [14, 7, 8, 9, 8, 10, 12, 12]);
+        assert_eq!(counts, [14, 7, 8, 9, 8, 10, 12, 12, 5, 4, 4]);
         let crown = games.chain(campaigns[1]);
         assert_eq!(names(&games, &crown), ["The Long Table", "The Last Seat"]);
         let chain = games.chain(campaigns[0]);

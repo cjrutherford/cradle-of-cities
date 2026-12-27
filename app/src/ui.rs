@@ -146,6 +146,8 @@ enum Needs {
     Plan,
     /// A building that is planned, and can be moved.
     Nudge,
+    FindSite,
+    ConfirmPlan,
     /// What the workshop has.
     Shop,
     Page(Page),
@@ -862,7 +864,8 @@ fn answers(c: &mut ChildSpawnerCommands, kit: &Kit) {
         };
         r.spawn(nudge(Icon::UpLeft, 3));
         r.spawn(nudge(Icon::DownLeft, 2));
-        r.spawn(kit.words("Confirm", Action::Confirm));
+        r.spawn((Needs::ConfirmPlan, kit.words("Confirm", Action::Confirm)));
+        r.spawn((Needs::FindSite, kit.words("Find site", Action::FindSite)));
         r.spawn(kit.words("Cancel", Action::Cancel));
         r.spawn(nudge(Icon::DownRight, 1));
         r.spawn(nudge(Icon::UpRight, 0));
@@ -1134,7 +1137,20 @@ fn show_state(
     let tabs = inspected.map_or_else(Vec::new, |id| panel::tabs(town, id));
     let tab = play.tab_of(town);
     let helped = inspected.and_then(|id| panel::state(town, id)?.remedy);
-    let refused = play.plan.as_ref().is_some_and(|p| town.check(p).is_err());
+    let refusal = play.plan.as_ref().and_then(|p| town.check(p).err());
+    let find_site = play.planned_building().is_some_and(|(kind, _)| {
+        crate::place::required_ground(town, kind).is_some()
+            && matches!(
+                refusal,
+                Some(
+                    sim::town::Refusal::NeedsTerrain(_)
+                        | sim::town::Refusal::OffMap
+                        | sim::town::Refusal::BadGround
+                        | sim::town::Refusal::Occupied
+                        | sim::town::Refusal::Uneven
+                )
+            )
+    });
     for (needs, mut node) in &mut parts {
         let show = match needs {
             Needs::Field(part) => field::shows(*part, &world, town, &play),
@@ -1181,6 +1197,8 @@ fn show_state(
                 play.page.is_none() && !play.asks() && town.squads().iter().any(own)
             }
             Needs::Plan => play.asks(),
+            Needs::FindSite => find_site,
+            Needs::ConfirmPlan => !find_site,
             Needs::Nudge => play.planned_building().is_some(),
             Needs::Undo => play.can_undo(),
             Needs::Staff(kind) => work::stands(town, *kind),
@@ -1216,9 +1234,10 @@ fn show_state(
             Action::Tool(tool) => tool == play.tool,
             Action::Coverage(i) => play.coverage == Some(i),
             Action::Menu(category) => play.menu == Some(category),
+            Action::Civilization(group) => group == play.civilization,
             Action::Choose(level) => level == play.chosen_level(town),
             Action::Pause => play.paused,
-            Action::Confirm => !refused,
+            Action::Confirm => refusal.is_none(),
             Action::Tab(own) => own == tab,
             // The orange of the others would hide the amounts that are short.
             Action::Page(Page::Books) => {

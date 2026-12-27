@@ -266,6 +266,7 @@ pub struct Sheet {
     crowd_walkers: Vec<WalkerArt>,
     /// Where the pictures that come with the game are, by name.
     named: HashMap<String, usize>,
+    villa_styles: Vec<BuildingArt>,
 }
 
 /// Art, and the name of the picture that should replace it, if any.
@@ -279,6 +280,25 @@ impl Sheet {
     pub fn building(&self, kind: usize, level: usize) -> &BuildingArt {
         let looks = &self.kinds[kind];
         &looks[level.min(looks.len() - 1)].art
+    }
+
+    /// Vary the orientation of neighbouring courtyard homes. Position stays
+    /// constant across camera turns, upgrades and save/load.
+    pub fn placed(&self, kind: usize, level: usize, x: i32, y: i32) -> (&BuildingArt, u8) {
+        let looks = &self.kinds[kind];
+        let look = &looks[level.min(looks.len() - 1)];
+        if !look.sprite.starts_with("nile-house-") {
+            return (&look.art, 0);
+        }
+        let hash = (x as u32).wrapping_mul(0x9e3779b9) ^ (y as u32).wrapping_mul(0x85ebca6b);
+        let facing = ((hash ^ (hash >> 16)) & 3) as u8;
+        let art = if look.sprite == "nile-house-8" && look.art.tiles == 2 {
+            let style = (hash >> 5) as usize % (self.villa_styles.len() + 1);
+            self.villa_styles.get(style).unwrap_or(&look.art)
+        } else {
+            &look.art
+        };
+        (art, facing)
     }
 
     /// One of the game's own pictures of a building or a walker, on the sheet.
@@ -388,6 +408,7 @@ impl Sheet {
             crowd,
             crowd_walkers: tunics.map(figure).into(),
             named: HashMap::new(),
+            villa_styles: Vec::new(),
         }
     }
 
@@ -399,8 +420,44 @@ impl Sheet {
 
     /// Put a baked sheet below the placeholders. Its pictures replace those of
     /// looks that name them, and the benchmark's of the same size.
-    pub fn with_baked(mut self, json: &str, png: &[u8]) -> Result<Self, String> {
+    pub fn with_shipped(self, adventure: &Adventure) -> Result<Self, String> {
+        // Older towns may mix Greek figures with Nile buildings. Pure Nile
+        // towns can skip the large Greek texture altogether.
+        let mut nile = false;
+        let mut greek = std::collections::HashSet::new();
+        let buildings = adventure
+            .buildings
+            .iter()
+            .flat_map(|b| b.looks())
+            .map(|l| l.sprite.as_str());
+        let walkers = adventure.walkers.iter().map(|w| w.sprite.as_str());
+        for name in buildings.chain(walkers).chain(adventure.told_with()) {
+            if name.starts_with("nile-") {
+                nile = true;
+            } else if !name.is_empty() && crate::illustrations::png(name).is_none() {
+                greek.insert(name);
+            }
+        }
+        if !nile {
+            return self.with_baked(crate::PICTURE_LIST, crate::PICTURES);
+        }
+        let base = if greek.is_empty() {
+            self
+        } else {
+            let mut list = crate::pictures();
+            list.buildings.retain(|b| greek.contains(b.name.as_str()));
+            list.walkers.retain(|w| greek.contains(w.name.as_str()));
+            self.attach(list, crate::PICTURES, true)?
+        };
+        base.with_baked(crate::NILE_LIST, crate::NILE_PICTURES)
+    }
+
+    pub fn with_baked(self, json: &str, png: &[u8]) -> Result<Self, String> {
         let list: atlas::Atlas = serde_json::from_str(json).map_err(|e| e.to_string())?;
+        self.attach(list, png, false)
+    }
+
+    fn attach(mut self, mut list: atlas::Atlas, png: &[u8], compact: bool) -> Result<Self, String> {
         let baked = Image::from_buffer(
             png,
             ImageType::Extension("png"),
@@ -416,10 +473,43 @@ impl Sheet {
             return Err("the picture and its list do not match".into());
         }
         let top = self.image.height();
-        let size = UVec2::new(WIDTH.max(list.size[0]), top + list.size[1]);
+        // A mixed library must not append two full textures. Move only
+        // referenced Greek frames, keeping their indices and anchor points.
+        let mut copies = Vec::new();
+        if compact {
+            let mut shelves = Shelves {
+                at: UVec2::ZERO,
+                tallest: 0,
+            };
+            let buildings = list.buildings.iter_mut().flat_map(|b| &mut b.turns);
+            let walkers = list
+                .walkers
+                .iter_mut()
+                .flat_map(|w| w.headings.iter_mut().flatten());
+            for r in buildings.chain(walkers) {
+                let at = shelves.place(UVec2::new(r.w, r.h));
+                copies.push((*r, at));
+                r.x = at.x;
+                r.y = at.y;
+            }
+            list.size = [WIDTH, shelves.height()];
+        }
+        let size = UVec2::new(self.image.width().max(list.size[0]), top + list.size[1]);
         let mut canvas = Canvas::new(size);
         canvas.copy(&self.image, 0);
-        canvas.copy(&baked, top);
+        if compact {
+            let pixels = baked.data.as_ref().ok_or("Missing baked pixels")?;
+            for (r, at) in copies {
+                for dy in 0..r.h {
+                    let start = (((r.y + dy) * baked.width() + r.x) * 4) as usize;
+                    let dest = (((top + at.y + dy) * size.x + at.x) * 4) as usize;
+                    let bytes = r.w as usize * 4;
+                    canvas.data[dest..dest + bytes].copy_from_slice(&pixels[start..start + bytes]);
+                }
+            }
+        } else {
+            canvas.copy(&baked, top);
+        }
         drop(baked);
         let mut layout = TextureAtlasLayout::new_empty(size);
         layout.textures = std::mem::take(&mut self.layout.textures);
@@ -452,6 +542,9 @@ impl Sheet {
             }
             self.named.insert(b.name.clone(), art.index[0]);
             self.use_for_buildings(&b.name, &art);
+            if b.name.starts_with("nile-house-8-") {
+                self.villa_styles.push(art.clone());
+            }
             self.crowd.push(art);
         }
         let mut crowd_walkers = Vec::new();
@@ -706,24 +799,73 @@ mod tests {
     }
 
     #[test]
+    fn nile_walkers_have_eight_poses_in_four_directions() {
+        let mut a = crate::games()
+            .into_iter()
+            .find(|a| a.name == "The Measure of the Nile")
+            .unwrap();
+        let sheet = Sheet::placeholders(&a).with_shipped(&a).unwrap();
+        for (i, walker) in a.walkers.iter().enumerate() {
+            let art = sheet.walker(i);
+            assert!(walker.sprite.starts_with("nile-"));
+            assert_eq!(art.frames, 8);
+            let mut frames = std::collections::HashSet::new();
+            for dir in 0..4 {
+                for step in 0..8 {
+                    let frame = art.frame(dir, (step as f32 + 0.1) * art.stride / 8.);
+                    assert!(frames.insert(frame));
+                    let rect = sheet.layout.textures[frame];
+                    assert!(rect.max.y <= sheet.image.height());
+                    assert!(rect.max.x <= sheet.image.width());
+                }
+            }
+        }
+        drop(sheet);
+        // Legacy saves and custom adventures can mix the two styles.
+        a.walkers[0].sprite = "settler".into();
+        let mixed = Sheet::placeholders(&a).with_shipped(&a).unwrap();
+        assert!(mixed.named("settler").is_some() && mixed.named("nile-mason").is_some());
+        assert!(mixed.image.height() <= 8192, "{}", mixed.image.height());
+    }
+
+    #[test]
     fn the_games_pictures_are_readable_and_everything_has_one() {
         let list = crate::pictures();
-        let known = |name: &str| list.buildings.iter().any(|b| b.name == name);
+        let nile = crate::nile_pictures();
+        let known = |name: &str| {
+            list.buildings
+                .iter()
+                .chain(&nile.buildings)
+                .any(|b| b.name == name)
+        };
         let taken = |name: &String| name.starts_with(content::OWN_PICTURE);
         let names = list.buildings.iter().map(|b| &b.name);
         assert!(!names.chain(list.walkers.iter().map(|w| &w.name)).any(taken));
         for adventure in crate::games() {
             let sheet = Sheet::placeholders(&adventure);
-            sheet
-                .with_baked(crate::PICTURE_LIST, crate::PICTURES)
-                .unwrap();
+            let loaded = sheet.with_shipped(&adventure).unwrap();
+            assert!(loaded.image.height() <= 8192);
+            if adventure.name == "The Measure of the Nile" {
+                assert!(loaded.named("nile-stadium").is_some());
+                let variants: std::collections::HashSet<_> = (17..33)
+                    .step_by(2)
+                    .map(|x| loaded.placed(0, 7, x, 24).0.turn(0).0)
+                    .collect();
+                assert_eq!(variants.len(), 3);
+                for level in 1..8 {
+                    assert_eq!(
+                        loaded.placed(0, level, 17, 24).1,
+                        loaded.placed(0, 0, 17, 24).1
+                    );
+                }
+            }
             for b in &adventure.buildings {
                 for look in b.looks() {
                     assert!(known(&look.sprite), "{}: {:?}", b.name, look.sprite);
                 }
             }
             for w in &adventure.walkers {
-                let drawn = list.walkers.iter().any(|p| p.name == w.sprite);
+                let drawn = loaded.named(&w.sprite).is_some();
                 assert!(drawn, "{}: {:?}", w.name, w.sprite);
             }
         }

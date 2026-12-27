@@ -54,3 +54,6 @@ jni = "0.21"
 # file. Try a current binaryen release before the first public web build.
 [package.metadata.wasm-pack.profile.release]
 wasm-opt = false
+
+[target.'cfg(not(any(target_arch = "wasm32", target_os = "android", target_os = "ios")))'.dependencies]
+rfd = "0.18.0"

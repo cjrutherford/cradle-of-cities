@@ -39,6 +39,8 @@ fn legend(change: impl FnOnce(&mut Adventure)) -> Town {
         let mut temple = copy(a, "fountain", "temple");
         temple.round = None;
         temple.site = Some(Site {
+            crew: 0,
+            days: 0,
             goods: vec![amount("food", 60)],
             walker: "porter".into(),
             load: 25,
@@ -170,6 +172,71 @@ fn a_building_site_takes_goods_from_the_stores_before_it_works() {
     run(&mut town, 40);
     assert!(town.has_working(kind));
     assert_eq!(town.status(temple), Some(Status::Working));
+}
+
+#[test]
+fn crewed_site_shares_workers_resumes_fractional_work_and_releases_crew() {
+    let mut town = legend(|a| {
+        let k = find(&a.buildings, "temple").unwrap();
+        let site = a.buildings[k].site.as_mut().unwrap();
+        site.days = 3;
+        site.crew = 10;
+    });
+    let id = build(&mut town, "temple", (26, -1));
+    let kind = town.buildings[&id].kind;
+    town.totals[0].made += 60;
+    town.build_with(id, 0, 60);
+    let jobs = town.labour().1;
+    town.apply(&Command::Staff(kind, content::Staffing::Closed))
+        .unwrap();
+    assert_eq!(town.labour().1, jobs - 10);
+    town.advance_site(id);
+    assert_eq!(town.construction(id), Some((0, 3)));
+    town.apply(&Command::Staff(kind, content::Staffing::First))
+        .unwrap();
+    town.buildings.get_mut(&id).unwrap().workers = 5;
+    town.advance_site(id);
+    let mut town = Town::load(&town.save()).unwrap();
+    assert_eq!(town.construction(id), Some((0, 3)));
+    town.advance_site(id);
+    assert_eq!(town.construction(id), Some((1, 3)));
+    town.buildings.get_mut(&id).unwrap().workers = 10;
+    town.advance_site(id);
+    town.advance_site(id);
+    assert!(town.is_built(id));
+    assert_eq!(town.buildings[&id].workers, 0);
+    assert_eq!(town.labour().1, jobs - 10 + town.rules().kinds[kind].jobs);
+}
+
+#[test]
+fn phased_site_waits_for_each_load_and_resumes_work_after_saving() {
+    let mut town = legend(|a| {
+        let k = find(&a.buildings, "temple").unwrap();
+        a.buildings[k].site.as_mut().unwrap().days = 90;
+    });
+    let id = build(&mut town, "temple", (26, -1));
+    let supply = |town: &mut Town| {
+        town.totals[0].made += 20;
+        town.build_with(id, 0, 20);
+    };
+    for phase in 0..3 {
+        for _ in 0..5 {
+            town.advance_site(id);
+        }
+        assert_eq!(town.construction(id), Some((phase * 30, 90)));
+        supply(&mut town);
+        for _ in 0..15 {
+            town.advance_site(id);
+        }
+        town = Town::load(&town.save()).unwrap();
+        assert_eq!(town.construction(id), Some((phase * 30 + 15, 90)));
+        assert!(!town.is_built(id));
+        for _ in 0..15 {
+            town.advance_site(id);
+        }
+    }
+    assert!(town.is_built(id));
+    assert_eq!(town.construction(id), None);
 }
 
 #[test]

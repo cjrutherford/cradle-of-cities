@@ -2120,6 +2120,14 @@ fn goal(ui: &mut Ui, salt: (&str, usize), goal: &mut Goal, known: &Known) {
             },
         ),
         (
+            "Residents by level",
+            Goal::Residents {
+                building: first_id(&homes),
+                level: 0,
+                count,
+            },
+        ),
+        (
             "Homes",
             Goal::Homes {
                 building: first_id(&homes),
@@ -2128,10 +2136,24 @@ fn goal(ui: &mut Ui, salt: (&str, usize), goal: &mut Goal, known: &Known) {
             },
         ),
         (
+            "Goods produced",
+            Goal::Produced {
+                good: first_id(goods),
+                amount: 100,
+            },
+        ),
+        (
             "Goods in stores",
             Goal::Stored {
                 good: first_id(goods),
                 amount: 100,
+            },
+        ),
+        (
+            "Working buildings",
+            Goal::Working {
+                building: first_id(buildings),
+                count: 1,
             },
         ),
         (
@@ -2198,7 +2220,12 @@ fn goal(ui: &mut Ui, salt: (&str, usize), goal: &mut Goal, known: &Known) {
             drag(ui, amount, limits::COUNT);
             ui.label(currency);
         }
-        Goal::Homes {
+        Goal::Residents {
+            building,
+            level,
+            count,
+        }
+        | Goal::Homes {
             building,
             level,
             count,
@@ -2223,12 +2250,17 @@ fn goal(ui: &mut Ui, salt: (&str, usize), goal: &mut Goal, known: &Known) {
             pick(ui, (salt, "good"), good, goods);
             ui.label("exported");
         }
+        Goal::Produced { good, amount } => {
+            drag(ui, amount, limits::COUNT);
+            pick(ui, (salt, "good"), good, goods);
+            ui.label("made this chapter");
+        }
         Goal::Stored { good, amount } => {
             drag(ui, amount, limits::COUNT);
             pick(ui, (salt, "good"), good, goods);
             ui.label("in stores");
         }
-        Goal::Buildings { building, count } => {
+        Goal::Working { building, count } | Goal::Buildings { building, count } => {
             drag(ui, count, limits::COUNT);
             pick(ui, (salt, "building"), building, buildings);
             ui.label("joined to the road");

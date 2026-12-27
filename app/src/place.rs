@@ -48,7 +48,7 @@ pub fn centred(town: &Town, kind: KindId, middle: Vec2) -> Vec2 {
     middle - Vec2::splat(town.rules().kinds[kind].size as f32 / 2.0)
 }
 
-/// The best spot close to where the player put it: beside a road, then flush
+/// The best spot close to where the player put it: beside a road, then best terrain coverage, then flush
 /// with other buildings, then nearest. Where nothing close is allowed it stays
 /// as it is, to show why.
 pub fn snapped(town: &Town, kind: KindId, at: Vec2) -> Tile {
@@ -66,10 +66,18 @@ pub fn snapped(town: &Town, kind: KindId, at: Vec2) -> Tile {
         let away = at.distance_squared(Vec2::new(spot.0 as f32, spot.1 as f32));
         // Any piece of road is as good for one as the next.
         if town.rules().kinds[kind].is_gate() {
-            return ((false, false, 0), -away);
+            return ((false, false, 0, 0), -away);
         }
         // The joined road counts most. A distance is compared last.
-        ((roads[1], roads[0], flush.count()), -away)
+        (
+            (
+                roads[1],
+                roads[0],
+                coverage(town, kind, spot),
+                flush.count(),
+            ),
+            -away,
+        )
     };
     around
         .map(|(x, y)| (exact.x + x, exact.y + y))
@@ -83,4 +91,37 @@ pub fn snapped(town: &Town, kind: KindId, at: Vec2) -> Tile {
 fn could_stand(town: &Town, kind: KindId, at: Tile) -> bool {
     let answer = town.check(&Command::Build(kind, at));
     matches!(answer, Ok(_) | Err(Refusal::NoMoney))
+}
+
+pub fn required_ground(town: &Town, kind: KindId) -> Option<usize> {
+    town.rules().kinds[kind]
+        .makes
+        .as_ref()?
+        .terrain
+        .map(usize::from)
+}
+
+pub fn coverage(town: &Town, kind: KindId, at: Tile) -> usize {
+    let Some(ground) = required_ground(town, kind) else {
+        return 0;
+    };
+    let n = town.rules().kinds[kind].size;
+    (0..n * n)
+        .filter(|i| town.terrain((at.0 + i % n, at.1 + i / n)) == Some(ground))
+        .count()
+}
+
+/// Only run the whole-map search on request. Prefer productive sites, then
+/// a connected road and finally the shortest move from the rejected plan.
+pub fn find_site(town: &Town, kind: KindId, from: Tile) -> Option<Tile> {
+    required_ground(town, kind)?;
+    let end = town.size() - town.rules().kinds[kind].size;
+    (0..=end)
+        .flat_map(|y| (0..=end).map(move |x| (x, y)))
+        .filter(|&at| could_stand(town, kind, at))
+        .max_by_key(|&at| {
+            let road = edge(town, kind, at).iter().any(|e| e.2 == Beside::Road);
+            let distance = at.0.abs_diff(from.0) + at.1.abs_diff(from.1);
+            (coverage(town, kind, at), road, std::cmp::Reverse(distance))
+        })
 }

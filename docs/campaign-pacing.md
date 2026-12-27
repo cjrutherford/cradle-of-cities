@@ -1,5 +1,8 @@
 # Campaign pacing review
 
+The Long Table timings below predate the district expansion. See the
+[expanded campaign measurements](expansion-balance.md) for current results.
+
 Run the repeatable builder with `cargo test -p app --lib campaign_pacing -- --ignored --nocapture`. Each adventure starts fresh with the same layout plan on Standard and Hard. The builder places every affordable order as soon as possible, declines optional requests, and takes Pearl Spit in The Salt Kings. It has perfect knowledge of the layout and does not adapt when money runs out. The cutoff is 120 simulated months per adventure, including time overseas.
 
 One simulated day takes one second at 1×. Each month lasts 40 days. These figures exclude player planning, reading, and pauses. They measure how quickly the simulation allows progress, not expected playtime or player win rates.

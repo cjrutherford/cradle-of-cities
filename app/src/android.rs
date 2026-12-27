@@ -85,3 +85,30 @@ pub fn read(file: &GlobalRef, most: usize) -> Result<Vec<u8>, String> {
     })?;
     Ok(bytes.unwrap_or_default())
 }
+
+pub fn transfer(text: Option<&str>) -> Result<(), String> {
+    ask(|env, activity| {
+        let bytes = match text {
+            Some(text) => env.byte_array_from_slice(text.as_bytes())?,
+            None => JByteArray::default(),
+        };
+        env.call_method(activity, "transferTown", "([B)V", &[(&bytes).into()])?
+            .v()
+    })
+    .map_err(|e| e.to_string())?
+    .ok_or_else(|| "File picker unavailable.".into())
+}
+
+pub fn saved_file() -> Option<GlobalRef> {
+    ask(|env, activity| {
+        let uri = env.call_method(activity, "takeTown", FILE, &[])?.l()?;
+        if uri.is_null() {
+            Ok(None)
+        } else {
+            env.new_global_ref(uri).map(Some)
+        }
+    })
+    .ok()
+    .flatten()
+    .flatten()
+}

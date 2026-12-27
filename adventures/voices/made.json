@@ -9,6 +9,11 @@
   "speed": 0.92,
   "voice": "bm_george"
  },
+ "01b7cf328f89856c.ogg": {
+  "says": "Runners have come from every town along the river. Bring the southern fields into production, keep the grand houses full, and leave enough silver to pay the prize.",
+  "speed": 0.92,
+  "voice": "bm_george"
+ },
  "034a3f14bd4054f2.ogg": {
   "says": "I’m told you’ve built me a hall. Does it have a kitchen?",
   "speed": 1.0,
@@ -78,6 +83,11 @@
   "says": "Is there anything to eat? I mean, a lot of it.",
   "speed": 1.0,
   "voice": "am_michael"
+ },
+ "12b75cc7091076ca.ogg": {
+  "says": "A girl came to the river this morning with a knife. She wanted to mark the flood, just as my mother did. I lifted her up to reach the post.",
+  "speed": 0.92,
+  "voice": "bm_george"
  },
  "14109750d73b2641.ogg": {
   "says": "I counted the young people at the feast. There are more of them than there is land. I know that look. I had it, once, in another city, before we came down that road.",
@@ -154,11 +164,6 @@
   "speed": 1.05,
   "voice": "bf_lily"
  },
- "1d5d6ae5da9083f4.ogg": {
-  "says": "The runners have arrived. Open the stadium, teach the children and leave enough in the treasury to pay the prize.",
-  "speed": 0.92,
-  "voice": "bm_george"
- },
  "1dbf186b4f36dc74.ogg": {
   "says": "A trader asked me the way to the city this morning. I told him he was standing in it.",
   "speed": 1.0,
@@ -168,6 +173,11 @@
   "says": "I hear people leave this town. Did I choose badly?",
   "speed": 1.05,
   "voice": "bf_lily"
+ },
+ "200b51b9969e21e0.ogg": {
+  "says": "My mother cut a notch in this post after every flood. See the one above my head? That year we slept on the granary roof.",
+  "speed": 0.92,
+  "voice": "bm_george"
  },
  "201b2d1affeb4754.ogg": {
   "says": "Why is nobody here? Why did they leave the huts, and the nets still hanging?",
@@ -224,6 +234,11 @@
   "speed": 0.92,
   "voice": "af_nicole"
  },
+ "28b74cc56295c2ee.ogg": {
+  "says": "The musicians rehearse by lamplight. Grow sesame on gravel and press it into oil. A second neighborhood across the river can supply the festival and house the musicians.",
+  "speed": 0.92,
+  "voice": "bm_george"
+ },
  "2a23b5c2cacdfca6.ogg": {
   "says": "We tied red cloth to the rooftops so the boats could find us. By dawn the water was licking our heels.",
   "speed": 1.0,
@@ -274,6 +289,11 @@
   "speed": 0.92,
   "voice": "af_nicole"
  },
+ "32e480ec5ce50ceb.ogg": {
+  "says": "My father left me a copper chisel and a hill full of stone. I thought that made me rich. Then the quarrymen came asking for breakfast.",
+  "speed": 0.92,
+  "voice": "bm_george"
+ },
  "3387db98ee068b86.ogg": {
   "says": "Raise the temple of Demeter. The builders need food and marble. Offer grain through World and keep the priestesses working.",
   "speed": 0.92,
@@ -283,6 +303,16 @@
   "says": "The shepherds heard something up there. I’ll send fleece to Paros for marble. We’re going to need a temple.",
   "speed": 1.0,
   "voice": "bf_isabella"
+ },
+ "34dbacbdbadd38cc.ogg": {
+  "says": "Raise the obelisk beside the haul road. The work crews need linen. Keep the flax yards turning and make room for new families across the river.",
+  "speed": 0.92,
+  "voice": "bm_george"
+ },
+ "359572a4a024631f.ogg": {
+  "says": "The eastern quarries shine white in the sun. Bridge the river and keep two quarries working. Raise a pair of obelisks to guide the boats home.",
+  "speed": 0.92,
+  "voice": "bm_george"
  },
  "360d9fef84828650.ogg": {
   "says": "A full house every day. Has nobody any work?",
@@ -318,6 +348,11 @@
   "says": "Too many jars, too few hands.",
   "speed": 1.05,
   "voice": "bf_lily"
+ },
+ "3d09b8f6e8329995.ogg": {
+  "says": "The boatmen will take linen for their sails. Build two flax yards, then send bolts to the storehouse for the market.",
+  "speed": 0.92,
+  "voice": "bm_george"
  },
  "3e1c3cceafa01296.ogg": {
   "says": "Two guilds now share one seal. Keep the hoplites armed and meet the overseas quota.",
@@ -419,6 +454,11 @@
   "speed": 0.92,
   "voice": "bm_george"
  },
+ "4bbf99f119337ac9.ogg": {
+  "says": "The children know the refrain. I hear them singing it all the way down to the boats.",
+  "speed": 1.05,
+  "voice": "bf_lily"
+ },
  "4c05b45250ad734e.ogg": {
   "says": "I will tell you. There is a rock out there called Melaina, and a harbour behind it that you cannot see from the sea. Everything they took is on it.",
   "speed": 0.92,
@@ -438,6 +478,11 @@
   "says": "Keep Heracles in residence, the temple in good standing and the road open for every hill town.",
   "speed": 0.92,
   "voice": "bm_george"
+ },
+ "4f57c27f83c32008.ogg": {
+  "says": "Two baskets of grain and a thumbprint. That settles this house for the month.",
+  "speed": 1.0,
+  "voice": "am_michael"
  },
  "4f7396cf20e53440.ogg": {
   "says": "Supply a curing shed with food and salt. Ship the salt fish to Lyra from your harbour. Open the route to Nisi as the third district grows.",
@@ -534,6 +579,11 @@
   "speed": 0.92,
   "voice": "bm_george"
  },
+ "5ef12709c18d8ea9.ogg": {
+  "says": "We used to steer by the lamps along the bank. Last night my boat ran aground. There wasn’t a single flame to guide us in.",
+  "speed": 0.92,
+  "voice": "bm_george"
+ },
  "5fa640b18540122f.ogg": {
   "says": "A farmer brought me a basket of figs. Inside the first I found ash. Inside the second, water.",
   "speed": 0.92,
@@ -568,6 +618,11 @@
   "says": "Spears slide off him. The herders have tried. There is one man who has done this before. He eats a great deal, and he does not come to a place without a hall.",
   "speed": 0.92,
   "voice": "af_nicole"
+ },
+ "65f8a47298ff6969.ogg": {
+  "says": "The physicians cannot reach the new streets in time. Give both districts an infirmary and an inspection crew. A good market needs olive oil as well as bread.",
+  "speed": 0.92,
+  "voice": "bm_george"
  },
  "67dafdff1032d039.ogg": {
   "says": "If you want marble, I know a place. There is a harbour under the hills that nobody uses. People there say something about a lion. People always say something.",
@@ -618,6 +673,11 @@
   "says": "One of us for all these streets? Pray for rain.",
   "speed": 1.05,
   "voice": "bf_lily"
+ },
+ "6fe3d56b84c330db.ogg": {
+  "says": "The procession has outgrown our streets. Bring schools, wrestling courts and festival temples to both districts. Settle the southern floodplain before the river rises again.",
+  "speed": 0.92,
+  "voice": "bm_george"
  },
  "703319817c8d160b.ogg": {
   "says": "The runners ate at one long table. At the far end sat a messenger from the coast, holding a wreath and an invitation for next year.",
@@ -729,6 +789,11 @@
   "speed": 1.05,
   "voice": "bf_lily"
  },
+ "84aa384ce7bb7d64.ogg": {
+  "says": "First the drummers, then the dancers. Leave us room to turn at the well!",
+  "speed": 1.05,
+  "voice": "bf_lily"
+ },
  "872b5948a414f045.ogg": {
   "says": "At dawn the boatmen drove sixteen stakes into the bank. By noon the millers had pulled up eight.",
   "speed": 0.92,
@@ -754,6 +819,11 @@
   "speed": 0.92,
   "voice": "bm_george"
  },
+ "8b543c1179cc8f09.ogg": {
+  "says": "I took the boat out alone. Even beyond the bend I could still hear the drums.",
+  "speed": 0.92,
+  "voice": "bm_george"
+ },
  "8b63a74af7714112.ogg": {
   "says": "They say there is no work here. I hope they are wrong.",
   "speed": 1.05,
@@ -774,6 +844,11 @@
   "speed": 1.0,
   "voice": "am_michael"
  },
+ "8e7f7a6849514a47.ogg": {
+  "says": "Bring a hundred and twenty blocks, forty linen and thirty oil to the sanctuary. Open new presses near the southern fields. Every family along the river wants a lamp tonight.",
+  "speed": 0.92,
+  "voice": "bm_george"
+ },
  "8e963a7a686e1dd8.ogg": {
   "says": "Bring the delegates home. Maintain the league treasury and a permanent garrison on the strait.",
   "speed": 0.92,
@@ -793,6 +868,11 @@
   "says": "That was the last loaf. Can you see the porter coming?",
   "speed": 1.0,
   "voice": "bf_isabella"
+ },
+ "9607e4e6577b6a2b.ogg": {
+  "says": "I’m Hori, master of the works. Settle the families first. We’ll open the cutting face on the gravel south of the fields.",
+  "speed": 0.92,
+  "voice": "bm_george"
  },
  "96ab5d4b39e2ca69.ogg": {
   "says": "Sit down, old man. The bread is ready.",
@@ -839,6 +919,11 @@
   "speed": 1.05,
   "voice": "bf_lily"
  },
+ "a169371a3f9bf7d0.ogg": {
+  "says": "Empty jars again. Has anyone seen the cart from the oil press?",
+  "speed": 1.05,
+  "voice": "bf_lily"
+ },
  "a261b34f9e0f3d5e.ogg": {
   "says": "Finance a high causeway. Keep the port open and send cargoes to all three islands.",
   "speed": 0.92,
@@ -868,6 +953,11 @@
   "says": "Count the arrows. Then count the enemy.",
   "speed": 1.05,
   "voice": "bf_lily"
+ },
+ "a6b65b05336e4060.ogg": {
+  "says": "I’m Meret. I can bring the singers back. Give their families a steady supply of grain, even when the water covers the fields.",
+  "speed": 0.92,
+  "voice": "bm_george"
  },
  "a6f93d2ff063c490.ogg": {
   "says": "Everybody knows this town now. They know what is in the storehouse. I may have mentioned it myself.",
@@ -954,6 +1044,11 @@
   "speed": 1.0,
   "voice": "am_michael"
  },
+ "b8486972079787c8.ogg": {
+  "says": "I’ve put my father’s chisel away. Tomorrow my daughter takes her first cut.",
+  "speed": 0.92,
+  "voice": "bm_george"
+ },
  "ba9b78c730d9bc88.ogg": {
   "says": "The horse is braver than I am. Do not tell the horse.",
   "speed": 1.05,
@@ -983,6 +1078,11 @@
   "says": "A furnace lining gives way. Pay the repair bill, rebuild the reserve and fill the next order.",
   "speed": 0.92,
   "voice": "bm_george"
+ },
+ "bc925bba86e8b49f.ogg": {
+  "says": "I promised the weaver a bundle of linen. There’s barely enough here to stuff a sandal.",
+  "speed": 1.05,
+  "voice": "bf_lily"
  },
  "be0e1b40b71a2e7e.ogg": {
   "says": "The masons have taken their fee for finishing the stands. Rebuild the prize fund before the closing ceremony while keeping both districts prosperous.",
@@ -1029,6 +1129,11 @@
   "speed": 0.92,
   "voice": "bm_george"
  },
+ "c521a77f4af82e73.ogg": {
+  "says": "Leave a square five tiles across for the pyramid. A full crew takes a hundred and eighty workers. Feed the builders and their families, and bring the southern fields into use.",
+  "speed": 0.92,
+  "voice": "bm_george"
+ },
  "c590a5fc01ce9e64.ogg": {
   "says": "Stones, thorns, and no water. My father would have wept.",
   "speed": 0.9,
@@ -1038,6 +1143,16 @@
   "says": "Soldiers cost money. So, about your taxes.",
   "speed": 1.0,
   "voice": "am_michael"
+ },
+ "c79b4b77103693b4.ogg": {
+  "says": "Weave linen for the wicks. Put sesame presses beside the gravel plots. The lamp makers need eighty jars of fresh oil, and the market can take every jar you press.",
+  "speed": 0.92,
+  "voice": "bm_george"
+ },
+ "c83d1b63bc94ae2f.ogg": {
+  "says": "At dusk the children counted the lamps from the landing. They got as far as seventy before the reflections spoiled the count.",
+  "speed": 0.92,
+  "voice": "bm_george"
  },
  "cad27457c15ee4fb.ogg": {
   "says": "It was a big one. Good claws. You should have a feast.",
@@ -1064,6 +1179,11 @@
   "speed": 0.92,
   "voice": "bm_george"
  },
+ "cf77e9b723b03c55.ogg": {
+  "says": "I’m Tia, keeper of the grain accounts. Give me a high, dry road for the carts and a store of emmer before the river reaches the fields.",
+  "speed": 0.92,
+  "voice": "bm_george"
+ },
  "d10823c473691890.ogg": {
   "says": "The second clasp hangs from a silver mane. Protect the hall and drive the beast away twice.",
   "speed": 0.92,
@@ -1073,6 +1193,11 @@
   "says": "We strike, and we are gone.",
   "speed": 1.05,
   "voice": "bf_lily"
+ },
+ "d23bfa7e376bb21f.ogg": {
+  "says": "From the temple steps she could count every full granary on the bank. She made me check her figures twice. I think I’ve found my next scribe.",
+  "speed": 0.92,
+  "voice": "bm_george"
  },
  "d37aa6b4e18444b8.ogg": {
   "says": "Mine copper on the stony ground east of the road. Build a smithy nearby, then store the finished arms in a storehouse.",
@@ -1149,6 +1274,11 @@
   "speed": 1.0,
   "voice": "bf_isabella"
  },
+ "dc1d5b01ecc10d28.ogg": {
+  "says": "The south bank has enough stone to get us started. Look east for the pale cliffs. Bridge the river, staff two quarries and cut a hundred blocks.",
+  "speed": 0.92,
+  "voice": "bm_george"
+ },
  "ddbc5b15b6dbaadd.ogg": {
   "says": "It rained for nine days. Nobody complained once.",
   "speed": 0.92,
@@ -1169,6 +1299,11 @@
   "speed": 1.0,
   "voice": "bm_fable"
  },
+ "e0d28e04e940c015.ogg": {
+  "says": "From the top step I can see every turn in the road we dragged the blocks along. Even the one where my brother lost a sandal.",
+  "speed": 0.92,
+  "voice": "bm_george"
+ },
  "e0d687c2f768fe47.ogg": {
   "says": "Muster the militia. Drive the wreckers from the west pier before they strip the new settlement.",
   "speed": 0.92,
@@ -1188,6 +1323,16 @@
   "says": "If you want it carried, build it closer.",
   "speed": 1.05,
   "voice": "bf_lily"
+ },
+ "e53b4ac77da243e7.ogg": {
+  "says": "The lower fields are under water. Dig two irrigated basins on the floodplain and keep the carts moving to the granary.",
+  "speed": 0.92,
+  "voice": "bm_george"
+ },
+ "e5518fbefa58efbd.ogg": {
+  "says": "I’m out of linen. Save your place in line and I’ll call when it comes.",
+  "speed": 1.0,
+  "voice": "bf_isabella"
  },
  "e5ed9f602859587d.ogg": {
   "says": "I buy low, I sell high, and I walk a great deal.",
@@ -1254,6 +1399,11 @@
   "speed": 0.92,
   "voice": "bm_george"
  },
+ "f062b01b54b71309.ogg": {
+  "says": "The easy part is cutting the stone. Try getting it round that corner.",
+  "speed": 1.05,
+  "voice": "bf_lily"
+ },
  "f0ecd921de47b69d.ogg": {
   "says": "Ask me again when you have a horse.",
   "speed": 1.05,
@@ -1264,6 +1414,11 @@
   "speed": 0.92,
   "voice": "bm_george"
  },
+ "f2d76a8aaa7691cc.ogg": {
+  "says": "One more course before sunset. Then I’ll let my brother take the rope.",
+  "speed": 1.05,
+  "voice": "bf_lily"
+ },
  "f57f5b98e3af6d39.ogg": {
   "says": "Muster the militia. Repel the landing before the corsairs seize our salt. If they get past us, they will return.",
   "speed": 0.92,
@@ -1271,11 +1426,6 @@
  },
  "f5a15c5a69dc8146.ogg": {
   "says": "Build saltworks by the sea and a harbour with a clear channel. Open routes to Aster and Lyra in World. Sell salt to Aster. Only cargo collected by its ships counts.",
-  "speed": 0.92,
-  "voice": "bm_george"
- },
- "f5e66e2c40a8a5f0.ogg": {
-  "says": "Send inspectors from an architects’ office and physicians from an infirmary. The judges also expect plays and oil. Plant olives, press them and stock the storehouse for your market.",
   "speed": 0.92,
   "voice": "bm_george"
  },

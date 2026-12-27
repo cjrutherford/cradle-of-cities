@@ -75,6 +75,12 @@ pub(crate) struct Ties {
 pub(crate) struct World {
     /// By building that is not finished: what it still needs, by good.
     pub sites: BTreeMap<u32, Vec<i32>>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    // Worker-days for crewed sites, elapsed work days for legacy sites.
+    pub work_days: BTreeMap<u32, i32>,
+    /// Only goods measured by production objectives. Gifts and imports never count.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub produced: BTreeMap<GoodId, i32>,
     /// By god.
     pub favour: Vec<i32>,
     /// By hero: the hall it has come to.
@@ -90,6 +96,12 @@ impl Hash for World {
     fn hash<H: Hasher>(&self, state: &mut H) {
         if *self != Self::default() {
             self.sites.hash(state);
+            if !self.work_days.is_empty() {
+                self.work_days.hash(state);
+            }
+            if !self.produced.is_empty() {
+                self.produced.hash(state);
+            }
             self.favour.hash(state);
             self.halls.hash(state);
             self.beaten.hash(state);
@@ -107,8 +119,31 @@ impl World {
             // Nobody says no to what is free.
             sells: city.sells.iter().map(|d| d.price == 0).collect(),
         };
+        let chapters = adventure.chapters.iter().flat_map(|c| {
+            c.goals
+                .iter()
+                .chain(&c.mastery)
+                .chain(c.hints.iter().map(|h| &h.until))
+        });
+        let triggers = adventure.events.iter().filter_map(|e| match &e.when {
+            content::When::Reached { goal } => Some(goal),
+            _ => None,
+        });
+        let produced = adventure
+            .goals
+            .iter()
+            .chain(chapters)
+            .chain(triggers)
+            .chain(adventure.hints.iter().map(|h| &h.until))
+            .filter_map(|goal| match goal {
+                Goal::Produced { good, .. } => Some((find(&adventure.goods, good)?, 0)),
+                _ => None,
+            })
+            .collect();
         Self {
+            produced,
             sites: BTreeMap::new(),
+            work_days: BTreeMap::new(),
             favour: adventure.gods.iter().map(|g| g.favour).collect(),
             halls: vec![None; adventure.heroes.len()],
             beaten: vec![0; adventure.monsters.len()],
@@ -127,6 +162,11 @@ impl World {
             && self.beaten.len() == adventure.monsters.len()
             && self.cities.len() == adventure.cities.len()
             && self.cities.iter().zip(&adventure.cities).all(ties)
+            && self.produced.iter().all(|(&g, &n)| g < goods && n >= 0)
+            && self
+                .work_days
+                .iter()
+                .all(|(id, days)| self.sites.contains_key(id) && *days > 0)
             && self.sites.iter().all(|(&id, missing)| {
                 stands(id) && missing.len() == goods && missing.iter().all(|&m| m >= 0)
             })
@@ -139,6 +179,51 @@ impl Town {
     /// What a building site still needs, by good. `None` if it is finished.
     pub fn site(&self, id: u32) -> Option<&[i32]> {
         self.world.sites.get(&id).map(Vec::as_slice)
+    }
+
+    /// Work completed and total work required at a phased building site.
+    pub fn construction(&self, id: u32) -> Option<(i32, i32)> {
+        self.site(id)?;
+        let kind = self.building(id)?.kind;
+        let days = self.rules.adventure.buildings[kind].site.as_ref()?.days;
+        let crew = self.positions(id, self.building(id)?).max(1);
+        (days > 0).then(|| {
+            (
+                self.world.work_days.get(&id).copied().unwrap_or(0) / crew,
+                days,
+            )
+        })
+    }
+
+    // Each third of the supplied materials releases one phase of work.
+    // Carts may stock the next phase while the masons are still working.
+    pub(crate) fn advance_site(&mut self, id: u32) {
+        let Some((_, days)) = self.construction(id) else {
+            return;
+        };
+        let b = &self.buildings[&id];
+        let crew = self.positions(id, b);
+        let pace = if crew == 0 { 1 } else { b.workers.min(crew) };
+        let done = self.world.work_days.get(&id).copied().unwrap_or(0);
+        let days = days * crew.max(1);
+        let total: i32 = self.kind(b).site.as_ref().unwrap().goods.iter().sum();
+        let missing: i32 = self.world.sites[&id].iter().sum();
+        let unlocked = (total - missing) * 3 / total;
+        if pace <= 0
+            || done * 3 >= days * unlocked
+            || self.doors(b).is_empty()
+            || self.struck(id).is_some()
+        {
+            return;
+        }
+        let next = (done + pace).min((days * unlocked + 2) / 3);
+        if next >= days && missing == 0 {
+            self.buildings.get_mut(&id).unwrap().workers = 0;
+            self.world.sites.remove(&id);
+            self.world.work_days.remove(&id);
+        } else if next < days {
+            self.world.work_days.insert(id, next);
+        }
     }
 
     pub fn is_built(&self, id: u32) -> bool {
@@ -257,10 +342,11 @@ impl Town {
     }
 
     pub(crate) fn build_with(&mut self, id: u32, good: GoodId, load: i32) {
+        let phased = self.construction(id).is_some();
         if let Some(missing) = self.world.sites.get_mut(&id) {
             missing[good] = (missing[good] - load).max(0);
             self.totals[good].used += i64::from(load);
-            if missing.iter().all(|&m| m == 0) {
+            if !phased && missing.iter().all(|&m| m == 0) {
                 self.world.sites.remove(&id);
             }
         }

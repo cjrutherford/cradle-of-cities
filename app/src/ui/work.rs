@@ -15,7 +15,7 @@ pub fn page(sheet: &mut ChildSpawnerCommands, kit: &Kit, adventure: &Adventure) 
             c.spawn((Line::Labour, kit.text("", 13.0, TEXT)));
             for kind in super::economy::order(adventure) {
                 let b = &adventure.buildings[kind];
-                if b.jobs == 0 {
+                if b.jobs == 0 && !b.site.as_ref().is_some_and(|s| s.crew > 0) {
                     continue;
                 }
                 let press = choice(Action::Staff(kind));
@@ -121,7 +121,7 @@ pub fn stands(town: &Town, kind: usize) -> bool {
 
 pub fn has_jobs(town: &Town, id: Option<u32>) -> bool {
     let b = id.and_then(|id| town.building(id));
-    b.is_some_and(|b| town.kind(b).jobs > 0)
+    b.zip(id).is_some_and(|(b, id)| town.positions(id, b) > 0)
 }
 
 pub fn stores(town: &Town, id: Option<u32>, good: usize) -> bool {

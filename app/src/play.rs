@@ -131,6 +131,8 @@ pub struct Play {
     pub notice: Option<String>,
     /// What is shown instead of the town, the one that the player sees last.
     pub stages: Vec<Stage>,
+    /// Index in the current library's civilization groups. None shows everything.
+    pub civilization: Option<usize>,
     /// How hard the new town should be, once the player has chosen.
     pub level: Option<usize>,
     /// The news that a scene or a chapter's page has told of.
@@ -147,6 +149,7 @@ pub struct Play {
     pub reduced_motion: bool,
     /// What they just did, for it to be heard.
     pub did: Option<Moment>,
+    pub archive: Option<crate::archive::Op>,
     pub leaving: Leaving,
     /// The goals are out of the way, all but their heading.
     pub goals_folded: bool,
@@ -163,6 +166,10 @@ pub enum Leaving {
     Asked,
     /// Begin this game again.
     Again,
+    AskedArchive(crate::archive::Op),
+    Restore(usize),
+    AskedReset,
+    Reset,
     /// Waiting for the player to confirm removing this game.
     AskedRemove,
     /// Remove this game and its town, and go to the first one.
@@ -183,6 +190,8 @@ pub fn is_leaving(play: &Play) -> bool {
     matches!(
         play.leaving,
         Leaving::Again
+            | Leaving::Restore(_)
+            | Leaving::Reset
             | Leaving::Remove
             | Leaving::To(_)
             | Leaving::At(_)
@@ -215,6 +224,7 @@ impl Default for Play {
             past: Vec::new(),
             notice: None,
             stages: Vec::new(),
+            civilization: None,
             level: None,
             told: None,
             stale: false,
@@ -224,6 +234,7 @@ impl Default for Play {
             dial: None,
             reduced_motion: false,
             did: None,
+            archive: None,
             leaving: Leaving::No,
             goals_folded: false,
             trips: Vec::new(),
@@ -258,6 +269,7 @@ pub enum Action {
     Turn,
     /// Move the planned building one tile, clockwise from up-right on screen.
     Nudge(usize),
+    FindSite,
     /// Fold the goals away, or show them again.
     Goals,
     /// Fill the screen with this.
@@ -266,6 +278,7 @@ pub enum Action {
     Next,
     /// How hard the new town should be.
     Choose(usize),
+    Civilization(Option<usize>),
     /// Go on from what fills the screen, into the town if it is a briefing.
     Begin,
     /// Put away what fills the screen.
@@ -280,6 +293,8 @@ pub enum Action {
     Open(usize),
     /// Give up this town for a new one, once confirmed.
     Restart,
+    ResetProgress,
+    Archive(crate::archive::Op),
     /// Remove a game that the player brought in, once confirmed.
     Remove,
     /// Show or hide it.
@@ -434,11 +449,20 @@ impl Play {
             return new;
         }
         // A town keeps to the rules it was begun with.
-        let same = town.colony().is_some()
-            || match town.rules().difficulty() {
-                None => town.rules().adventure == *adventure,
-                Some(level) => adventure.at(&level.id).as_ref() == Some(&town.rules().adventure),
+        let saved = &town.rules().adventure;
+        // Adding a library label does not change the rules of an existing town.
+        let same = town.colony().is_some() || {
+            let current = match town.rules().difficulty() {
+                Some(level) => adventure.at(&level.id),
+                None => Some(adventure.clone()),
             };
+            current.is_some_and(|mut a| {
+                if let (Some(new), Some(old)) = (&mut a.campaign, &saved.campaign) {
+                    new.civilization.clone_from(&old.civilization);
+                }
+                a == *saved
+            })
+        };
         let changed = if same { "" } else { CHANGED };
         let name = &adventure.name;
         Self {
@@ -453,7 +477,14 @@ impl Play {
 
     /// Whether the player has to answer Confirm or Cancel.
     pub fn asks(&self) -> bool {
-        self.plan.is_some() || matches!(self.leaving, Leaving::Asked | Leaving::AskedRemove)
+        self.plan.is_some()
+            || matches!(
+                self.leaving,
+                Leaving::Asked
+                    | Leaving::AskedRemove
+                    | Leaving::AskedReset
+                    | Leaving::AskedArchive(_)
+            )
     }
 
     pub fn can_undo(&self) -> bool {
@@ -763,7 +794,28 @@ impl Play {
             return false;
         }
         match action {
+            Action::Archive(op) => {
+                use crate::archive::Op;
+                match op {
+                    Op::Export(_) | Op::Import => self.archive = Some(op),
+                    Op::Save(i) if crate::archive::read(i).is_err() => self.archive = Some(op),
+                    _ => self.leaving = Leaving::AskedArchive(op),
+                }
+            }
+            Action::Confirm if matches!(asked, Leaving::AskedArchive(_)) => {
+                if let Leaving::AskedArchive(op) = asked {
+                    match op {
+                        crate::archive::Op::Load(i) => self.leaving = Leaving::Restore(i),
+                        _ => self.archive = Some(op),
+                    }
+                }
+            }
             Action::Confirm if asked == Leaving::Asked => self.leaving = Leaving::Again,
+            Action::Confirm if asked == Leaving::AskedReset => self.leaving = Leaving::Reset,
+            Action::ResetProgress if self.stage() == Some(crate::story::Stage::Sound) => {
+                self.leaving = Leaving::AskedReset;
+            }
+            Action::ResetProgress => return false,
             Action::Confirm if asked == Leaving::AskedRemove => self.leaving = Leaving::Remove,
             Action::Sail(index) => self.leaving = Leaving::Sail(index),
             Action::Open(game) => self.leaving = Leaving::To(game),
@@ -895,10 +947,12 @@ impl Play {
             Action::Turn
             | Action::Show(_)
             | Action::Next
+            | Action::Civilization(_)
             | Action::Choose(_)
             | Action::Begin
             | Action::Leave
             | Action::Stay
+            | Action::FindSite
             | Action::Nudge(_)
             | Action::Goals
             | Action::Answer(_)
@@ -1013,6 +1067,25 @@ impl Play {
                     .extend(unlinked(town).map(|id| (id, NO_ROAD)));
             }
         };
+        if let Tool::Build(kind) = self.tool
+            && let Some(ground) = place::required_ground(town, kind)
+        {
+            let preview = self
+                .planned_building()
+                .map(|(_, at)| footprint(town, kind, at).collect::<Vec<_>>())
+                .unwrap_or_default();
+            for y in 0..town.size() {
+                for x in 0..town.size() {
+                    let tile = (x, y);
+                    if town.terrain(tile) == Some(ground)
+                        && town.cover(tile) == Some(Cover::Empty)
+                        && !preview.contains(&tile)
+                    {
+                        marks.tiles.push((tile, [0.0, 0.85, 1.0, 0.48]));
+                    }
+                }
+            }
+        }
         let Some(plan) = &self.plan else {
             let squad = town.squads().iter().find(|s| Some(s.id) == self.squad);
             if let Some(post) = squad.and_then(|s| s.post) {
@@ -1057,9 +1130,14 @@ impl Play {
         };
         match plan {
             Command::Road(tiles) => {
-                marks
-                    .tiles
-                    .extend(tiles.iter().map(|&t| (t, colour(tiles, t))));
+                marks.tiles.extend(tiles.iter().map(|&t| {
+                    let tint = if allowed && town.water(t) {
+                        [1.0, 0.72, 0.18, 0.85]
+                    } else {
+                        colour(tiles, t)
+                    };
+                    (t, tint)
+                }));
             }
             Command::Row(_, tiles) => {
                 marks
@@ -1086,7 +1164,7 @@ impl Play {
                 }));
             }
             Command::Remove(tiles) => {
-                for &tile in tiles {
+                for tile in town.bridge_removal(tiles) {
                     match town.cover(tile) {
                         Some(Cover::Building(id) | Cover::Gate(id)) => {
                             marks.buildings.push((id, doomed));
@@ -1592,6 +1670,24 @@ fn perform(
     if action == Action::Turn {
         turn_view(world, turns, camera);
     }
+    if action == Action::FindSite {
+        if let World::Game(town) = world
+            && let Some((kind, from)) = play.planned_building()
+        {
+            if let Some(at) = place::find_site(town, kind, from) {
+                let half = town.rules().kinds[kind].size as f32 * 0.5;
+                play.plan = Some(Command::Build(kind, at));
+                play.notice = None;
+                camera.centre =
+                    world.place(world.view(turns), at.0 as f32 + half, at.1 as f32 + half);
+            } else {
+                play.notice = Some(
+                    "No suitable site remains. Clear space around the required ground.".into(),
+                );
+            }
+        }
+        return;
+    }
     if let Action::Nudge(way) = action {
         const WAYS: [Tile; 4] = [(0, -1), (1, 0), (0, 1), (-1, 0)];
         let step = world.view(turns).step(WAYS[way % 4]);
@@ -1622,13 +1718,19 @@ pub fn explain(refusal: Refusal, adventure: &Adventure) -> String {
     let text = match refusal {
         Refusal::OffMap => "That is off the map.",
         Refusal::Occupied => "Something is in the way, where it is red.",
+        Refusal::NeedsBanks => {
+            "Drag straight across water between two clear banks. Keep the sides of the bridge clear."
+        }
         Refusal::BadGround => "Nothing can be built on the ground that is red.",
         Refusal::NoPassage => "Ships need a clear channel to the edge of the map.",
         Refusal::NeedsEdge(needed) => {
             return format!("One side must touch {}.", adventure.terrain[needed].name);
         }
         Refusal::NeedsTerrain(needed) => {
-            return format!("This must stand on {}.", adventure.terrain[needed].name);
+            return format!(
+                "Cover at least one tile of {}. Look for blue ground or tap Find site.",
+                adventure.terrain[needed].name
+            );
         }
         Refusal::Uneven => "The ground here is not level.",
         Refusal::TooSteep => "Too steep for a road.",
@@ -1718,6 +1820,72 @@ mod tests {
     }
 
     #[test]
+    fn sesame_site_from_a_reloaded_nile_town_waits_for_confirmation() {
+        let a = crate::games()
+            .into_iter()
+            .find(|a| a.name == "The Measure of the Nile")
+            .unwrap();
+        let kind = content::find(&a.buildings, "olive-grove").unwrap();
+        let mut town = Town::at(&a, "standard", crate::SEED).unwrap();
+        let mut orders = crate::demo::orders(&town).into_iter().peekable();
+        for _ in 0..3600 {
+            if town.is_known(kind) {
+                break;
+            }
+            while orders
+                .next_if(|command| town.apply(command).is_ok())
+                .is_some()
+            {}
+            for _ in 0..content::TICKS_PER_DAY {
+                town.step();
+            }
+        }
+        assert!(town.is_known(kind));
+        let town = Town::load(&town.save()).unwrap();
+        let money = town.money();
+        let mut play = Play {
+            tool: Tool::Build(kind),
+            ..default()
+        };
+        let tap = (31, 30);
+        play.propose(tap, tap, middle_of(tap), &town);
+        assert!(matches!(
+            town.check(play.plan.as_ref().unwrap()),
+            Err(Refusal::NeedsTerrain(_))
+        ));
+        assert!(
+            play.marks(&town).tiles.iter().any(|&(tile, c)| c[2] == 1.0
+                && town.terrain(tile) == place::required_ground(&town, kind))
+        );
+        let mut world = World::Game(town);
+        let mut camera = Camera {
+            centre: Vec2::ZERO,
+            scale: 1.0,
+            show_all: false,
+        };
+        let mut edits = MapEdits(0);
+        perform(
+            Action::FindSite,
+            &mut play,
+            &mut world,
+            &mut edits,
+            &mut camera,
+            &mut Turns(1),
+        );
+        let World::Game(town) = &mut world else {
+            unreachable!()
+        };
+        let (_, at) = play.planned_building().unwrap();
+        assert_eq!(place::coverage(town, kind, at), 9);
+        assert_eq!(town.money(), money);
+        assert_eq!(edits.0, 0);
+        assert_ne!(camera.centre, Vec2::ZERO);
+        let cost = town.check(play.plan.as_ref().unwrap()).unwrap();
+        assert!(play.act(Action::Confirm, town));
+        assert_eq!(town.money(), money - cost);
+    }
+
+    #[test]
     fn dragging_plans_a_road_that_waits_for_confirmation() {
         let mut f = Finger::new(Tool::Road);
         let money = f.town.money();
@@ -1751,6 +1919,72 @@ mod tests {
         assert!(!f.tap(at), "nor does the second build it");
         assert!(f.play.act(Action::Confirm, &mut f.town));
         assert_eq!(unlinked(&f.town).count(), 0);
+    }
+
+    #[test]
+    fn a_bridge_drag_crosses_the_nile_with_confirmation_and_undo() {
+        let mut f = Finger::new(Tool::Road);
+        let nile = crate::games()
+            .into_iter()
+            .find(|a| a.name == "The Measure of the Nile")
+            .unwrap();
+        f.town = Town::new(nile, 1).unwrap();
+        f.play.paused = true;
+        let (a, b) = (0..f.town.size())
+            .find_map(|y| {
+                let left = (1..f.town.size()).find(|&x| f.town.water((x, y)))?;
+                let right = (left..f.town.size()).find(|&x| !f.town.water((x, y)))?;
+                let ends = ((left - 1, y), (right, y));
+                (right - left > 4
+                    && route::could_be_road(&f.town, &route::corner_path(ends.0, ends.1)))
+                .then_some(ends)
+            })
+            .unwrap();
+        f.drag(a, b);
+        let mid = (a.0 + 1, a.1);
+        assert_eq!(planned_road(&f), route::corner_path(a, b));
+        assert!(!f.town.bridge(mid));
+        assert!(
+            f.play
+                .marks(&f.town)
+                .tiles
+                .iter()
+                .any(|&(t, c)| t == mid && c[0] == 1.0 && c[1] > 0.6)
+        );
+        assert!(f.play.act(Action::Confirm, &mut f.town));
+        assert!(f.town.bridge(mid));
+        assert!(f.play.act(Action::Undo, &mut f.town));
+        assert!(!f.town.bridge(mid));
+    }
+
+    #[test]
+    fn routed_bridge_finds_clear_banks_and_previews_full_removal() {
+        let mut a = crate::games().remove(0);
+        for y in 0..a.map.size() {
+            for x in 20..=28 {
+                a.map
+                    .set_ground(x, y, if (23..=25).contains(&x) { 'w' } else { '.' });
+            }
+        }
+        a.map.set_ground(22, 32, 'f');
+        let mut f = Finger::new(Tool::Road);
+        f.town = Town::new(a, 1).unwrap();
+        f.drag((20, 32), (28, 32));
+        let road = planned_road(&f);
+        let span: Vec<_> = road.iter().copied().filter(|&t| f.town.water(t)).collect();
+        assert_eq!(span.len(), 3);
+        assert_ne!(span[0].1, 32);
+        assert_eq!(crate::ui::words::message(&f.play, &f.town).title, "Bridge");
+        assert!(f.play.act(Action::Confirm, &mut f.town));
+        f.play.act(Action::Tool(Tool::Clear), &mut f.town);
+        f.tap(span[1]);
+        assert_eq!(
+            crate::ui::words::message(&f.play, &f.town).title,
+            "Remove bridge"
+        );
+        assert_eq!(f.play.marks(&f.town).tiles.len(), 3);
+        assert!(f.play.act(Action::Confirm, &mut f.town));
+        assert!(span.iter().all(|&t| !f.town.is_road(t)));
     }
 
     #[test]
@@ -2137,6 +2371,22 @@ mod tests {
         play.stages.clear();
         play.paused = true;
         assert_eq!(play.within_step(0.3), 1.0);
+    }
+
+    #[test]
+    fn reset_requires_confirmation_in_settings() {
+        let mut f = Finger::new(Tool::Road);
+        f.play
+            .act(Action::Show(crate::story::Stage::Sound), &mut f.town);
+        f.play.act(Action::ResetProgress, &mut f.town);
+        assert!(f.play.asks() && !is_leaving(&f.play));
+        assert_eq!(f.play.key(KeyCode::Escape), Some(Action::Cancel));
+        f.play.act(Action::Cancel, &mut f.town);
+        assert_eq!(f.play.leaving, Leaving::No);
+        f.play.act(Action::ResetProgress, &mut f.town);
+        f.play.act(Action::Confirm, &mut f.town);
+        assert_eq!(f.play.leaving, Leaving::Reset);
+        assert!(is_leaving(&f.play));
     }
 
     #[test]

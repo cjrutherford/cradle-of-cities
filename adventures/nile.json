@@ -1,0 +1,2787 @@
+{
+  "format": 1,
+  "name": "The Measure of the Nile",
+  "description": "Settle 180 people on the west bank. Supply ten homes with grain and water and build a levy office. Harvest is underway. The Nile rises in month five.",
+  "rules": {
+    "money": 3400,
+    "currency": "deben",
+    "road_cost": 4,
+    "roadblock_cost": 4,
+    "days_per_month": 40,
+    "workers_per_100": 40,
+    "wages": 6,
+    "roaming": "patrol",
+    "settler": "settler",
+    "settlers_at_once": 4,
+    "days_to_grow": 20,
+    "days_to_shrink": 60,
+    "tax_service": "tax",
+    "road_sprite": "road",
+    "cliff_sprite": "cliff"
+  },
+  "terrain": [
+    {
+      "id": "grass",
+      "name": "desert terrace",
+      "symbol": ".",
+      "buildable": true,
+      "colour": [
+        223,
+        182,
+        113
+      ],
+      "sprite": "nile-sand",
+      "sound": "wind-over-grass"
+    },
+    {
+      "id": "meadow",
+      "name": "floodplain",
+      "symbol": "m",
+      "buildable": true,
+      "colour": [
+        93,
+        151,
+        62
+      ],
+      "sprite": "grass",
+      "sound": "wind-over-grass"
+    },
+    {
+      "id": "stony",
+      "name": "gravel bank",
+      "symbol": "s",
+      "buildable": true,
+      "colour": [
+        179,
+        166,
+        140
+      ],
+      "sprite": "stony",
+      "sound": "wind-over-rock"
+    },
+    {
+      "id": "forest",
+      "name": "palm grove",
+      "symbol": "f",
+      "buildable": false,
+      "colour": [
+        86,
+        118,
+        63
+      ],
+      "sprite": "forest",
+      "sound": "birds-in-the-trees"
+    },
+    {
+      "id": "water",
+      "name": "Nile",
+      "symbol": "w",
+      "buildable": false,
+      "colour": [
+        91,
+        147,
+        171
+      ],
+      "sprite": "water",
+      "sound": "waves"
+    },
+    {
+      "id": "limestone",
+      "name": "limestone outcrop",
+      "symbol": "l",
+      "buildable": true,
+      "colour": [
+        222,
+        216,
+        194
+      ],
+      "sprite": "limestone",
+      "sound": "wind-over-rock"
+    }
+  ],
+  "goods": [
+    {
+      "id": "food",
+      "name": "grain",
+      "monthly_use": 63,
+      "colour": [
+        240,
+        196,
+        64
+      ]
+    },
+    {
+      "id": "fleece",
+      "name": "linen",
+      "monthly_use": 11,
+      "colour": [
+        250,
+        248,
+        240
+      ]
+    },
+    {
+      "id": "olives",
+      "name": "sesame",
+      "monthly_use": 10,
+      "colour": [
+        92,
+        128,
+        48
+      ]
+    },
+    {
+      "id": "oil",
+      "name": "oil",
+      "monthly_use": 5,
+      "colour": [
+        176,
+        214,
+        60
+      ]
+    },
+    {
+      "id": "limestone",
+      "name": "limestone",
+      "monthly_use": 20,
+      "colour": [
+        228,
+        203,
+        163
+      ]
+    }
+  ],
+  "services": [
+    {
+      "id": "water",
+      "name": "water",
+      "days": 120
+    },
+    {
+      "id": "culture",
+      "name": "music",
+      "days": 120
+    },
+    {
+      "id": "tax",
+      "name": "levy collection",
+      "days": 120
+    },
+    {
+      "id": "watch",
+      "name": "fire watch",
+      "days": 120
+    },
+    {
+      "id": "inspection",
+      "name": "inspections",
+      "days": 120
+    },
+    {
+      "id": "health",
+      "name": "health care",
+      "days": 120
+    },
+    {
+      "id": "athletics",
+      "name": "wrestling",
+      "days": 120
+    },
+    {
+      "id": "learning",
+      "name": "education",
+      "days": 120
+    },
+    {
+      "id": "games",
+      "name": "temple festivals",
+      "days": 120
+    }
+  ],
+  "walkers": [
+    {
+      "id": "settler",
+      "name": "Settler",
+      "speed": "normal",
+      "sprite": "nile-settler",
+      "colour": [
+        232,
+        220,
+        192
+      ],
+      "sayings": [
+        {
+          "when": {
+            "idle": {
+              "above": 25
+            }
+          },
+          "text": "They say there is no work here. I hope they are wrong.",
+          "voice": {
+            "file": "8b63a74af7714112.ogg",
+            "says": "They say there is no work here. I hope they are wrong."
+          }
+        },
+        {
+          "text": "Is this the place? It looks smaller than they said.",
+          "voice": {
+            "file": "e69bafff79f2d727.ogg",
+            "says": "Is this the place? It looks smaller than they said."
+          }
+        },
+        {
+          "text": "All I own is on my back, and my back knows it.",
+          "voice": {
+            "file": "ae07d789d9510e4e.ogg",
+            "says": "All I own is on my back, and my back knows it."
+          }
+        },
+        {
+          "text": "A roof, a hearth and a good neighbour. I ask for no more.",
+          "voice": {
+            "file": "53857f4ae726f99b.ogg",
+            "says": "A roof, a hearth and a good neighbour. I ask for no more."
+          }
+        }
+      ]
+    },
+    {
+      "id": "carter",
+      "name": "Carter",
+      "speed": "normal",
+      "sprite": "nile-carter",
+      "colour": [
+        154,
+        106,
+        58
+      ],
+      "sayings": [
+        {
+          "when": {
+            "short": {
+              "good": "food"
+            }
+          },
+          "text": "Light cart today. I could pull it with one hand.",
+          "voice": {
+            "file": "55f41d40a3536876.ogg",
+            "says": "Light cart today. I could pull it with one hand."
+          }
+        },
+        {
+          "when": {
+            "unfilled": {
+              "below": 75
+            }
+          },
+          "text": "I’ve done this run twice today. Where’s the other driver?",
+          "voice": {
+            "file": "9973ccb4dcbd8050.ogg",
+            "says": "I’ve done this run twice today. Where’s the other driver?"
+          }
+        },
+        {
+          "text": "Heavy? Try it uphill.",
+          "voice": {
+            "file": "4562256efdfe4fd3.ogg",
+            "says": "Heavy? Try it uphill."
+          }
+        },
+        {
+          "text": "A good road is worth two strong arms.",
+          "voice": {
+            "file": "69ff1c2b6a32098c.ogg",
+            "says": "A good road is worth two strong arms."
+          }
+        },
+        {
+          "text": "Mind your toes, I cannot stop this quickly.",
+          "voice": {
+            "file": "98eb7780528c2462.ogg",
+            "says": "Mind your toes, I cannot stop this quickly."
+          }
+        }
+      ]
+    },
+    {
+      "id": "porter",
+      "name": "Porter",
+      "speed": "normal",
+      "sprite": "nile-porter",
+      "colour": [
+        201,
+        139,
+        47
+      ],
+      "sayings": [
+        {
+          "when": {
+            "short": {
+              "good": "fleece"
+            }
+          },
+          "text": "I promised the weaver a bundle of linen. There’s barely enough here to stuff a sandal.",
+          "voice": {
+            "file": "bc925bba86e8b49f.ogg",
+            "says": "I promised the weaver a bundle of linen. There’s barely enough here to stuff a sandal."
+          }
+        },
+        {
+          "when": {
+            "short": {
+              "good": "oil"
+            }
+          },
+          "text": "Empty jars again. Has anyone seen the cart from the oil press?",
+          "voice": {
+            "file": "a169371a3f9bf7d0.ogg",
+            "says": "Empty jars again. Has anyone seen the cart from the oil press?"
+          }
+        },
+        {
+          "when": {
+            "unfilled": {
+              "below": 75
+            }
+          },
+          "text": "Too many jars, too few hands.",
+          "voice": {
+            "file": "3c237da52125de13.ogg",
+            "says": "Too many jars, too few hands."
+          }
+        },
+        {
+          "text": "From the storehouse to the market and back. My feet know the way.",
+          "voice": {
+            "file": "efc45c2b295aec42.ogg",
+            "says": "From the storehouse to the market and back. My feet know the way."
+          }
+        },
+        {
+          "text": "Do not make me laugh. These jars break.",
+          "voice": {
+            "file": "11c18b7c37d7720d.ogg",
+            "says": "Do not make me laugh. These jars break."
+          }
+        },
+        {
+          "text": "If you want it carried, build it closer.",
+          "voice": {
+            "file": "e26d887c648dd978.ogg",
+            "says": "If you want it carried, build it closer."
+          }
+        }
+      ]
+    },
+    {
+      "id": "seller",
+      "name": "Market seller",
+      "speed": "normal",
+      "sprite": "nile-seller",
+      "colour": [
+        197,
+        80,
+        58
+      ],
+      "sayings": [
+        {
+          "when": {
+            "short": {
+              "good": "food"
+            }
+          },
+          "text": "That was the last loaf. Can you see the porter coming?",
+          "voice": {
+            "file": "9492c89e30c4e0cb.ogg",
+            "says": "That was the last loaf. Can you see the porter coming?"
+          }
+        },
+        {
+          "when": {
+            "short": {
+              "good": "fleece"
+            }
+          },
+          "text": "I’m out of linen. Save your place in line and I’ll call when it comes.",
+          "voice": {
+            "file": "e5518fbefa58efbd.ogg",
+            "says": "I’m out of linen. Save your place in line and I’ll call when it comes."
+          }
+        },
+        {
+          "when": {
+            "short": {
+              "good": "oil"
+            }
+          },
+          "text": "The last of the oil went this morning.",
+          "voice": {
+            "file": "193bee5a1c14fa96.ogg",
+            "says": "The last of the oil went this morning."
+          }
+        },
+        {
+          "when": "debt",
+          "text": "The town cannot pay me, and still I walk.",
+          "voice": {
+            "file": "15d9d4de50898386.ogg",
+            "says": "The town cannot pay me, and still I walk."
+          }
+        },
+        {
+          "when": {
+            "idle": {
+              "above": 25
+            }
+          },
+          "text": "Three people asked the price of a loaf. All three put it back.",
+          "voice": {
+            "file": "84103c80891989be.ogg",
+            "says": "Three people asked the price of a loaf. All three put it back."
+          }
+        },
+        {
+          "text": "Fresh today! Well, fresh this week.",
+          "voice": {
+            "file": "18569adeecaf3cf6.ogg",
+            "says": "Fresh today! Well, fresh this week."
+          }
+        },
+        {
+          "text": "I know every door in this street, and who owes me.",
+          "voice": {
+            "file": "7b76715a7b260ae6.ogg",
+            "says": "I know every door in this street, and who owes me."
+          }
+        },
+        {
+          "text": "Feel the weight of that. No, with both hands.",
+          "voice": {
+            "file": "a9e39dd95c1e0dfb.ogg",
+            "says": "Feel the weight of that. No, with both hands."
+          }
+        }
+      ]
+    },
+    {
+      "id": "water-carrier",
+      "name": "Water carrier",
+      "speed": "normal",
+      "sprite": "nile-water-carrier",
+      "colour": [
+        63,
+        127,
+        181
+      ],
+      "sayings": [
+        {
+          "when": "shrinking",
+          "text": "I pass empty houses. Some doors I never reach in time.",
+          "voice": {
+            "file": "9a0f73d5d444f098.ogg",
+            "says": "I pass empty houses. Some doors I never reach in time."
+          }
+        },
+        {
+          "text": "Cold water! Straight from the fountain!",
+          "voice": {
+            "file": "42b3b09cc9760de8.ogg",
+            "says": "Cold water! Straight from the fountain!"
+          }
+        },
+        {
+          "text": "Everyone loves me at noon.",
+          "voice": {
+            "file": "4238eed8ee774e12.ogg",
+            "says": "Everyone loves me at noon."
+          }
+        },
+        {
+          "text": "Half of it I carry, half of it I wear.",
+          "voice": {
+            "file": "e1113255a7447449.ogg",
+            "says": "Half of it I carry, half of it I wear."
+          }
+        }
+      ]
+    },
+    {
+      "id": "tax-collector",
+      "name": "Levy scribe",
+      "speed": "normal",
+      "sprite": "nile-tax-collector",
+      "colour": [
+        109,
+        74,
+        143
+      ],
+      "sayings": [
+        {
+          "text": "Two baskets of grain and a thumbprint. That settles this house for the month.",
+          "voice": {
+            "file": "4f57c27f83c32008.ogg",
+            "says": "Two baskets of grain and a thumbprint. That settles this house for the month."
+          }
+        }
+      ]
+    },
+    {
+      "id": "actor",
+      "name": "Musician",
+      "speed": "normal",
+      "sprite": "nile-actor",
+      "colour": [
+        217,
+        164,
+        65
+      ],
+      "sayings": [
+        {
+          "text": "The children know the refrain. I hear them singing it all the way down to the boats.",
+          "voice": {
+            "file": "4bbf99f119337ac9.ogg",
+            "says": "The children know the refrain. I hear them singing it all the way down to the boats."
+          }
+        }
+      ]
+    },
+    {
+      "id": "watchman",
+      "name": "Watchman",
+      "speed": "fast",
+      "sprite": "nile-watchman",
+      "colour": [
+        176,
+        58,
+        46
+      ],
+      "sayings": [
+        {
+          "text": "Keep those water jars full. I can smell smoke.",
+          "voice": {
+            "file": "7adb9662a896bba9.ogg",
+            "says": "Keep those water jars full. I can smell smoke."
+          }
+        }
+      ]
+    },
+    {
+      "id": "inspector",
+      "name": "Building inspector",
+      "speed": "fast",
+      "sprite": "nile-inspector",
+      "colour": [
+        230,
+        220,
+        190
+      ],
+      "sayings": [
+        {
+          "text": "A narrow crack today can bring a whole roof down tomorrow.",
+          "voice": {
+            "file": "b38135cabaeb0521.ogg",
+            "says": "A narrow crack today can bring a whole roof down tomorrow."
+          }
+        }
+      ]
+    },
+    {
+      "id": "physician",
+      "name": "Physician",
+      "speed": "fast",
+      "sprite": "nile-physician",
+      "colour": [
+        230,
+        220,
+        190
+      ],
+      "sayings": [
+        {
+          "text": "Open the shutters. I will see the fever patients first.",
+          "voice": {
+            "file": "d7ebd6d6a5d58499.ogg",
+            "says": "Open the shutters. I will see the fever patients first."
+          }
+        }
+      ]
+    },
+    {
+      "id": "trainer",
+      "name": "Trainer",
+      "speed": "normal",
+      "sprite": "nile-trainer",
+      "colour": [
+        230,
+        220,
+        190
+      ],
+      "sayings": [
+        {
+          "text": "Twice round the yard, then we wrestle.",
+          "voice": {
+            "file": "8d2d119faad54b0d.ogg",
+            "says": "Twice round the yard, then we wrestle."
+          }
+        }
+      ]
+    },
+    {
+      "id": "teacher",
+      "name": "Teacher",
+      "speed": "normal",
+      "sprite": "nile-teacher",
+      "colour": [
+        230,
+        220,
+        190
+      ],
+      "sayings": [
+        {
+          "text": "Bring your wax tablets to the shade.",
+          "voice": {
+            "file": "46c1b361ca4e6768.ogg",
+            "says": "Bring your wax tablets to the shade."
+          }
+        }
+      ]
+    },
+    {
+      "id": "athlete",
+      "name": "Festival dancer",
+      "speed": "normal",
+      "sprite": "nile-athlete",
+      "colour": [
+        230,
+        220,
+        190
+      ],
+      "sayings": [
+        {
+          "text": "First the drummers, then the dancers. Leave us room to turn at the well!",
+          "voice": {
+            "file": "84aa384ce7bb7d64.ogg",
+            "says": "First the drummers, then the dancers. Leave us room to turn at the well!"
+          }
+        }
+      ]
+    },
+    {
+      "id": "mason",
+      "name": "Stone hauler",
+      "sprite": "nile-mason",
+      "speed": "normal",
+      "colour": [
+        190,
+        121,
+        55
+      ],
+      "sayings": [
+        {
+          "text": "The easy part is cutting the stone. Try getting it round that corner.",
+          "voice": {
+            "file": "f062b01b54b71309.ogg",
+            "says": "The easy part is cutting the stone. Try getting it round that corner."
+          }
+        },
+        {
+          "text": "One more course before sunset. Then I’ll let my brother take the rope.",
+          "voice": {
+            "file": "f2d76a8aaa7691cc.ogg",
+            "says": "One more course before sunset. Then I’ll let my brother take the rope."
+          }
+        }
+      ]
+    }
+  ],
+  "buildings": [
+    {
+      "id": "house",
+      "name": "Mudbrick house",
+      "description": "Settlers move in by themselves. A house grows as it gets what it needs from walkers passing on nearby roads.",
+      "category": "Homes",
+      "size": 2,
+      "cost": 10,
+      "jobs": 0,
+      "road_reach": 2,
+      "look": {
+        "sprite": "nile-house-1",
+        "shape": "block",
+        "walls": [
+          216,
+          195,
+          154
+        ],
+        "roof": [
+          185,
+          138,
+          85
+        ],
+        "height": 6
+      },
+      "home": {
+        "levels": [
+          {
+            "name": "Reed shelter",
+            "room": 8,
+            "tax": 0,
+            "needs": [],
+            "look": {
+              "sprite": "nile-house-1",
+              "shape": "block",
+              "walls": [
+                205,
+                178,
+                134
+              ],
+              "roof": [
+                169,
+                138,
+                82
+              ],
+              "height": 5
+            }
+          },
+          {
+            "name": "Brick cottage",
+            "room": 14,
+            "tax": 3,
+            "needs": [
+              {
+                "good": {
+                  "good": "food",
+                  "percent": 1
+                }
+              }
+            ],
+            "look": {
+              "sprite": "nile-house-2",
+              "shape": "block",
+              "walls": [
+                224,
+                205,
+                166
+              ],
+              "roof": [
+                185,
+                118,
+                74
+              ],
+              "height": 7
+            }
+          },
+          {
+            "name": "Flat-roof house",
+            "room": 20,
+            "tax": 6,
+            "needs": [
+              {
+                "service": {
+                  "service": "water"
+                }
+              },
+              {
+                "good": {
+                  "good": "food",
+                  "percent": 40
+                }
+              }
+            ],
+            "look": {
+              "sprite": "nile-house-3",
+              "shape": "block",
+              "walls": [
+                236,
+                224,
+                196
+              ],
+              "roof": [
+                191,
+                104,
+                69
+              ],
+              "height": 9
+            }
+          },
+          {
+            "name": "Courtyard house",
+            "room": 26,
+            "tax": 8,
+            "needs": [
+              {
+                "good": {
+                  "good": "fleece",
+                  "percent": 20
+                }
+              }
+            ],
+            "look": {
+              "sprite": "nile-house-4",
+              "shape": "block",
+              "walls": [
+                242,
+                234,
+                214
+              ],
+              "roof": [
+                192,
+                95,
+                62
+              ],
+              "height": 12
+            }
+          },
+          {
+            "name": "Painted house",
+            "room": 32,
+            "tax": 10,
+            "needs": [
+              {
+                "service": {
+                  "service": "culture"
+                }
+              },
+              {
+                "good": {
+                  "good": "oil",
+                  "percent": 20
+                }
+              }
+            ],
+            "look": {
+              "sprite": "nile-house-5",
+              "shape": "courtyard",
+              "walls": [
+                248,
+                243,
+                230
+              ],
+              "roof": [
+                196,
+                85,
+                58
+              ],
+              "height": 13
+            }
+          },
+          {
+            "name": "Palm villa",
+            "room": 36,
+            "tax": 12,
+            "needs": [
+              {
+                "service": {
+                  "service": "health"
+                }
+              },
+              {
+                "service": {
+                  "service": "inspection"
+                }
+              }
+            ],
+            "look": {
+              "sprite": "nile-house-6",
+              "shape": "courtyard",
+              "walls": [
+                248,
+                243,
+                230
+              ],
+              "roof": [
+                196,
+                85,
+                58
+              ],
+              "height": 13
+            }
+          },
+          {
+            "name": "Scribe’s villa",
+            "room": 40,
+            "tax": 14,
+            "needs": [
+              {
+                "service": {
+                  "service": "athletics"
+                }
+              },
+              {
+                "service": {
+                  "service": "learning"
+                }
+              }
+            ],
+            "look": {
+              "sprite": "nile-house-7",
+              "shape": "courtyard",
+              "walls": [
+                248,
+                243,
+                230
+              ],
+              "roof": [
+                196,
+                85,
+                58
+              ],
+              "height": 13
+            }
+          },
+          {
+            "name": "Festival villa",
+            "room": 44,
+            "tax": 16,
+            "needs": [
+              {
+                "service": {
+                  "service": "games"
+                }
+              }
+            ],
+            "look": {
+              "sprite": "nile-house-8",
+              "shape": "courtyard",
+              "walls": [
+                248,
+                243,
+                230
+              ],
+              "roof": [
+                196,
+                85,
+                58
+              ],
+              "height": 13
+            }
+          }
+        ]
+      },
+      "risks": [
+        {
+          "hazard": "fire",
+          "percent": 3
+        },
+        {
+          "hazard": "collapse",
+          "percent": 2
+        },
+        {
+          "hazard": "epidemic",
+          "percent": 2
+        }
+      ]
+    },
+    {
+      "id": "wheat-farm",
+      "name": "Emmer field",
+      "description": "Grows grain on the green floodplain. Output falls to 40% during high water, then rises to 170% at harvest.",
+      "category": "Food",
+      "size": 3,
+      "cost": 60,
+      "jobs": 10,
+      "road_reach": 1,
+      "look": {
+        "sprite": "nile-wheat-farm",
+        "shape": "field",
+        "walls": [
+          217,
+          184,
+          74
+        ],
+        "roof": [
+          169,
+          132,
+          54
+        ],
+        "height": 3
+      },
+      "makes": {
+        "good": "food",
+        "amount": 50,
+        "days": 20,
+        "uses": [],
+        "terrain": "meadow",
+        "batches_kept": 2,
+        "walker": "carter",
+        "load": 50
+      },
+      "sound": "sickles-in-the-wheat"
+    },
+    {
+      "id": "granary",
+      "name": "Granary",
+      "description": "Stores grain for the market. Keep a reserve for the four months of high water.",
+      "category": "Food",
+      "size": 4,
+      "cost": 100,
+      "jobs": 6,
+      "road_reach": 1,
+      "look": {
+        "sprite": "nile-granary",
+        "shape": "block",
+        "walls": [
+          233,
+          220,
+          192
+        ],
+        "roof": [
+          181,
+          100,
+          63
+        ],
+        "height": 14
+      },
+      "stores": {
+        "goods": [
+          "food"
+        ],
+        "room": 800
+      },
+      "sound": "grain-pours",
+      "risks": [
+        {
+          "hazard": "fire",
+          "percent": 3
+        },
+        {
+          "hazard": "collapse",
+          "percent": 2
+        }
+      ]
+    },
+    {
+      "id": "sheep-pasture",
+      "name": "Flax yard",
+      "description": "Grows and weaves flax into linen on open land.",
+      "category": "Industry",
+      "size": 3,
+      "cost": 90,
+      "jobs": 6,
+      "road_reach": 1,
+      "look": {
+        "sprite": "nile-sheep-pasture",
+        "shape": "field",
+        "walls": [
+          238,
+          234,
+          223
+        ],
+        "roof": [
+          143,
+          174,
+          93
+        ],
+        "height": 3
+      },
+      "makes": {
+        "good": "fleece",
+        "amount": 20,
+        "days": 20,
+        "uses": [],
+        "terrain": null,
+        "batches_kept": 2,
+        "walker": "carter",
+        "load": 20
+      },
+      "sound": "sheep"
+    },
+    {
+      "id": "olive-grove",
+      "name": "Sesame plot",
+      "description": "Grows sesame on gravel banks for the oil press.",
+      "category": "Industry",
+      "size": 3,
+      "cost": 100,
+      "jobs": 6,
+      "road_reach": 1,
+      "look": {
+        "sprite": "nile-olive-grove",
+        "shape": "field",
+        "walls": [
+          111,
+          133,
+          81
+        ],
+        "roof": [
+          138,
+          122,
+          85
+        ],
+        "height": 6
+      },
+      "makes": {
+        "good": "olives",
+        "amount": 20,
+        "days": 20,
+        "uses": [],
+        "terrain": "stony",
+        "batches_kept": 2,
+        "walker": "carter",
+        "load": 20
+      },
+      "sound": "leaves-and-baskets"
+    },
+    {
+      "id": "olive-press",
+      "name": "Oil press",
+      "description": "Presses sesame seeds into oil.",
+      "category": "Industry",
+      "size": 2,
+      "cost": 140,
+      "jobs": 6,
+      "road_reach": 1,
+      "look": {
+        "sprite": "nile-olive-press",
+        "shape": "block",
+        "walls": [
+          226,
+          210,
+          174
+        ],
+        "roof": [
+          127,
+          138,
+          74
+        ],
+        "height": 9
+      },
+      "makes": {
+        "good": "oil",
+        "amount": 10,
+        "days": 20,
+        "uses": [
+          {
+            "good": "olives",
+            "amount": 20
+          }
+        ],
+        "terrain": null,
+        "batches_kept": 4,
+        "walker": "carter",
+        "load": 20
+      },
+      "sound": "the-press-creaks",
+      "risks": [
+        {
+          "hazard": "fire",
+          "percent": 3
+        },
+        {
+          "hazard": "collapse",
+          "percent": 2
+        }
+      ]
+    },
+    {
+      "id": "storehouse",
+      "name": "Storehouse",
+      "description": "Holds linen and oil for markets and limestone for monument crews.",
+      "category": "Industry",
+      "size": 3,
+      "cost": 100,
+      "jobs": 6,
+      "road_reach": 1,
+      "look": {
+        "sprite": "nile-storehouse",
+        "shape": "block",
+        "walls": [
+          217,
+          199,
+          160
+        ],
+        "roof": [
+          138,
+          91,
+          60
+        ],
+        "height": 11
+      },
+      "stores": {
+        "goods": [
+          "fleece",
+          "oil",
+          "limestone"
+        ],
+        "room": 200
+      },
+      "sound": "jars-are-set-down",
+      "risks": [
+        {
+          "hazard": "fire",
+          "percent": 3
+        },
+        {
+          "hazard": "collapse",
+          "percent": 2
+        }
+      ]
+    },
+    {
+      "id": "market",
+      "name": "Market",
+      "description": "Collects grain, linen and oil for nearby homes.",
+      "category": "Services",
+      "size": 2,
+      "cost": 60,
+      "jobs": 5,
+      "road_reach": 1,
+      "look": {
+        "sprite": "nile-market",
+        "shape": "courtyard",
+        "walls": [
+          234,
+          217,
+          180
+        ],
+        "roof": [
+          197,
+          80,
+          58
+        ],
+        "height": 7
+      },
+      "fetches": {
+        "goods": [
+          "food",
+          "fleece",
+          "oil"
+        ],
+        "room": 1000,
+        "walker": "porter",
+        "load": 600
+      },
+      "round": {
+        "walker": "seller",
+        "tiles": 60,
+        "rest_days": 3,
+        "goods": [
+          "food",
+          "fleece",
+          "oil"
+        ],
+        "load": 1000,
+        "services": []
+      },
+      "sound": "a-market",
+      "risks": [
+        {
+          "hazard": "fire",
+          "percent": 3
+        },
+        {
+          "hazard": "collapse",
+          "percent": 2
+        }
+      ]
+    },
+    {
+      "id": "fountain",
+      "name": "Village well",
+      "description": "Sends a water carrier past the houses.",
+      "category": "Services",
+      "size": 1,
+      "cost": 40,
+      "jobs": 3,
+      "road_reach": 1,
+      "look": {
+        "sprite": "nile-fountain",
+        "shape": "block",
+        "walls": [
+          223,
+          229,
+          226
+        ],
+        "roof": [
+          91,
+          147,
+          171
+        ],
+        "height": 5
+      },
+      "round": {
+        "walker": "water-carrier",
+        "tiles": 60,
+        "rest_days": 3,
+        "goods": [],
+        "load": 100,
+        "services": [
+          "water"
+        ]
+      },
+      "sound": "a-fountain"
+    },
+    {
+      "id": "tax-office",
+      "name": "Levy office",
+      "description": "Sends a scribe to collect the household levy.",
+      "category": "Services",
+      "size": 2,
+      "cost": 50,
+      "jobs": 4,
+      "road_reach": 1,
+      "look": {
+        "sprite": "nile-tax-office",
+        "shape": "block",
+        "walls": [
+          239,
+          230,
+          210
+        ],
+        "roof": [
+          109,
+          74,
+          143
+        ],
+        "height": 12
+      },
+      "round": {
+        "walker": "tax-collector",
+        "tiles": 60,
+        "rest_days": 8,
+        "goods": [],
+        "load": 100,
+        "services": [
+          "tax"
+        ]
+      },
+      "sound": "coins"
+    },
+    {
+      "id": "theatre",
+      "name": "Music court",
+      "description": "Musicians carry songs to homes along their route.",
+      "category": "Culture",
+      "size": 4,
+      "cost": 250,
+      "jobs": 8,
+      "road_reach": 1,
+      "look": {
+        "sprite": "nile-theatre",
+        "shape": "courtyard",
+        "walls": [
+          239,
+          232,
+          216
+        ],
+        "roof": [
+          217,
+          164,
+          65
+        ],
+        "height": 9
+      },
+      "round": {
+        "walker": "actor",
+        "tiles": 60,
+        "rest_days": 6,
+        "goods": [],
+        "load": 100,
+        "services": [
+          "culture"
+        ]
+      },
+      "sound": "the-theatre",
+      "risks": [
+        {
+          "hazard": "fire",
+          "percent": 3
+        },
+        {
+          "hazard": "collapse",
+          "percent": 2
+        }
+      ]
+    },
+    {
+      "id": "watch-post",
+      "name": "Fire station",
+      "category": "Services",
+      "size": 1,
+      "cost": 40,
+      "jobs": 3,
+      "road_reach": 1,
+      "look": {
+        "shape": "block",
+        "walls": [
+          230,
+          215,
+          185
+        ],
+        "roof": [
+          176,
+          58,
+          46
+        ],
+        "height": 12,
+        "sprite": "nile-watch-post"
+      },
+      "round": {
+        "walker": "watchman",
+        "tiles": 60,
+        "rest_days": 3,
+        "goods": [],
+        "load": 100,
+        "services": [
+          "watch"
+        ]
+      },
+      "description": "Watchmen patrol roads to prevent fires and rush to burning buildings. Check Risks for their last visit."
+    },
+    {
+      "id": "architects-office",
+      "name": "Master builders",
+      "description": "Inspectors maintain nearby buildings and repair cracks before a collapse.",
+      "category": "Services",
+      "size": 2,
+      "cost": 55,
+      "jobs": 3,
+      "road_reach": 1,
+      "look": {
+        "sprite": "nile-architects-office",
+        "shape": "courtyard",
+        "walls": [
+          230,
+          215,
+          185
+        ],
+        "roof": [
+          176,
+          58,
+          46
+        ],
+        "height": 10
+      },
+      "round": {
+        "walker": "inspector",
+        "tiles": 60,
+        "rest_days": 3,
+        "goods": [],
+        "load": 100,
+        "services": [
+          "inspection"
+        ]
+      }
+    },
+    {
+      "id": "infirmary",
+      "name": "House of healing",
+      "description": "Physicians visit homes, prevent fever and treat outbreaks.",
+      "category": "Services",
+      "size": 2,
+      "cost": 65,
+      "jobs": 4,
+      "road_reach": 1,
+      "look": {
+        "sprite": "nile-infirmary",
+        "shape": "courtyard",
+        "walls": [
+          230,
+          215,
+          185
+        ],
+        "roof": [
+          176,
+          58,
+          46
+        ],
+        "height": 10
+      },
+      "round": {
+        "walker": "physician",
+        "tiles": 60,
+        "rest_days": 3,
+        "goods": [],
+        "load": 100,
+        "services": [
+          "health"
+        ]
+      }
+    },
+    {
+      "id": "gymnasium",
+      "name": "Wrestling court",
+      "description": "Trainers teach wrestling in nearby streets.",
+      "category": "Culture",
+      "size": 3,
+      "cost": 80,
+      "jobs": 5,
+      "road_reach": 1,
+      "look": {
+        "sprite": "nile-gymnasium",
+        "shape": "courtyard",
+        "walls": [
+          230,
+          215,
+          185
+        ],
+        "roof": [
+          176,
+          58,
+          46
+        ],
+        "height": 10
+      },
+      "round": {
+        "walker": "trainer",
+        "tiles": 60,
+        "rest_days": 3,
+        "goods": [],
+        "load": 100,
+        "services": [
+          "athletics"
+        ]
+      }
+    },
+    {
+      "id": "academy",
+      "name": "Scribal school",
+      "description": "Scribes teach children along their route.",
+      "category": "Culture",
+      "size": 3,
+      "cost": 110,
+      "jobs": 6,
+      "road_reach": 1,
+      "look": {
+        "sprite": "nile-academy",
+        "shape": "courtyard",
+        "walls": [
+          230,
+          215,
+          185
+        ],
+        "roof": [
+          176,
+          58,
+          46
+        ],
+        "height": 10
+      },
+      "round": {
+        "walker": "teacher",
+        "tiles": 60,
+        "rest_days": 3,
+        "goods": [],
+        "load": 100,
+        "services": [
+          "learning"
+        ]
+      }
+    },
+    {
+      "id": "stadium",
+      "name": "Festival temple",
+      "description": "A procession brings the temple festival to the finest homes.",
+      "category": "Culture",
+      "size": 4,
+      "cost": 160,
+      "jobs": 8,
+      "road_reach": 1,
+      "look": {
+        "sprite": "nile-stadium",
+        "shape": "courtyard",
+        "walls": [
+          230,
+          215,
+          185
+        ],
+        "roof": [
+          176,
+          58,
+          46
+        ],
+        "height": 10
+      },
+      "round": {
+        "walker": "athlete",
+        "tiles": 60,
+        "rest_days": 3,
+        "goods": [],
+        "load": 100,
+        "services": [
+          "games"
+        ]
+      }
+    },
+    {
+      "id": "basin",
+      "name": "Irrigated basin",
+      "description": "Dikes and sluices keep this floodplain farm at full production in all seasons. Costs more and needs two extra workers.",
+      "category": "Food",
+      "size": 3,
+      "cost": 130,
+      "jobs": 12,
+      "road_reach": 1,
+      "look": {
+        "sprite": "nile-basin",
+        "shape": "field",
+        "walls": [
+          217,
+          184,
+          74
+        ],
+        "roof": [
+          169,
+          132,
+          54
+        ],
+        "height": 3
+      },
+      "makes": {
+        "good": "food",
+        "amount": 50,
+        "days": 20,
+        "uses": [],
+        "terrain": "meadow",
+        "batches_kept": 2,
+        "walker": "carter",
+        "load": 50
+      },
+      "sound": "sickles-in-the-wheat"
+    },
+    {
+      "id": "quarry",
+      "name": "Limestone quarry",
+      "description": "Cut pale limestone near the southern gravel or cross the river to the larger eastern deposits. Haul blocks to a storehouse.",
+      "category": "Industry",
+      "size": 3,
+      "cost": 165,
+      "jobs": 12,
+      "road_reach": 1,
+      "look": {
+        "sprite": "nile-quarry",
+        "shape": "field",
+        "walls": [
+          111,
+          133,
+          81
+        ],
+        "roof": [
+          138,
+          122,
+          85
+        ],
+        "height": 6
+      },
+      "makes": {
+        "good": "limestone",
+        "amount": 20,
+        "days": 25,
+        "uses": [],
+        "terrain": "limestone",
+        "batches_kept": 2,
+        "walker": "carter",
+        "load": 20
+      },
+      "staffing": "first"
+    },
+    {
+      "id": "obelisk",
+      "name": "Sun obelisk",
+      "description": "A gold-tipped limestone marker. Its shadow marks the hour for the surrounding quarter.",
+      "category": "Monuments",
+      "size": 2,
+      "cost": 240,
+      "jobs": 0,
+      "road_reach": 1,
+      "look": {
+        "sprite": "nile-obelisk",
+        "shape": "block",
+        "walls": [
+          228,
+          190,
+          131
+        ],
+        "roof": [
+          217,
+          164,
+          59
+        ],
+        "height": 16
+      },
+      "site": {
+        "goods": [
+          {
+            "good": "limestone",
+            "amount": 60
+          }
+        ],
+        "walker": "mason",
+        "load": 20,
+        "days": 90,
+        "crew": 30
+      },
+      "appeal": {
+        "amount": 8,
+        "reach": 4
+      },
+      "staffing": "last"
+    },
+    {
+      "id": "pyramid",
+      "name": "Step pyramid",
+      "description": "Six terraces of limestone. Haulers collect blocks from storehouses and grain from granaries to feed the crews.",
+      "category": "Monuments",
+      "size": 5,
+      "cost": 690,
+      "jobs": 0,
+      "road_reach": 1,
+      "look": {
+        "sprite": "nile-pyramid",
+        "shape": "block",
+        "walls": [
+          228,
+          190,
+          131
+        ],
+        "roof": [
+          217,
+          164,
+          59
+        ],
+        "height": 16
+      },
+      "site": {
+        "goods": [
+          {
+            "good": "limestone",
+            "amount": 180
+          },
+          {
+            "good": "food",
+            "amount": 80
+          }
+        ],
+        "walker": "mason",
+        "load": 20,
+        "days": 240,
+        "crew": 180
+      },
+      "appeal": {
+        "amount": 20,
+        "reach": 7
+      },
+      "staffing": "last"
+    },
+    {
+      "id": "shrine",
+      "name": "River sanctuary",
+      "description": "A shrine for the night procession. Haulers collect stone, lamp oil and linen for the dedication.",
+      "category": "Monuments",
+      "size": 4,
+      "cost": 460,
+      "jobs": 0,
+      "road_reach": 1,
+      "look": {
+        "sprite": "nile-shrine",
+        "shape": "block",
+        "walls": [
+          228,
+          190,
+          131
+        ],
+        "roof": [
+          217,
+          164,
+          59
+        ],
+        "height": 16
+      },
+      "site": {
+        "goods": [
+          {
+            "good": "limestone",
+            "amount": 120
+          },
+          {
+            "good": "oil",
+            "amount": 30
+          },
+          {
+            "good": "fleece",
+            "amount": 40
+          }
+        ],
+        "walker": "mason",
+        "load": 20,
+        "days": 150,
+        "crew": 80
+      },
+      "appeal": {
+        "amount": 16,
+        "reach": 6
+      },
+      "staffing": "last"
+    }
+  ],
+  "goals": [
+    {
+      "people": {
+        "count": 180
+      }
+    },
+    {
+      "homes": {
+        "building": "house",
+        "level": 2,
+        "count": 10
+      }
+    },
+    {
+      "buildings": {
+        "building": "tax-office",
+        "count": 1
+      }
+    }
+  ],
+  "events": [
+    {
+      "id": "word-spreads",
+      "name": "Word spreads",
+      "text": "Travellers tell of a town with bread and water, and families set out to see it.",
+      "when": {
+        "reached": {
+          "goal": {
+            "people": {
+              "count": 100
+            }
+          }
+        }
+      },
+      "effects": [
+        {
+          "settlers": {
+            "people": 24
+          }
+        }
+      ]
+    },
+    {
+      "id": "shemu",
+      "name": "Shemu · Harvest",
+      "text": "The threshing floors are busy. Fill the granaries before the river rises.",
+      "when": {
+        "month": {
+          "month": 1,
+          "every": 12
+        }
+      },
+      "effects": [
+        {
+          "output": {
+            "buildings": [
+              "wheat-farm"
+            ],
+            "percent": 170,
+            "months": 4
+          }
+        }
+      ]
+    },
+    {
+      "id": "akhet",
+      "name": "Akhet · High water",
+      "text": "The Nile has crossed the low paths. The dikes are holding, so irrigated basins still produce at full speed.",
+      "when": {
+        "month": {
+          "month": 5,
+          "every": 12
+        }
+      },
+      "effects": [
+        {
+          "output": {
+            "buildings": [
+              "wheat-farm"
+            ],
+            "percent": 40,
+            "months": 4
+          }
+        }
+      ]
+    },
+    {
+      "id": "peret",
+      "name": "Peret · Planting",
+      "text": "The river has withdrawn. Sow emmer in the fresh silt along the green banks.",
+      "when": {
+        "month": {
+          "month": 9,
+          "every": 12
+        }
+      },
+      "effects": [
+        {
+          "output": {
+            "buildings": [
+              "wheat-farm"
+            ],
+            "percent": 100,
+            "months": 4
+          }
+        }
+      ]
+    }
+  ],
+  "sounds": [
+    {
+      "id": "a-chapter-begins",
+      "name": "A chapter begins",
+      "file": "ff5e6835c6abf18a.ogg"
+    },
+    {
+      "id": "a-fountain",
+      "name": "A fountain",
+      "file": "27671ecfdb80d1a6.ogg"
+    },
+    {
+      "id": "a-home-gets-better",
+      "name": "A home gets better",
+      "file": "dee1a39309746209.ogg"
+    },
+    {
+      "id": "a-home-gets-worse",
+      "name": "A home gets worse",
+      "file": "b503b490f59f1c78.ogg"
+    },
+    {
+      "id": "a-lion-roars",
+      "name": "A lion roars",
+      "file": "20cffefaf374dea2.ogg"
+    },
+    {
+      "id": "a-market",
+      "name": "A market",
+      "file": "4d8b6f08db6db155.ogg"
+    },
+    {
+      "id": "alarm",
+      "name": "Alarm",
+      "file": "848bd3cc2582276a.ogg"
+    },
+    {
+      "id": "birds-in-the-trees",
+      "name": "Birds in the trees",
+      "file": "a18857fd66ab33e3.ogg"
+    },
+    {
+      "id": "button",
+      "name": "Button",
+      "file": "7a534375540a0ccb.ogg"
+    },
+    {
+      "id": "coins",
+      "name": "Coins",
+      "file": "f5dc750750ccc01b.ogg"
+    },
+    {
+      "id": "defeat",
+      "name": "Defeat",
+      "file": "ef4583e5c2db11c1.ogg"
+    },
+    {
+      "id": "enemies-come",
+      "name": "Enemies come",
+      "file": "36ec0e06e724c949.ogg"
+    },
+    {
+      "id": "falling-stones",
+      "name": "Falling stones",
+      "file": "3a5053b57b291447.ogg"
+    },
+    {
+      "id": "grain-pours",
+      "name": "Grain pours",
+      "file": "d0d691f2c638f43b.ogg"
+    },
+    {
+      "id": "hammer-and-stone",
+      "name": "Hammer and stone",
+      "file": "c2b78dcf331d9f45.ogg"
+    },
+    {
+      "id": "jars-are-set-down",
+      "name": "Jars are set down",
+      "file": "da2cc5664a66423f.ogg"
+    },
+    {
+      "id": "lamps-in-the-evening",
+      "name": "Lamps in the evening",
+      "file": "b9432a775c6bfcf4.ogg"
+    },
+    {
+      "id": "leaves-and-baskets",
+      "name": "Leaves and baskets",
+      "file": "0ef437b91fe9f99b.ogg"
+    },
+    {
+      "id": "morning-at-the-harbour",
+      "name": "Morning at the harbour",
+      "file": "8714125b88269dcf.ogg"
+    },
+    {
+      "id": "news",
+      "name": "News",
+      "file": "f6e92537dc8cefea.ogg"
+    },
+    {
+      "id": "rain",
+      "name": "Rain",
+      "file": "c3c5cd241d9242b1.ogg"
+    },
+    {
+      "id": "sheep",
+      "name": "Sheep",
+      "file": "1153be87de97c852.ogg"
+    },
+    {
+      "id": "shields",
+      "name": "Shields",
+      "file": "dd90d65b8dd81c44.ogg"
+    },
+    {
+      "id": "sickles-in-the-wheat",
+      "name": "Sickles in the wheat",
+      "file": "21ad88e47e124c6a.ogg"
+    },
+    {
+      "id": "the-barley-dance",
+      "name": "The barley dance",
+      "file": "90a1b84f1557256b.ogg"
+    },
+    {
+      "id": "the-press-creaks",
+      "name": "The press creaks",
+      "file": "969608fcab1e6c35.ogg"
+    },
+    {
+      "id": "the-theatre",
+      "name": "The theatre",
+      "file": "a3836f9c4b8be4fe.ogg"
+    },
+    {
+      "id": "the-town-has-done-it",
+      "name": "The town has done it",
+      "file": "99856a058a4efae7.ogg"
+    },
+    {
+      "id": "the-town-is-lost",
+      "name": "The town is lost",
+      "file": "267b8b3d1d4d4eb1.ogg"
+    },
+    {
+      "id": "the-voyage",
+      "name": "The voyage",
+      "file": "c8299f0b28a95755.ogg"
+    },
+    {
+      "id": "victory",
+      "name": "Victory",
+      "file": "80aef7b8e244c8c7.ogg"
+    },
+    {
+      "id": "waves",
+      "name": "Waves",
+      "file": "53e2f2fd008f69a7.ogg"
+    },
+    {
+      "id": "wind-over-grass",
+      "name": "Wind over grass",
+      "file": "25a5e4f4becaecf1.ogg"
+    },
+    {
+      "id": "wind-over-rock",
+      "name": "Wind over rock",
+      "file": "6c7dbfd87fbd8e1e.ogg"
+    }
+  ],
+  "music": [
+    {
+      "sound": "morning-at-the-harbour",
+      "during": "town"
+    },
+    {
+      "sound": "the-barley-dance",
+      "during": "town"
+    },
+    {
+      "sound": "lamps-in-the-evening",
+      "during": "town"
+    },
+    {
+      "sound": "shields",
+      "during": "battle"
+    },
+    {
+      "sound": "the-voyage",
+      "during": "story"
+    }
+  ],
+  "cues": [
+    {
+      "on": "press",
+      "sound": "button"
+    },
+    {
+      "on": "build",
+      "sound": "hammer-and-stone"
+    },
+    {
+      "on": "clear",
+      "sound": "falling-stones"
+    },
+    {
+      "on": "better",
+      "sound": "a-home-gets-better"
+    },
+    {
+      "on": "worse",
+      "sound": "a-home-gets-worse"
+    },
+    {
+      "on": "event",
+      "sound": "news"
+    },
+    {
+      "on": "hazard",
+      "sound": "alarm"
+    },
+    {
+      "on": "monster",
+      "sound": "a-lion-roars"
+    },
+    {
+      "on": "monster_beaten",
+      "sound": "victory"
+    },
+    {
+      "on": "invasion",
+      "sound": "enemies-come"
+    },
+    {
+      "on": "victory",
+      "sound": "victory"
+    },
+    {
+      "on": "defeat",
+      "sound": "defeat"
+    },
+    {
+      "on": "chapter",
+      "sound": "a-chapter-begins"
+    },
+    {
+      "on": "won",
+      "sound": "the-town-has-done-it"
+    },
+    {
+      "on": "lost",
+      "sound": "the-town-is-lost"
+    }
+  ],
+  "map": {
+    "ground": [
+      "........................................mmmmmwwwwwwwwwmmmm..ssss................................................................",
+      ".............m.m.m........................mmfwwwwwwwwwfmmmm.ssss................................................................",
+      "..........mmmmmmmmmmmmm.................m.mmmfwwwwwwwwwfmmm.ssss................................................................",
+      "..........mmmmmmmmmmmmm.mm.............m.mmmmfwwwwwwwwwmmmmmssss................................................................",
+      "..........mmmfmmmfffmmmmmmm..........mmmmmmmmmmwwwwwwwwwmmmmssss................................................................",
+      ".......mmmmmmfwwwwwwmmmmmmmmm.m.m.mmmmmmmfmmwwwwwwwwwwwwmmmmssss.............................ss.................................",
+      ".......mmmfmwwwwwwwwwwwmmmmmmmmmmmmmmmffmwwwwwwwwwwwwwwwfmmmssss.......................ssssssssssss.............................",
+      "......mmmmfwwwwwwwwwwwwwwmffmmmmmmmfmfmwwwwwwwwwwwwwwwwwwmmmmsss.......................ssssssssssssss...........................",
+      "......mmmmwwwwmmfffmwwwwwwwwfmmfmmffwwwwwwwwmmmmwwwwwwwwwfmmmsss.....................sssssssssssssssss..........................",
+      ".....mmmmmwwwmmmmmmmmmmwwwwwwwwwwwwwwwwwwmffmmmfwwwwwwwwwmmmmsss....................ssssssssssssssssss..........................",
+      ".....mmmmwwwfmmmmmmmmmfmmwwwwwwwwwwwwwmmffmmmmmmmwwwwwwwwwfmmmss...............mmmmmmssssssssssssssssss.........................",
+      ".....mmmwwwwmmm.mmmmmmmmmmfmwwwwwwwffmmmmmmmmmmmfwwwwwwwwwmmmmss.............mmmmmmmmsssssssssssssssss..........................",
+      "mmmmmmfmwwwmmmm.....mmmmmmmmffmfmfmmmmmmmm...mmmfwwwwwwwwwmmmsms...........mmmmmmmmmmsssssssssssssssss..........................",
+      ".mmmmmmwwwmmmmm.........mmmmmmmmmmmmmmm.m....mmmfwwwwwwwwwfmmmss..........mmmmmmmmmmmmsssssssssssssss...........................",
+      "..mmmmwwwwfmmmm..........mmmmmmmmmmmm........mmmfwwwwwwwwwmmmmss.........mmmmmmmmmmmmmmmsssssssssss.............................",
+      "..mmmfwwwmmmmm...............m...mm..........mmmfwwwwwwwwwmmmmms...m....mmmmmmmmmmmmmmmmmmmmsssmmmm.............................",
+      ".mmmmwwwmfmmmmm..............................mmmmwwwwwwwwwmmmmssmmmmmmm.mmmmmmmmmmmmmmmmmmmmmmmmmmm.............................",
+      "mmmmmwwwmmmmmm..............................mmmmfwwwwwwwwwmmmsmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm.............................",
+      "mmmmmmmmmmmmmmmm............................mmmmfwwwwwwwwwmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm............................",
+      "mmmmmmmmmmmmmmm.............................mmmmwwwwwwwwwmfmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm............................",
+      ".mmmmmmmmmmmmmm.............................mmmfwwwwwwwwwmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm.............................",
+      ".mmmmmmmmmmmmm.............................mmmmmwwwwwwwwwfmm.mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm..............................",
+      "...mmmmmmmmmmmm.............................mmmfwwwwwwwwwfmmmmmmmmmmmmmmmmm.mmmmmmmmmmmmmmmmmmmmmm..............................",
+      "..mmmmmmmmmmmm............................mmmmmwwwwwwwwwmmmmmmmmmmmmmmmmmmmm...mmmmmmmmmmmmmmmmmm...............................",
+      "..mmmmmmmmmmm..............................mmmfwwwwwwwwwfmm..mmmmmmmmmmmmmm.....mmmmmmmmmmmmmmmm................................",
+      ".mmmmmmmmmmmm.............................mmmfwwwwwwwwwfmmmm.mmmmmmmmmmmmmm.....mmmmmmmmmmmmm...................................",
+      "mmmmmmmmmmmmm.............................mmmfwwwwwwwwwmmmm..mmmmmmmmmmmmmm.....mmmmmmmmmmmm....................................",
+      "mmmmmmmmmmmm.............................mmmmmwwwwwwwwwmmm...mmmmmmmmmmmmm.......m.mmm..........................................",
+      ".mmmmmmmmmmm............................mmmmfwwwwwwwwwmmmm...mmmmmmmmmmmmm......................................................",
+      ".m.mmmmmmmmm............................mmmmmwwwwwwwwwmmmm....mmmmmmmmmmm.......................................................",
+      "m.mm..m...m.m...........................mmmmwwwwwwwwwfmmm.......mmmmmmm.........................................................",
+      "........................................mmmfwwwwwwwwwfmmm..........m............................................................",
+      "........................................mmmwwwwwwwwwfmmmm.......................................................................",
+      "........................................mmmwwwwwwwwwfmmmm...........s...........................................................",
+      "........s...............................mmfwwwwwwwwwmmm..........sssssss........................................................",
+      "......ssssss............................mmwwwwwwwwwmmmm........sssssssssss......................................................",
+      "....sssssssss........................mmmmmwwwwwwwwwmmmm.......sssssssssssss.....................................................",
+      "...sssssssssss.......................mmmmmwwwwwwwwwfmmm.......sssssssssssss.....................................................",
+      "..sssssssssssss......................mmmmmwwwwwwwwmfmmm.......sssssssssssss.................................s.s.................",
+      "..sssssssssssss......................mmmfwwwwwwwwwmmmmm......sssssssssssssss............................sssssssssss.............",
+      "..sssssssssssss......................mmmfwwwwwwwwwmmmm........sssssssssssss............................sssssssssssss............",
+      ".ssssssssssssss......................mmmfwwwwwwwwwfmmmm.......sssssssssssss...........................ssssssssssssssss..........",
+      "..ssssssssssssss.....................mmmmwwwwwwwwwmmmmm.......sssssssssssss..........................ssssssssssssssssss.........",
+      "..sssssssssssss.....................mmmmmwwwwwwwwwmmmm.........sssssssssss.....................mmmmmsssssssssssssssssss.........",
+      "..sssssssssssss......................mmmmwwwwwwwwwfmmmm..........lllllss.....................mmmmmmmmssssssssssssssssss.........",
+      "...sssssssssss......................mmmmmwwwwwwwwwfmmm.........lllllllll...................mmmmmmmmmmmssssssssssssssss..........",
+      "...sllsssssss..............s.........mmmfwwwwwwwwwfmmmm.......lllllllllll.................mmmmmmmmmmmmsssssssssssssss...........",
+      "....sllsssss............sssss........mmmfmwwwwwwwwmmmm........lllllllllll................mmmmmmmmmmmmmmmmssssssssss.............",
+      "......s.ss..............ssssssss......mmmmwwwwwwwwwfmmm......lllllllllllll..............mmmmmmmmmmmmmmmmmmmsmmsmmmm.............",
+      "......................sssssssssss....mmmmfwwwwwwwwwmmmmm......lllllllllll...............mmmmmmmmmmmmmmmmmmmmmmmmmmmm............",
+      "......................sssssssssss......mmmwwwwwwwwwmmmm.......lllllllllll...............mmmmmmmmmmmmmmmmmmmmmmmmmmm.............",
+      ".....................ssssssssssss......mmmmwwwwwwwwwfmmm.......lllllllll...............mmmmmmmmmmmmmmmmmmmmmmmmmmmm.............",
+      "......................ssssssssssss.....mmmmwwwwwwwwwmmmm................................mmmmmmmmmmmmmmmmmmmmmmmmmmm.............",
+      ".....................sssssssssssss......mmmfwwwwwwwwmfmmm...............................mmmmmmmmmmmmmmmmmmmmmmmmmmmm............",
+      "......................ssssssssssss.....mmmmfwwwwwwwwwmmmm...............................mmmmmmmmmmmmmmmmmmmmmmmmmmm.............",
+      ".....................s.sssssssss.........mmmwwwwwwwwwmmmm................................mmmmmmmmmmmmmmmmmmmmmmmmm..............",
+      "......................sssssssssss.......mmmmmwwwwwwwwwmmmm..............................fffffffmmmmmmmmmmmmmmmmmm...............",
+      ".........................ssssss..........mmmmwwwwwwwwwfmmmm............................fffffffffmmmmmmmmmmmmmmmmm...............",
+      ".........................ssss.............mmmmwwwwwwwwwmmmm............................fffffffffmmmmmmmmmmmmmm..................",
+      "..........................................mmmfwwwwwwwwwfmmm............................fffffffffmmmmmmmmmmmm....................",
+      "..........................................mmmmmwwwwwwwwmmmmm...........................ffffffff.......mm........................",
+      "..........................................mmmmmwwwwwwwwwfmmmm...................sss.......f.....................................",
+      "............................................mmfwwwwwwwwwfmmm................s.ssssssssss........................................",
+      "...........................................mmmmmwwwwwwwwwmmmm..............sssssssssssssss......................................",
+      "..........................................mmmmmmmmwwwwwwwwwmmmmmm.m.......ssssssssssssssss......................................",
+      "...........................................mmmmmmmwwwwwwwwwmmmmmmm........ssssssssssssssssss....................................",
+      "......mmm.m..................................mmmmmmwwwwwwwwwmmmmmm...mmmmsssssssssssssssssss....................................",
+      "....mmmmmmmm...............................m.mmmmmfwwwwwwwwwmmmmmmmmmmmmmmsssssssssssssssss.....................................",
+      "...mmmmmmmmmmm.............................m.mmmmmmwwwwwwwwwmmmmmmmmmmmmmmmsssssssssssssss......................................",
+      ".mmmmmmmmmmmmmm..............................mmmmmmwwwwwwwwwmmmmmfmmmmmmmmmssssssssssssss.......................................",
+      ".mmmmmmmmmmmmmmm.............................mmmmmfmwwwwwwwwwmmmmfmmmmmmmmmmmmssssssssss........................................",
+      ".mmmmmmmmmmmmmmmm............................mmmfmmmwwwwwwwwwmmmmmmmmmmmmmmmmmmmmsmsmmmm........................................",
+      "mmmmmmmmmmmmmmmmm.............................mmmmmmwwwwwwwwwfmmmmmmmmmmmmmmmmmmmmmmmmmmm.......................................",
+      "mmmmmmmmmmmmmmmmm............................mmmmmmmwwwwwwwwwmmmmmmmmmmmmmmmmmmmmmmmmmmmm.......................................",
+      "mmmmmmmmmmmmmmmmmm..........................mmmmmmmmwwwwwwwwwmmmmmmmmmmmmmmmmmmmmmmmmmmmm.......................................",
+      "mmmmmmmmmmmmmmmmm............................mmmmmmmwwwwwwwwwmmmmmmmmmmmmmmmmmmmmmmmmmmmm.......................................",
+      "mmmmmmmmmmmmmmmmmm...........................mmfmmmmwwwwwwwwwmmmmmmmmmmmmmmmmmmmmmmmmmmmm.......................................",
+      "mmmmmmmmmmmmmmmmmm..........................m.mmmmmmwwwwwwwwwmfmmmmmmmmmmmmmmmmmmmmmmmmm........................................",
+      "mmmmmmmmmmmmmmmmm............................m.mmmmmmwwwwwwwwwmmmmmmmmmmmmmmmmmmmmmmmmm.........................................",
+      "mmmmmmmmmmmmmmmmm..............................mmmmmmwwwwwwwwwmfmmmmmmmmmmmmmmmmmmmmmm..........................................",
+      ".mmmmmmmmmmmmmmm.............................mmmmmmmfwwwwwwwwwmmmmmmmmmmmmmmmmmmmmmmm...........................................",
+      ".mmmmmmmmmmmmmm..............................mmmmmmmmwwwwwwwwwmmmmmmmmmmmmmmmmmmmmmm............................................",
+      "...mmmmmmmmmmm.................................mmmmfmwwwwwwwwwmmmmmfmmmmmmmmmmmmmm..............................................",
+      ".....mmmmmmm..................................mmfmmmmwwwwwwwwwmmmmmm.m.mm..mm...................................................",
+      "......m.m.m...................................fmmmmmmwwwwwwwwwmmmmmmmm..........................................................",
+      ".......s.....................................mmmmmmmmwwwwwwwwwmmmmmmm...........................................................",
+      "....ssssssssss.................................mmfmmmwwwwwwwwwmfmmmmss..........................................................",
+      "..sssssssssssssss............................m.mmmmmmwwwwwwwwwmmmmfmsss.........................................................",
+      ".sssssssssssssssss.............................mmmmmmwwwwwwwwwmmmmmmmsss........................................................",
+      "sssssssssssssssssss..........................mmmmmmmmwwwwwwwwwmmmmmmsss.........................................................",
+      "sssssssssssssssssss.........................mmmmmmmmfwwwwwwwwwmmmmmmmss.........................................................",
+      "ssssssssssssssssssss.......................mmmmmmmmmmwwwwwwwwwmmmmmms...........................................................",
+      "ssssssssssssssssssss......................mmmmmmmfmmmwwwwwwwwwmmmmmffm..........................................................",
+      "sssssssssssssssssss.......................mmmmmffmmmmwwwwwwwwwmmmmmmm...........................................................",
+      "sssssssssssssssssss......................mmmmmmmmmmmmwwwwwwwwwmmmmmmf...........................................................",
+      "sssssssssssssssssss......................mmmmmmmmmmmmwwwwwwwwwmmmmmm............................................................",
+      ".sssssssssssssssss.......................mmmmmmmmmmmmwwwwwwwwwmmmmmmm...........................................................",
+      "..sssssssssssssss........................mmmmmmmmmmmmwwwwwwwwwmmmmmmm.....................................sss...................",
+      "...sssssssssss.s...........s.ss..........mmmmmmmmmmmmwwwwwwwwwmmmmmm..................................sssssssssss...............",
+      ".........................ssssssssss......mmmmmmmfmmmfwwwwwwwwwmmmmmmm..............................sssssssssssssss..............",
+      "......................sssssssssssssss....mmmfmmmmmmfmwwwwwwwwwmmmmmf..............................sssssssssssssssss.............",
+      "......................sssssssssssssss....fffffmmmmmmmwwwwwwwwwfmmmmm.m............................sssssssssssssssss.............",
+      "...................mmsssssssssssssssss..fffffmmfmfmmwwwwwwwwwmmmfmm.........................mmmmmsssssssssssssssssss............",
+      "..............mmmmmmsssssssssssssssssss.ffffmmmmmmmmwwwwwwwwwmmmmmm.......................mmmmmmmmssssssssssssssssss............",
+      "............mmmmmmmmssssssssssssssssss..ffffffmmmmmmwwwwwwwwwmmmmmmm...................mmmmmmmmmmmsssssssssssssssss.............",
+      "...........mmmmmmmmmmsssssssssssssssss...fffffmmmmmmwwwwwwwwwmmmfmmm..................mmmmmmmmmmmmmmssssssssssssss..............",
+      "..........mmmmmmmmmmmmssssssssssssss.......fmmmmmmmwwwwwwwwwfmmmmmm..................mmmmmmmmmmmmmmmmsssssssssss................",
+      ".........mmmmmmmmmmmmmmmssssssssss...........mmmmmmwwwwwwwwwmmmmmm.m.................mmmmmmmmmmmmmmmmmmmmssmsmmm................",
+      "........mmmmmmmmmmmmmmmmmmmmsmssmmm..........mmmmmmwwwwwwwwwfmmmmmmm.................mmmmmmmmmmmmmmmmmmmmmmmmmmm................",
+      "........mmmmmmmmmmmmmmmmmmmmmmmmmmm.........mmfmmmwwwwwwwwwmmmmmm....................mmmmmmmmmmmmmmmmmmmmmmmmmmmm...............",
+      "........mmmmmmmmmmmmmmmmmmmmmmmmmmmm........mmmmmfwwwwwwwwwmmmmmmmm.................mmmmmmmmmmmmmmmmmmmmmmmmmmmm................",
+      ".......mmmmmmmmmmmmmmmmmmmmmmmmmmmm.......mmmmmmmwwwwwwwwwmmmmmm.m..................mmmmmmmmmmmmmmmmmmmmmmmmmmmmm...............",
+      "........mmmmmmmmmmmmmmmmmmmmmmmmmmm........mmmmmmwwwwwwwwwmmmmmm....................mmmmmmmmmmmmmmmmmmmmmmmmmmmm................",
+      "........mmmmmmmmmmmmmmmmmmmmmmmmmmm......mmmmmmmwwwwwwwwwmmmmmmmm....................mmmmmmmmmmmmmmmmmmmmmmmmmmm................",
+      "........mmmmmmmmmmmmmmmmmmmmmmmmmmm.......mmmmmmwwwwwwwwwmmmfmmmm.....................mfmmmmmmmmmmmmmmmmmmmmmmm.................",
+      "........m.mmfmmmmmmmmmmmmmmmmmmmmmm......mmmmmmwwwwwwwwwmmmmmm.m.....................ffffffffmmmmmmmmmmmmmmmmm..................",
+      "........ffffffffmmmmmmmmmmmmmmmmmm......mmmmmmmwwwwwwwwwmmmmmmmm....................fffffffffmmmmmmmmmmmmmmmm...................",
+      ".......fffffffffmmmmmmmmmmmmmmmm........mmmmmmwwwwwwwwwmmmmmm......................ffffffffffmmmmmmmmmmmmmmm....................",
+      ".......fffffffffmmmmmmmmmmmmmmm.......mmmfmmmwwwwwwwwwmmmmmmm.......................fffffffffmmmmmmmmmmmm.......................",
+      ".......fffffffffmmmmmmmmmmmmm.........mmmmmmmwwwwwwwwwmmmmmm.........................fffffff...m.mmmm...........................",
+      ".......ffffffff...m.mmm...............mmmmmmwwwwwwwwwmmmmmmm............................ff......................................",
+      "...........f..........................mmmmmmwwwwwwwwwmmmmmm.f...................................................................",
+      "......................................mmmmmwwwwwwwwwmmmmmmm.....................................................................",
+      "......................................mmmmwwwwwwwwwmmmmmmmm.....................................................................",
+      "......................................mmmmwwwwwwwwwmmmmmm.m.....................................................................",
+      "......................................fmmwwwwwwwwwmmmmmm........................................................................",
+      "......................................fmmwwwwwwwwwmfmmmmm.......................................................................",
+      "......................................mmwwwwwwwwwmmmmmm.m......................................................................."
+    ],
+    "roads": [
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "################................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................",
+      "................................................................................................................................"
+    ],
+    "entrance": [
+      0,
+      32
+    ]
+  },
+  "hints": [
+    {
+      "text": "Draw a rectangular road 20 tiles wide and 7 high. Put eight houses along each long outer edge. Block the approach road just outside the loop to keep patrols inside.",
+      "until": {
+        "buildings": {
+          "building": "house",
+          "count": 16
+        }
+      }
+    },
+    {
+      "text": "Plant emmer on green land west of the village. Put a granary between the fields and the market. Keep a well and levy office inside the housing loop.",
+      "until": {
+        "homes": {
+          "building": "house",
+          "level": 2,
+          "count": 10
+        }
+      }
+    }
+  ],
+  "hazards": [
+    {
+      "id": "fire",
+      "name": "Fire",
+      "text": "Smoke over the roofs! A building burns.",
+      "service": "watch",
+      "days": 12,
+      "spreads": 2,
+      "colour": [
+        255,
+        122,
+        36
+      ]
+    },
+    {
+      "id": "collapse",
+      "kind": "collapse",
+      "name": "Structural failure",
+      "text": "Cracks are spreading. Send an inspector before the building collapses.",
+      "service": "inspection",
+      "days": 20,
+      "spreads": 0,
+      "colour": [
+        202,
+        168,
+        115
+      ]
+    },
+    {
+      "id": "epidemic",
+      "kind": "illness",
+      "name": "Epidemic",
+      "text": "Fever may spread to nearby homes. A physician can stop it before residents flee.",
+      "service": "health",
+      "days": 16,
+      "spreads": 12,
+      "colour": [
+        50,
+        211,
+        178
+      ]
+    }
+  ],
+  "difficulties": [
+    {
+      "id": "gentle",
+      "name": "Gentle",
+      "text": "More money, cheaper building, and little goes wrong.",
+      "money": 150,
+      "prices": 80,
+      "wages": 80,
+      "tax": 115,
+      "needs": 80,
+      "harm": 50,
+      "time": 150,
+      "foes": 60
+    },
+    {
+      "id": "standard",
+      "name": "Standard",
+      "text": "The adventure as it was made."
+    },
+    {
+      "id": "hard",
+      "name": "Hard",
+      "text": "Less to begin with, and everything costs more.",
+      "money": 90,
+      "prices": 115,
+      "wages": 105,
+      "tax": 100,
+      "needs": 105,
+      "harm": 150,
+      "foes": 130
+    },
+    {
+      "id": "harsh",
+      "name": "Harsh",
+      "text": "For people who have built many towns. Every coin counts.",
+      "money": 65,
+      "prices": 150,
+      "wages": 150,
+      "tax": 80,
+      "needs": 130,
+      "harm": 200,
+      "time": 80,
+      "foes": 160
+    }
+  ],
+  "picture": "story-nile",
+  "campaign": {
+    "civilization": "Egypt",
+    "name": "The Measure of the Nile",
+    "picture": "story-nile",
+    "chart": "story-nile",
+    "challenge": "Moderate",
+    "text": "Read the flood marks, irrigate the fields and raise a festival temple on the desert bank. Store enough grain to feed your people through four months of high water."
+  },
+  "opening": "first",
+  "ending": "final",
+  "scenes": [
+    {
+      "id": "first",
+      "name": "The last notch",
+      "pages": [
+        {
+          "text": "My mother cut a notch in this post after every flood. See the one above my head? That year we slept on the granary roof.",
+          "picture": "story-nile",
+          "voice": {
+            "file": "200b51b9969e21e0.ogg",
+            "says": "My mother cut a notch in this post after every flood. See the one above my head? That year we slept on the granary roof."
+          }
+        },
+        {
+          "text": "I’m Tia, keeper of the grain accounts. Give me a high, dry road for the carts and a store of emmer before the river reaches the fields.",
+          "look_at": [
+            7,
+            24
+          ],
+          "voice": {
+            "file": "cf77e9b723b03c55.ogg",
+            "says": "I’m Tia, keeper of the grain accounts. Give me a high, dry road for the carts and a store of emmer before the river reaches the fields."
+          }
+        }
+      ]
+    },
+    {
+      "id": "final",
+      "name": "A new mark",
+      "pages": [
+        {
+          "text": "A girl came to the river this morning with a knife. She wanted to mark the flood, just as my mother did. I lifted her up to reach the post.",
+          "picture": "story-nile",
+          "voice": {
+            "file": "12b75cc7091076ca.ogg",
+            "says": "A girl came to the river this morning with a knife. She wanted to mark the flood, just as my mother did. I lifted her up to reach the post."
+          }
+        },
+        {
+          "text": "From the temple steps she could count every full granary on the bank. She made me check her figures twice. I think I’ve found my next scribe.",
+          "picture": "story-nile",
+          "voice": {
+            "file": "d23bfa7e376bb21f.ogg",
+            "says": "From the temple steps she could count every full granary on the bank. She made me check her figures twice. I think I’ve found my next scribe."
+          }
+        }
+      ]
+    }
+  ],
+  "chapters": [
+    {
+      "id": "banks",
+      "name": "Behind the dikes",
+      "text": "The lower fields are under water. Dig two irrigated basins on the floodplain and keep the carts moving to the granary.",
+      "goals": [
+        {
+          "buildings": {
+            "building": "basin",
+            "count": 2
+          }
+        },
+        {
+          "people": {
+            "count": 240
+          }
+        },
+        {
+          "buildings": {
+            "building": "granary",
+            "count": 1
+          }
+        }
+      ],
+      "buildings": [
+        "basin"
+      ],
+      "sustain": 5,
+      "voice": {
+        "file": "e53b4ac77da243e7.ogg",
+        "says": "The lower fields are under water. Dig two irrigated basins on the floodplain and keep the carts moving to the granary."
+      }
+    },
+    {
+      "id": "linen",
+      "name": "Cloth for the boatmen",
+      "text": "The boatmen will take linen for their sails. Build two flax yards, then send bolts to the storehouse for the market.",
+      "goals": [
+        {
+          "buildings": {
+            "building": "sheep-pasture",
+            "count": 2
+          }
+        },
+        {
+          "buildings": {
+            "building": "storehouse",
+            "count": 1
+          }
+        },
+        {
+          "homes": {
+            "building": "house",
+            "level": 3,
+            "count": 10
+          }
+        },
+        {
+          "people": {
+            "count": 320
+          }
+        }
+      ],
+      "buildings": [
+        "sheep-pasture",
+        "storehouse"
+      ],
+      "sustain": 6,
+      "voice": {
+        "file": "3d09b8f6e8329995.ogg",
+        "says": "The boatmen will take linen for their sails. Build two flax yards, then send bolts to the storehouse for the market."
+      }
+    },
+    {
+      "id": "lamps",
+      "name": "Light on the water",
+      "text": "The musicians rehearse by lamplight. Grow sesame on gravel and press it into oil. A second neighborhood across the river can supply the festival and house the musicians.",
+      "goals": [
+        {
+          "working": {
+            "building": "olive-press",
+            "count": 3
+          }
+        },
+        {
+          "produced": {
+            "good": "oil",
+            "amount": 140
+          }
+        },
+        {
+          "residents": {
+            "building": "house",
+            "level": 5,
+            "count": 540
+          }
+        },
+        {
+          "people": {
+            "count": 780
+          }
+        }
+      ],
+      "buildings": [
+        "olive-grove",
+        "olive-press",
+        "theatre"
+      ],
+      "sustain": 4,
+      "voice": {
+        "file": "28b74cc56295c2ee.ogg",
+        "says": "The musicians rehearse by lamplight. Grow sesame on gravel and press it into oil. A second neighborhood across the river can supply the festival and house the musicians."
+      }
+    },
+    {
+      "id": "procession",
+      "name": "The first procession",
+      "text": "The procession has outgrown our streets. Bring schools, wrestling courts and festival temples to both districts. Settle the southern floodplain before the river rises again.",
+      "goals": [
+        {
+          "working": {
+            "building": "stadium",
+            "count": 2
+          }
+        },
+        {
+          "working": {
+            "building": "academy",
+            "count": 2
+          }
+        },
+        {
+          "working": {
+            "building": "gymnasium",
+            "count": 2
+          }
+        },
+        {
+          "residents": {
+            "building": "house",
+            "level": 7,
+            "count": 960
+          }
+        },
+        {
+          "people": {
+            "count": 1460
+          }
+        },
+        {
+          "money": {
+            "amount": 4000
+          }
+        }
+      ],
+      "buildings": [
+        "gymnasium",
+        "academy",
+        "stadium",
+        "quarry",
+        "obelisk",
+        "pyramid",
+        "shrine"
+      ],
+      "sustain": 4,
+      "voice": {
+        "file": "6fe3d56b84c330db.ogg",
+        "says": "The procession has outgrown our streets. Bring schools, wrestling courts and festival temples to both districts. Settle the southern floodplain before the river rises again."
+      }
+    }
+  ]
+}

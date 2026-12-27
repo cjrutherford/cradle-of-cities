@@ -94,6 +94,9 @@ impl Report<'_> {
             }
             self.shown(about, &campaign.picture);
             self.shown(about, &campaign.chart);
+            if campaign.civilization.chars().count() > limits::NAME {
+                self.error(about, "Shorten the campaign civilization label.");
+            }
             if campaign.challenge.chars().count() > limits::NAME {
                 self.error(about, "Shorten the campaign difficulty label.");
             }

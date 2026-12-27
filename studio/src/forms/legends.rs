@@ -45,6 +45,8 @@ pub(super) fn amounts(
 
 pub(super) fn site(ui: &mut Ui, b: &mut Building, a: &Adventure) {
     let new = || Site {
+        crew: 0,
+        days: 0,
         goods: vec![Amount {
             good: first_id(&a.goods),
             amount: 100,
@@ -64,6 +66,14 @@ pub(super) fn site(ui: &mut Ui, b: &mut Building, a: &Adventure) {
                 ui.vertical(|ui| amounts(ui, "Add material", &mut s.goods, &a.goods, most));
                 ui.end_row();
                 pick_row(ui, "Brought by", &mut s.walker, &a.walkers);
+                number(
+                    ui,
+                    "Construction",
+                    &mut s.days,
+                    limits::REST_DAYS,
+                    "days (0 for deliveries only)",
+                );
+                number(ui, "Crew", &mut s.crew, limits::CREW, "temporary jobs");
                 number(ui, "Carries", &mut s.load, limits::AMOUNT, "at once");
             });
             ui.weak("They are brought from the stores. It does nothing until all are there.");

@@ -7,6 +7,9 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Campaign {
+    /// Library grouping only. Older campaigns may have no civilization.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub civilization: String,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub challenge: String,
     #[serde(default, skip_serializing_if = "String::is_empty")]

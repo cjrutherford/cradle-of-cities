@@ -141,9 +141,12 @@ impl Screen {
         let kind = match &goal {
             Goal::People { .. } => "People",
             Goal::Money { .. } => "Money",
+            Goal::Residents { .. } => "Residents by level",
             Goal::Homes { .. } => "Homes",
             Goal::Exported { .. } => "Goods exported",
+            Goal::Produced { .. } => "Goods produced",
             Goal::Stored { .. } => "Goods in stores",
+            Goal::Working { .. } => "Working buildings",
             Goal::Buildings { .. } => "Buildings",
             Goal::Favour { .. } => "Favour of a god",
             Goal::Hero { .. } => "A hero",
@@ -206,7 +209,12 @@ impl Screen {
             Goal::People { count } | Goal::Money { amount: count } => {
                 self.number(kind, self.in_row(row, kind), count);
             }
-            Goal::Homes {
+            Goal::Residents {
+                building,
+                level,
+                count,
+            }
+            | Goal::Homes {
                 building,
                 level,
                 count,
@@ -224,7 +232,9 @@ impl Screen {
                     &names[level].name,
                 );
             }
-            Goal::Exported { good, amount } | Goal::Stored { good, amount } => {
+            Goal::Exported { good, amount }
+            | Goal::Produced { good, amount }
+            | Goal::Stored { good, amount } => {
                 self.number(kind, self.in_row(row, kind), amount);
                 let to = find(&goods, &good).unwrap();
                 if to > 0 {
@@ -232,7 +242,7 @@ impl Screen {
                     self.choose(first, self.in_row(row, first), &goods[to].name);
                 }
             }
-            Goal::Buildings { building, count } => {
+            Goal::Working { building, count } | Goal::Buildings { building, count } => {
                 if count != 1 {
                     self.number(kind, self.in_row(row, kind), count);
                 }

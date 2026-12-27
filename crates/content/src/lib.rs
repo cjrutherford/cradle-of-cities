@@ -717,6 +717,12 @@ pub struct Amount {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Site {
+    /// Temporary jobs. A full crew completes one work day per day.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub crew: i32,
+    /// Work days across foundations, structure and finishing. Zero for delivery-only sites.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub days: i32,
     pub goods: Vec<Amount>,
     pub walker: String,
     /// The most it carries at once.
@@ -767,14 +773,24 @@ pub enum Goal {
     Money {
         amount: i32,
     },
-    /// Homes at this level or above, counting levels from 0.
+    /// Count actual people living at or above this zero-based level.
+    Residents {
+        building: String,
+        level: usize,
+        count: i32,
+    },
     Homes {
         building: String,
         level: usize,
         count: i32,
     },
-    /// In all buildings that store it.
+    /// Total traded away.
     Exported {
+        good: String,
+        amount: i32,
+    },
+    /// Local production since this chapter began, excluding imports and gifts.
+    Produced {
         good: String,
         amount: i32,
     },
@@ -782,7 +798,11 @@ pub enum Goal {
         good: String,
         amount: i32,
     },
-    /// Standing, and joined to the road that settlers arrive by.
+    /// Finished, open, connected and fully staffed.
+    Working {
+        building: String,
+        count: i32,
+    },
     Buildings {
         building: String,
         count: i32,

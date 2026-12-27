@@ -132,7 +132,7 @@ pub fn state(town: &Town, id: u32) -> Option<State> {
 fn tone(status: Status) -> Tone {
     match status {
         Status::Improving | Status::Thriving | Status::Working => Tone::Good,
-        Status::AwaitingSettlers | Status::Closed => Tone::Plain,
+        Status::Constructing { .. } | Status::AwaitingSettlers | Status::Closed => Tone::Plain,
         // It wants more, but nothing is wrong.
         Status::Missing { .. } | Status::Dull { .. } | Status::Low(_) => Tone::Plain,
         Status::NothingToHandOut | Status::Unbuilt { stored: true, .. } => Tone::Plain,
@@ -274,7 +274,32 @@ fn site(town: &Town, id: u32, b: &Building) -> Vec<Row> {
             Tone::Plain,
         )
     };
-    needed.map(row).collect()
+    let stage = town.construction(id).map(|(done, days)| {
+        let name = match done * 3 / days {
+            0 => "1/3 Foundations",
+            1 => "2/3 Masonry",
+            _ => "3/3 Finishing",
+        };
+        meter(name, done, days, Tone::Plain)
+    });
+    let jobs = town.positions(id, b);
+    let crew = (jobs > 0).then(|| {
+        meter(
+            "Builders",
+            b.workers,
+            jobs,
+            if b.workers < jobs {
+                Tone::Bad
+            } else {
+                Tone::Plain
+            },
+        )
+    });
+    stage
+        .into_iter()
+        .chain(crew)
+        .chain(needed.map(row))
+        .collect()
 }
 
 fn home(town: &Town, b: &Building) -> Vec<Row> {
@@ -416,7 +441,7 @@ fn costs(town: &Town, id: u32, b: &Building) -> Vec<Row> {
     let currency = &adventure.rules.currency;
     let mut rows = Vec::new();
     let mut pair = |name: &str, what: String| rows.push(Row::Pair(name.into(), what));
-    if kind.jobs > 0 && wages(town, kind.jobs) > 0 {
+    if wages(town, town.positions(id, b)) > 0 {
         let now = wages(town, b.workers);
         pair("Wages", format!("{now} {currency} a month"));
     }

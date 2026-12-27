@@ -14,6 +14,23 @@ terrain, goods, services, walkers, buildings, housing levels, rules, goals, hint
 events, chapters, map and pictures. It saves them as one `.city` file, an ordinary zip with the
 adventure and its pictures.
 
+Open **Games → Saved towns** during play or **Settings → Saved towns** from
+the title screen. Harbor, Citadel and Gardens are three manual slots shared
+across adventures. Autosaves continue separately. Loading a slot replaces
+that adventure’s autosave after confirmation.
+
+Export a slot as a `.town` file to move one town between devices. Install
+the matching adventure first, then import into an empty slot and choose
+**Load town**. The file includes the town’s rules and any active expedition.
+Other campaign wins and custom art stay on the original device. On iOS use
+the game’s folder in Files and name the incoming file `Import.town`.
+
+To start fresh, open **Settings → Reset all progress** on the title screen.
+Choose **Cancel** to keep playing or **Erase progress** to permanently clear
+manual slots, autosaves and campaign wins in this installation or browser profile.
+Exported files are unaffected.
+Imported adventures, sound levels and motion preferences stay in place.
+
 ```sh
 cargo run --release -p app          # the game; add `-- --bench` for the benchmark,
                                     # or `-- --adventure FILE` for another adventure

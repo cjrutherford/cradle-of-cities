@@ -401,6 +401,9 @@ impl Town {
 
     /// Someone goes to the stores for what the site needs.
     pub(crate) fn send_builder(&mut self, id: u32) {
+        if self.staffing(self.buildings[&id].kind) == content::Staffing::Closed {
+            return;
+        }
         let rules = self.rules.clone();
         let b = &self.buildings[&id];
         let (Some(site), Some(&door)) = (&rules.kinds[b.kind].site, self.doors(b).first()) else {

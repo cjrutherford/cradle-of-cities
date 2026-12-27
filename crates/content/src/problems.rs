@@ -781,15 +781,22 @@ impl<'a> Report<'a> {
         let count = match goal {
             Goal::People { count } => *count,
             Goal::Money { amount } => *amount,
-            Goal::Exported { good, amount } | Goal::Stored { good, amount } => {
+            Goal::Exported { good, amount }
+            | Goal::Produced { good, amount }
+            | Goal::Stored { good, amount } => {
                 self.known(at, &self.adventure.goods, good);
                 *amount
             }
-            Goal::Buildings { building, count } => {
+            Goal::Working { building, count } | Goal::Buildings { building, count } => {
                 self.known(at, kinds, building);
                 *count
             }
-            Goal::Homes {
+            Goal::Residents {
+                building,
+                level,
+                count,
+            }
+            | Goal::Homes {
                 building,
                 level,
                 count,

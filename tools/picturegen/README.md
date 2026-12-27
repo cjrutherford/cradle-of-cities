@@ -99,3 +99,28 @@ stadium. Each uses an original illustration and its horizontal mirror, repeated
 for the opposite rotations. Preserve the strip and its six building entries in
 `pictures/greek.json` when rebuilding the atlas. The model baker does not
 recreate them.
+
+## Egyptian buildings
+
+Run this from the repository root on a machine with OpenGL 3.3 and EGL.
+
+```sh
+uv run --python 3.12 --with numpy --with pillow --with moderngl tools/picturegen/nile.py
+```
+
+The script reads the building footprints and housing levels from
+`adventures/nile.json`. It builds the models in tile units and renders four
+orthographic views into `pictures/nile.png` with rectangles in
+`pictures/nile.json`. The game loads those files directly. The OpenGL tools
+are only needed when rebuilding the artwork.
+
+The near corner of each lot is at bottom center. Leave room above the roofs
+for flags and palms. The three festival villa styles share one housing level.
+The renderer chooses a style and direction from the lot coordinates so
+turning the camera or reopening a town preserves each building's appearance.
+
+The same bake reads the walker roles from the Nile adventure. Each figure
+has eight frames in each of four directions. The renderer advances one
+stride per 0.6 tiles and anchors the pose between the feet. Add a new
+role to the model script and the adventure together. The bake checks that
+the entire figure and its equipment fit inside each frame.

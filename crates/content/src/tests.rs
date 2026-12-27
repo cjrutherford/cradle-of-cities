@@ -472,6 +472,8 @@ fn legends_that_lead_nowhere_are_found() {
 #[test]
 fn a_building_site_needs_goods_and_no_homes() {
     let site = Site {
+        crew: 0,
+        days: 0,
         goods: Vec::new(),
         walker: "none".into(),
         load: 0,
@@ -498,7 +500,7 @@ fn a_story_is_told_by_what_is_there() {
             "too long",
         ),
         (
-            |a| a.scenes[0].pages[0].look_at = Some((64, 0)),
+            |a| a.scenes[0].pages[0].look_at = Some((a.map.size(), 0)),
             Place::Scene(0),
             true,
             "outside",

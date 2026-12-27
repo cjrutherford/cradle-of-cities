@@ -18,7 +18,11 @@ const WAYS: [Tile; 4] = [(1, 0), (0, 1), (-1, 0), (0, -1)];
 /// straight through it if there is no way around.
 pub fn between(town: &Town, from: Tile, to: Tile) -> Vec<Tile> {
     let straight = corner_path(from, to);
-    if could_be_road(town, &straight) {
+    if could_be_road(town, &straight)
+        || [from, to]
+            .iter()
+            .any(|&t| town.water(t) && !town.is_road(t))
+    {
         return straight;
     }
     if building(town, from).is_some() && building(town, from) == building(town, to) {
@@ -84,19 +88,33 @@ fn search(town: &Town, starts: &[Tile], ends: impl Fn(Tile) -> bool) -> Option<V
             let mut path = vec![tile];
             let mut at = place;
             while let Some(before) = best[&at].1 {
-                path.push(before.0);
+                path.extend(corner_path(at.0, before.0).into_iter().skip(1));
                 at = before;
             }
             path.reverse();
             return Some(path);
         }
         for (way, step) in WAYS.into_iter().enumerate() {
-            let next = (tile.0 + step.0, tile.1 + step.1);
+            let mut next = (tile.0 + step.0, tile.1 + step.1);
+            // A bridge is a single edge in the search. No turns or stops midstream.
+            let mut span = 0;
+            if town.water(next) && !town.is_road(next) {
+                while town.water(next) {
+                    next = (next.0 + step.0, next.1 + step.1);
+                    span += 1;
+                }
+                if !could_be_road(town, &corner_path(tile, next)) {
+                    continue;
+                }
+            }
             let Some(price) = price(next).filter(|_| town.climbs(tile, next)) else {
                 continue;
             };
             let corner = entered != START && entered != way;
-            let cost = cost + price + if corner { CORNER } else { 0 };
+            let cost = cost
+                + price
+                + span * NEW * sim::town::BRIDGE_COST as u32
+                + if corner { CORNER } else { 0 };
             if best.get(&(next, way)).is_none_or(|b| cost < b.0) {
                 best.insert((next, way), (cost, Some(place)));
                 queue.push(Reverse((cost, (next, way))));

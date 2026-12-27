@@ -25,6 +25,9 @@ mod save;
 
 pub type Tile = (i32, i32);
 
+/// Cost in ordinary road tiles for each new timber deck tile.
+pub const BRIDGE_COST: i32 = 4;
+
 pub(crate) const FAR: u16 = u16::MAX;
 
 /// `x`, `y` is the corner nearest the map origin.
@@ -176,6 +179,7 @@ pub enum Refusal {
     Occupied,
     /// Nothing can be built on this terrain.
     BadGround,
+    NeedsBanks,
     /// Buildings stand on one level.
     Uneven,
     /// The road would climb more than one can from a tile to the next.
@@ -394,12 +398,23 @@ impl Town {
         ((work / 100) as i32, jobs)
     }
 
-    /// Open to people now. None on a building site, without a road, or where
+    pub fn positions(&self, id: u32, b: &Building) -> i32 {
+        if self.is_built(id) {
+            self.kind(b).jobs
+        } else {
+            self.rules.adventure.buildings[b.kind]
+                .site
+                .as_ref()
+                .map_or(0, |s| s.crew)
+        }
+    }
+
+    /// Open to people now. None without a road, or where
     /// the player wants no work done.
     pub(crate) fn jobs(&self, id: u32, b: &Building) -> i32 {
         let open = self.staffing(b.kind) != Staffing::Closed;
-        match open && self.is_built(id) && self.connected(b) {
-            true => self.kind(b).jobs,
+        match open && self.connected(b) {
+            true => self.positions(id, b),
             false => 0,
         }
     }
@@ -491,6 +506,20 @@ impl Town {
         match goal {
             Goal::People { count } => (self.people(), *count),
             Goal::Money { amount } => (self.money, *amount),
+            Goal::Residents {
+                building,
+                level,
+                count,
+            } => {
+                let kind = content::find(&adventure.buildings, building);
+                let people = self
+                    .buildings
+                    .values()
+                    .filter(|b| Some(b.kind) == kind && b.level >= *level)
+                    .map(|b| b.people)
+                    .sum();
+                (people, *count)
+            }
             Goal::Homes {
                 building,
                 level,
@@ -505,16 +534,27 @@ impl Town {
                     content::find(&adventure.goods, good).map_or(0, |g| self.totals[g].exported);
                 (n.min(i64::from(i32::MAX)) as i32, *amount)
             }
+            Goal::Produced { good, amount } => {
+                let n = content::find(&adventure.goods, good)
+                    .and_then(|g| self.world.produced.get(&g))
+                    .copied()
+                    .unwrap_or(0);
+                (n, *amount)
+            }
             Goal::Stored { good, amount } => {
                 let good = content::find(&adventure.goods, good);
                 (good.map_or(0, |g| self.stored(g)), *amount)
             }
-            Goal::Buildings { building, count } => {
+            Goal::Working { building, count } | Goal::Buildings { building, count } => {
                 let kind = content::find(&adventure.buildings, building);
                 let good = |&(&id, b): &(&u32, &Building)| {
                     Some(b.kind) == kind
                         && self.is_built(id)
                         && (self.connected(b) || !self.kind(b).needs_road())
+                        && (!matches!(goal, Goal::Working { .. })
+                            || (self.staffed(id)
+                                && self.staffing(b.kind) != Staffing::Closed
+                                && b.workers >= self.kind(b).jobs))
                 };
                 (self.buildings.iter().filter(good).count() as i32, *count)
             }
@@ -678,6 +718,7 @@ impl Town {
 
     fn advance(&mut self) {
         self.chapter += 1;
+        self.world.produced.values_mut().for_each(|n| *n = 0);
         self.streak = 0;
         self.chapter_began = self.tick;
         self.hints_done = 0;
@@ -723,6 +764,49 @@ impl Town {
         matches!(cover, Some(Cover::Road | Cover::Roadblock | Cover::Gate(_)))
     }
 
+    pub fn water(&self, tile: Tile) -> bool {
+        self.terrain(tile).is_some_and(|i| {
+            let t = &self.rules.adventure.terrain[i];
+            t.id == "water" && !t.buildable
+        })
+    }
+
+    pub fn bridge(&self, tile: Tile) -> bool {
+        self.is_road(tile) && self.water(tile)
+    }
+
+    /// A span runs straight from one road to another. The original terrain
+    /// remains water for ships. Its two neighbours also encode its orientation.
+    fn supported(&self, (x, y): Tile, road: impl Fn(Tile) -> bool) -> bool {
+        matches!(
+            [
+                road((x - 1, y)),
+                road((x + 1, y)),
+                road((x, y - 1)),
+                road((x, y + 1))
+            ],
+            [true, true, false, false] | [false, false, true, true]
+        )
+    }
+
+    /// Removing either approach or any plank takes the whole span with it.
+    pub fn bridge_removal(&self, tiles: &[Tile]) -> Vec<Tile> {
+        let mut result = tiles.to_vec();
+        for &(x, y) in tiles {
+            if self.cover((x, y)) != Some(Cover::Road) || (x, y) == self.entrance() {
+                continue;
+            }
+            for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+                let mut next = (x + dx, y + dy);
+                while self.bridge(next) && !result.contains(&next) {
+                    result.push(next);
+                    next = (next.0 + dx, next.1 + dy);
+                }
+            }
+        }
+        result
+    }
+
     fn check_ground(&self, tile: Tile) -> Result<(), Refusal> {
         let terrain = self.terrain(tile).ok_or(Refusal::OffMap)?;
         match self.rules.adventure.terrain[terrain].buildable {
@@ -738,13 +822,15 @@ impl Town {
         let costs = &self.rules.adventure.rules;
         let cost = match command {
             Command::Road(tiles) => {
-                let mut new: Vec<Tile> = Vec::new();
+                let mut new = std::collections::BTreeSet::new();
                 for &tile in tiles {
                     match self.cover(tile).ok_or(Refusal::OffMap)? {
                         Cover::Building(_) => return Err(Refusal::Occupied),
-                        Cover::Empty if !new.contains(&tile) => {
-                            self.check_ground(tile)?;
-                            new.push(tile);
+                        Cover::Empty => {
+                            if !self.water(tile) {
+                                self.check_ground(tile)?;
+                            }
+                            new.insert(tile);
                         }
                         _ => {}
                     }
@@ -754,9 +840,28 @@ impl Town {
                 if tiles.windows(2).any(steep) {
                     return Err(Refusal::TooSteep);
                 }
-                new.len() as i32 * costs.road_cost
+                let road = |t| self.is_road(t) || new.contains(&t);
+                let mut cost = 0i32;
+                for &(x, y) in &new {
+                    let water = self.water((x, y));
+                    if water && !self.supported((x, y), road) {
+                        return Err(Refusal::NeedsBanks);
+                    }
+                    for next in [(x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)] {
+                        if self.bridge(next) && !self.supported(next, road) {
+                            return Err(Refusal::NeedsBanks);
+                        }
+                        if water && road(next) && !self.climbs((x, y), next) {
+                            return Err(Refusal::TooSteep);
+                        }
+                    }
+                    cost =
+                        cost.saturating_add(costs.road_cost * if water { BRIDGE_COST } else { 1 });
+                }
+                cost
             }
             &Command::Roadblock(tile) => match self.cover(tile).ok_or(Refusal::OffMap)? {
+                Cover::Road if self.water(tile) => return Err(Refusal::BadGround),
                 Cover::Road => costs.roadblock_cost,
                 Cover::Roadblock => return Err(Refusal::Occupied),
                 _ => return Err(Refusal::NeedsRoad),
@@ -768,7 +873,8 @@ impl Town {
                 }
                 for tile in square(at, kind.size) {
                     match self.cover(tile).ok_or(Refusal::OffMap)? {
-                        Cover::Road if kind.is_gate() && tile != self.entrance() => {}
+                        Cover::Road
+                            if kind.is_gate() && tile != self.entrance() && !self.water(tile) => {}
                         Cover::Road | Cover::Empty if kind.is_gate() => {
                             return Err(Refusal::NeedsRoad);
                         }
@@ -946,7 +1052,7 @@ impl Town {
                 return Ok(0);
             }
             Command::Remove(tiles) => {
-                for &tile in tiles {
+                for tile in self.bridge_removal(tiles) {
                     self.remove(tile);
                 }
             }
@@ -968,6 +1074,7 @@ impl Town {
             Cover::Roadblock => self.cover[at] = Cover::Road,
             under @ (Cover::Building(id) | Cover::Gate(id)) => {
                 self.world.sites.remove(&id);
+                self.world.work_days.remove(&id);
                 self.orders.forget(id);
                 self.dangers.forget(id);
                 self.war.forget(id);

@@ -10,6 +10,7 @@ use std::collections::HashMap;
 use super::scroll::{page_on, strip_on};
 use super::{BAND, GOLD, IN_USE, Kit, LOW, QUIET, RIM, Screen, TEXT};
 use super::{button, card, column, icons, pictured, words};
+use crate::archive::{self, Op};
 use crate::draw::Drawn;
 use crate::edges::Edge;
 use crate::play::{Act, Action, Leaving, Play, Solid};
@@ -46,6 +47,7 @@ pub(super) struct Main;
 #[derive(PartialEq)]
 struct Key {
     stage: Stage,
+    civilization: Option<usize>,
     leaving: Leaving,
     notice: Option<String>,
     window: IVec2,
@@ -148,6 +150,7 @@ fn show(
     let (curtain, mut node, mut colour) = curtain.into_inner();
     let key = stage.map(|stage| Key {
         stage,
+        civilization: play.civilization,
         leaving: play.leaving,
         notice: play.notice.clone(),
         window: window.size().as_ivec2(),
@@ -189,7 +192,9 @@ fn show(
                 false => Color::NONE,
             }
         }
-        Stage::Adventures | Stage::Sound | Stage::Campaign(_) => DARK,
+        Stage::Adventures | Stage::Sound | Stage::Saves | Stage::Slot(_) | Stage::Campaign(_) => {
+            DARK
+        }
         _ => SHADE,
     };
     // Frame the artwork in sea blue and warm umber. Clear the backdrop
@@ -208,6 +213,8 @@ fn show(
         Stage::Title => teller.title(c),
         Stage::Adventures => teller.adventures(c),
         Stage::Sound => teller.sound(c),
+        Stage::Saves => teller.saves(c),
+        Stage::Slot(i) => teller.slot(c, i),
         Stage::Campaign(game) => teller.campaign(c, game),
         Stage::Scene { scene, page } => teller.scene(c, scene, page),
         Stage::Briefing => teller.briefing(c),
@@ -330,8 +337,57 @@ impl<'a> Teller<'a> {
         c.spawn(self.kit.words(label, Action::Loudness(Dial::All)));
     }
 
+    fn saves(&mut self, c: &mut ChildSpawnerCommands) {
+        self.list(c, "Saved towns", |me, c| {
+            c.spawn(me.kit.text(
+                "Manual saves are separate from autosaves. Choose a slot to save or load.",
+                15.0,
+                TEXT,
+            ));
+            for (i, name) in archive::SLOTS.iter().enumerate() {
+                let town = archive::label(i).unwrap_or_else(|| "Empty".into());
+                c.spawn(
+                    me.kit
+                        .choice(&format!("{name}  ·  {town}"), Action::Show(Stage::Slot(i))),
+                );
+            }
+            c.spawn(
+                me.kit
+                    .choice("Import a .town file", Action::Archive(Op::Import)),
+            );
+        });
+    }
+
+    fn slot(&mut self, c: &mut ChildSpawnerCommands, i: usize) {
+        self.list(c, archive::SLOTS[i], |me, c| {
+            let label = archive::label(i);
+            c.spawn(
+                me.kit
+                    .text(label.as_deref().unwrap_or("Empty slot"), 16.0, GOLD),
+            );
+            if !story::is_unbegun(me.town) {
+                let name = &me.town.rules().adventure.name;
+                c.spawn(me.kit.choice(
+                    &format!("Save current town · {name}"),
+                    Action::Archive(Op::Save(i)),
+                ));
+            } else {
+                c.spawn(me.kit.text("Begin a town to save it here.", 15.0, TEXT));
+            }
+            if label.is_some() {
+                for (text, op) in [
+                    ("Load town", Op::Load(i)),
+                    ("Export .town file", Op::Export(i)),
+                    ("Delete save", Op::Delete(i)),
+                ] {
+                    c.spawn(me.kit.choice(text, Action::Archive(op)));
+                }
+            }
+        });
+    }
+
     fn sound(&mut self, c: &mut ChildSpawnerCommands) {
-        self.list(c, "Sound and motion", |me, c| {
+        self.list(c, "Settings", |me, c| {
             let levels = me.levels;
             let all = if levels.on { "on" } else { "off" };
             let one = |name: &str, level: Level| format!("{name}: {}", level.name());
@@ -352,6 +408,10 @@ impl<'a> Teller<'a> {
                 me.kit
                     .choice(&format!("Town effects: {mode}"), Action::ToggleMotion),
             );
+            if me.kept {
+                c.spawn(me.kit.choice("Saved towns", Action::Show(Stage::Saves)));
+                c.spawn(me.kit.choice("Reset all progress…", Action::ResetProgress));
+            }
         });
     }
 
@@ -363,6 +423,10 @@ impl<'a> Teller<'a> {
     fn ask(&self, c: &mut ChildSpawnerCommands) {
         let said = words::message(self.play, self.town);
         let label = match self.play.leaving {
+            Leaving::AskedArchive(Op::Save(_)) => "Overwrite",
+            Leaving::AskedArchive(Op::Delete(_)) => "Delete",
+            Leaving::AskedArchive(Op::Load(_)) => "Load",
+            Leaving::AskedReset => "Erase progress",
             Leaving::AskedRemove => "Remove",
             _ => "Start again",
         };
@@ -376,6 +440,14 @@ impl<'a> Teller<'a> {
             c.spawn(self.kit.bold(&said.title, 19.0, GOLD));
             c.spawn(self.kit.text(&said.text, 15.0, TEXT));
             c.spawn(row()).with_children(|r| {
+                if matches!(
+                    self.play.leaving,
+                    Leaving::AskedReset | Leaving::AskedArchive(_)
+                ) {
+                    r.spawn(self.kit.words("Cancel", Action::Cancel));
+                    r.spawn(self.kit.words(label, Action::Confirm));
+                    return;
+                }
                 r.spawn(self.kit.words(label, Action::Confirm));
                 r.spawn(self.kit.words("Keep it", Action::Cancel));
             });
@@ -492,7 +564,7 @@ impl<'a> Teller<'a> {
                 self.main(c, &label, action);
                 c.spawn(
                     self.kit
-                        .words("Adventures", Action::Show(Stage::Adventures)),
+                        .words("Campaigns & adventures", Action::Show(Stage::Adventures)),
                 );
                 if self.shops {
                     c.spawn(self.kit.words("Workshop", Action::Workshop(Stall::Open)));
@@ -546,7 +618,7 @@ impl<'a> Teller<'a> {
                         flex_shrink: 0.0,
                         ..default()
                     })
-                    .with_child(self.kit.words("Sound", sound));
+                    .with_child(self.kit.words("Settings", sound));
                 }
             });
             page_on(c, (), DARK, |c| {
@@ -620,12 +692,26 @@ impl<'a> Teller<'a> {
 
     fn adventures(&mut self, c: &mut ChildSpawnerCommands) {
         self.list(c, "Adventures", |me, c| {
+            if me.kept {
+                c.spawn(me.kit.choice("Saved towns", Action::Show(Stage::Saves)));
+            }
             let games = me.games;
             let (campaigns, alone) = games.sorted();
-            if !campaigns.is_empty() {
+            let groups = games.civilizations(&campaigns);
+            if groups.len() > 1 {
+                c.spawn(me.kit.bold("CAMPAIGNS BY CIVILIZATION", 13.0, GOLD));
+                c.spawn(row()).with_children(|r| {
+                    r.spawn(me.kit.words("All", Action::Civilization(None)));
+                    for (i, (name, _)) in groups.iter().enumerate() {
+                        r.spawn(me.kit.words(name, Action::Civilization(Some(i))));
+                    }
+                });
+            } else if !campaigns.is_empty() {
                 c.spawn(me.kit.bold("CAMPAIGNS", 13.0, GOLD));
             }
-            for game in campaigns {
+            let selected = me.play.civilization.and_then(|i| groups.get(i));
+            let visible = selected.map_or(&campaigns, |(_, members)| members);
+            for &game in visible {
                 let first = &games.all[game].adventure;
                 let Some(campaign) = &first.campaign else {
                     continue;
@@ -636,11 +722,13 @@ impl<'a> Teller<'a> {
                     .map(|&g| games.all[g].adventure.chapters.len() + 1)
                     .sum();
                 let completed: usize = chain.iter().map(|&g| me.completed(g)).sum();
-                let rank = if campaign.challenge.is_empty() {
-                    String::new()
-                } else {
-                    format!("{}  ·  ", campaign.challenge)
-                };
+                let mut rank = String::new();
+                for label in [campaign.civilization.trim(), campaign.challenge.trim()] {
+                    if !label.is_empty() {
+                        rank.push_str(label);
+                        rank.push_str("  ·  ");
+                    }
+                }
                 let medal = if completed == episodes {
                     "Gold medal  ·  "
                 } else {
@@ -654,12 +742,34 @@ impl<'a> Teller<'a> {
                     action: Action::Show(Stage::Campaign(game)),
                     main: false,
                 };
-                me.entry(c, game, entry);
+                if selected.is_some() && visible.len() == 1 && me.size.y >= 480.0 {
+                    let mut card = button(entry.action, UiRect::all(px(12)), 0.0);
+                    card.2.align_items = AlignItems::Stretch;
+                    card.2.row_gap = px(8);
+                    c.spawn(card).with_children(|c| {
+                        let fits = Vec2::new((me.size.x.min(WIDE) - 48.).max(1.), me.size.y * 0.37);
+                        me.picture(c, game, entry.picture, fits);
+                        c.spawn(me.kit.bold(&entry.name, 20.0, TEXT));
+                        c.spawn(me.kit.bold(&entry.status, 13.0, GOLD));
+                        c.spawn(me.kit.text(entry.text, 15.0, TEXT));
+                        let mut view = column(0.);
+                        view.padding = UiRect::all(px(10));
+                        view.align_items = AlignItems::Center;
+                        view.border_radius = BorderRadius::all(px(6));
+                        c.spawn((view, BackgroundColor(IN_USE)))
+                            .with_child(me.kit.bold("View episodes", 15.0, TEXT));
+                    });
+                } else {
+                    me.entry(c, game, entry);
+                }
             }
             for (group, title) in ["OPEN PLAY", "CHALLENGES", "CUSTOM ADVENTURES"]
                 .iter()
                 .enumerate()
             {
+                if selected.is_some() && group != 2 {
+                    continue;
+                }
                 let mut heading = true;
                 for &game in &alone {
                     let category = if game >= games.ours {

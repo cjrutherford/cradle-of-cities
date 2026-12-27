@@ -31,6 +31,9 @@ pub enum Kind {
     Terrain(usize),
     Road,
     Roadblock,
+    Bridge {
+        along_y: bool,
+    },
     /// With the terrain above it, which shows if cliffs have no picture.
     Cliff(usize),
 }
@@ -54,11 +57,43 @@ fn list() -> &'static atlas::Grounds {
 }
 
 pub fn names() -> impl Iterator<Item = &'static str> {
-    list().grounds.iter().map(|g| g.name.as_str())
+    list()
+        .grounds
+        .iter()
+        .map(|g| g.name.as_str())
+        .chain(["nile-sand", "limestone"])
 }
 
 /// One of the game's own pictures of ground.
 pub fn known(name: &str) -> Option<RgbaImage> {
+    if name == "limestone" {
+        let mut rock = known("stony")?;
+        for pixel in rock.pixels_mut() {
+            let [r, g, b, a] = pixel.0;
+            let light = ((u16::from(r) + u16::from(g) + u16::from(b)) / 3) as u8;
+            pixel.0 = [
+                light.saturating_add(63),
+                light.saturating_add(56),
+                light.saturating_add(42),
+                a,
+            ];
+        }
+        return Some(rock);
+    }
+    if name == "nile-sand" {
+        let mut sand = known("stony")?;
+        for pixel in sand.pixels_mut() {
+            let [r, g, b, a] = pixel.0;
+            let light = (u16::from(r) + u16::from(g) + u16::from(b)) / 3;
+            pixel.0 = [
+                (light + 55).min(255) as u8,
+                (light + 18).min(255) as u8,
+                (light * 7 / 10) as u8,
+                a,
+            ];
+        }
+        return Some(sand);
+    }
     static ALL: OnceLock<RgbaImage> = OnceLock::new();
     let g = list().grounds.iter().find(|g| g.name == name)?;
     let all = ALL.get_or_init(|| {
@@ -116,7 +151,7 @@ impl Sheet {
         cliff: &str,
         own: Option<(&[Picture], &Files)>,
     ) -> Result<Self, String> {
-        let count = terrains.len() as u32 + 3;
+        let count = terrains.len() as u32 + 5;
         let fits = |tile: &u32| {
             let cell = tile * TILES as u32 + 2 * EDGE;
             count.div_ceil(WIDTH / cell) * cell <= HEIGHT
@@ -155,17 +190,39 @@ impl Sheet {
         let cliffs = cliff.is_some();
         squares.extend(cliff);
 
+        // Lay planks across the direction of travel, keeping open water at
+        // both edges. Swapping UV axes gives the other span orientation.
+        let mut deck = terrains
+            .iter()
+            .position(|(_, name)| *name == "water")
+            .map(|i| squares[i].clone())
+            .unwrap_or_else(|| plain([79, 144, 172], false, tile));
+        for (x, y, pixel) in deck.enumerate_pixels_mut() {
+            let along = (x % tile) * 64 / tile;
+            let across = (y % tile) * 64 / tile;
+            let plank = ((x * 8 / tile) * 17 % 23) as u8;
+            let timber = match (along, across) {
+                (5..=12 | 51..=58, 5..=13 | 50..=58) => [102, 61, 36],
+                (_, 8..=10 | 53..=55) => [73, 45, 33],
+                (_, 11..=13 | 50..=52) => [237, 188, 112],
+                (_, 14..=49) if along % 8 == 0 => [90, 55, 36],
+                (_, 14..=49) if along % 8 == 1 => [231, 180, 106],
+                (_, 14..=49) => [169 + plank, 109 + plank, 57 + plank],
+                _ => continue,
+            };
+            *pixel = image::Rgba([timber[0], timber[1], timber[2], 255]);
+        }
+        squares.push(deck);
         let cell = side + 2 * EDGE;
         let across = WIDTH / cell;
+
+        // Reserve a slot even when Studio turns off the grass variation.
+        let mut grass_variant = None;
         let size = UVec2::new(
             across * cell,
-            (squares.len() as u32).div_ceil(across) * cell,
+            (squares.len() as u32 + 1).div_ceil(across) * cell,
         );
-        // Use only an otherwise empty slot in the final row. Never enlarge
-        // the texture or reduce resolution for a decorative variation.
-        let mut grass_variant = None;
-        if !(squares.len() as u32).is_multiple_of(across)
-            && let Some(i) = terrains.iter().position(|(_, name)| *name == "grass")
+        if let Some(i) = terrains.iter().position(|(_, name)| *name == "grass")
             && let Some(flowers) = pictured("wildflowers")?
         {
             grass_variant = Some((i, squares.len()));
@@ -219,6 +276,7 @@ impl Sheet {
                     i
                 }
             }
+            Kind::Bridge { .. } => self.terrains + 2 + usize::from(self.cliffs),
             Kind::Road => self.terrains,
             Kind::Roadblock => self.terrains + 1,
             Kind::Cliff(_) if self.cliffs => self.terrains + 2,
@@ -229,6 +287,11 @@ impl Sheet {
         let across = size.x / side;
         let at = |cell: u32, n: f32, size: u32| {
             ((cell * side + EDGE) as f32 + n * self.tile as f32) / size as f32
+        };
+        let (u, v) = if matches!(kind, Kind::Bridge { along_y: true }) {
+            (v, u)
+        } else {
+            (u, v)
         };
         [at(cell % across, u, size.x), at(cell / across, v, size.y)]
     }
@@ -245,6 +308,24 @@ mod tests {
         let i = ((y * size.x + x) * 4) as usize;
         let data = sheet.image.data.as_ref().unwrap();
         [data[i], data[i + 1], data[i + 2]]
+    }
+
+    #[test]
+    fn bridge_planks_rotate_and_leave_water_visible() {
+        let game = crate::games().remove(0);
+        let sheet = Sheet::new(&game, &Files::new()).unwrap();
+        let water = Kind::Terrain(find(&game.terrain, "water").unwrap());
+        let x = Kind::Bridge { along_y: false };
+        let y = Kind::Bridge { along_y: true };
+        assert_eq!(
+            pixel(&sheet, x, [0.5, 0.04]),
+            pixel(&sheet, water, [0.5, 0.04])
+        );
+        assert_eq!(pixel(&sheet, x, [0.33, 0.5]), pixel(&sheet, y, [0.5, 0.33]));
+        assert_ne!(
+            pixel(&sheet, x, [0.33, 0.5]),
+            pixel(&sheet, water, [0.33, 0.5])
+        );
     }
 
     #[test]
