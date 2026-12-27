@@ -55,7 +55,8 @@ const button = document.querySelector('#play');
 const canvas = document.querySelector('#game');
 const note = document.querySelector('#note');
 const panel = document.querySelector('main');
-const size = 88066992;
+const parts = [["18727c4affa4d6846986aeee7b174880c6c38660bcf952d8a2c76f51b01c96b2", 4194304], ["4c9193cf475dfb4a09ed14cefb1cba0baf2a0b379a086b705d80813c87a75732", 4194304], ["bb05c10ec04b863d9a30318c5f8c794f6f5c81277e9fd278821d2f0f40f80305", 4194304], ["fa682fb5becc2e0b18e6cba04a75e9e94a6bfd666b31374466212dd3f7bfd560", 4194304], ["cb3f3432f38c4bfedd8e65b2f2025bd2d160f19ab784f49179db570fd93032a9", 4194304], ["2f1003ec7f559298c99ab26f5081434b63de699d1670d7abb4e07fb88ad54636", 4194304], ["4afe73a850039c76ba1c9b250e75206f910b4db8cf5fe31aa7da230dd833e8fe", 4194304], ["35348e176987a8f72eae87623bfe2282b1005b0517d477376d2cd9e456823ebe", 4194304], ["62508da08bf0c80e1cca32ac0753a3d63d996596072cf872a7d4b646b92a9274", 4194304], ["624c6d99fb5da31284911636efaf074732bd906928e03e3879d24fcd9f4f2362", 4194304], ["656c8314589e50a623ba3a5695e902fce90ebff7107c0f719127d9ff713e7cbb", 4194304], ["81c4190c45befd2c9f73b8aaae2acb862da141770d77c3ee126376de6257f934", 4194304], ["5fe628a802d08ff4879c608e0a0548c85036ebe82661aeceeee3f432b8548299", 4194304], ["ea407cacb025a0437f2f495fc5cad25b3b64045b36d9bbe53cd1eda614de0b38", 4194304], ["31898d7c314b39cea7190a08a1b4b0e0462ecf28cbd2ced393dec1f66b92f370", 4194304], ["f9397c1200b02d80b9f361d35d4af72b1b369fa4640e3edda1fc9dd783b272f3", 4194304], ["50234b2629f3763a50180a0dfadb05a7f662674d592bb0b39242e1800011368f", 4194304], ["7797c7dc929b85a3bb9742ce407a99e54b4a0706d604849fc508336dff4297cb", 4194304], ["2834c39242ea45fbd36f933f07304a4abc429867c68bb4eb3d26be199c4918d1", 4194304], ["4716473544758067c59f0c5f0f573dd7c0bf06e0e8598133a71c33a07b750996", 4194304], ["1c5569d3d27dd204e6e219a13d6716f3f644cc069e0be1c4b9421f8656be3369", 4180912]];
+const size = parts.reduce((sum, [, n]) => sum + n, 0);
 note.textContent += ' Game size ' + Math.ceil(size / 1e6) + ' MB.';
 function failed(message) {
   panel.hidden = false;
@@ -81,23 +82,17 @@ button.onclick = async () => {
     for (const event of ['pointerdown','touchend','keydown']) addEventListener(event, wake, true);
   }
   try {
-    const {default:init} = await import('./pkg/app.js?v=e5cacffdcd0842eb');
-    const response = await fetch('./pkg/app_bg.wasm?v=e5cacffdcd0842eb');
-    if (!response.ok) throw Error('Download failed (' + response.status + ')');
-    let input = response;
-    if (response.body && window.TransformStream) {
-      let received = 0;
-      const stream = response.body.pipeThrough(new TransformStream({
-        transform(chunk, controller) {
-          received += chunk.byteLength;
-          note.textContent = received >= size ? 'Preparing the islands…' :
-            'Downloading game · ' + Math.floor(100 * received / size) + '%';
-          controller.enqueue(chunk);
-        }
-      }));
-      input = new Response(stream, {headers:{'Content-Type':'application/wasm'}});
-    }
-    await init({module_or_path:input});
+    note.textContent = 'Connecting…';
+    const [{default:init}, {download}] = await Promise.all([
+      import('./pkg/app.js?v=bd698f7aa74c8e25'),
+      import('./download.js?v=bd698f7aa74c8e25')
+    ]);
+    const bytes = await download(parts, (received, total, retrying) => {
+      const label = retrying ? 'Retrying download' : 'Downloading game';
+      note.textContent = label + ' · ' + Math.floor(100 * received / total) + '%';
+    });
+    note.textContent = 'Preparing the islands…';
+    await init({module_or_path:bytes});
   } catch (error) {
     if (!String(error).includes('Using exceptions for control flow')) {
       console.error(error);
