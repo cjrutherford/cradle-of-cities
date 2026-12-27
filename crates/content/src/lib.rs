@@ -789,6 +789,11 @@ pub enum Goal {
         level: usize,
         count: i32,
     },
+    /// Visits that delivered one or more goods from this partner in this chapter.
+    Shipments {
+        city: String,
+        count: i32,
+    },
     /// Sales less purchases on this route since the chapter began.
     TradeSurplus {
         city: String,

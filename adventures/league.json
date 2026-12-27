@@ -2948,6 +2948,25 @@
           }
         }
       ]
+    },
+    {
+      "id": "another-run",
+      "name": "Another convoy",
+      "text": "Chalkis is sending another grain convoy. The eastern pass is still under attack.",
+      "chapter": "escort",
+      "when": {
+        "month": {
+          "month": 7,
+          "every": 7
+        }
+      },
+      "effects": [
+        {
+          "invasion": {
+            "invasion": "relief"
+          }
+        }
+      ]
     }
   ],
   "sounds": [
@@ -3953,6 +3972,46 @@
           }
         }
       ]
+    },
+    {
+      "id": "relief",
+      "name": "The eastern pass",
+      "text": "The grain convoy has reached the bay. Raiders are rowing across its path. Light the towers and hold the landing.",
+      "city": "melaina",
+      "forces": [
+        {
+          "troop": "raiders",
+          "count": 18
+        },
+        {
+          "troop": "corsairs",
+          "count": 6
+        }
+      ],
+      "landing": "bay",
+      "days": 80,
+      "wrecks": 2,
+      "won": [
+        {
+          "goods": {
+            "good": "food",
+            "amount": 220
+          }
+        },
+        {
+          "standing": {
+            "city": "chalkis",
+            "change": 10
+          }
+        }
+      ],
+      "lost": [
+        {
+          "money": {
+            "amount": -350
+          }
+        }
+      ]
     }
   ],
   "battlefields": [
@@ -4676,6 +4735,83 @@
         "file": "4aa6b88278de965e.ogg",
         "says": "The fleet needs repairs. Cover the levy and keep the army supplied through winter."
       }
+    },
+    {
+      "id": "escort",
+      "name": "The Grain Escort",
+      "text": "Chalkis is sending grain through the eastern pass. Keep both towers manned and turn back the raiders at the bay. Refill the ranks before we march on Melaina.",
+      "goals": [
+        {
+          "repelled": {
+            "invasion": "relief",
+            "count": 1
+          }
+        },
+        {
+          "working": {
+            "building": "tower",
+            "count": 2
+          }
+        },
+        {
+          "soldiers": {
+            "troop": "hoplites",
+            "count": 12
+          }
+        },
+        {
+          "soldiers": {
+            "troop": "archers",
+            "count": 24
+          }
+        }
+      ],
+      "sustain": 3,
+      "mastery": {
+        "money": {
+          "amount": 5000
+        }
+      },
+      "effects": [
+        {
+          "invasion": {
+            "invasion": "relief"
+          }
+        }
+      ],
+      "voice": {
+        "file": "2be0377f18b3b60e.ogg",
+        "says": "Chalkis is sending grain through the eastern pass. Keep both towers manned and turn back the raiders at the bay. Refill the ranks before we march on Melaina."
+      },
+      "hints": [
+        {
+          "text": "Set towers to First in the work controls. Give both crews time to arrive before the landing.",
+          "until": {
+            "working": {
+              "building": "tower",
+              "count": 2
+            }
+          }
+        },
+        {
+          "text": "Hold the eastern bay. Keep troops at home until the grain ships are safe.",
+          "until": {
+            "repelled": {
+              "invasion": "relief",
+              "count": 1
+            }
+          }
+        },
+        {
+          "text": "Keep fleece moving to terrace houses to replace archers. Estates need wine and arms for hoplites.",
+          "until": {
+            "soldiers": {
+              "troop": "archers",
+              "count": 24
+            }
+          }
+        }
+      ]
     },
     {
       "id": "siege",

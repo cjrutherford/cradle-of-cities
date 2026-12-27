@@ -580,6 +580,13 @@ impl Town {
                 let monster = content::find(&adventure.monsters, monster);
                 (monster.map_or(0, |m| self.beaten(m)), *count)
             }
+            Goal::Shipments { city, count } => {
+                let visits = content::find(&adventure.cities, city)
+                    .and_then(|c| self.world.shipments.get(&c))
+                    .copied()
+                    .unwrap_or_default();
+                (visits, *count)
+            }
             Goal::TradeSurplus { city, amount } => {
                 let net = content::find(&adventure.cities, city)
                     .and_then(|c| self.world.surplus.get(&c))
@@ -735,6 +742,7 @@ impl Town {
 
     fn advance(&mut self) {
         self.chapter += 1;
+        self.world.shipments.values_mut().for_each(|n| *n = 0);
         self.world.surplus.values_mut().for_each(|n| *n = 0);
         self.world.produced.values_mut().for_each(|n| *n = 0);
         self.streak = 0;

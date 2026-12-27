@@ -830,6 +830,15 @@ impl<'a> Report<'a> {
                 self.known(at, &self.adventure.monsters, monster);
                 *count
             }
+            Goal::Shipments { city, count } => {
+                let cities = &self.adventure.cities;
+                if self.known(at, cities, city)
+                    && cities.iter().any(|c| c.id == *city && c.sells.is_empty())
+                {
+                    self.error(at, "the shipment partner has no goods to deliver.");
+                }
+                *count
+            }
             Goal::TradeSurplus { city, amount } => {
                 self.known(at, &self.adventure.cities, city);
                 *amount

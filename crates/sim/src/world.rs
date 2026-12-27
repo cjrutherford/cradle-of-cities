@@ -78,6 +78,9 @@ pub(crate) struct World {
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     // Worker-days for crewed sites, elapsed work days for legacy sites.
     pub work_days: BTreeMap<u32, i32>,
+    /// Only partners measured by delivery objectives.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub shipments: BTreeMap<usize, i32>,
     /// Net trade by partner in this chapter, only for measured routes.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub surplus: BTreeMap<usize, i32>,
@@ -104,6 +107,9 @@ impl Hash for World {
             }
             if !self.produced.is_empty() {
                 self.produced.hash(state);
+            }
+            if !self.shipments.is_empty() {
+                self.shipments.hash(state);
             }
             if !self.surplus.is_empty() {
                 self.surplus.hash(state);
@@ -140,7 +146,22 @@ impl World {
             .iter()
             .chain(chapters)
             .chain(triggers)
+            .chain(adventure.heroes.iter().flat_map(|h| &h.needs))
+            .chain(
+                adventure
+                    .cities
+                    .iter()
+                    .filter_map(|c| c.founding.as_ref())
+                    .flat_map(|f| &f.needs),
+            )
             .chain(adventure.hints.iter().map(|h| &h.until));
+        let shipments = goals
+            .clone()
+            .filter_map(|goal| match goal {
+                Goal::Shipments { city, .. } => Some((find(&adventure.cities, city)?, 0)),
+                _ => None,
+            })
+            .collect();
         let surplus = goals
             .clone()
             .filter_map(|goal| match goal {
@@ -155,6 +176,7 @@ impl World {
             })
             .collect();
         Self {
+            shipments,
             surplus,
             produced,
             sites: BTreeMap::new(),
@@ -177,6 +199,10 @@ impl World {
             && self.beaten.len() == adventure.monsters.len()
             && self.cities.len() == adventure.cities.len()
             && self.cities.iter().zip(&adventure.cities).all(ties)
+            && self
+                .shipments
+                .iter()
+                .all(|(&city, &count)| city < self.cities.len() && count >= 0)
             && self.surplus.keys().all(|&city| city < self.cities.len())
             && self.produced.iter().all(|(&g, &n)| g < goods && n >= 0)
             && self

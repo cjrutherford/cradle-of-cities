@@ -148,7 +148,7 @@ fn quarter(town: &Town) -> Vec<Command> {
         }
     }
     if town.size() >= 128 && matches!(name, "The Measure of the Nile" | "The Long Table") {
-        // Build both neighbourhoods before the final cultural unlock.
+        // Build both neighbourhoods before opening the cultural buildings.
         let late = ["gymnasium", "academy", "stadium"]
             .map(|id| content::find(&town.rules().adventure.buildings, id).unwrap());
         let south = line((3, 55), (3, 84));
@@ -226,6 +226,9 @@ fn salt(town: &Town) -> Vec<Command> {
     v.extend(district(28));
     v.extend([build("curing-shed", 8, 17), sell(1), join(2), sell(2)]);
     v.extend(district(56));
+    if let Some(city) = content::find(&a.cities, "ione") {
+        v.push(join(city));
+    }
     v
 }
 
@@ -619,7 +622,26 @@ fn sails(town: &Town) -> Vec<Command> {
     all.push(build("statue", 31, 42));
     all.push(build("wheat-farm", 19, 8));
     if adventure.name == "Children of the Forge" {
+        if let Some(city) = content::find(&adventure.cities, "doros") {
+            all.push(Command::Errand(Errand::Join { city }));
+            // A dedicated vineyard and winery deliver to the nearer trading post.
+            all.push(build("vineyard", 42, 5));
+            all.push(build("winery", 48, 6));
+            all.push(Command::Staff(
+                kind("trading-post"),
+                content::Staffing::First,
+            ));
+            all.push(Command::Errand(Errand::Deal {
+                city,
+                sells: false,
+                deal: 0,
+                on: true,
+            }));
+        }
         return all;
+    }
+    if adventure.name == "The Broken League" {
+        all.push(Command::Staff(kind("tower"), content::Staffing::First));
     }
     all.push(Command::Errand(Errand::March {
         city: content::find(&adventure.cities, "melaina").expect("one of its cities"),
@@ -1056,7 +1078,7 @@ mod tests {
                     }
                     let a = a.clone();
                     scope.spawn(move || {
-                        let (town, days) = play_campaign(&a, level, 192, &[]);
+                        let (town, days) = play_campaign(&a, level, 216, &[]);
                         assert_eq!(town.outcome(), Outcome::Won, "{} {level}", a.name);
                         assert_eq!(days.len(), 1 + a.chapters.len());
                         assert!(days.iter().all(|d| *d > 1));
@@ -1243,20 +1265,30 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "exercise each island choice and the allied defence on both difficulties"]
+    #[ignore = "check campaign objectives and island routes on both difficulties"]
     fn objective_routes() {
         std::thread::scope(|scope| {
             for a in crate::games().into_iter().filter(|a| {
                 matches!(
                     a.name.as_str(),
-                    "The Broken League" | "The Sunken Kingdom" | "The Measure of the Nile"
+                    "The Broken League"
+                        | "The Sunken Kingdom"
+                        | "The Measure of the Nile"
+                        | "The Salt Kings"
+                        | "The Long Table"
+                        | "Children of the Forge"
+                        | "A Thousand Lamps"
                 )
             }) {
-                if std::env::var("CAMPAIGN").is_ok_and(|name| !a.name.contains(&name)) {
+                if std::env::var("CAMPAIGN")
+                    .is_ok_and(|name| !name.split(',').any(|n| a.name.contains(n)))
+                {
                     continue;
                 }
                 let routes: &[&[usize]] = if a.name == "The Sunken Kingdom" {
                     &[&[0, 0], &[0, 1], &[1, 0], &[1, 1]]
+                } else if a.name == "The Salt Kings" {
+                    &[&[0], &[1]]
                 } else {
                     &[&[]]
                 };
@@ -1503,7 +1535,7 @@ mod tests {
 
     #[test]
     fn a_sensible_town_completes_both_common_crown_adventures() {
-        for (game, last) in [(7, 3), (8, 2)] {
+        for (game, last) in [(7, 4), (8, 2)] {
             let town = played(game, if game == 7 { 120 } else { 60 });
             assert_eq!(town.chapter(), last);
             assert!(

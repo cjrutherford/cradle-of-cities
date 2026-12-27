@@ -105,14 +105,14 @@ reloads saves between episodes. No episode began with every objective met.
 | --- | --- | --- |
 | The Six Steps | 148 / 572 / 1,085 / 2,550 | 147 / 998 / 1,074 / 3,777 |
 | The Measure of the Nile | 171 / 206 / 352 / 791 / 2,517 | 212 / 206 / 380 / 2,000 / 3,261 |
-| The Long Table | 163 / 225 / 734 / 2,293 | 163 / 393 / 2,039 / 3,873 |
-| A Thousand Lamps | 183 / 362 / 1,753 / 3,897 | 183 / 306 / 2,524 / 4,247 |
+| The Long Table | 163 / 225 / 734 / 666 / 1,782 | 163 / 393 / 2,039 / 330 / 3,543 |
+| A Thousand Lamps | 183 / 362 / 1,753 / 788 / 1,481 | 183 / 306 / 2,524 / 1,192 / 3,825 |
 
-A Thousand Lamps on Hard finished on day 7,260, sixty days beyond the
-original test limit. The probe now allows 192 months (7,680 days). The
-four-month victory condition remains in force. The builder made 9,090 oil
-against a target of 2,400 by victory. Check in human play whether the last
-stretch offers enough choices once the presses are running.
+A Thousand Lamps on Hard finished on day 8,030. The probe allows 216 months
+(8,640 days). The Last Canal took 1,192 of its 1,440 available days. The
+builder made 8,710 oil in the finale against a target of 2,400. Check in
+human play whether the last stretch offers enough choices once the presses
+are running.
 
 Run the two checks from the project root. Set CAMPAIGN to part of a title
 or LEVEL to standard or hard to narrow the second check.

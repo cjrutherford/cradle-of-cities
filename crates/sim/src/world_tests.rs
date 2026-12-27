@@ -485,6 +485,10 @@ fn a_city_that_thinks_ill_of_the_town_sends_nobody() {
 #[test]
 fn a_colony_is_founded_with_goods_and_sends_some_back() {
     let mut town = legend(|a| {
+        a.goals.push(Goal::Shipments {
+            city: "cyrene".into(),
+            count: 5,
+        });
         // Only the colony has any oil.
         let press = find(&a.buildings, "press").unwrap();
         a.buildings[press].makes = None;
@@ -495,8 +499,13 @@ fn a_colony_is_founded_with_goods_and_sends_some_back() {
     run(&mut town, 6 * MONTH);
     let food = town.stored(0);
     assert_eq!(ask(&mut town, found), Ok(500));
+    assert_eq!(town.progress(town.goals().last().unwrap()), (0, 5));
     assert_eq!(town.stored(0), food - 30);
     run(&mut town, 6 * MONTH);
+    let goal = town.goals().last().unwrap();
+    let visits = town.progress(goal);
+    assert_eq!(Town::load(&town.save()).unwrap().progress(goal), visits);
+    assert_eq!(i64::from(visits.0) * 15, town.totals(2).made);
     let oil = town.totals(2).made;
     assert!((15..=45).contains(&oil) && oil % 15 == 0, "{oil}");
 }

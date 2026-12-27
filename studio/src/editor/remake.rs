@@ -58,9 +58,10 @@ impl Same {
             Goal::Served { service, .. } => {
                 *service = twin(&self.0.services, &made.services, service)
             }
-            Goal::TradeSurplus { city, .. } | Goal::Joined { city } | Goal::Ruled { city } => {
-                *city = twin(&self.0.cities, &made.cities, city)
-            }
+            Goal::Shipments { city, .. }
+            | Goal::TradeSurplus { city, .. }
+            | Goal::Joined { city }
+            | Goal::Ruled { city } => *city = twin(&self.0.cities, &made.cities, city),
         }
         goal
     }

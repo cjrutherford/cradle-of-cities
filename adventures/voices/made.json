@@ -254,6 +254,11 @@
   "speed": 1.0,
   "voice": "bf_isabella"
  },
+ "2be0377f18b3b60e.ogg": {
+  "says": "Chalkis is sending grain through the eastern pass. Keep both towers manned and turn back the raiders at the bay. Refill the ranks before we march on Melaina.",
+  "speed": 0.92,
+  "voice": "bm_george"
+ },
  "2caec89e7785da77.ogg": {
   "says": "Fire! Make way, make way!",
   "speed": 1.05,
@@ -293,6 +298,11 @@
   "says": "A single grain of wheat. I’d like a roof over our grain before we find out what the ash means.",
   "speed": 0.92,
   "voice": "af_nicole"
+ },
+ "31a0dabe0195f8ce.ogg": {
+  "says": "A chorus from the far bank has challenged our actors. Send performers and teachers through both districts. The judges want to see scholars in the audience before they open the games.",
+  "speed": 0.92,
+  "voice": "bm_george"
  },
  "32e480ec5ce50ceb.ogg": {
   "says": "My father left me a copper chisel and a hill full of stone. I thought that made me rich. Then the quarrymen came asking for breakfast.",
@@ -433,6 +443,11 @@
   "says": "Bring your wax tablets to the shade.",
   "speed": 1.05,
   "voice": "bf_lily"
+ },
+ "47debf1eeefb6dcb.ogg": {
+  "says": "The pilots of Doros want wine for their ships. Open their route and sell them wine while Chalkis takes our shields. Keep enough of both at home to equip the guard.",
+  "speed": 0.92,
+  "voice": "bm_george"
  },
  "497316c8a6e30f4b.ogg": {
   "says": "A mild coast and a fair wind. Nobody could want a better place to land. That is the trouble with it.",
@@ -653,6 +668,11 @@
   "says": "A good road is worth two strong arms.",
   "speed": 1.05,
   "voice": "bf_lily"
+ },
+ "6abaa35f5fd0820e.ogg": {
+  "says": "The river has fallen below the canal gates. For six months the fields will yield only half a harvest. Keep the irrigated basins staffed, feed the lamp makers and press fresh oil for the night watch.",
+  "speed": 0.92,
+  "voice": "bm_george"
  },
  "6b1cf02233b6faf1.ogg": {
   "says": "The valley is full, and the ground above it is stony. Wheat will not grow there, but olives will. The elders send you up the hill.",
@@ -1028,6 +1048,11 @@
   "says": "I’ll keep some here for the families on the hill. Tell the wine merchants I’ll need a few jars as well.",
   "speed": 1.0,
   "voice": "bf_isabella"
+ },
+ "b574971ce446e269.ogg": {
+  "says": "Families on Ione can tend the abandoned groves. Send food and salt fish through the World map to found their settlement. Keep space in the harbour for three shipments of oil.",
+  "speed": 0.92,
+  "voice": "bm_george"
  },
  "b59998371e4a5807.ogg": {
   "says": "I had to buy a second slate for the tax rolls. Best money I’ve spent all year.",

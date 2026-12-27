@@ -3193,6 +3193,73 @@
       }
     },
     {
+      "id": "oil-road",
+      "name": "The Olive Anchorage",
+      "text": "Families on Ione can tend the abandoned groves. Send food and salt fish through the World map to found their settlement. Keep space in the harbour for three shipments of oil.",
+      "goals": [
+        {
+          "joined": {
+            "city": "ione"
+          }
+        },
+        {
+          "shipments": {
+            "city": "ione",
+            "count": 3
+          }
+        },
+        {
+          "working": {
+            "building": "harbour",
+            "count": 1
+          }
+        },
+        {
+          "people": {
+            "count": 1600
+          }
+        }
+      ],
+      "sustain": 2,
+      "mastery": {
+        "stored": {
+          "good": "oil",
+          "amount": 60
+        }
+      },
+      "effects": [
+        {
+          "standing": {
+            "city": "ione",
+            "change": 30
+          }
+        }
+      ],
+      "voice": {
+        "file": "b574971ce446e269.ogg",
+        "says": "Families on Ione can tend the abandoned groves. Send food and salt fish through the World map to found their settlement. Keep space in the harbour for three shipments of oil."
+      },
+      "hints": [
+        {
+          "text": "Keep 900 dr, 100 food and 10 salt fish for the settlers. Pause sales to Lyra if the merchants empty your stores.",
+          "until": {
+            "joined": {
+              "city": "ione"
+            }
+          }
+        },
+        {
+          "text": "Oil arrives every two months. Keep the harbour staffed and make room for each cargo.",
+          "until": {
+            "shipments": {
+              "city": "ione",
+              "count": 3
+            }
+          }
+        }
+      ]
+    },
+    {
       "id": "tides",
       "name": "Master of the Tides",
       "text": "Open the southern route to Nisi and build three prosperous districts. Leave enough hands to keep the wharves working.",
@@ -3393,6 +3460,45 @@
         }
       ],
       "gift": null
+    },
+    {
+      "id": "ione",
+      "name": "Ione",
+      "text": "Send settlers with food and salt fish. In return, the island sends twenty jars of oil every two months. Leave space at the harbour.",
+      "x": 81,
+      "y": 69,
+      "standing": 10,
+      "trades_from": 20,
+      "cost": 900,
+      "walker": "trader",
+      "months": 2,
+      "buys": [],
+      "sells": [
+        {
+          "good": "oil",
+          "amount": 20,
+          "price": 0
+        }
+      ],
+      "founding": {
+        "needs": [
+          {
+            "people": {
+              "count": 1500
+            }
+          }
+        ],
+        "goods": [
+          {
+            "good": "food",
+            "amount": 100
+          },
+          {
+            "good": "provisions",
+            "amount": 10
+          }
+        ]
+      }
     }
   ],
   "speakers": [

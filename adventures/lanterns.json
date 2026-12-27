@@ -2702,6 +2702,85 @@
       }
     },
     {
+      "id": "low-water",
+      "name": "The Last Canal",
+      "text": "The river has fallen below the canal gates. For six months the fields will yield only half a harvest. Keep the irrigated basins staffed, feed the lamp makers and press fresh oil for the night watch.",
+      "goals": [
+        {
+          "working": {
+            "building": "basin",
+            "count": 3
+          }
+        },
+        {
+          "produced": {
+            "good": "food",
+            "amount": 7200
+          }
+        },
+        {
+          "produced": {
+            "good": "oil",
+            "amount": 360
+          }
+        },
+        {
+          "people": {
+            "count": 900
+          }
+        }
+      ],
+      "sustain": 3,
+      "mastery": {
+        "stored": {
+          "good": "food",
+          "amount": 500
+        }
+      },
+      "effects": [
+        {
+          "output": {
+            "buildings": [
+              "wheat-farm"
+            ],
+            "percent": 50,
+            "months": 6
+          }
+        },
+        {
+          "goods": {
+            "good": "food",
+            "amount": -150
+          }
+        }
+      ],
+      "months": 36,
+      "voice": {
+        "file": "6abaa35f5fd0820e.ogg",
+        "says": "The river has fallen below the canal gates. For six months the fields will yield only half a harvest. Keep the irrigated basins staffed, feed the lamp makers and press fresh oil for the night watch."
+      },
+      "hints": [
+        {
+          "text": "Use the green floodplain for irrigated basins. Give three crews first choice of workers.",
+          "until": {
+            "working": {
+              "building": "basin",
+              "count": 3
+            }
+          }
+        },
+        {
+          "text": "Press new oil from sesame. Earlier stock helps feed the city but cannot fill this order.",
+          "until": {
+            "produced": {
+              "good": "oil",
+              "amount": 360
+            }
+          }
+        }
+      ]
+    },
+    {
       "id": "flotilla",
       "name": "A river of fire",
       "text": "Bring a hundred and twenty blocks, forty linen and thirty oil to the sanctuary. Open new presses near the southern fields. Every family along the river wants a lamp tonight.",

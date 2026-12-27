@@ -474,7 +474,7 @@ mod tests {
                     .sum::<usize>()
             })
             .collect::<Vec<_>>();
-        assert_eq!(counts, [14, 7, 8, 9, 8, 10, 12, 12, 5, 4, 4]);
+        assert_eq!(counts, [14, 8, 9, 10, 8, 10, 13, 12, 5, 4, 5]);
         let crown = games.chain(campaigns[1]);
         assert_eq!(names(&games, &crown), ["The Long Table", "The Last Seat"]);
         let chain = games.chain(campaigns[0]);

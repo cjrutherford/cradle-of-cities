@@ -556,6 +556,12 @@ fn worded(town: &Town, goals: &[Goal], reached: Vec<(i32, i32)>) -> Vec<(i32, i3
                     name_of(&adventure.services, service)
                 )
             }
+            Goal::Shipments { city, .. } => {
+                format!(
+                    "deliveries from {} this chapter",
+                    name_of(&adventure.cities, city)
+                )
+            }
             Goal::TradeSurplus { city, .. } => {
                 format!(
                     "{} net trade with {} this chapter",

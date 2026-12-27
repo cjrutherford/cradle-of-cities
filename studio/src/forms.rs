@@ -2194,6 +2194,13 @@ fn goal(ui: &mut Ui, salt: (&str, usize), goal: &mut Goal, known: &Known) {
             },
         ),
         (
+            "Deliveries received",
+            Goal::Shipments {
+                city: first_id(cities),
+                count: 3,
+            },
+        ),
+        (
             "Trade surplus",
             Goal::TradeSurplus {
                 city: first_id(cities),
@@ -2314,6 +2321,11 @@ fn goal(ui: &mut Ui, salt: (&str, usize), goal: &mut Goal, known: &Known) {
             drag(ui, count, limits::COUNT);
             pick(ui, (salt, "service"), service, services);
             ui.label("residents receiving service");
+        }
+        Goal::Shipments { city, count } => {
+            drag(ui, count, limits::COUNT);
+            pick(ui, (salt, "delivery"), city, cities);
+            ui.label("deliveries this chapter");
         }
         Goal::TradeSurplus { city, amount } => {
             drag(ui, amount, limits::COUNT);

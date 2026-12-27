@@ -373,6 +373,7 @@ impl Town {
     fn trade(&mut self, city: usize, post: u32) {
         let rules = self.rules.clone();
         let about = &rules.adventure.cities[city];
+        let mut delivered = false;
         for (deals, sells) in [(&about.buys, false), (&about.sells, true)] {
             for (i, deal) in deals.iter().enumerate() {
                 let mut amount = self.dealing(city, sells, i, deal, post);
@@ -393,6 +394,7 @@ impl Town {
                     };
                 }
                 if sells {
+                    delivered |= amount > 0;
                     b.stock[good] += amount;
                     self.totals[good].made += i64::from(amount);
                     self.money -= price;
@@ -403,6 +405,9 @@ impl Town {
                     self.money = self.money.saturating_add(price);
                 }
             }
+        }
+        if delivered && let Some(n) = self.world.shipments.get_mut(&city) {
+            *n = n.saturating_add(1);
         }
     }
 

@@ -9,18 +9,18 @@ In Studio, set **Civilization** on the adventure that begins a campaign.
 Campaigns with the same label share a button. An empty label appears under
 **Other** when there are multiple groups.
 
-The eleven campaigns contain 93 episodes. Bread, Wine and Bronze, The Common Crown and The Salt Kings account for the original 29. Choose any of the eight newer campaigns directly from the adventures list. Each keeps its own progress. The challenge on a campaign card describes the story. The difficulty you choose when starting a city still applies.
+The eleven campaigns contain 98 episodes. Choose any campaign directly from the adventures list. Each keeps its own progress. The challenge on a campaign card describes the story. The difficulty you choose when starting a city still applies.
 
 | Campaign | Episodes | Challenge | First decision |
 | --- | ---: | --- | --- |
-| [Children of the Forge](../adventures/forge.json) | 9 | Moderate | Place the smithy close to the copper mine. Decide how much of its output to sell to Chalkis once your estates need arms. |
+| [Children of the Forge](../adventures/forge.json) | 10 | Moderate | Place the smithy close to the copper mine. Decide how much of its output to sell to Chalkis once your estates need arms. |
 | [The Oracle’s Warning](../adventures/oracle.json) | 8 | Moderate | Stock grain before making offerings. The ash cuts wheat production for eight months. Keep the reserve, population and favour targets together for five months within the deadline. |
 | [The Labours of the Crown](../adventures/labours.json) | 10 | Challenging | Trade fleece for the marble needed by the temple and hall. Keep Heracles close enough to intercept returning beasts. |
-| [The Broken League](../adventures/league.json) | 12 | Hard | Guard the shore before sending an army overseas. Fleece helps ordinary homes supply archers. Wine and arms bring hoplites to estates. |
+| [The Broken League](../adventures/league.json) | 13 | Hard | Guard the shore before sending an army overseas. Fleece helps ordinary homes supply archers. Wine and arms bring hoplites to estates. |
 | [The Sunken Kingdom](../adventures/sunken.json) | 12 | Expert | Keep the harbour open to the sea and protect the wharves. Decide whether the capital needs cash or a temporary increase in production. |
 | [The Measure of the Nile](../adventures/nile.json) | 5 | Moderate | Store the first harvest and spend the levy on irrigated basins before high water. |
 | [The Six Steps](../adventures/steps.json) | 4 | Challenging | Reserve a five-by-five site on the plateau and connect the limestone quarry to a storehouse. |
-| [A Thousand Lamps](../adventures/lanterns.json) | 4 | Hard | Expand sesame farming beyond household demand to reserve oil for the procession. |
+| [A Thousand Lamps](../adventures/lanterns.json) | 5 | Hard | Expand sesame farming beyond household demand to reserve oil for the procession. |
 
 ## Crossing a river
 
@@ -87,6 +87,48 @@ episode of The Measure of the Nile also unlocks all three for optional building.
 Use `cargo test -p app --lib -- monument_campaigns pyramid_deliveries` to
 exercise the new campaigns and reload a partially supplied pyramid.
 
+## Five additional episodes
+
+Each additional episode has its own briefing, hints and optional distinction.
+Start a fresh adventure to play the new sequence. Existing towns use their
+saved version of the story.
+
+### Children of the Forge · Two Ledgers
+
+After The Guild Seal, open Doros for 350 dr. Sell wine there and arms to
+Chalkis. Keep a winery near the trading post for export and another near
+local storage for the estates. For three months maintain 12 hoplites, a fully
+staffed trading post and chapter surpluses of 880 dr with Chalkis and 360 dr
+with Doros. Keep 10,500 dr for mastery. In The Last Apprentices the guild must
+also forge 180 fresh arms, even if earlier exports covered its sales quota.
+
+### The Broken League · The Grain Escort
+
+Before the siege, defend the bay against 18 raiders and six corsairs on
+Standard. Give towers first choice of workers. A victory delivers up to
+220 food and improves relations with Chalkis by ten. Keep both towers fully
+staffed, 12 hoplites and 24 archers for three months. If the convoy falls,
+another attempt arrives every seven months. Keep 5,000 dr for mastery.
+
+### The Common Crown · A Chorus in Two Voices
+
+The Long Table opens the gymnasium, academy and stadium before the river games.
+Keep two theatres fully staffed, reach 930 residents with culture and 820
+with education, and house 700 people at Scholars’ house level or better.
+Hold for three months. Reach 1,050 residents with athletics for mastery.
+
+### The Salt Kings · The Olive Anchorage
+
+Found [Ione](salt-kings.md) and receive three oil shipments. A ship only counts
+if it unloads goods. Leave harbour space and keep a full crew on the docks.
+
+### A Thousand Lamps · The Last Canal
+
+After the twin beacons, the city loses up to 150 food and ordinary fields
+yield half their normal harvest for six months. Staff three irrigated basins,
+maintain 900 residents and produce 7,200 food and 360 oil locally. Hold for
+three months within a 36-month deadline on Standard. Save 500 food for mastery.
+
 ## Egypt · The Measure of the Nile
 
 The year begins with Shemu, the harvest. Emmer fields yield 170% in months 1–4.
@@ -143,6 +185,10 @@ Supply both salt buyers while reserving enough salt for Lyra's cured fish.
 
 ## Studio objectives
 
+**Deliveries received** counts successful visits from the chosen city during
+the chapter. A visit unloading several goods counts once. Visits that only
+buy exports and ships that find no room do not count.
+
 **Trade surplus** measures sales less purchases for a single city since
 the chapter began. Route fees, taxes and rewards do not affect the counter.
 **Residents served** counts occupants while their last service visit is
@@ -152,8 +198,9 @@ chapter holds, hints and mastery.
 ## Checking a campaign
 
 Run `cargo test -p app --lib -- objective_routes --ignored --nocapture`
-to play The Broken League, The Measure of the Nile and all four island
-combinations of The Sunken Kingdom on Standard and Hard. This builder has
+to play the five expanded stories, The Measure of the Nile and The Sunken
+Kingdom on Standard and Hard. Both island choices in The Salt Kings and all
+four combinations in The Sunken Kingdom are included. This builder has
 a 216-month test limit. In-game expedition deadlines still apply.
 
 Run `cargo test -p app --lib new_campaigns_can_be_won -- --nocapture` for the five new stories on Standard. The test saves and reloads the town at each episode boundary, plays all four island combinations, and requires victory back in the capital. It rejects episodes that finish in a single day. The builder knows the map and places orders immediately, so its times are a check on feasibility. Player pacing will vary.

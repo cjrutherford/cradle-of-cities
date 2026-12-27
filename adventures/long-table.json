@@ -2314,7 +2314,7 @@
     "civilization": "Greece",
     "name": "The Common Crown",
     "picture": "story-performance",
-    "text": "Two towns compete for the same wreath. Build a working district on the river, then take the games to a coast divided by wealth. Seven episodes in two cities.",
+    "text": "Two towns compete for the same wreath. Build a working district on the river, then take the games to a coast divided by wealth. Eight episodes in two cities.",
     "challenge": "Easy",
     "chart": "story-chart"
   },
@@ -2488,6 +2488,75 @@
       }
     },
     {
+      "id": "chorus",
+      "name": "A Chorus in Two Voices",
+      "text": "A chorus from the far bank has challenged our actors. Send performers and teachers through both districts. The judges want to see scholars in the audience before they open the games.",
+      "goals": [
+        {
+          "working": {
+            "building": "theatre",
+            "count": 2
+          }
+        },
+        {
+          "served": {
+            "service": "culture",
+            "count": 930
+          }
+        },
+        {
+          "served": {
+            "service": "learning",
+            "count": 820
+          }
+        },
+        {
+          "residents": {
+            "building": "house",
+            "level": 6,
+            "count": 700
+          }
+        }
+      ],
+      "sustain": 3,
+      "mastery": {
+        "served": {
+          "service": "athletics",
+          "count": 1050
+        }
+      },
+      "buildings": [
+        "gymnasium",
+        "academy",
+        "stadium"
+      ],
+      "voice": {
+        "file": "31a0dabe0195f8ce.ogg",
+        "says": "A chorus from the far bank has challenged our actors. Send performers and teachers through both districts. The judges want to see scholars in the audience before they open the games."
+      },
+      "hints": [
+        {
+          "text": "Give each district a theatre on its own road loop. Count the homes reached by performers.",
+          "until": {
+            "served": {
+              "service": "culture",
+              "count": 930
+            }
+          }
+        },
+        {
+          "text": "Place academies and gymnasiums on the same loops. Scholars need both education and athletics.",
+          "until": {
+            "residents": {
+              "building": "house",
+              "level": 6,
+              "count": 700
+            }
+          }
+        }
+      ]
+    },
+    {
       "id": "river-games",
       "name": "The river games",
       "text": "Runners have come from every town along the river. Bring the southern fields into production, keep the grand houses full, and leave enough silver to pay the prize.",
@@ -2515,11 +2584,6 @@
             "amount": 24000
           }
         }
-      ],
-      "buildings": [
-        "gymnasium",
-        "academy",
-        "stadium"
       ],
       "hints": [
         {

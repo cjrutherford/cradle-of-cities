@@ -152,6 +152,7 @@ impl Screen {
             Goal::Hero { .. } => "A hero",
             Goal::Beaten { .. } => "Monsters beaten",
             Goal::Served { .. } => "Residents served",
+            Goal::Shipments { .. } => "Deliveries received",
             Goal::TradeSurplus { .. } => "Trade surplus",
             Goal::Joined { .. } => "A city",
             Goal::Soldiers { .. } => "Soldiers",
@@ -209,7 +210,11 @@ impl Screen {
                 let (all, to) = (names(services), find(services, &service).unwrap());
                 named(self, all, to);
             }
-            Goal::TradeSurplus { city, amount } => {
+            Goal::Shipments {
+                city,
+                count: amount,
+            }
+            | Goal::TradeSurplus { city, amount } => {
                 self.number(kind, self.in_row(row, kind), amount);
                 let cities = &self.a().cities;
                 let (all, to) = (names(cities), find(cities, &city).unwrap());

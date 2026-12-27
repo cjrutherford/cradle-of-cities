@@ -3527,11 +3527,11 @@
       "id": "hard",
       "name": "Hard",
       "text": "Less to begin with, and everything costs more.",
-      "money": 80,
-      "prices": 125,
-      "wages": 125,
-      "tax": 90,
-      "needs": 115,
+      "money": 90,
+      "prices": 115,
+      "wages": 110,
+      "tax": 100,
+      "needs": 105,
       "harm": 150,
       "foes": 130
     },
@@ -4283,6 +4283,26 @@
         "amount": 10,
         "favour": 10
       }
+    },
+    {
+      "id": "doros",
+      "name": "Doros",
+      "text": "The pilots of Doros pay for wine by the amphora. Their ships call every two months once the guild wins its seal.",
+      "x": 18,
+      "y": 67,
+      "standing": 10,
+      "trades_from": 30,
+      "cost": 350,
+      "walker": "trader",
+      "months": 2,
+      "buys": [
+        {
+          "good": "wine",
+          "amount": 10,
+          "price": 120
+        }
+      ],
+      "sells": []
     }
   ],
   "chapters": [
@@ -4566,6 +4586,83 @@
       }
     },
     {
+      "id": "two-ledgers",
+      "name": "Two Ledgers",
+      "text": "The pilots of Doros want wine for their ships. Open their route and sell them wine while Chalkis takes our shields. Keep enough of both at home to equip the guard.",
+      "goals": [
+        {
+          "trade_surplus": {
+            "city": "chalkis",
+            "amount": 880
+          }
+        },
+        {
+          "trade_surplus": {
+            "city": "doros",
+            "amount": 360
+          }
+        },
+        {
+          "soldiers": {
+            "troop": "hoplites",
+            "count": 12
+          }
+        },
+        {
+          "working": {
+            "building": "trading-post",
+            "count": 1
+          }
+        }
+      ],
+      "sustain": 3,
+      "mastery": {
+        "money": {
+          "amount": 10500
+        }
+      },
+      "effects": [
+        {
+          "standing": {
+            "city": "doros",
+            "change": 30
+          }
+        }
+      ],
+      "voice": {
+        "file": "47debf1eeefb6dcb.ogg",
+        "says": "The pilots of Doros want wine for their ships. Open their route and sell them wine while Chalkis takes our shields. Keep enough of both at home to equip the guard."
+      },
+      "hints": [
+        {
+          "text": "Open Doros in World. Agree to sell wine there and keep the arms contract with Chalkis.",
+          "until": {
+            "joined": {
+              "city": "doros"
+            }
+          }
+        },
+        {
+          "text": "Place a second winery closer to the trading post than the storehouse. Supply it with its own vineyard.",
+          "until": {
+            "trade_surplus": {
+              "city": "doros",
+              "amount": 360
+            }
+          }
+        },
+        {
+          "text": "Give the trading post first choice of workers. Keep local wine and arms near the estates.",
+          "until": {
+            "working": {
+              "building": "trading-post",
+              "count": 1
+            }
+          }
+        }
+      ]
+    },
+    {
       "id": "heirs",
       "name": "The Last Apprentices",
       "text": "The apprentices are ready to take over. Fill the last orders and leave them enough silver to keep the furnaces burning.",
@@ -4584,6 +4681,12 @@
         {
           "people": {
             "count": 350
+          }
+        },
+        {
+          "produced": {
+            "good": "arms",
+            "amount": 180
           }
         }
       ],
