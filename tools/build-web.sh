@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # Build a browser version and report its download size:
 #   build-web.sh          the game, into dist/web
-#   build-web.sh studio   the Studio, into dist/web-studio. Not offered to anybody yet
+#   build-web.sh studio   the Studio, into dist/web/studio
 # SMALL=1 trades compile time and a little speed for a smaller download.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 crate="${1:-app}"
 case "$crate" in
   app) out=dist/web ;;
-  studio) out=dist/web-studio ;;
+  studio) out=dist/web/studio ;;
   *) echo "unknown crate: $crate" >&2; exit 2 ;;
 esac
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$PWD/target/web}"
@@ -24,13 +24,12 @@ if [ "$crate" = app ]; then
 fi
 wasm-pack build "$crate" --target web --no-typescript --release --out-dir "$PWD/$out/pkg" "${features[@]}"
 wasm="$out/pkg/${crate}_bg.wasm"
-cp pictures/brand/icon.png "$out/icon.png"
 if [ "$crate" = app ]; then
   python3 tools/web-parts.py
-  cp pictures/story/islands.png "$out/cover.png"
   python3 tools/licences.py wasm32-unknown-unknown --features app/compact-web > "$out/LICENCES.txt"
   touch "$out/.nojekyll"
 else
-  cp "$crate/web/index.html" "$out/"
+  python3 tools/web-parts.py --studio
+  python3 tools/licences.py wasm32-unknown-unknown --studio > "$out/LICENCES.txt"
 fi
 printf 'wasm %s bytes, gzip %s bytes\n' "$(stat -c %s "$wasm")" "$(gzip -9c "$wasm" | wc -c)"

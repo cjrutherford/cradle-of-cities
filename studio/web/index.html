@@ -6,11 +6,11 @@
 <link rel="apple-touch-icon" href="icon.png">
 <title>Cradle of Cities Studio</title>
 <style>
-  html, body { margin: 0; height: 100%; background: #1b1b1b; overflow: hidden }
+  html, body { margin: 0; height: 100%; background: #0a202b; overflow: hidden }
   #studio { width: 100%; height: 100%; touch-action: none; outline: none }
   #note { position: fixed; inset: 45% 0 auto; text-align: center; color: #fff; font: 16px sans-serif }
 </style>
-<div id="note">Loading…</div>
+<div id="note">Opening Cradle of Cities Studio…</div>
 <canvas id="studio"></canvas>
 <script>
   // Browsers let a page be heard only once the player has touched it.
@@ -25,7 +25,8 @@
   }
 </script>
 <script type="module">
-  import init, { unsaved } from "./pkg/studio.js";
+  const parts = __PARTS__;
+  let unsaved;
   // Keep Tab, Ctrl+S and the like for the Studio. Copy, cut and paste only reach
   // it as browser events, so those must go through, as must reload and F-keys.
   addEventListener("keydown", (event) => {
@@ -44,13 +45,29 @@
   const failed = (error) => {
     broken = true;
     note.textContent = `Could not start: ${error}`;
+    const back = document.createElement("a");
+    back.href = "../";
+    back.style.color = "#ffda8e";
+    back.textContent = "Return to Cradle of Cities";
+    note.append(document.createElement("br"), back);
     document.body.append(note);
   };
   // A playtest first fetches its adventure, so it can fail after init is done.
   addEventListener("unhandledrejection", ({ reason }) => { if (!harmless(reason)) failed(reason); });
   addEventListener("error", ({ error }) => { if (error && !harmless(error)) failed(error); });
   try {
-    await init();
+    if (!document.createElement("canvas").getContext("webgl2")) {
+      throw new Error("Studio needs WebGL 2. Enable graphics acceleration and reload.");
+    }
+    const [studio, {download}] = await Promise.all([
+      import("./pkg/studio.js?v=__BUILD__"), import("./download.js?v=__BUILD__")
+    ]);
+    unsaved = studio.unsaved;
+    const bytes = await download(parts, (done, total, retry) => {
+      note.textContent = (retry ? "Retrying" : "Downloading Studio") + " · " + Math.floor(done * 100 / total) + "%";
+    });
+    note.textContent = "Preparing your workspace…";
+    await studio.default({module_or_path:bytes});
     running = true;
     if (!broken) note.remove();
   } catch (error) {

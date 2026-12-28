@@ -2,12 +2,14 @@
 
 [Play Cradle of Cities](https://cjrutherford.github.io/cradle-of-cities/). Select **Play in browser** to download the game. It requires WebGL 2. Saves belong to the current browser profile and site. Clearing site data removes them.
 
+[Open Studio](https://cjrutherford.github.io/cradle-of-cities/studio/) to edit adventures in a desktop browser. Save downloads a project file. Playtest opens a new tab, so allow pop-ups and keep the editor open while the test loads.
+
 ## Publish a tested build
 
 Use Linux with Rust, the `wasm32-unknown-unknown` target, wasm-pack, Python 3 and ImageMagick with WebP support (the `convert` command). Start from the source commit you want to release.
 
-1. Run `tools/build-web.sh`. It creates the game in `dist/web`, including the illustration, dependency licences and download size. The web archive for Studio exports is a separate template.
-2. Run `python3 -m http.server 8080 --bind 127.0.0.1 --directory dist/web`. Visit `http://127.0.0.1:8080/`, press Play and start a city. Check sound and input. Stop the server when done.
+1. Run `tools/build-web.sh` and then `tools/build-web.sh studio`. This builds the game in `dist/web` and Studio in `dist/web/studio`, including the illustration, dependency licences and download size. The web archive for Studio exports is a separate template.
+2. Run `python3 -m http.server 8080 --bind 127.0.0.1 --directory dist/web`. Visit `http://127.0.0.1:8080/`, press Play and start a city. Check sound and input. Follow Open Studio, edit a map and try Playtest. Stop the server when done.
 3. Run `tools/publish-pages.sh` with write access to the origin repository. It pushes the tested files to the root of `gh-pages`. Source changes alone do not deploy the game.
 4. Check the Pages deployment in GitHub Actions and open the public link. The Pages source should remain the root of the `gh-pages` branch.
 
@@ -37,5 +39,5 @@ Compilation begins after the last piece arrives.
 
 Run `node --test app/web/download.test.mjs` with Node 22 or later to test
 interrupted and invalid responses. For a loader-only change, run
-`python3 tools/web-parts.py` against the matching local wasm-pack output,
+`python3 tools/web-parts.py` and `python3 tools/web-parts.py --studio` against the matching local wasm-pack output,
 then test and publish as above.

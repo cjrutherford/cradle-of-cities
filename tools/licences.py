@@ -10,6 +10,9 @@ import pathlib
 import subprocess
 import sys
 
+crate = "studio" if "--studio" in sys.argv else "app"
+if crate == "studio":
+    sys.argv.remove("--studio")
 root = pathlib.Path(__file__).resolve().parent.parent
 told = subprocess.run(
     ["cargo", "metadata", "--locked", "--format-version=1", "--filter-platform", *sys.argv[1:]],
@@ -20,7 +23,7 @@ packages = {p["id"]: p for p in told["packages"]}
 nodes = {n["id"]: n for n in told["resolve"]["nodes"]}
 
 # What the app is made of. What only builds or tests it is not in the program.
-todo = [i for i, p in packages.items() if p["name"] == "app" and p["source"] is None]
+todo = [i for i, p in packages.items() if p["name"] == crate and p["source"] is None]
 used = set(todo)
 while todo:
     for need in nodes[todo.pop()]["deps"]:

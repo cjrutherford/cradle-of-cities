@@ -6,49 +6,113 @@
 <meta name="theme-color" content="#0a202b">
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
-<title>Cradle of Cities · Play in your browser</title>
-<meta name="description" content="Explore Greece, Egypt, China and Mesopotamia in 11 campaigns and 126 episodes. Play free in your browser.">
+<title>Cradle of Cities · Play the game or create an adventure</title>
+<meta name="description" content="Build ancient cities across four civilizations. Play 126 episodes for free or make your own maps and campaigns in Cradle of Cities Studio.">
 <style>
-* { box-sizing:border-box }
-html,body { margin:0; height:100%; background:#0a202b; color:#fff4d9 }
-#game { display:block; width:100%; height:100%; touch-action:none; outline:none }
-main { position:fixed; inset:0; overflow:auto; background:linear-gradient(90deg,#071923fa 0%,#071923da 30%,#07192311 82%),linear-gradient(0deg,#071923cb,transparent 35%),url(cover.png) center/cover }
-article { min-height:100%; margin:auto; max-width:1600px; padding: max(2rem,env(safe-area-inset-top)) 8vw max(2rem,env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:2rem; justify-content:space-between }
-header,footer,button,small { font:600 14px/1.45 system-ui,sans-serif }
-header { color:#ffda8e; letter-spacing:.2em; text-transform:uppercase; display:flex; align-items:center; gap:1em }
-header img { width:clamp(52px,7vw,94px); border-radius:50% }
-h1 { font:normal clamp(3.5rem,8.5vw,8.7rem)/.91 Georgia,serif; margin:0; letter-spacing:-.045em; text-shadow:0 3px 16px #07192399 }
-h1 em { font-size:.68em }
-h1 span { color:#ffc873 }
-p { max-width:29em; font:clamp(1.1rem,1.6vw,1.45rem)/1.5 Georgia,serif; margin:1.4em 0 }
-button { font-size:1.08rem; padding:1em 2em; background:#ffce80; color:#19262b; border:1px solid #ffe5b4; border-radius:5px; cursor:pointer; box-shadow:0 3px 12px #08172166 }
-button:hover { background:#ffdfa4 }
-button:disabled { cursor:wait }
-small { display:block; margin-top:1em; max-width:34em; font-weight:400 }
-footer { display:flex; flex-wrap:wrap; gap:1.4em }
-a { color:inherit; text-underline-offset:.3em }
-@media (max-width:700px) {
- main { background:linear-gradient(0deg,#071923 5%,#071923ed 44%,#07192322 100%), url(cover.png) center top/auto 70% no-repeat,#071923 }
- article { padding-inline:6vw; justify-content:flex-end; gap:1.5em }
- header { font-size:.73rem; margin-top:19vh }
- p { margin:1em 0 }
+* {box-sizing:border-box}
+html,body {margin:0;height:100%;background:#091e27;color:#fff4da;font:16px/1.6 system-ui,sans-serif}
+#game {display:block;width:100%;height:100%;touch-action:none;outline:none}
+main {position:fixed;inset:0;overflow:auto;overscroll-behavior:contain}
+a {color:inherit;text-underline-offset:.3em}
+a:hover {color:#fdd385}
+:focus-visible {outline:3px solid #ffbc56;outline-offset:5px}
+.wrap {width:min(87%,1220px);margin:auto}
+header,nav,.brand,.actions,footer {display:flex;align-items:center;gap:1.5rem;flex-wrap:wrap}
+header,footer {justify-content:space-between;padding-block:1.25rem;font-size:.93rem}
+header {border-bottom:1px solid #ffe3a94d}
+header a,.cta {text-decoration:none;font-weight:650}
+.brand {gap:.8rem;font:1.35rem Georgia,serif}
+.brand img {border-radius:50%;width:46px}
+.hero {background:linear-gradient(90deg,#061a23 1%,#061a23ed 23%,#061a2361 62%,transparent),linear-gradient(#081c28a8,transparent 22%,transparent 66%,#091e27),url(cover.png) center right/cover}
+.intro {padding-block:clamp(4rem,9vh,8rem);max-width:36rem}
+h1,h2,p {margin:0}
+h1,h2 {font:normal clamp(3rem,5vw,5.2rem)/1 Georgia,serif;letter-spacing:-.04em}
+h1 {font-size:clamp(5rem,9vw,9rem);line-height:.89;text-shadow:0 3px 12px #081a22a8}
+h1 em {font-size:.59em}
+h1 span,.label {color:#ffcf80}
+.label {font-size:.78rem;letter-spacing:.18em;font-weight:750;text-transform:uppercase;margin-bottom:1.35rem}
+p {font-size:1.08rem;max-width:34em;margin-top:1.2rem;color:#d5e0dc}
+.intro p {font:1.35rem/1.45 Georgia,serif;max-width:22em;color:#fff5df}
+.actions {gap:.85rem;margin:2rem 0 .9rem}
+.cta {display:inline-block;padding:.92rem 1.5rem;font:700 1rem/1.4 system-ui,sans-serif;color:#102832;background:#ffcf80;border:1px solid #ffe0a8;border-radius:5px;cursor:pointer}
+.cta:hover {background:#ffe2ab;color:#0b2631}
+.cta:disabled {cursor:wait}
+.secondary {color:#fff1d0;background:#0b2430cc;border-color:#e8c893}
+small {display:block;font-size:.87rem;color:#d6ded9}
+.stats {display:grid;grid-template-columns:repeat(3,1fr);padding:1.8rem 0;border-block:1px solid #dfbb7459;text-align:center}
+.stats div+div {border-left:1px solid #dfbb7459}
+.stats b {color:#ffcf80;font:2.4rem Georgia,serif;margin-right:.4em;vertical-align:middle}
+.feature {display:grid;grid-template-columns:1fr 1.22fr;align-items:center;gap:6%;padding-block:clamp(4rem,8vw,8rem)}
+.feature img {width:100%;border:1px solid #d7ae67;border-radius:4px;box-shadow:0 12px 35px #02101544}
+.paper {background:#f6edd9;color:#142e34}
+.paper .feature {grid-template-columns:1.15fr 1fr}
+.paper p,.paper small {color:#33494a}
+.paper .label {color:#8c491e}
+.paper .cta {color:#fff6db;background:#113e45;border-color:#113e45}
+.paper .cta:hover {background:#21565a}
+footer {padding-block:2rem;color:#d8ded8}
+@media(max-width:800px){
+ .hero {background:linear-gradient(#071923aa,#07192333 14%,#071923ef 53%,#091e27),url(cover.png) center top/auto 62% no-repeat}
+ .intro {padding:9rem 0 2.5rem}
+ .feature,.paper .feature {grid-template-columns:1fr;gap:2rem}
+ .paper img {order:2}
+ .stats b {display:block;margin:0 0 .3rem}
+ .stats {font-size:.85rem}
+ nav {gap:1rem}
+ header {gap:.7rem}
+ .intro p {font-size:1.17rem}
+ .cta {padding:.88rem 1rem}
+ h1 {font-size:clamp(4rem,16vw,6rem)}
 }
 </style>
 </head>
 <body>
 <canvas id="game" tabindex="-1" aria-label="Cradle of Cities"></canvas>
 <main>
-<article>
-<header><img src="icon.png" alt="">11 campaigns &nbsp;·&nbsp; 126 episodes</header>
-<section>
+<div class="hero">
+<div class="wrap">
+<header>
+<a class="brand" href="./"><img src="icon.png" alt="">Cradle of Cities</a>
+<nav aria-label="Main"><a href="#gameplay">Gameplay</a><a href="#studio">Studio</a><a href="https://github.com/cjrutherford/cradle-of-cities/blob/main/docs/campaign-library.md">Campaign guide ↗</a></nav>
+</header>
+<section class="intro">
+<div class="label">An ancient city builder</div>
 <h1>Cradle <em>of</em><br><span>Cities</span></h1>
-<p>Build cities in Greece, Egypt, China and Mesopotamia. Feed your people, trade across the water and raise monuments that last.</p>
-<button type="button" id="play">Play in browser &nbsp; ▸</button>
-<small role="status" id="note">Mouse or touch · Progress saves in this browser.</small>
-<noscript>Enable JavaScript to play.</noscript>
+<p>Lay the first road. Feed a growing neighborhood. Watch your settlement rise around a temple, a river port or a mountain pass.</p>
+<div class="actions"><button class="cta" type="button" id="play">Play in browser ▸</button><a class="cta secondary" href="./studio/">Open Studio ↗</a></div>
+<small role="status" id="note">Free to play · Mouse or touch · Saves in this browser.</small>
+<noscript>Enable JavaScript to play or use Studio.</noscript>
 </section>
-<footer><a href="https://github.com/cjrutherford/cradle-of-cities">GitHub</a><a href="LICENCES.txt">Licences</a></footer>
-</article>
+</div>
+</div>
+<div class="stats wrap"><div><b>4</b> Civilizations</div><div><b>11</b> Campaigns</div><div><b>126</b> Episodes</div></div>
+<section class="wrap feature" id="gameplay">
+<div>
+<div class="label">Inside the game</div>
+<h2>Every road has a job.</h2>
+<p>Follow a market seller down the street. If she turns back before the last house, a family goes hungry. Change her route, bring the granary closer or build a second market.</p>
+<p>Start in Greece, Egypt, China or Mesopotamia. Each has a 14-episode story, from your first harvest to challenges like keeping a caravan route open or raising a step pyramid.</p>
+<p><a href="https://github.com/cjrutherford/cradle-of-cities/blob/main/docs/campaign-library.md">Explore the campaigns →</a></p>
+</div>
+<img src="district.webp" loading="lazy" alt="A Greek neighborhood in play, with homes, market stalls and a theater along the streets">
+</section>
+<div class="paper">
+<section class="wrap feature" id="studio">
+<img src="steps.png" loading="lazy" alt="Campaign artwork of a stepped pyramid on the Nile at sunset">
+<div>
+<div class="label">Cradle of Cities Studio</div>
+<h2>Write the next campaign.</h2>
+<p>Draw a river, place fertile land and decide what the first settlers need. Give your city a story with illustrated scenes, chapter goals and events that change the harvest.</p>
+<p>Choose <strong>Playtest</strong> to try your adventure in a new tab. Download your project to keep it, share it or open it again in Studio.</p>
+<div class="actions"><a class="cta" href="./studio/">Open Studio ↗</a></div>
+<small>Best with a keyboard and mouse. Allow pop-ups for playtesting.</small>
+</div>
+</section>
+</div>
+<footer class="wrap">
+<span>Cradle of Cities · WebGL 2 required</span>
+<nav aria-label="Resources"><a href="https://github.com/cjrutherford/cradle-of-cities">GitHub</a><a href="LICENCES.txt">Game licences</a><a href="studio/LICENCES.txt">Studio licences</a></nav>
+</footer>
 </main>
 <script type="module">
 const button = document.querySelector('#play');
