@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<title>Cradle of Cities Studio</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0a202b; overflow: hidden }
+  #studio { width: 100%; height: 100%; touch-action: none; outline: none }
+  #note { position: fixed; inset: 45% 0 auto; text-align: center; color: #fff; font: 16px sans-serif }
+</style>
+<div id="note">Opening Cradle of Cities Studio…</div>
+<canvas id="studio"></canvas>
+<script>
+  // Browsers let a page be heard only once the player has touched it.
+  const Plain = window.AudioContext;
+  if (Plain) {
+    const all = [];
+    window.AudioContext = class extends Plain {
+      constructor(...how) { super(...how); all.push(this); }
+    };
+    const wake = () => all.forEach((c) => c.state === "suspended" && c.resume());
+    for (const touch of ["pointerdown", "touchend", "keydown"]) addEventListener(touch, wake, true);
+  }
+</script>
+<script type="module">
+  const parts = [["cab78d2a3422ffd6f11cdd40f9d454a0720ddfa50d1bd87528a9dd2dc4fc40e1", 4194304], ["19533730bf9610c278ee7094e2dff4864deb252f855f48abdcbc8a51be736ba6", 4194304], ["048e8afb679515347029339f533ef50fd5caca9598364c65e5d25591d7883f17", 4194304], ["80b90b1e7137f413de661e50beb6dd6d8d1c808de681f625168445b6908c868e", 4194304], ["4ff74b7e1c38693424dddf928c4c2efa1ceb1772342ef37535bf288254159c82", 4194304], ["f270f051979aceabedc0988c0b58b8f96a12f538081bdf81785b04e0f853d18d", 4194304], ["5360725f49421ea368a25bf7ec40a7f3c456ed28b3b4b14bbcbdfafb595569de", 4194304], ["1f512a379f7ef4106d63c5e36c993abf5a59dd1ea84e338cd811c918623a734e", 4194304], ["9d3323214866a46194f499fa1f7672f9c5b48eea610f83e30a69a6c0a5731350", 4194304], ["5ec03e99e710a4c455fa543ef41ffca3c872a7c9d255b04618bd07b72317f171", 4194304], ["48ae69333b4dbdb130282b27e04a40a8fa7e6ec32d76bd5333b0208578a5805b", 4194304], ["c8963adddf7287d9a00346b8c81dbd74258a574bcd0d96cc308f5c66d9102ae1", 4194304], ["0843f550a0f013f3d00923e29ee1d58beb51f909cda1156134ab56bd82045b34", 4194304], ["49609ee450319f3a1e03ee8a58bd76ca27d9ae2e21b5fef3a472c8e425493e4b", 4194304], ["c7dd47479ee23e07ef52b27ebf866d3462e6af9e42d4e380c1549c500aa2c243", 4194304], ["3e809ff322064c40dd0afb66793df4076e91f0c85f219e9a050794799887a1a2", 4194304], ["0893170e6ab85b66bac4ef12791ec1810d4b6c8a42f4129a7103b619c14633fd", 4194304], ["b1bae9a7ee4b1d46901e9f8a7384d52b7f0af6fe3603ad198727fea7aaffd0ce", 4194304], ["0153f5ae4a0ac70b65da2e61222c66d4fbacc3b1d3148fe2a694e4308eef6006", 4194304], ["85c96303218cc6786962ff31c7ea63cd579ed23f872c4a3bc764f5a7d5f779cb", 4194304], ["e030ca73f7de090a02a16ceca5b9fb5288fc487450b91e559a84936cd487d1f4", 4194304], ["159581fe2f7610a04dd8d9243645f92d124a68cde7231d318b8a913b6623390d", 4194304], ["66329bbd7605d326182a74318a26ca681529668fb5fb22f2312eef0b8d6e4445", 4194304], ["38f65b781f1cc4258436bf0522103246dc95bc454b863fc4c91e3e696d123401", 4194304], ["acdbaa302cd6431377d0177dc24520caa6d1822505085c6baf150d4a8137939b", 4194304], ["95527a434775ca0b00bf964a06603f029e119e63ea2add1152f589dc6ad33659", 4194304], ["ddb1e843fe7d689b5fcb23ea1d018746483d8106667c666b0fa49291ae0ccc08", 4194304], ["50472f379b9f26ea86341697b8ac109258d9418a9445e6c8630970ffc00fc5af", 4194304], ["f088a1d285b38f9f9e07319f68ebd48a040f1699b58071d4f1967f4dd51b7792", 4194304], ["edf0c86252a1f790506beb78482899d1a9d5e916fb4aa43487f2b73eb0798dc9", 4194304], ["85df7906f04fca84c58ae3875ce752fceb90b30c4f68e36b519dc01299b85c96", 4194304], ["85d2ea59ab43207ad2ed9c828c9ba32ce433ceb83103e38288e6279af31310a1", 4194304], ["a8350ebcba3658eb6b438524f7ef5e9e75401209a79805dfa3acf4393a31e48d", 4194304], ["90cea0a9aa48c1089ba9debf1577bcb6c3ea355461b3d0de9386bfb89f6c2880", 4194304], ["12a3934d68381c4f9ddb0197cf22ec91f1639a2e09abb4a9980923e789f7d44a", 4194304], ["03d5ba0b45b786df02f9e1ce7fc6607818a93b5edcc9529469a869f6c50cc8f0", 4194304], ["b87d2babdec915266572e0cf7644010875c9f0833be54d5d13e6b1983da94af4", 4194304], ["afd2da624c119a980ad3e7e92750bcbefa276a2206c28604d3a5c7c939f6bb3e", 4194304], ["cd5f0fde0eff5f2f1054966328e5464826ebb695b23fe6fec2120ee30ce75a9e", 4194304], ["5241e8fefcb9a4d842e82c529fb699d5d6372e3b18cf2df9e806a81ae5af7c04", 4194304], ["127ad839762e23bc63216050f263e152227bbd067de85985da58c9c208e5dd12", 4194304], ["489e055e00ddda49542f21a53cadf86d248aff1bd75ccf91921982613f29e0ab", 1033362]];
+  let unsaved;
+  // Keep Tab, Ctrl+S and the like for the Studio. Copy, cut and paste only reach
+  // it as browser events, so those must go through, as must reload and F-keys.
+  addEventListener("keydown", (event) => {
+    const command = event.ctrlKey || event.metaKey;
+    const browsers = /^F\d+$/.test(event.key) || (command && "cxvr".includes(event.key.toLowerCase()));
+    if (!browsers) event.preventDefault();
+  });
+  for (const kind of ["contextmenu", "wheel"])
+    document.getElementById("studio").addEventListener(kind, (event) => event.preventDefault(), { passive: false });
+  let running = false;
+  addEventListener("beforeunload", (event) => { if (running && unsaved()) event.preventDefault(); });
+  const note = document.getElementById("note");
+  // winit leaves its start function by throwing; that one is not a failure.
+  const harmless = (error) => String(error).includes("Using exceptions for control flow");
+  let broken = false;
+  const failed = (error) => {
+    broken = true;
+    note.textContent = `Could not start: ${error}`;
+    const back = document.createElement("a");
+    back.href = "../";
+    back.style.color = "#ffda8e";
+    back.textContent = "Return to Cradle of Cities";
+    note.append(document.createElement("br"), back);
+    document.body.append(note);
+  };
+  // A playtest first fetches its adventure, so it can fail after init is done.
+  addEventListener("unhandledrejection", ({ reason }) => { if (!harmless(reason)) failed(reason); });
+  addEventListener("error", ({ error }) => { if (error && !harmless(error)) failed(error); });
+  try {
+    if (!document.createElement("canvas").getContext("webgl2")) {
+      throw new Error("Studio needs WebGL 2. Enable graphics acceleration and reload.");
+    }
+    const [studio, {download}] = await Promise.all([
+      import("./pkg/studio.js?v=20569c62ff1ed38f"), import("./download.js?v=20569c62ff1ed38f")
+    ]);
+    unsaved = studio.unsaved;
+    const bytes = await download(parts, (done, total, retry) => {
+      note.textContent = (retry ? "Retrying" : "Downloading Studio") + " · " + Math.floor(done * 100 / total) + "%";
+    });
+    note.textContent = "Preparing your workspace…";
+    await studio.default({module_or_path:bytes});
+    running = true;
+    if (!broken) note.remove();
+  } catch (error) {
+    if (harmless(error)) { running = true; note.remove(); }
+    else { failed(error); throw error; }
+  }
+</script>
+</html>
