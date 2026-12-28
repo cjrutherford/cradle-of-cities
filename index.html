@@ -7,7 +7,7 @@
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <title>Cradle of Cities · Play in your browser</title>
-<meta name="description" content="Build a harbour city, trade across the islands and face the gods in eight original campaigns. Play free in your browser.">
+<meta name="description" content="Explore Greece, Egypt, China and Mesopotamia in 11 campaigns and 126 episodes. Play free in your browser.">
 <style>
 * { box-sizing:border-box }
 html,body { margin:0; height:100%; background:#0a202b; color:#fff4d9 }
@@ -39,10 +39,10 @@ a { color:inherit; text-underline-offset:.3em }
 <canvas id="game" tabindex="-1" aria-label="Cradle of Cities"></canvas>
 <main>
 <article>
-<header><img src="icon.png" alt="">11 campaigns &nbsp;·&nbsp; 98 episodes</header>
+<header><img src="icon.png" alt="">11 campaigns &nbsp;·&nbsp; 126 episodes</header>
 <section>
 <h1>Cradle <em>of</em><br><span>Cities</span></h1>
-<p>Raise a city on the Aegean coast or along the Nile. Feed your people, trade with distant islands and find out what the gods demand.</p>
+<p>Build cities in Greece, Egypt, China and Mesopotamia. Feed your people, trade across the water and raise monuments that last.</p>
 <button type="button" id="play">Play in browser &nbsp; ▸</button>
 <small role="status" id="note">Mouse or touch · Progress saves in this browser.</small>
 <noscript>Enable JavaScript to play.</noscript>
@@ -55,7 +55,7 @@ const button = document.querySelector('#play');
 const canvas = document.querySelector('#game');
 const note = document.querySelector('#note');
 const panel = document.querySelector('main');
-const parts = [["9f0c14f84fd4ffb1fefa4b5aa5bd5924f4a3d760d6f627ffd113609299546f84", 4194304], ["fac2758ce3b89c459570256c49f1ef1c5c7c10744523a772bfd70ac7b1cba8d8", 4194304], ["7852b3f77555835cf06ac038464bdfda5da1ffba7ccbe1cac42b4aef15ad3b54", 4194304], ["40e31a0a9db0eff23b63b3c2bede8046d25adc7c0e8355183d4da63f240c6868", 4194304], ["a3d043512cf0eba6d6d13194a709c3f02b5943ab6ffd75f79565678d08e3091e", 4194304], ["81584d4450e8a9138a756a73d6a6103fc2e41357b90c431cc2a9a72bde45a3df", 4194304], ["76f59d0066be54e07fed4fe4c16fdc86ae864c4e14fb9f12ddcd25ef2cd801b3", 4194304], ["6ac33abb44dc5f088492371681337adf9bca3a271901a25472b3400e412ce8c5", 4194304], ["4f3f6de36666c64808f7a14ccdc4772ee3838281f47f5f0c4864bb92afde6ebe", 4194304], ["141d8b92e8fc1e07cdaf0979dbbb50aabe50fcf5a68440abee093f8c4b653aa4", 4194304], ["e2d150b6b381feeca58b3502e8641dce497f0321faf78946f7c7807fe5fd4fba", 4194304], ["501c1aaaa1da4905f627aa10f7b4420cbdab8153fdd9726a7e840e70246afd94", 4194304], ["82b9a91cb62e8317044a3a5ecae16f8c24921405f6b6e64b45d36a7c3ded6277", 4194304], ["cb374d5bd105e244b17d4362a36e3d6e2f99c3c5ac91f88203d41e72a50c9b98", 4194304], ["1963e985a562836fc1a0760ff7c2d16a0088be7cb0acefcfc2ee59eb0dd02107", 4194304], ["de1fbcc0544963b1f4cf33ea91e05185ef48d15e8210f07456cf8d596d7ba967", 4194304], ["fcc5983ac559e050936191b3e151b91726c30398bb05fbbf5abb401379f19f70", 4194304], ["f3ba129ddb0ef2da10bc353c7557a89a3fe60c1ed4109f10f4d78510f639beb0", 4194304], ["e9a9cdddfbdd63e4ecdc18985e09118af5e29094175c0b95ec4f5db8635d87da", 4194304], ["75b84a2795d1ba48f117b32757290cdc363e7cc7526515c8912f57c23f94aa1f", 4194304], ["5b5e46ff2fd1426967ba613662de1ec8d09742dbe4c2eeff4b28295a6eec7e6f", 4194304], ["4babe5eb8ee31ef22bf2c759a0bd46ae9d6310d78d2796c79004ad735ac20a8a", 234046]];
+const parts = [["b9ed652e96ea346bc2440636a07554b2885cb3ab6a9e9dad2cd96efbf467445b", 4194304], ["5c0210f4a643b39af92550dcbb6c9e72d40a7b7ba4477228cc57e8a24a466895", 4194304], ["9eb7165772485281daf20d54adb7519241343d093022ac91189617b635bf7270", 4194304], ["9c81d19f70170d00b9c396cd0c21f4be00d206ead56b59c0bedcf0fb5a889853", 4194304], ["501682c69dee667f4ac423f647de9fd413355cdde5ef5e308a360b58f10be664", 4194304], ["b224f6946a96ac8128afede5c21d0acf396cfee2752016942e7c447bdae88aaf", 4194304], ["60ca79348396bb59a7fe94cad810c85173ecc960f712ccc8fa16a781a62733ea", 4194304], ["0391001046b20424d92fefdcb8f17ef7037c9e985e93eb5b82896fd4a8ef445b", 4194304], ["d2cd5180428b3bdc956c7a14bf533b8feb66d3a78f18d5a8bce4ce26c391c95d", 4194304], ["db74e644d7e47269d9e556549c0af8fd5331d514dd8ac47c3ba11eb5748507bd", 4194304], ["97bb945332f497d9a7f31bf154e70c9180b71fbefa8d886020da2952b31b909c", 4194304], ["888e7fbe6d173ab7baa7130924908d3c275924fffefce1f97439ea2cf701ce67", 4194304], ["7bc236b9e741faf0d7f5b14bf318b8d933dcd4a9ee93bf1e5f68a13776d50b86", 4194304], ["0621e3fd501e6e153615e0dc21b4c7b6c283657f529bb43851baf0eb79b96bbc", 4194304], ["4aab534b911f345b77a28069fa6c4ec04ba3c24d2d3d3398b0b3dd547d8fdf6a", 4194304], ["4d1adf6cc737cf9b48c4140b935296725434622d4aed58a6662c96d4c1b9e75d", 4194304], ["7d9e15be3ee76c53f9db7d051c33a768cee8126b39dc2aa4ca6ab4425f3cd5c7", 4194304], ["6626062486d006c7e1d654d919a7858e90e4d723ab3ef41aa6dac00c92f7bf5c", 4194304], ["2062422b9cac81cec0511a8da54867166d753687ed435d3548846826d4659d04", 4194304], ["2c888fb00141d14720b27ad58db957ad0f8be97eff6294fc0eda9b81b1e382ac", 4194304], ["c48aa32836e345e313687ea90fcac9e6a076020ada88df11c43a197e5311f3d1", 4194304], ["d60bff193273925bed43d34278301ecb5f347d98a5cca31ecbd17b58ed89dc49", 4194304], ["4fb86c0615f52ad1c33925295ef137a02ebed5f57131cc34634fb5f0339ee3ac", 4194304], ["a06f1b2a4775a5fa9e9c0d3986a7bf47cdd257205f60946ccd009839dae3a15e", 1145748]];
 const size = parts.reduce((sum, [, n]) => sum + n, 0);
 note.textContent += ' Game size ' + Math.ceil(size / 1e6) + ' MB.';
 function failed(message) {
@@ -84,8 +84,8 @@ button.onclick = async () => {
   try {
     note.textContent = 'Connecting…';
     const [{default:init}, {download}] = await Promise.all([
-      import('./pkg/app.js?v=626d5ac3accb165a'),
-      import('./download.js?v=626d5ac3accb165a')
+      import('./pkg/app.js?v=ddc3de4108e882f7'),
+      import('./download.js?v=ddc3de4108e882f7')
     ]);
     const bytes = await download(parts, (received, total, retrying) => {
       const label = retrying ? 'Retrying download' : 'Downloading game';
