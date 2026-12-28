@@ -2562,14 +2562,6 @@
     }
   ],
   "picture": "story-lanterns",
-  "campaign": {
-    "name": "A Thousand Lamps",
-    "picture": "story-lanterns",
-    "chart": "story-lanterns",
-    "text": "A lantern boat has returned to a silent landing. Supply linen and sesame oil, raise two gold-tipped obelisks and bring the night procession back to the river.",
-    "civilization": "Egypt",
-    "challenge": "Hard"
-  },
   "opening": "first",
   "ending": "final",
   "scenes": [

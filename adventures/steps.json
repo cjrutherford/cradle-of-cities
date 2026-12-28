@@ -2559,14 +2559,6 @@
     }
   ],
   "picture": "story-steps",
-  "campaign": {
-    "name": "The Six Steps",
-    "picture": "story-steps",
-    "chart": "story-steps",
-    "text": "A quarry town has promised its builders six terraces of white stone. Feed the crews and bring the final block to the summit before the treasury runs dry.",
-    "civilization": "Egypt",
-    "challenge": "Challenging"
-  },
   "opening": "first",
   "ending": "final",
   "scenes": [
@@ -2732,5 +2724,6 @@
         "says": "Leave a square five tiles across for the pyramid. A full crew takes a hundred and eighty workers. Feed the builders and their families, and bring the southern fields into use."
       }
     }
-  ]
+  ],
+  "next": "A Thousand Lamps"
 }

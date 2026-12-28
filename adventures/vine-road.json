@@ -3040,11 +3040,11 @@
       "id": "hard",
       "name": "Hard",
       "text": "Less to begin with, and everything costs more.",
-      "money": 80,
-      "prices": 125,
-      "wages": 125,
-      "tax": 90,
-      "needs": 115,
+      "money": 90,
+      "prices": 115,
+      "wages": 115,
+      "tax": 95,
+      "needs": 110,
       "harm": 150
     },
     {

@@ -266,6 +266,16 @@ impl Play {
 }
 
 impl Games {
+    #[cfg(test)]
+    pub(crate) fn built_in() -> Games {
+        let all: Vec<_> = crate::games()
+            .into_iter()
+            .map(package::Package::from)
+            .collect();
+        let ours = all.len();
+        Games { all, now: 0, ours }
+    }
+
     /// The position of the one to go on to after this one. The newest version
     /// tells, so that towns begun with an older one can go on too.
     pub fn after(&self, game: usize) -> Option<usize> {
@@ -365,13 +375,6 @@ mod tests {
     use super::*;
     use bevy::ecs::system::RunSystemOnce;
     use content::{Event, Goal, Page, Scene, When};
-    use package::Package;
-
-    fn all() -> Games {
-        let all: Vec<_> = crate::games().into_iter().map(Package::from).collect();
-        let ours = all.len();
-        Games { all, now: 0, ours }
-    }
 
     fn names(games: &Games, of: &[usize]) -> Vec<String> {
         let name = |&i: &usize| games.all[i].adventure.name.clone();
@@ -380,20 +383,36 @@ mod tests {
 
     #[test]
     fn civilization_filters_keep_campaign_ids_and_back_navigation() {
-        let mut games = all();
+        let mut games = Games::built_in();
         let (heads, _) = games.sorted();
         let groups = games.civilizations(&heads);
         assert_eq!(groups[0].0, "Greece");
         assert_eq!(groups[0].1.len(), 8);
-        assert_eq!(groups[1].0, "Egypt");
-        assert_eq!(
-            names(&games, &groups[1].1),
-            [
-                "The Measure of the Nile",
-                "The Six Steps",
-                "A Thousand Lamps"
-            ]
-        );
+        for (index, civ, towns) in [
+            (
+                1,
+                "Egypt",
+                [
+                    "The Measure of the Nile",
+                    "The Six Steps",
+                    "A Thousand Lamps",
+                ],
+            ),
+            (
+                2,
+                "China",
+                ["The Willow Canal", "The Vermilion Pass", "The River Fair"],
+            ),
+            (
+                3,
+                "Mesopotamia",
+                ["The First Furrow", "The Reed Ledger", "The Honest Measure"],
+            ),
+        ] {
+            assert_eq!(groups[index].0, civ);
+            assert_eq!(groups[index].1.len(), 1);
+            assert_eq!(names(&games, &games.chain(groups[index].1[0])), towns);
+        }
         let egypt = groups[1].1[0];
         let mut town = Town::new(games.all[0].adventure.clone(), 1).unwrap();
         let mut play = Play::welcome(&town).with_title();
@@ -427,16 +446,17 @@ mod tests {
             .unwrap()
             .civilization = " greece ".into();
         let groups = games.civilizations(&heads);
-        assert_eq!(groups.len(), 3);
+        assert_eq!(groups.len(), 5);
         assert_eq!(groups[0], ("Other", vec![heads[0]]));
         assert_eq!(groups[1].1.len(), 7);
     }
 
     #[test]
-    fn civilization_labels_do_not_mark_old_towns_as_changed() {
+    fn campaign_links_do_not_mark_old_towns_as_changed() {
         let mut a = crate::games().remove(0);
         let mut old = a.clone();
-        old.campaign.as_mut().unwrap().civilization.clear();
+        old.campaign = None;
+        old.next.clear();
         let old = content::Adventure::read(&old.write()).unwrap();
         let town = Town::at(&old, "standard", 1).unwrap();
         assert!(!Play::welcome_back(&town, &a).stale);
@@ -446,7 +466,7 @@ mod tests {
 
     #[test]
     fn a_campaign_holds_all_that_follow_its_first() {
-        let mut games = all();
+        let mut games = Games::built_in();
         let (campaigns, alone) = games.sorted();
         assert_eq!(
             names(&games, &campaigns),
@@ -460,8 +480,8 @@ mod tests {
                 "The Broken League",
                 "The Sunken Kingdom",
                 "The Measure of the Nile",
-                "The Six Steps",
-                "A Thousand Lamps"
+                "The Willow Canal",
+                "The First Furrow",
             ]
         );
         let counts = campaigns
@@ -474,7 +494,41 @@ mod tests {
                     .sum::<usize>()
             })
             .collect::<Vec<_>>();
-        assert_eq!(counts, [14, 8, 9, 10, 8, 10, 13, 12, 5, 4, 5]);
+        assert_eq!(counts, [14, 8, 9, 10, 8, 10, 13, 12, 14, 14, 14]);
+        let mut visited = HashSet::new();
+        for &head in &campaigns {
+            let route = games.chain(head);
+            assert!(games.all[*route.last().unwrap()].adventure.next.is_empty());
+            for id in route {
+                assert!(visited.insert(id));
+                let a = &games.all[id].adventure;
+                assert!(
+                    !a.goals.is_empty() && !a.description.trim().is_empty(),
+                    "{}",
+                    a.name
+                );
+                for scene in [&a.opening, &a.ending] {
+                    let scene = scene.as_ref().expect("campaign scene");
+                    assert!(
+                        a.scenes
+                            .iter()
+                            .any(|s| &s.id == scene && !s.pages.is_empty()),
+                        "{} {scene}",
+                        a.name
+                    );
+                }
+                for c in &a.chapters {
+                    assert!(
+                        !c.name.trim().is_empty()
+                            && !c.text.trim().is_empty()
+                            && !c.goals.is_empty(),
+                        "{} {}",
+                        a.name,
+                        c.id
+                    );
+                }
+            }
+        }
         let crown = games.chain(campaigns[1]);
         assert_eq!(names(&games, &crown), ["The Long Table", "The Last Seat"]);
         let chain = games.chain(campaigns[0]);
@@ -495,7 +549,7 @@ mod tests {
 
     /// The Terraces, whose first goals are met at once, and one more event.
     fn town() -> Town {
-        let games = all();
+        let games = Games::built_in();
         let mut a = games.all[games.chain(0)[1]].adventure.clone();
         a.goals = vec![Goal::Money { amount: 1 }];
         a.scenes.push(Scene {

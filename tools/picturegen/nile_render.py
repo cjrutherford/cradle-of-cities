@@ -90,7 +90,7 @@ class Renderer:
         self.bases = bases
         self.paint["basis"].write(np.array(bases).tobytes())
 
-    def draw(self, triangles, tiles):
+    def draw(self, triangles, tiles, headroom=124):
         ctx = self.ctx
         vertices = np.array([t for t, _ in triangles], "f")
         vertices[:, :, :2] -= tiles / 2
@@ -102,7 +102,7 @@ class Renderer:
         colors = colors.view(np.uint8).reshape(-1, 3) / 255.0
         attrs = np.repeat(np.hstack((colors, normals)), 3, axis=0)
         w = tiles * PX
-        h = w // 2 + 124
+        h = w // 2 + headroom
         target = ctx.simple_framebuffer((w * AA, h * AA), components=4)
         self.paint["size"].value = w, h
         self.paint["tiles"].value = tiles

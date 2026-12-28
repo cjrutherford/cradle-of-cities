@@ -38,7 +38,14 @@ fn web_art(root: &Path) {
     std::fs::create_dir_all(out.join("story")).unwrap();
     let story = root.join("story");
     println!("cargo::rerun-if-changed={}", story.display());
-    let sheets = ["greek.png", "nile.png", "ground.png"].map(|name| root.join(name));
+    let sheets = [
+        "greek.png",
+        "nile.png",
+        "han.png",
+        "sumer.png",
+        "ground.png",
+    ]
+    .map(|name| root.join(name));
     let paintings = std::fs::read_dir(story)
         .unwrap()
         .map(|e| e.unwrap().path())

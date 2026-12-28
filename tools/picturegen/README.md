@@ -124,3 +124,13 @@ has eight frames in each of four directions. The renderer advances one
 stride per 0.6 tiles and anchors the pose between the feet. Add a new
 role to the model script and the adventure together. The bake checks that
 the entire figure and its equipment fit inside each frame.
+
+## China and Mesopotamia
+
+From the repository root, regenerate the Han and Sumer building turns and
+walker cycles, then the six story landscapes. The landscapes use ImageMagick.
+
+```sh
+uv run --with numpy --with pillow --with moderngl tools/picturegen/river_cities.py
+python3 tools/picturegen/river_panels.py
+```

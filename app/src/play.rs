@@ -450,16 +450,15 @@ impl Play {
         }
         // A town keeps to the rules it was begun with.
         let saved = &town.rules().adventure;
-        // Adding a library label does not change the rules of an existing town.
+        // The current library supplies campaign cards and onward links, even for old saves.
         let same = town.colony().is_some() || {
             let current = match town.rules().difficulty() {
                 Some(level) => adventure.at(&level.id),
                 None => Some(adventure.clone()),
             };
             current.is_some_and(|mut a| {
-                if let (Some(new), Some(old)) = (&mut a.campaign, &saved.campaign) {
-                    new.civilization.clone_from(&old.civilization);
-                }
+                a.campaign.clone_from(&saved.campaign);
+                a.next.clone_from(&saved.next);
                 a == *saved
             })
         };

@@ -127,6 +127,20 @@ pub fn nile_pictures() -> atlas::Atlas {
     serde_json::from_str(NILE_LIST).expect("the Nile atlas is readable")
 }
 
+pub const HAN_PICTURES: &[u8] = built_in_art!("han");
+const HAN_LIST: &str = include_str!("../../pictures/han.json");
+
+pub fn han_pictures() -> atlas::Atlas {
+    serde_json::from_str(HAN_LIST).expect("the Han atlas is readable")
+}
+
+pub const SUMER_PICTURES: &[u8] = built_in_art!("sumer");
+const SUMER_LIST: &str = include_str!("../../pictures/sumer.json");
+
+pub fn sumer_pictures() -> atlas::Atlas {
+    serde_json::from_str(SUMER_LIST).expect("the Sumer atlas is readable")
+}
+
 pub fn pictures() -> atlas::Atlas {
     serde_json::from_str(PICTURE_LIST).expect("the game's own list is readable")
 }
@@ -152,6 +166,12 @@ fn games() -> Vec<Adventure> {
         include_str!("../../adventures/nile.json"),
         include_str!("../../adventures/steps.json"),
         include_str!("../../adventures/lanterns.json"),
+        include_str!("../../adventures/canal.json"),
+        include_str!("../../adventures/pass.json"),
+        include_str!("../../adventures/reed.json"),
+        include_str!("../../adventures/fair.json"),
+        include_str!("../../adventures/furrow.json"),
+        include_str!("../../adventures/weights.json"),
     ];
     let read = |text| Adventure::read(text).expect("the game's own adventures are readable");
     texts.map(read).into()

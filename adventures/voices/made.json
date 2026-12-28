@@ -1,4 +1,9 @@
 {
+ "0022c00bf6a809ef.ogg": {
+  "says": "Build a ziggurat above the canal. Send teachers from the tablet houses into the streets, and train a new generation of scribes.",
+  "speed": 0.92,
+  "voice": "bm_george"
+ },
  "013371e99c40981c.ogg": {
   "says": "The spring’s found a new way down the hill. Find a mason who can persuade it to stop at the fountain.",
   "speed": 0.92,
@@ -11,6 +16,11 @@
  },
  "01b7cf328f89856c.ogg": {
   "says": "Runners have come from every town along the river. Bring the southern fields into production, keep the grand houses full, and leave enough silver to pay the prize.",
+  "speed": 0.92,
+  "voice": "bm_george"
+ },
+ "02c61e1694f902db.ogg": {
+  "says": "My first clay tablet records a debt of twelve baskets of barley. A village upstream lent them to us when the canals dried up. I have carried it ever since.",
   "speed": 0.92,
   "voice": "bm_george"
  },
@@ -149,6 +159,11 @@
   "speed": 0.92,
   "voice": "bm_george"
  },
+ "1b33f5c080c6b225.ogg": {
+  "says": "Reopen two quarries along the canal. Cut stone for the levee while the builders lay out the new streets.",
+  "speed": 0.92,
+  "voice": "bm_george"
+ },
  "1c420d863809d054.ogg": {
   "says": "Raise sheep for fleece. Build a trading post, open the route to Paros and sell fleece there. Buy marble on the return trip and keep it in storage.",
   "speed": 0.92,
@@ -209,6 +224,11 @@
   "speed": 1.0,
   "voice": "bm_fable"
  },
+ "23e0f235d9fc3b91.ogg": {
+  "says": "The potters have agreed on a common jar. Press fresh oil to fill the first shipment and weave linen seals for the lids.",
+  "speed": 0.92,
+  "voice": "bm_george"
+ },
  "24cbd0ca4a28e62a.ogg": {
   "says": "I could hear the last coin rolling about in there. Now even that’s gone.",
   "speed": 1.0,
@@ -243,6 +263,11 @@
   "says": "The musicians rehearse by lamplight. Grow sesame on gravel and press it into oil. A second neighborhood across the river can supply the festival and house the musicians.",
   "speed": 0.92,
   "voice": "bm_george"
+ },
+ "2a1f7adc0ea35c0d.ogg": {
+  "says": "That was the last bowl. Can you see the porter coming?",
+  "speed": 1.0,
+  "voice": "bf_isabella"
  },
  "2a23b5c2cacdfca6.ogg": {
   "says": "We tied red cloth to the rooftops so the boats could find us. By dawn the water was licking our heels.",
@@ -344,6 +369,16 @@
   "speed": 0.92,
   "voice": "bm_george"
  },
+ "37077acf4354d164.ogg": {
+  "says": "The examiners have arrived. Keep two schools staffed, bring lessons to the outer lanes and house the new scholars.",
+  "speed": 0.92,
+  "voice": "bm_george"
+ },
+ "370b40321cfadd42.ogg": {
+  "says": "Bring your brushes to the shade.",
+  "speed": 1.05,
+  "voice": "bf_lily"
+ },
  "3953b2e375d1eeb8.ogg": {
   "says": "First there were ten of them at the fountain. Then the whole street was there, and somebody had brought fire.",
   "speed": 0.92,
@@ -353,6 +388,11 @@
   "says": "To be a king again tonight! The crown is wood, but still.",
   "speed": 1.05,
   "voice": "bf_lily"
+ },
+ "3c1a3ca9eb235934.ogg": {
+  "says": "A landslide has closed the pass. We have shared our rice with stranded travellers. Refill the granaries and keep their lamps burning before the next fair.",
+  "speed": 0.92,
+  "voice": "bm_george"
  },
  "3c237da52125de13.ogg": {
   "says": "Too many jars, too few hands.",
@@ -386,6 +426,11 @@
  },
  "3fae965347f156f6.ogg": {
   "says": "Protect the furnace road with two towers. A storehouse will take fleece from the shepherds.",
+  "speed": 0.92,
+  "voice": "bm_george"
+ },
+ "405dfebd02254e67.ogg": {
+  "says": "My father ferried the first teacher across this river. She carried a brush, a bundle of books and a sack of rice for her pupils. There was no school yet.",
   "speed": 0.92,
   "voice": "bm_george"
  },
@@ -429,6 +474,11 @@
   "speed": 0.92,
   "voice": "bm_george"
  },
+ "44e562b3f12c58d1.ogg": {
+  "says": "The guilds have brought their colours. Weave the banners here and send the musicians out to teach the opening song.",
+  "speed": 0.92,
+  "voice": "bm_george"
+ },
  "4562256efdfe4fd3.ogg": {
   "says": "Heavy? Try it uphill.",
   "speed": 1.05,
@@ -438,6 +488,11 @@
   "says": "We’ve enough silver to get a farm going. Get the grain under cover and give Myrto a market. The furnaces can wait until we’ve eaten.",
   "speed": 1.0,
   "voice": "am_michael"
+ },
+ "46436b159398b5c2.ogg": {
+  "says": "The grain boats need new sails. Weave linen for their crews and give the growing village a second district with its own physicians.",
+  "speed": 0.92,
+  "voice": "bm_george"
  },
  "46c1b361ca4e6768.ogg": {
   "says": "Bring your wax tablets to the shade.",
@@ -461,6 +516,11 @@
  },
  "4aa6b88278de965e.ogg": {
   "says": "The fleet needs repairs. Cover the levy and keep the army supplied through winter.",
+  "speed": 0.92,
+  "voice": "bm_george"
+ },
+ "4ac03f1fea1ca8b9.ogg": {
+  "says": "Reserve a square five tiles wide for the gatehouse. Keep the builders paid, the granaries full and the frontier families housed.",
   "speed": 0.92,
   "voice": "bm_george"
  },
@@ -524,6 +584,11 @@
   "speed": 1.0,
   "voice": "bf_isabella"
  },
+ "524c04359e08e476.ogg": {
+  "says": "The teacher bowed to the crowd. Then she handed the brush to a boatman’s daughter and asked her to write the date of next year’s fair.",
+  "speed": 0.92,
+  "voice": "bm_george"
+ },
  "52b639d823d16dc9.ogg": {
   "says": "I planted that grain beside the new spring. This morning a child brought me a fistful of wheat and asked how many warnings I could read in it.",
   "speed": 0.92,
@@ -579,8 +644,23 @@
   "speed": 1.05,
   "voice": "bf_lily"
  },
+ "5ae78567607e8c16.ogg": {
+  "says": "Carve the agreed marks into two boundary towers. Staff the quarries and send inspectors to keep the market streets safe.",
+  "speed": 0.92,
+  "voice": "bm_george"
+ },
  "5b895398e1ba7000.ogg": {
   "says": "It was one ship, and it has told the others. Masons come down from the hills and offer to build walls. The council says to begin on the side of the sea.",
+  "speed": 0.92,
+  "voice": "bm_george"
+ },
+ "5c9eb6e58de8e699.ogg": {
+  "says": "The old weights left the work crews short. We have paid them back from the granary. Replace the barley and keep the clinics open through low water.",
+  "speed": 0.92,
+  "voice": "bm_george"
+ },
+ "5cbe2074ecd06888.ogg": {
+  "says": "The caravan left its last cart in the gorge. A runner brought us the axle and a letter from the governor. We have been asked to keep the pass open.",
   "speed": 0.92,
   "voice": "bm_george"
  },
@@ -638,6 +718,11 @@
   "says": "I heard about the enemy. My prices just went up.",
   "speed": 1.0,
   "voice": "bm_fable"
+ },
+ "6335bb51b82c1fbf.ogg": {
+  "says": "A boat tied up at the school steps today. The girl at the oar was my granddaughter. This time, the teacher she brought was one of our own.",
+  "speed": 0.92,
+  "voice": "bm_george"
  },
  "63b79a701b166ff9.ogg": {
   "says": "Spears slide off him. The herders have tried. There is one man who has done this before. He eats a great deal, and he does not come to a place without a hall.",
@@ -704,6 +789,11 @@
   "speed": 1.05,
   "voice": "bf_lily"
  },
+ "701e8a21135d3bac.ogg": {
+  "says": "Open the ancestral hall for the guilds. Let every neighbourhood send dancers, and set aside the money for next year’s fair.",
+  "speed": 0.92,
+  "voice": "bm_george"
+ },
  "703319817c8d160b.ogg": {
   "says": "The runners ate at one long table. At the far end sat a messenger from the coast, holding a wreath and an invitation for next year.",
   "speed": 0.92,
@@ -744,6 +834,11 @@
   "speed": 0.92,
   "voice": "bm_george"
  },
+ "771f86c6e01b3ae3.ogg": {
+  "says": "A child brought a jar to the scales this morning. She checked the weight herself. The merchant waited until she nodded before he took her silver.",
+  "speed": 0.92,
+  "voice": "bm_george"
+ },
  "7a151653d114cabf.ogg": {
   "says": "Protect the harbour with a separate patrol of inspectors and firefighters. Extend the road to a second district and finance a sea wall.",
   "speed": 0.92,
@@ -779,6 +874,11 @@
   "speed": 0.9,
   "voice": "am_santa"
  },
+ "7d313f73e18eafe2.ogg": {
+  "says": "The first cart down from the pass carried drums. The second carried a letter from the school on Willow Canal. Our old teacher is coming to open the fair.",
+  "speed": 0.92,
+  "voice": "bm_george"
+ },
  "7de34c8382293c29.ogg": {
   "says": "Plant vines, press the grapes and store the wine for the market. Build the estates near gardens. Their families pay taxes, so keep enough working households to run the vineyards.",
   "speed": 0.92,
@@ -798,6 +898,11 @@
   "says": "Three travellers have asked me this week where the plays are held. I told them, next year. So now we have to have a theatre by next year.",
   "speed": 1.0,
   "voice": "am_michael"
+ },
+ "83b5c6a27ed757c9.ogg": {
+  "says": "We sent twelve boats of barley upstream. When the last sail disappeared, I pressed a reed into fresh clay. The debt was settled.",
+  "speed": 0.92,
+  "voice": "bm_george"
  },
  "83d8814a96945b0c.ogg": {
   "says": "Ships have been seen, and so has a shadow on the hills. The old women say that Demeter should be on your side before it comes down. She has asked for a house of marble.",
@@ -859,6 +964,11 @@
   "speed": 1.0,
   "voice": "am_michael"
  },
+ "8cea03af982b048e.ogg": {
+  "says": "The scribes from the ziggurat brought us two weights. Both bear the city seal. One buys a full jar of oil and the other leaves room for a fist.",
+  "speed": 0.92,
+  "voice": "bm_george"
+ },
  "8d2d119faad54b0d.ogg": {
   "says": "Twice round the yard, then we wrestle.",
   "speed": 1.05,
@@ -899,6 +1009,11 @@
   "speed": 0.92,
   "voice": "bm_george"
  },
+ "968221f6676c0323.ogg": {
+  "says": "The first channel stops short of the lower fields. Put two irrigated farms to work and grow enough barley to feed the diggers.",
+  "speed": 0.92,
+  "voice": "bm_george"
+ },
  "96ab5d4b39e2ca69.ogg": {
   "says": "Sit down, old man. The bread is ready.",
   "speed": 1.0,
@@ -918,6 +1033,11 @@
   "says": "I’ve done this run twice today. Where’s the other driver?",
   "speed": 1.05,
   "voice": "bf_lily"
+ },
+ "99c0240758cdc9f9.ogg": {
+  "says": "Two ferries arrive at dusk. Give each landing a signal tower and keep the fire patrols on duty while the banks fill up.",
+  "speed": 0.92,
+  "voice": "bm_george"
  },
  "9a0f73d5d444f098.ogg": {
   "says": "I pass empty houses. Some doors I never reach in time.",
@@ -964,6 +1084,11 @@
   "speed": 1.05,
   "voice": "bf_lily"
  },
+ "a50ab15bb5154a83.ogg": {
+  "says": "The upper villages have closed their gates. Dig two irrigated fields and harvest enough rice to keep the ferry crews here.",
+  "speed": 0.92,
+  "voice": "bm_george"
+ },
  "a55546cba4d990ca.ogg": {
   "says": "Remember when I asked you to leave the meadow clear? Come up the hill tomorrow. There’s something I want to show you.",
   "speed": 0.9,
@@ -1004,6 +1129,16 @@
   "speed": 1.0,
   "voice": "bf_isabella"
  },
+ "aa063c2a11ae690e.ogg": {
+  "says": "The upstream villages have lost a harvest. Open the granaries, keep the canals working and replace the grain we send away.",
+  "speed": 0.92,
+  "voice": "bm_george"
+ },
+ "aaf16dfcc643ccfe.ogg": {
+  "says": "Place the official weights in the canal shrine. Teach the new measures throughout the city and fill the treasury with the proceeds of an honest market.",
+  "speed": 0.92,
+  "voice": "bm_george"
+ },
  "ae07d789d9510e4e.ogg": {
   "says": "All I own is on my back, and my back knows it.",
   "speed": 1.05,
@@ -1034,6 +1169,11 @@
   "speed": 0.9,
   "voice": "am_santa"
  },
+ "b2b96e3b94e78804.ogg": {
+  "says": "Bring your clay tablets to the shade.",
+  "speed": 1.05,
+  "voice": "bf_lily"
+ },
  "b35423ceba6b8c66.ogg": {
   "says": "Then look up. Roads can climb from one step to the next. Houses cannot. Choose the ground before you choose the building.",
   "speed": 0.9,
@@ -1059,6 +1199,11 @@
   "speed": 1.0,
   "voice": "am_michael"
  },
+ "b632004f9d99473d.ogg": {
+  "says": "We came downriver in empty boats. A farmer on the upper bank gave us twelve baskets of barley. My sister marked each basket on a strip of wet clay.",
+  "speed": 0.92,
+  "voice": "bm_george"
+ },
  "b6aeae9a0e3efcb2.ogg": {
   "says": "Yesterday I was ploughing. Today, this.",
   "speed": 1.05,
@@ -1069,10 +1214,20 @@
   "speed": 1.0,
   "voice": "am_michael"
  },
+ "b83abf63481fc8aa.ogg": {
+  "says": "The boatmen are patching sails with old coats. Put two hemp workshops to work and deliver fresh cloth to a storehouse.",
+  "speed": 0.92,
+  "voice": "bm_george"
+ },
  "b8486972079787c8.ogg": {
   "says": "I’ve put my father’s chisel away. Tomorrow my daughter takes her first cut.",
   "speed": 0.92,
   "voice": "bm_george"
+ },
+ "b95eec18f67a5eed.ogg": {
+  "says": "I’m out of cloth. Save your place in line and I’ll call when it comes.",
+  "speed": 1.0,
+  "voice": "bf_isabella"
  },
  "ba9b78c730d9bc88.ogg": {
   "says": "The horse is braver than I am. Do not tell the horse.",
@@ -1104,6 +1259,11 @@
   "speed": 0.92,
   "voice": "bm_george"
  },
+ "bc0c46231864d72e.ogg": {
+  "says": "The first caravan through the new gates brought back that old cart. We hung its axle over the door where every traveller can see it.",
+  "speed": 0.92,
+  "voice": "bm_george"
+ },
  "bc925bba86e8b49f.ogg": {
   "says": "I promised the weaver a bundle of linen. There’s barely enough here to stuff a sandal.",
   "speed": 1.05,
@@ -1111,6 +1271,11 @@
  },
  "be0e1b40b71a2e7e.ogg": {
   "says": "The masons have taken their fee for finishing the stands. Rebuild the prize fund before the closing ceremony while keeping both districts prosperous.",
+  "speed": 0.92,
+  "voice": "bm_george"
+ },
+ "be6dc780b930a5f2.ogg": {
+  "says": "Raise the signal tower, press oil for its lamps and keep the new districts under fire watch.",
   "speed": 0.92,
   "voice": "bm_george"
  },
@@ -1163,6 +1328,16 @@
   "says": "Stones, thorns, and no water. My father would have wept.",
   "speed": 0.9,
   "voice": "am_santa"
+ },
+ "c5bd67073f713fc3.ogg": {
+  "says": "Start south of the village. Cross the river for a second quarry and cut stone for the frontier road.",
+  "speed": 0.92,
+  "voice": "bm_george"
+ },
+ "c682ae7bff33dd41.ogg": {
+  "says": "The boatmen can count their sacks. Now they want their children to read the marks on them. Open tablet houses and extend the lessons to the southern farms.",
+  "speed": 0.92,
+  "voice": "bm_george"
  },
  "c7797618a2918fdf.ogg": {
   "says": "Soldiers cost money. So, about your taxes.",
@@ -1294,6 +1469,11 @@
   "speed": 0.92,
   "voice": "bm_george"
  },
+ "db6af775e39b7679.ogg": {
+  "says": "Bridge the canal for the new neighbourhood. Press sesame oil for lamps and send musicians into the streets on both banks.",
+  "speed": 0.92,
+  "voice": "bm_george"
+ },
  "dbf4136ce04756a2.ogg": {
   "says": "I pulled up the other eight. Now we can run a road round the houses and get the bread in. You can have your stakes back.",
   "speed": 1.0,
@@ -1303,6 +1483,11 @@
   "says": "The south bank has enough stone to get us started. Look east for the pale cliffs. Bridge the river, staff two quarries and cut a hundred blocks.",
   "speed": 0.92,
   "voice": "bm_george"
+ },
+ "dd4b0ef1fec12a6d.ogg": {
+  "says": "I promised the weaver a bundle of cloth. There’s barely enough here to stuff a sandal.",
+  "speed": 1.05,
+  "voice": "bf_lily"
  },
  "ddbc5b15b6dbaadd.ogg": {
   "says": "It rained for nine days. Nobody complained once.",
@@ -1369,8 +1554,23 @@
   "speed": 1.05,
   "voice": "bf_lily"
  },
+ "e6b9723d6b6fd211.ogg": {
+  "says": "Raise a boundary tower above the water line. Keep both banks supplied with linen and bring physicians to the new lanes.",
+  "speed": 0.92,
+  "voice": "bm_george"
+ },
+ "e74977909f72fd77.ogg": {
+  "says": "Three people asked the price of a bowl. All three put it back.",
+  "speed": 1.0,
+  "voice": "bf_isabella"
+ },
  "e7635ff7c7519830.ogg": {
   "says": "The tide took our barley. In the morning the children found silver fish in the furrows.",
+  "speed": 0.92,
+  "voice": "bm_george"
+ },
+ "e7c93df2d78dad83.ogg": {
+  "says": "My sister has gone downstream to keep the accounts of a new town. She took the little tablet with her. We still owe those twelve baskets.",
   "speed": 0.92,
   "voice": "bm_george"
  },

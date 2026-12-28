@@ -103,12 +103,12 @@ cargo run --release -p baker -- tools/baker/example/pack.json dist/example
 cargo run --release -p app -- --art dist/example    # desktop only: try another sheet
 ```
 
-The game's own sheet is in `pictures/`; [tools/picturegen](tools/picturegen/README.md)
-tells how it was made. An adventure names the pictures it uses, and the Studio
+The game's own sheets are in `pictures/`; [tools/picturegen](tools/picturegen/README.md)
+tells how they were made. An adventure names the pictures it uses, and the Studio
 offers them in a list, together with the PNG images that the creator brought in.
 
 The campaign landscapes, scene paintings and speaker portraits live in
-`pictures/story/`. These original ImageGen illustrations are listed in
+`pictures/story/`. The paintings and procedural landscapes are listed in
 `app/src/illustrations.rs` and loaded on demand. The Studio offers them on
 story forms alongside a creator's imported pictures. The built-in names
 travel with the adventure and require a game runtime that includes the art.

@@ -1,7 +1,7 @@
 # Campaign library
 
 Open **Campaigns & adventures** from the title screen or **Games** from a town.
-Select **Greece** or **Egypt** to browse that civilization. **All** restores the
+Select **Greece**, **Egypt**, **China** or **Mesopotamia** to browse that civilization. **All** restores the
 full list, including open play and challenges. Opening a campaign shows its
 chapters. Back returns to the same selection.
 
@@ -9,18 +9,35 @@ In Studio, set **Civilization** on the adventure that begins a campaign.
 Campaigns with the same label share a button. An empty label appears under
 **Other** when there are multiple groups.
 
-The eleven campaigns contain 98 episodes. Choose any campaign directly from the adventures list. Each keeps its own progress. The challenge on a campaign card describes the story. The difficulty you choose when starting a city still applies.
+The eleven campaigns contain 126 episodes. Choose any campaign directly from the adventures list. Each keeps its own progress. The challenge on a campaign card describes the story. The difficulty you choose when starting a city still applies.
 
 | Campaign | Episodes | Challenge | First decision |
 | --- | ---: | --- | --- |
+| [Bread, Wine and Bronze](../adventures/first-city.json) | 14 | Beginner | Get a granary and a market working before extending the first housing district. |
+| [The Common Crown](../adventures/long-table.json) | 8 | Easy | Leave space for performance venues and a second neighbourhood. |
+| [The Salt Kings](../adventures/salt-kings.json) | 9 | Moderate | Reserve open shoreline for the fishing wharves and harbour. |
 | [Children of the Forge](../adventures/forge.json) | 10 | Moderate | Place the smithy close to the copper mine. Decide how much of its output to sell to Chalkis once your estates need arms. |
 | [The Oracle’s Warning](../adventures/oracle.json) | 8 | Moderate | Stock grain before making offerings. The ash cuts wheat production for eight months. Keep the reserve, population and favour targets together for five months within the deadline. |
 | [The Labours of the Crown](../adventures/labours.json) | 10 | Challenging | Trade fleece for the marble needed by the temple and hall. Keep Heracles close enough to intercept returning beasts. |
 | [The Broken League](../adventures/league.json) | 13 | Hard | Guard the shore before sending an army overseas. Fleece helps ordinary homes supply archers. Wine and arms bring hoplites to estates. |
 | [The Sunken Kingdom](../adventures/sunken.json) | 12 | Expert | Keep the harbour open to the sea and protect the wharves. Decide whether the capital needs cash or a temporary increase in production. |
-| [The Measure of the Nile](../adventures/nile.json) | 5 | Moderate | Store the first harvest and spend the levy on irrigated basins before high water. |
-| [The Six Steps](../adventures/steps.json) | 4 | Challenging | Reserve a five-by-five site on the plateau and connect the limestone quarry to a storehouse. |
-| [A Thousand Lamps](../adventures/lanterns.json) | 5 | Hard | Expand sesame farming beyond household demand to reserve oil for the procession. |
+| The Gifts of the Nile | 14 | Progressive | Store the first harvest and spend the levy on irrigated basins. |
+| The Road to the Fair | 14 | Progressive | Reserve meadow for irrigated rice and open land for hemp. |
+| The Clay Promise | 14 | Progressive | Grow barley and teach the boatmen’s children to read the records. |
+
+## Main campaigns
+
+Each civilization has a 14-episode campaign. Select any city from its campaign
+page or follow the next city offered after victory. The map and treasury
+start fresh in each city. Completed episodes and distinctions stay with
+their original cities, including those previously listed separately.
+
+| Civilization | Campaign | Cities in order, with episode counts |
+| --- | --- | --- |
+| Greece | Bread, Wine and Bronze | [First City](../adventures/first-city.json) (1), [The Terraces](../adventures/terraces.json) (4), [The Vine Road](../adventures/vine-road.json) (1), [The Lion of the Hills](../adventures/lion-hills.json) (4), [The Black Sails](../adventures/black-sails.json) (4) |
+| Egypt | The Gifts of the Nile | [The Measure of the Nile](../adventures/nile.json) (5), [The Six Steps](../adventures/steps.json) (4), [A Thousand Lamps](../adventures/lanterns.json) (5) |
+| China | The Road to the Fair | [The Willow Canal](../adventures/canal.json) (5), [The Vermilion Pass](../adventures/pass.json) (4), [The River Fair](../adventures/fair.json) (5) |
+| Mesopotamia | The Clay Promise | [The First Furrow](../adventures/furrow.json) (4), [The Reed Ledger](../adventures/reed.json) (5), [The Honest Measure](../adventures/weights.json) (5) |
 
 ## Crossing a river
 
@@ -45,14 +62,20 @@ A loop with sixteen fully developed houses holds 704 residents. Two such
 loops hold 1,408. The following finales require a third district or a denser
 layout. Each housing goal counts people living at the specified grade or
 better. Empty houses contribute nothing. Hold all goals for four consecutive
-months. Plan additional markets, water, service routes and local food storage.
+months, or five in The Vermilion Pass, The River Fair and The Honest Measure. Plan additional markets, water, service routes and local food storage.
 
-| Campaign | Total population | Residents at grade | Minimum grade |
+| City | Total population | Residents at grade | Minimum grade |
 | --- | ---: | ---: | --- |
 | The Six Steps | 1,700 | 1,220 | Scribe’s villa |
 | The Measure of the Nile | 1,460 | 960 | Festival villa |
 | The Long Table | 1,550 | 1,000 | Festival house |
 | A Thousand Lamps | 1,600 | 1,080 | Festival villa |
+| The Willow Canal | 1,510 | 1,120 | Scholar’s residence |
+| The Vermilion Pass | 1,660 | 1,150 | Garden residence |
+| The River Fair | 1,650 | 1,100 | Scholar’s residence |
+| The First Furrow | 1,500 | 950 | Garden residence |
+| The Reed Ledger | 1,640 | 1,050 | Scholar’s residence |
+| The Honest Measure | 1,700 | No grade requirement | Reach 1,360 residents with teachers |
 
 A working building must be finished, connected, undamaged, open and fully
 staffed. Production goals count goods made locally since the chapter began.
@@ -82,7 +105,7 @@ as long. A broken road, a disaster or a missing crew stops work. Only a
 finished monument counts toward objectives and improves nearby appeal.
 Studio creators can set construction days to zero to finish on delivery.
 
-Both new campaigns unlock monuments as their stories progress. The final
+The Six Steps and A Thousand Lamps unlock monuments as their stories progress. The final
 episode of The Measure of the Nile also unlocks all three for optional building.
 Use `cargo test -p app --lib -- monument_campaigns pyramid_deliveries` to
 exercise the new campaigns and reload a partially supplied pyramid.
@@ -128,6 +151,42 @@ After the twin beacons, the city loses up to 150 food and ordinary fields
 yield half their normal harvest for six months. Staff three irrigated basins,
 maintain 900 residents and produce 7,200 food and 360 oil locally. Hold for
 three months within a 36-month deadline on Standard. Save 500 food for mastery.
+
+## China and Mesopotamia
+
+In months 5–8, ordinary fields produce 55% of their usual rice in The Willow
+Canal and The River Fair, 65% of their millet in The Vermilion Pass and
+35% of their barley across The Clay Promise. Irrigated fields keep their full yield. Both types need
+river meadow and a road for the carters.
+
+In **The Willow Canal**, work up from ferry supplies to the examinations.
+Grow hemp on open ground, then press sesame oil and send musicians to the
+new neighbourhood. Two staffed schools are the minimum for the finale.
+Check that teachers actually reach 1,340 residents.
+
+In **The Vermilion Pass**, stock the signal tower with 60 limestone.
+The gatehouse needs a five-by-five site, 180 limestone, 80 millet and
+240 days with a full crew of 180. Harvest 18,500 millet during that chapter.
+
+In **The River Fair**, weave cloth for the guilds and raise two signal
+towers. When the pass closes, replace the lost rice and press oil within
+42 months. The ancestral hall needs 120 limestone, 40 cloth and 30 oil.
+Festival dancers must reach 1,300 residents for the finale.
+
+In **The First Furrow**, turn twelve baskets of seed into a grain town.
+Build irrigated fields, supply linen for the sails and bring physicians
+to the second district. Two tablet houses must stay staffed in the finale.
+
+In **The Reed Ledger**, serve 730 residents with physicians while raising
+the boundary tower. The barley debt removes up to 300 grain. Keep three
+irrigated fields staffed and harvest 6,600 grain to recover. The ziggurat
+uses the same footprint and crew as the gatehouse. Extend the tablet houses’
+teaching routes to 1,250 residents.
+
+In **The Honest Measure**, press oil and weave linen for standard jars.
+Keep two quarries working and finish both boundary towers. Replace the
+missing rations within 42 months. Build the canal shrine, produce 1,800
+fresh oil and keep 4,800 silver for five months.
 
 ## Egypt · The Measure of the Nile
 
@@ -198,11 +257,14 @@ chapter holds, hints and mastery.
 ## Checking a campaign
 
 Run `cargo test -p app --lib -- objective_routes --ignored --nocapture`
-to play the five expanded stories, The Measure of the Nile and The Sunken
-Kingdom on Standard and Hard. Both island choices in The Salt Kings and all
-four combinations in The Sunken Kingdom are included. This builder has
-a 216-month test limit. In-game expedition deadlines still apply.
+to play every campaign adventure on Standard and Hard. The test reads the
+campaign links and enumerates island choices, including both outposts in
+The Salt Kings and all four combinations in The Sunken Kingdom. It reloads
+a save at every episode boundary, checks for an actual victory and rejects
+episodes that finish in a single day. The builder has a 216-month limit per
+adventure. In-game deadlines still apply.
 
-Run `cargo test -p app --lib new_campaigns_can_be_won -- --nocapture` for the five new stories on Standard. The test saves and reloads the town at each episode boundary, plays all four island combinations, and requires victory back in the capital. It rejects episodes that finish in a single day. The builder knows the map and places orders immediately, so its times are a check on feasibility. Player pacing will vary.
-
-The adventures reuse the starting districts of The Black Sails, The Lion of the Hills and The Salt Kings, with changes to the surrounding terrain. Each JSON file can be opened independently in Studio. The campaign paintings and shared island chart are built into the game and Studio.
+Set `LEVEL=standard` or `LEVEL=hard` to run one difficulty. Use
+`CAMPAIGN=Willow,Vermilion,Reed` to select adventures by title fragment.
+The 22 campaign adventures currently yield 26 runs per difficulty. These scripted
+routes use a fixed seed and do not measure first-time player difficulty.

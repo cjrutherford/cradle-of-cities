@@ -83,13 +83,25 @@ fn quarter(town: &Town) -> Vec<Command> {
     let name = town.rules().adventure.name.as_str();
     let expanded = matches!(
         name,
-        "The Measure of the Nile" | "The Long Table" | "The Six Steps" | "A Thousand Lamps"
+        "The Measure of the Nile"
+            | "The Willow Canal"
+            | "The First Furrow"
+            | "The Long Table"
+            | "The Six Steps"
+            | "A Thousand Lamps"
+            | "The River Fair"
+            | "The Honest Measure"
+            | "The Vermilion Pass"
+            | "The Reed Ledger"
     );
     if expanded && extra == "basin" {
         orders.push(build("basin", 8, 25));
     }
     let district = orders.clone();
-    if name == "A Thousand Lamps" {
+    if matches!(
+        name,
+        "A Thousand Lamps" | "The River Fair" | "The Honest Measure"
+    ) {
         orders.extend([
             line((12, 33), (12, 44)),
             build("olive-grove", 13, 39),
@@ -98,7 +110,15 @@ fn quarter(town: &Town) -> Vec<Command> {
             build("olive-press", 13, 34),
         ]);
     }
-    let stone = matches!(name, "The Six Steps" | "A Thousand Lamps");
+    let stone = matches!(
+        name,
+        "The Six Steps"
+            | "A Thousand Lamps"
+            | "The River Fair"
+            | "The Honest Measure"
+            | "The Vermilion Pass"
+            | "The Reed Ledger"
+    );
     if town.size() >= 128 && expanded {
         orders.extend([line((3, 33), (3, 55)), line((4, 55), (28, 55))]);
         if stone {
@@ -132,7 +152,10 @@ fn quarter(town: &Town) -> Vec<Command> {
                 build("storehouse", 64, 49),
                 build("obelisk", 9, 53),
             ]);
-            if name == "A Thousand Lamps" {
+            if matches!(
+                name,
+                "A Thousand Lamps" | "The River Fair" | "The Honest Measure"
+            ) {
                 orders.push(build("obelisk", 12, 53));
             }
         }
@@ -140,14 +163,24 @@ fn quarter(town: &Town) -> Vec<Command> {
         orders.extend([line((3, 55), (3, 84)), line((4, 84), (15, 84))]);
         add(&mut orders, 0, 52);
         if stone {
-            orders.push(if name == "The Six Steps" {
-                build("pyramid", 16, 50)
-            } else {
-                build("shrine", 23, 51)
-            });
+            orders.push(
+                if matches!(
+                    name,
+                    "The Six Steps" | "The Vermilion Pass" | "The Reed Ledger"
+                ) {
+                    build("pyramid", 16, 50)
+                } else {
+                    build("shrine", 23, 51)
+                },
+            );
         }
     }
-    if town.size() >= 128 && matches!(name, "The Measure of the Nile" | "The Long Table") {
+    if town.size() >= 128
+        && matches!(
+            name,
+            "The Measure of the Nile" | "The Willow Canal" | "The First Furrow" | "The Long Table"
+        )
+    {
         // Build both neighbourhoods before opening the cultural buildings.
         let late = ["gymnasium", "academy", "stadium"]
             .map(|id| content::find(&town.rules().adventure.buildings, id).unwrap());
@@ -244,8 +277,14 @@ pub(super) fn orders(town: &Town) -> Vec<Command> {
         "First City: at your leisure"
             | "The Long Table"
             | "The Measure of the Nile"
+            | "The Willow Canal"
+            | "The First Furrow"
             | "The Six Steps"
             | "A Thousand Lamps"
+            | "The River Fair"
+            | "The Honest Measure"
+            | "The Vermilion Pass"
+            | "The Reed Ledger"
     ) {
         return quarter(town);
     }
@@ -311,6 +350,10 @@ pub(super) fn orders(town: &Town) -> Vec<Command> {
     all
 }
 
+fn hard(town: &Town) -> bool {
+    town.rules().difficulty().is_some_and(|d| d.id == "hard")
+}
+
 /// What a chapter brings waits until that chapter has begun.
 fn terraces(town: &Town) -> Vec<Command> {
     let kinds = &town.rules().adventure.buildings;
@@ -335,6 +378,10 @@ fn terraces(town: &Town) -> Vec<Command> {
     all.extend(homes(39, 27, 3));
     all.push(build("wheat-farm", 17, 46));
     all.push(build("tax-office", 28, 36));
+    // Inspect the first homes before investing in the upper terraces.
+    if hard(town) {
+        all.push(build("architects-office", 16, 39));
+    }
     // The watch post: the Studio named it.
     all.push(build("new-building", 25, 41));
     all.extend(homes(36, 18, 3));
@@ -392,6 +439,9 @@ fn vine_road(town: &Town) -> Vec<Command> {
     all.push(build("tax-office", 30, 20));
     all.push(build("watch-post", 31, 19));
     all.push(build("wheat-farm", 22, 8));
+    if hard(town) {
+        all.push(build("architects-office", 30, 12));
+    }
     all.extend(homes(33, 30, 2));
     all.extend(homes(30, 22, 5));
     // Sheep, olives and vines, and somewhere to keep what they give.
@@ -463,13 +513,17 @@ fn lion(town: &Town) -> Vec<Command> {
     all.push(build("fountain", 44, 29));
     all.push(build("tax-office", 46, 28));
     all.push(build("watch-post", 45, 29));
+    let early_grain = hard(town) && adventure.name == "The Oracle’s Warning";
     let sacred = adventure.name != "The Lion of the Hills";
     if sacred {
         all.extend([
             build("architects-office", 34, 31),
             build("infirmary", 28, 31),
-            build("watch-post", 39, 31),
         ]);
+        if early_grain {
+            all.push(build("wheat-farm", 37, 23));
+        }
+        all.push(build("watch-post", 39, 31));
     }
     all.push(build("wheat-farm", 37, 17));
     all.extend(homes(28, 48, 3));
@@ -507,7 +561,9 @@ fn lion(town: &Town) -> Vec<Command> {
     all.extend(homes(31, 58, 2));
     all.push(Command::Errand(Errand::Summon { hero: 0 }));
     all.push(build("market", 58, 28));
-    all.push(build("wheat-farm", 37, 23));
+    if !early_grain {
+        all.push(build("wheat-farm", 37, 23));
+    }
     // Corinth has to hear good things first.
     let gift = || {
         Command::Errand(Errand::Gift {
@@ -652,6 +708,14 @@ fn sails(town: &Town) -> Vec<Command> {
 
 /// Nobody marches while raiders are expected at home.
 fn is_time(town: &Town, order: &Command) -> bool {
+    // Give the first tax round time to fund the wine district.
+    if let Command::Build(_, (33, 9)) = order
+        && town.rules().adventure.name == "The Last Seat"
+        && hard(town)
+        && town.month() == 0
+    {
+        return false;
+    }
     // Keep a reserve for food and services when opening the third district.
     if let Command::Road(path) = order
         && path.first() == Some(&(3, 55))
@@ -1268,38 +1332,41 @@ mod tests {
     #[ignore = "check campaign objectives and island routes on both difficulties"]
     fn objective_routes() {
         std::thread::scope(|scope| {
-            for a in crate::games().into_iter().filter(|a| {
-                matches!(
-                    a.name.as_str(),
-                    "The Broken League"
-                        | "The Sunken Kingdom"
-                        | "The Measure of the Nile"
-                        | "The Salt Kings"
-                        | "The Long Table"
-                        | "Children of the Forge"
-                        | "A Thousand Lamps"
-                )
-            }) {
+            let games = crate::Games::built_in();
+            for id in games
+                .sorted()
+                .0
+                .into_iter()
+                .flat_map(|head| games.chain(head))
+            {
+                let a = &games.all[id].adventure;
                 if std::env::var("CAMPAIGN")
                     .is_ok_and(|name| !name.split(',').any(|n| a.name.contains(n)))
                 {
                     continue;
                 }
-                let routes: &[&[usize]] = if a.name == "The Sunken Kingdom" {
-                    &[&[0, 0], &[0, 1], &[1, 0], &[1, 1]]
-                } else if a.name == "The Salt Kings" {
-                    &[&[0], &[1]]
-                } else {
-                    &[&[]]
-                };
+                let mut routes = vec![Vec::new()];
+                for chapter in a.chapters.iter().filter(|c| !c.colonies.is_empty()) {
+                    routes = routes
+                        .into_iter()
+                        .flat_map(|route| {
+                            (0..chapter.colonies.len()).map(move |choice| {
+                                let mut next = route.clone();
+                                next.push(choice);
+                                next
+                            })
+                        })
+                        .collect();
+                }
                 for level in ["standard", "hard"] {
                     if std::env::var("LEVEL").is_ok_and(|l| l != level) {
                         continue;
                     }
-                    for &route in routes {
+                    for route in &routes {
+                        let route = route.clone();
                         let a = a.clone();
                         scope.spawn(move || {
-                            let (town, days) = play_campaign(&a, level, 216, route);
+                            let (town, days) = play_campaign(&a, level, 216, &route);
                             assert_eq!(
                                 town.outcome(),
                                 Outcome::Won,
@@ -1308,6 +1375,7 @@ mod tests {
                                 town.chapter() + 1
                             );
                             assert_eq!(days.len(), 1 + a.chapters.len());
+                            assert!(days.iter().all(|&d| d > 1), "{} {days:?}", a.name);
                             assert!(town.colony().is_none());
                         });
                     }
@@ -1326,6 +1394,12 @@ mod tests {
                     | "The Labours of the Crown"
                     | "The Broken League"
                     | "The Sunken Kingdom"
+                    | "The Willow Canal"
+                    | "The First Furrow"
+                    | "The River Fair"
+                    | "The Honest Measure"
+                    | "The Vermilion Pass"
+                    | "The Reed Ledger"
             )
         }) {
             let routes: &[&[usize]] = if a.name == "The Sunken Kingdom" {

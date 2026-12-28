@@ -287,7 +287,10 @@ impl Sheet {
     pub fn placed(&self, kind: usize, level: usize, x: i32, y: i32) -> (&BuildingArt, u8) {
         let looks = &self.kinds[kind];
         let look = &looks[level.min(looks.len() - 1)];
-        if !look.sprite.starts_with("nile-house-") {
+        if !["nile-house-", "han-house-", "sumer-house-"]
+            .iter()
+            .any(|prefix| look.sprite.starts_with(prefix))
+        {
             return (&look.art, 0);
         }
         let hash = (x as u32).wrapping_mul(0x9e3779b9) ^ (y as u32).wrapping_mul(0x85ebca6b);
@@ -421,10 +424,13 @@ impl Sheet {
     /// Put a baked sheet below the placeholders. Its pictures replace those of
     /// looks that name them, and the benchmark's of the same size.
     pub fn with_shipped(self, adventure: &Adventure) -> Result<Self, String> {
-        // Older towns may mix Greek figures with Nile buildings. Pure Nile
-        // towns can skip the large Greek texture altogether.
-        let mut nile = false;
-        let mut greek = std::collections::HashSet::new();
+        let sheets = [
+            ("nile-", crate::NILE_LIST, crate::NILE_PICTURES),
+            ("han-", crate::HAN_LIST, crate::HAN_PICTURES),
+            ("sumer-", crate::SUMER_LIST, crate::SUMER_PICTURES),
+            ("", crate::PICTURE_LIST, crate::PICTURES),
+        ];
+        let mut names = sheets.map(|_| std::collections::HashSet::new());
         let buildings = adventure
             .buildings
             .iter()
@@ -432,24 +438,37 @@ impl Sheet {
             .map(|l| l.sprite.as_str());
         let walkers = adventure.walkers.iter().map(|w| w.sprite.as_str());
         for name in buildings.chain(walkers).chain(adventure.told_with()) {
-            if name.starts_with("nile-") {
-                nile = true;
-            } else if !name.is_empty() && crate::illustrations::png(name).is_none() {
-                greek.insert(name);
+            if !name.is_empty()
+                && crate::illustrations::png(name).is_none()
+                && !name.starts_with(content::OWN_PICTURE)
+            {
+                let index = sheets
+                    .iter()
+                    .position(|(prefix, _, _)| name.starts_with(prefix))
+                    .unwrap();
+                names[index].insert(name);
             }
         }
-        if !nile {
-            return self.with_baked(crate::PICTURE_LIST, crate::PICTURES);
+        let mut base = self;
+        let mixed = names.iter().filter(|used| !used.is_empty()).count() > 1;
+        for ((_, json, bytes), used) in sheets.into_iter().zip(names) {
+            if used.is_empty() {
+                continue;
+            }
+            if !mixed {
+                return base.with_baked(json, bytes);
+            }
+            let mut list: atlas::Atlas = serde_json::from_str(json).map_err(|e| e.to_string())?;
+            list.buildings.retain(|b| {
+                used.contains(b.name.as_str())
+                    || (used.contains("nile-house-8") && b.name.starts_with("nile-house-8-"))
+            });
+            list.walkers.retain(|w| used.contains(w.name.as_str()));
+            if !list.buildings.is_empty() || !list.walkers.is_empty() {
+                base = base.attach(list, bytes, true)?;
+            }
         }
-        let base = if greek.is_empty() {
-            self
-        } else {
-            let mut list = crate::pictures();
-            list.buildings.retain(|b| greek.contains(b.name.as_str()));
-            list.walkers.retain(|w| greek.contains(w.name.as_str()));
-            self.attach(list, crate::PICTURES, true)?
-        };
-        base.with_baked(crate::NILE_LIST, crate::NILE_PICTURES)
+        Ok(base)
     }
 
     pub fn with_baked(self, json: &str, png: &[u8]) -> Result<Self, String> {
@@ -478,7 +497,7 @@ impl Sheet {
         }
         let top = self.image.height();
         // A mixed library must not append two full textures. Move only
-        // referenced Greek frames, keeping their indices and anchor points.
+        // referenced frames, keeping their indices and anchor points.
         let mut copies = Vec::new();
         if compact {
             let mut shelves = Shelves {
@@ -803,45 +822,52 @@ mod tests {
     }
 
     #[test]
-    fn nile_walkers_have_eight_poses_in_four_directions() {
+    fn river_walkers_have_eight_poses_in_four_directions() {
+        let games = crate::games();
+        for (name, prefix) in [
+            ("The Measure of the Nile", "nile-"),
+            ("The Willow Canal", "han-"),
+            ("The Reed Ledger", "sumer-"),
+        ] {
+            let a = games.iter().find(|a| a.name == name).unwrap();
+            let sheet = Sheet::placeholders(a).with_shipped(a).unwrap();
+            for (i, walker) in a.walkers.iter().enumerate() {
+                let art = sheet.walker(i);
+                assert!(walker.sprite.starts_with(prefix));
+                assert_eq!(art.frames, 8);
+                let mut frames = std::collections::HashSet::new();
+                for dir in 0..4 {
+                    for step in 0..8 {
+                        let frame = art.frame(dir, (step as f32 + 0.1) * art.stride / 8.);
+                        assert!(frames.insert(frame));
+                        let rect = sheet.layout.textures[frame];
+                        assert!(rect.max.y <= sheet.image.height());
+                        assert!(rect.max.x <= sheet.image.width());
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn custom_adventures_can_mix_all_four_styles() {
         let mut a = crate::games()
             .into_iter()
             .find(|a| a.name == "The Measure of the Nile")
             .unwrap();
-        let sheet = Sheet::placeholders(&a).with_shipped(&a).unwrap();
-        for (i, walker) in a.walkers.iter().enumerate() {
-            let art = sheet.walker(i);
-            assert!(walker.sprite.starts_with("nile-"));
-            assert_eq!(art.frames, 8);
-            let mut frames = std::collections::HashSet::new();
-            for dir in 0..4 {
-                for step in 0..8 {
-                    let frame = art.frame(dir, (step as f32 + 0.1) * art.stride / 8.);
-                    assert!(frames.insert(frame));
-                    let rect = sheet.layout.textures[frame];
-                    assert!(rect.max.y <= sheet.image.height());
-                    assert!(rect.max.x <= sheet.image.width());
-                }
-            }
-        }
-        drop(sheet);
-        // Legacy saves and custom adventures can mix the two styles.
+        a.walkers[1].sprite = "han-settler".into();
+        a.walkers[2].sprite = "sumer-settler".into();
         a.walkers[0].sprite = "settler".into();
         let mixed = Sheet::placeholders(&a).with_shipped(&a).unwrap();
-        assert!(mixed.named("settler").is_some() && mixed.named("nile-mason").is_some());
+        for name in ["settler", "nile-mason", "han-settler", "sumer-settler"] {
+            assert!(mixed.named(name).is_some(), "{name}");
+        }
         assert!(mixed.image.height() <= 8192, "{}", mixed.image.height());
     }
 
     #[test]
     fn the_games_pictures_are_readable_and_everything_has_one() {
         let list = crate::pictures();
-        let nile = crate::nile_pictures();
-        let known = |name: &str| {
-            list.buildings
-                .iter()
-                .chain(&nile.buildings)
-                .any(|b| b.name == name)
-        };
         let taken = |name: &String| name.starts_with(content::OWN_PICTURE);
         let names = list.buildings.iter().map(|b| &b.name);
         assert!(!names.chain(list.walkers.iter().map(|w| &w.name)).any(taken));
@@ -865,7 +891,12 @@ mod tests {
             }
             for b in &adventure.buildings {
                 for look in b.looks() {
-                    assert!(known(&look.sprite), "{}: {:?}", b.name, look.sprite);
+                    assert!(
+                        loaded.named(&look.sprite).is_some(),
+                        "{}: {:?}",
+                        b.name,
+                        look.sprite
+                    );
                 }
             }
             for w in &adventure.walkers {

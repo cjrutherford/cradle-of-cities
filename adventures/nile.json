@@ -2555,12 +2555,12 @@
   ],
   "picture": "story-nile",
   "campaign": {
+    "name": "The Gifts of the Nile",
     "civilization": "Egypt",
-    "name": "The Measure of the Nile",
     "picture": "story-nile",
     "chart": "story-nile",
-    "challenge": "Moderate",
-    "text": "Read the flood marks, irrigate the fields and raise a festival temple on the desert bank. Store enough grain to feed your people through four months of high water."
+    "challenge": "Progressive",
+    "text": "Follow the flood marks from a farming village to the quarries of the step pyramid. Light the river for the boats coming home."
   },
   "opening": "first",
   "ending": "final",
@@ -2789,5 +2789,6 @@
         "says": "Carry the festival into every district. Send the temple procession past the houses, keep the schools and wrestling courts open, and fill the finest villas for four months."
       }
     }
-  ]
+  ],
+  "next": "The Six Steps"
 }

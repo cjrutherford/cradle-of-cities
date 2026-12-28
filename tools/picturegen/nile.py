@@ -857,7 +857,7 @@ def walker(role, frame):
         drum(0.5, 0.5, 0.733 + z, 0.137, 0.057, 0.022, JADE)
 
 
-def bake():
+def bake(prefix="nile", model=None, figure=walker):
     buildings = json.loads(Path("adventures/nile.json").read_text())["buildings"]
     renderer = Renderer()
     sprites = {}
@@ -865,18 +865,20 @@ def bake():
         for look in [b["look"]] + [
             level["look"] for level in b.get("home", {}).get("levels", [])
         ]:
-            sprites[look["sprite"]] = b["size"]
-    for style in ["garden", "shrine"]:
+            sprites[look["sprite"].replace("nile-", prefix + "-")] = b["size"]
+    for style in (["garden", "shrine"] if prefix == "nile" else []):
         sprites["nile-house-8-" + style] = 2
     atlas = Image.new("RGBA", (4096, 4096))
     x = y = row = 0
     items = []
     for sprite, n in sorted(sprites.items(), key=lambda pair: -pair[1]):
-        name = sprite[5:]
+        name = sprite[len(prefix) + 1:]
         RNG.seed(name)
         mesh.clear()
         courtyard(n)
-        if name.startswith("house-"):
+        if model:
+            model(name, n)
+        elif name.startswith("house-"):
             home(int(name[6]), name[8:])
         elif name in ("quarry", "pyramid", "obelisk", "shrine"):
             monument(name, n)
@@ -887,7 +889,7 @@ def bake():
         else:
             civic(name, n)
         rects = []
-        for icon in renderer.draw(mesh, n):
+        for icon in renderer.draw(mesh, n, headroom=240 if model else 124):
             # Leave the near corner fixed while trimming unused sky.
             icon = icon.crop(
                 (0, max(0, icon.getbbox()[1] - 3), icon.width, icon.height)
@@ -906,8 +908,8 @@ def bake():
         headings = [[] for _ in range(4)]
         for frame in range(8):
             mesh.clear()
-            walker(role["id"], frame)
-            for side, icon in enumerate(renderer.draw(mesh, 1)):
+            figure(role["id"], frame)
+            for side, icon in enumerate(renderer.draw(mesh, 1, headroom=240 if model else 124)):
                 # The renderer anchors a one-tile diamond at (48, height-24).
                 rect = (6, icon.height - 94, 90, icon.height - 4)
                 l, t, r, b = icon.getbbox()
@@ -924,7 +926,7 @@ def bake():
                 x += w + 4
         walkers.append(
             {
-                "name": role["sprite"],
+                "name": role["sprite"].replace("nile-", prefix + "-"),
                 "stride": 0.6,
                 "feet": [42, 20],
                 "headings": headings,
@@ -936,8 +938,8 @@ def bake():
     # reducing download size. Keep full alpha for the antialiased edges.
     pigments = [round(round(v * 63 / 255) * 255 / 63) for v in range(256)]
     atlas = atlas.point(pigments * 3 + list(range(256)))
-    atlas.save("pictures/nile.png", compress_level=9)
-    Path("pictures/nile.json").write_text(
+    atlas.save(f"pictures/{prefix}.png", compress_level=9)
+    Path(f"pictures/{prefix}.json").write_text(
         json.dumps(
             {
                 "px_per_tile": PX,
